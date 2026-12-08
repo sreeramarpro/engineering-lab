@@ -1,0 +1,8 @@
+{"event_id": "evt_001", "source": "web", "status": "ok", "latency_ms": 18}
+{"event_id": "evt_002", "source": "mobile", "status": "ok", "latency_ms": 42}
+{"event_id": "evt_003", "source": "webhook", "status": "failed", "latency_ms": 310}
+{"event_id": "evt_002", "source": "mobile", "status": "ok", "latency_ms": 42}
+{"event_id": "evt_004", "source": "web", "status": "failed", "latency_ms": 505}
+{"event_id": "evt_005", "source": "webhook", "status": "ok", "latency_ms": 27}
+{"event_id": "evt_006", "source": "web", "status": "ok", "latency_ms": 19}
+{"event_id": "evt_004", "source": "web", "status": "failed", "latency_ms": 505}
