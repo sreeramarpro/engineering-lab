@@ -6,12 +6,15 @@ import { useSearchParams } from 'next/navigation';
 import { Bookmark, BookOpen, Flag, HelpCircle, Plus, Search, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
-import { GLOSSARY_TERMS, getLessonById } from '@/data/curriculum';
+import { useLibrary } from '@/context/LibraryContext';
+import { getLessonById } from '@/data/curriculum';
 
 function NotesContent() {
   const searchParams = useSearchParams();
   const { state, addNote, saveNoteDraft, deleteNote, toggleBookmark, toggleDifficultTopic } =
     useLearner();
+  const { installedEngine } = useLibrary();
+  const installedGlossary = installedEngine.glossaryTerms;
   const paramTab = searchParams.get('tab');
   const paramQ = searchParams.get('q');
   const [tab, setTab] = useState<'notes' | 'bookmarks' | 'glossary'>(() =>
@@ -42,14 +45,14 @@ function NotesContent() {
 
   const filteredGlossary = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
-    if (!q) return GLOSSARY_TERMS;
-    return GLOSSARY_TERMS.filter(
+    if (!q) return installedGlossary;
+    return installedGlossary.filter(
       (g) =>
         g.term.toLowerCase().includes(q) ||
         g.shortDef.toLowerCase().includes(q) ||
         g.engineeringContext.toLowerCase().includes(q)
     );
-  }, [glossaryQuery]);
+  }, [glossaryQuery, installedGlossary]);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +88,7 @@ function NotesContent() {
                 id: 'bookmarks',
                 label: `Bookmarks & Difficult (${state.bookmarks.length + state.difficultTopics.length})`,
               },
-              { id: 'glossary', label: `Technical Glossary (${GLOSSARY_TERMS.length})` },
+              { id: 'glossary', label: `Technical Glossary (${installedGlossary.length})` },
             ] as const
           ).map((t) => (
             <button
@@ -328,7 +331,20 @@ function NotesContent() {
             </div>
 
             <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
-              {filteredGlossary.map((g) => (
+              {installedGlossary.length === 0 ? (
+                <div className="p-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No books are currently installed in your bookshelf.{' '}
+                  <Link href="/library" className="underline" style={{ color: 'var(--text-primary)' }}>
+                    Install books from the Bookshelf
+                  </Link>{' '}
+                  to browse their technical glossary terms.
+                </div>
+              ) : filteredGlossary.length === 0 ? (
+                <div className="p-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No glossary terms matched your search.
+                </div>
+              ) : (
+                filteredGlossary.map((g) => (
                 <div key={g.id} className="space-y-1.5 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-mono text-sm font-semibold">{g.term}</h3>
@@ -356,7 +372,8 @@ function NotesContent() {
                     </Link>
                   )}
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}

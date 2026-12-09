@@ -4,14 +4,9 @@ import React, { use, useState } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Clock, Code2 } from 'lucide-react';
-import {
-  COURSES,
-  getBookById,
-  getCourseById,
-  getLessonById,
-  getProblemsForBook,
-} from '@/data/curriculum';
+import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
+import { BookNotInstalledGate } from '@/components/library/BookGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useLearner } from '@/context/LearnerContext';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
@@ -22,17 +17,19 @@ export default function CoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
-  const validIds = COURSES.map((c) => c.id);
-  if (!validIds.includes(courseId)) {
-    notFound();
-  }
-
-  const course = getCourseById(courseId)!;
-  const book = getBookById(courseId);
-  const bookProblems = getProblemsForBook(courseId);
+  const { installedEngine, catalogBooks, libraryHydrated, isBookInstalled } = useLibrary();
   const { state, getLessonStatus, recordCSProblemAttempt, saveCSProblemDraft } = useLearner();
   const [selectedWeek, setSelectedWeek] = useState<number>(0);
 
+  const existsInCatalog = catalogBooks.some((b) => b.bookId === courseId);
+  const installed = libraryHydrated && isBookInstalled(courseId);
+  if (libraryHydrated && !existsInCatalog && !installed) {
+    notFound();
+  }
+
+  const course = installedEngine.getCourseById(courseId);
+  const book = installedEngine.getBookById(courseId);
+  const bookProblems = installedEngine.getProblemsForBook(courseId);
   const problemWeeks = Array.from(new Set(bookProblems.map((p) => p.week))).sort((a, b) => a - b);
   const filteredProblems =
     selectedWeek === 0
@@ -40,8 +37,10 @@ export default function CoursePage({
       : bookProblems.filter((p) => p.week === selectedWeek);
 
   return (
-    <AppShell currentCourseLabel={course.shortTitle.toUpperCase()}>
-      <div className="mx-auto max-w-5xl space-y-8">
+    <BookNotInstalledGate bookId={courseId}>
+      {course && (
+        <AppShell currentCourseLabel={course.shortTitle.toUpperCase()}>
+          <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-2 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex flex-wrap items-center gap-2.5">
             <span
@@ -87,7 +86,7 @@ export default function CoursePage({
                 }}
               >
                 {mod.lessonIds.map((lid) => {
-                  const lesson = getLessonById(lid);
+                  const lesson = installedEngine.getLessonById(lid);
                   if (!lesson) return null;
                   const status = getLessonStatus(lesson);
                   return (
@@ -265,7 +264,9 @@ export default function CoursePage({
             </div>
           </section>
         )}
-      </div>
-    </AppShell>
+          </div>
+        </AppShell>
+      )}
+    </BookNotInstalledGate>
   );
 }

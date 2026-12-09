@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LearnerProvider } from '@/context/LearnerContext';
+import { LibraryProvider } from '@/context/LibraryContext';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -51,7 +52,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-dvh antialiased">
-        <LearnerProvider>{children}</LearnerProvider>
+        <LibraryProvider>
+          <LearnerProvider>{children}</LearnerProvider>
+        </LibraryProvider>
       </body>
     </html>
   );

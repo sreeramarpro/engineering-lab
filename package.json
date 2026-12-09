@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsx --test tests/package-architecture.test.ts"
+    "test": "npx tsx --test tests/package-architecture.test.ts tests/library-bookshelf.test.ts"
   },
   "keywords": [],
   "author": "",

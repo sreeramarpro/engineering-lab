@@ -1,21 +1,93 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, FolderKanban, Terminal } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2, Download, FolderKanban, Library, Loader2, Terminal } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
-import { CAPSTONE_MILESTONES } from '@/data/curriculum';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { CodeLab } from '@/components/lab/CodeLab';
 
 export default function ProjectsPage() {
   const { state, toggleCapstoneCriterion, saveCapstoneCode } = useLearner();
-  const [activeId, setActiveId] = useState(CAPSTONE_MILESTONES[0].id);
+  const { libraryHydrated, installedEngine, installBook, busyBookIds } = useLibrary();
+  const milestones = installedEngine.capstoneMilestones;
+  const [activeId, setActiveId] = useState<string>('');
 
-  const milestone =
-    CAPSTONE_MILESTONES.find((m) => m.id === activeId) ?? CAPSTONE_MILESTONES[0];
+  if (!libraryHydrated) {
+    return (
+      <AppShell currentCourseLabel="CAPSTONE PROJECT">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 py-16 text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <span>Loading local library…</span>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (milestones.length === 0) {
+    const savedDone = Object.values(state.capstoneMilestones).filter((m) => m.completed).length;
+    const busy = busyBookIds.includes('python');
+    return (
+      <AppShell currentCourseLabel="CAPSTONE PROJECT">
+        <div className="mx-auto max-w-2xl py-8">
+          <div
+            className="space-y-4 rounded-lg border p-6"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+              <FolderKanban className="h-4 w-4" aria-hidden="true" />
+              <span>Capstone Package Required</span>
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">Personal Data Collector Capstone</h1>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              The Personal Data Collector capstone milestones are packaged with the{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>Python Programming</strong> book. Install that book into your personal bookshelf to open the workspace.
+            </p>
+            {savedDone > 0 && (
+              <p className="text-xs" style={{ color: 'var(--text-primary)' }}>
+                Preserved progress found: {savedDone} capstone milestone(s) already completed in localStorage.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void installBook('python')}
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
+                Install Python Programming Book
+              </button>
+              <Link
+                href="/library"
+                className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-medium"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Library className="h-3.5 w-3.5" aria-hidden="true" />
+                Open Bookshelf
+              </Link>
+            </div>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const milestone = milestones.find((m) => m.id === activeId) ?? milestones[0];
   const progress = state.capstoneMilestones[milestone.id];
   const checked = progress?.checkedCriteria ?? [];
-  const totalDone = CAPSTONE_MILESTONES.filter(
+  const totalDone = milestones.filter(
     (m) => state.capstoneMilestones[m.id]?.completed
   ).length;
 
@@ -46,8 +118,8 @@ export default function ProjectsPage() {
             style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)' }}
           >
             Milestones Completed:{' '}
-            <strong style={{ color: totalDone === CAPSTONE_MILESTONES.length ? 'var(--status-success)' : 'var(--text-primary)' }}>
-              {totalDone}/{CAPSTONE_MILESTONES.length}
+            <strong style={{ color: totalDone === milestones.length ? 'var(--status-success)' : 'var(--text-primary)' }}>
+              {totalDone}/{milestones.length}
             </strong>
           </div>
         </header>
@@ -55,7 +127,7 @@ export default function ProjectsPage() {
         <div className="grid gap-6 lg:grid-cols-[270px_1fr]">
           {/* Milestone Selector Rail */}
           <nav aria-label="Capstone milestones" className="space-y-1">
-            {CAPSTONE_MILESTONES.map((m) => {
+            {milestones.map((m) => {
               const active = m.id === milestone.id;
               const done = Boolean(state.capstoneMilestones[m.id]?.completed);
               return (

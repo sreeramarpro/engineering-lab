@@ -1,7 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { ALL_LESSONS, getLessonById } from '@/data/curriculum';
-import { LessonView } from '@/components/lesson/LessonView';
+import { LessonReader } from '@/components/lesson/LessonReader';
 
 export function generateStaticParams() {
   return ALL_LESSONS.map((l) => ({ lessonId: l.id }));
@@ -17,5 +17,11 @@ export default async function LessonPage({
   if (!lesson) {
     notFound();
   }
-  return <LessonView lesson={lesson} />;
+  return (
+    <LessonReader
+      lessonId={lesson.id}
+      bookId={lesson.courseId}
+      fallbackTitle={lesson.title}
+    />
+  );
 }

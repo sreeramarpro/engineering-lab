@@ -13,6 +13,7 @@ import {
   FolderKanban,
   Globe,
   LayoutDashboard,
+  Library,
   Menu,
   Search,
   Settings,
@@ -20,8 +21,8 @@ import {
   Code2,
   X,
 } from 'lucide-react';
-import { ALL_LESSONS, COURSES } from '@/data/curriculum';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { SearchDialog } from '@/components/shell/SearchDialog';
 import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
@@ -53,16 +54,25 @@ function getBookIcon(iconKey?: string, id?: string): React.ReactNode {
 export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellProps) {
   const pathname = usePathname();
   const { getLessonStatus, recoveryNotice, dismissRecoveryNotice } = useLearner();
+  const {
+    libraryHydrated,
+    installedBooks,
+    catalogBooks,
+    installedEngine,
+  } = useLibrary();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
   const mobileNavOpen = mobileNavPath === pathname;
 
+  const installedCourses = installedEngine.courses;
+  const installedLessons = installedEngine.lessons;
+
   const masteryStats = useMemo(() => {
-    const total = ALL_LESSONS.length;
-    const mastered = ALL_LESSONS.filter((l) => getLessonStatus(l) === 'mastered').length;
+    const total = installedLessons.length;
+    const mastered = installedLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
     const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
     return { total, mastered, pct };
-  }, [getLessonStatus]);
+  }, [getLessonStatus, installedLessons]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -108,6 +118,13 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             label="Dashboard"
           />
           <SidebarLink
+            href="/library"
+            active={pathname.startsWith('/library')}
+            icon={<Library className="h-4 w-4" aria-hidden="true" />}
+            label="Bookshelf"
+            badge={libraryHydrated ? `${installedBooks.length}/${catalogBooks.length}` : undefined}
+          />
+          <SidebarLink
             href="/learning-paths"
             active={pathname.startsWith('/learning-paths')}
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}
@@ -120,30 +137,43 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             className="px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Curriculum
+            My Bookshelf
           </div>
-          <nav aria-label="Courses navigation" className="space-y-0.5">
-            {COURSES.map((course) => {
-              const active =
-                pathname === `/courses/${course.id}` ||
-                (pathname.startsWith('/lessons/') &&
-                  ALL_LESSONS.some(
-                    (l) => pathname === `/lessons/${l.id}` && l.courseId === course.id
-                  ));
-              const courseLessons = ALL_LESSONS.filter((l) => l.courseId === course.id);
-              const done = courseLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
-              return (
-                <SidebarLink
-                  key={course.id}
-                  href={`/courses/${course.id}`}
-                  active={active}
-                  icon={getBookIcon(course.iconKey, course.id)}
-                  label={course.shortTitle}
-                  badge={`${done}/${courseLessons.length}`}
-                />
-              );
-            })}
-          </nav>
+          {installedCourses.length === 0 ? (
+            <Link
+              href="/library"
+              className="block rounded-md border border-dashed px-2.5 py-2 text-xs transition-colors hover:bg-[var(--bg-elevated)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {libraryHydrated ? 'No books installed — browse library →' : 'Loading library…'}
+            </Link>
+          ) : (
+            <nav aria-label="Installed books navigation" className="space-y-0.5">
+              {installedCourses.map((course) => {
+                const active =
+                  pathname === `/courses/${course.id}` ||
+                  (pathname.startsWith('/lessons/') &&
+                    installedLessons.some(
+                      (l) => pathname === `/lessons/${l.id}` && l.courseId === course.id
+                    ));
+                const courseLessons = installedLessons.filter((l) => l.courseId === course.id);
+                const done = courseLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
+                return (
+                  <SidebarLink
+                    key={course.id}
+                    href={`/courses/${course.id}`}
+                    active={active}
+                    icon={getBookIcon(course.iconKey, course.id)}
+                    label={course.shortTitle}
+                    badge={`${done}/${courseLessons.length}`}
+                  />
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         <div className="space-y-1.5">

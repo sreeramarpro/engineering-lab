@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, Code2, Search, Terminal, X } from 'lucide-react';
-import { searchCurriculum } from '@/data/curriculum';
+import { useLibrary } from '@/context/LibraryContext';
 
 interface SearchDialogProps {
   open: boolean;
@@ -11,12 +11,13 @@ interface SearchDialogProps {
 }
 
 export function SearchDialog({ open, onClose }: SearchDialogProps) {
+  const { installedEngine } = useLibrary();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
   const router = useRouter();
 
-  const results = useMemo(() => searchCurriculum(query), [query]);
+  const results = useMemo(() => installedEngine.searchCurriculum(query), [installedEngine, query]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

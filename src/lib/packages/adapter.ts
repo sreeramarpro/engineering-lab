@@ -88,45 +88,24 @@ export function bookToCourse(book: LoadedBookPackage): Course {
   };
 }
 
-export function buildEngineDataFromBundles(bundles: LoadedPackBundle[]): CurriculumEngineData {
-  const packs: PackManifest[] = [];
-  const booksById = new Map<string, InstalledBookEntry>();
-  const learningPathWeeks: PackLearningWeek[] = [];
+function toInstalledBookEntry(pkg: LoadedBookPackage): InstalledBookEntry {
+  return {
+    manifest: pkg.manifest,
+    curriculumMap: pkg.curriculumMap,
+    chapters: pkg.chapters,
+    glossary: pkg.glossary.terms,
+    references: pkg.references,
+    qualityReport: pkg.qualityReport,
+    projects: pkg.projects?.milestones ?? [],
+    weeklyProblems: pkg.weeklyProblems?.problems ?? [],
+  };
+}
 
-  for (const bundle of bundles) {
-    packs.push(bundle.pack);
-    for (const wk of bundle.pack.learningPath) {
-      if (!learningPathWeeks.some((existing) => existing.week === wk.week)) {
-        learningPathWeeks.push(wk);
-      }
-    }
-
-    for (const pkg of bundle.books) {
-      // Reusable books across multiple packs are deduplicated cleanly by book ID
-      if (booksById.has(pkg.manifest.id)) continue;
-      booksById.set(pkg.manifest.id, {
-        manifest: pkg.manifest,
-        curriculumMap: pkg.curriculumMap,
-        chapters: pkg.chapters,
-        glossary: pkg.glossary.terms,
-        references: pkg.references,
-        qualityReport: pkg.qualityReport,
-        projects: pkg.projects?.milestones ?? [],
-        weeklyProblems: pkg.weeklyProblems?.problems ?? [],
-      });
-    }
-  }
-
-  const orderedBooks: InstalledBookEntry[] = [];
-  for (const bundle of bundles) {
-    for (const pkg of bundle.books) {
-      const entry = booksById.get(pkg.manifest.id);
-      if (entry && !orderedBooks.includes(entry)) {
-        orderedBooks.push(entry);
-      }
-    }
-  }
-
+function assembleEngineData(
+  orderedBooks: InstalledBookEntry[],
+  packs: PackManifest[],
+  learningPathWeeks: PackLearningWeek[]
+): CurriculumEngineData {
   const courses: Course[] = [];
   const lessons: Lesson[] = [];
   const glossaryTerms: GlossaryTerm[] = [];
@@ -182,4 +161,77 @@ export function buildEngineDataFromBundles(bundles: LoadedPackBundle[]): Curricu
     capstoneMilestones,
     learningPathWeeks,
   };
+}
+
+export function buildEngineDataFromBundles(bundles: LoadedPackBundle[]): CurriculumEngineData {
+  const packs: PackManifest[] = [];
+  const booksById = new Map<string, InstalledBookEntry>();
+  const learningPathWeeks: PackLearningWeek[] = [];
+
+  for (const bundle of bundles) {
+    packs.push(bundle.pack);
+    for (const wk of bundle.pack.learningPath) {
+      if (!learningPathWeeks.some((existing) => existing.week === wk.week)) {
+        learningPathWeeks.push(wk);
+      }
+    }
+
+    for (const pkg of bundle.books) {
+      if (booksById.has(pkg.manifest.id)) continue;
+      booksById.set(pkg.manifest.id, toInstalledBookEntry(pkg));
+    }
+  }
+
+  const orderedBooks: InstalledBookEntry[] = [];
+  for (const bundle of bundles) {
+    for (const pkg of bundle.books) {
+      const entry = booksById.get(pkg.manifest.id);
+      if (entry && !orderedBooks.includes(entry)) {
+        orderedBooks.push(entry);
+      }
+    }
+  }
+
+  return assembleEngineData(orderedBooks, packs, learningPathWeeks);
+}
+
+export function buildEngineDataFromBooks(
+  installedBooks: LoadedBookPackage[],
+  catalogPacks: PackManifest[] = []
+): CurriculumEngineData {
+  const booksById = new Map<string, InstalledBookEntry>();
+  for (const pkg of installedBooks) {
+    if (!booksById.has(pkg.manifest.id)) {
+      booksById.set(pkg.manifest.id, toInstalledBookEntry(pkg));
+    }
+  }
+
+  // Order books using pack catalog order where present, followed by any standalone/custom books
+  const orderedBooks: InstalledBookEntry[] = [];
+  const seenIds = new Set<string>();
+  const learningPathWeeks: PackLearningWeek[] = [];
+
+  for (const pack of catalogPacks) {
+    for (const ref of pack.books) {
+      const entry = booksById.get(ref.bookId);
+      if (entry && !seenIds.has(ref.bookId)) {
+        orderedBooks.push(entry);
+        seenIds.add(ref.bookId);
+      }
+    }
+    for (const wk of pack.learningPath) {
+      if (!learningPathWeeks.some((existing) => existing.week === wk.week)) {
+        learningPathWeeks.push(wk);
+      }
+    }
+  }
+
+  for (const [id, entry] of booksById.entries()) {
+    if (!seenIds.has(id)) {
+      orderedBooks.push(entry);
+      seenIds.add(id);
+    }
+  }
+
+  return assembleEngineData(orderedBooks, catalogPacks, learningPathWeeks);
 }

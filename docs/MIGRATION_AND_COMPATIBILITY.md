@@ -41,8 +41,25 @@ All 5 migrated books, chapters, and the Programming Foundations pack explicitly 
 
 ---
 
-## 4. Next Milestones (Out of Scope for Milestone 1)
+## 4. Milestone 2 — Bookshelf, Local Library & IndexedDB Separation
+
+- **Personal Technical Library (`src/lib/library/`)**:
+  - Added browser-local catalog source ([catalog.ts](src/lib/library/catalog.ts)) exposing the 5 Phase 1 books and `Programming Foundations Pack` without duplicating curriculum files.
+  - Added UI-independent Local Library Service ([libraryService.ts](src/lib/library/libraryService.ts)) handling install, pack batch install, duplicate detection, reinstallation, uninstall, and runtime `CurriculumEngine` construction strictly from installed books.
+- **IndexedDB Persistence (`engineering-lab-library-v1`, v1)**:
+  - Stores installed book metadata (`installed_books`), validated book packages (`book_packages`), and pack records (`installed_packs`) in atomic transactions (`src/lib/library/idbStore.ts`).
+  - Automatically cleans up interrupted (`installing`) records and orphan metadata on startup recovery.
+  - Translates `QuotaExceededError`, `AbortError`, and unavailable IndexedDB contexts into non-destructive UI alerts.
+- **Strict Separation from Learner Progress**:
+  - Learner progress, assessment history, notes, bookmarks, difficult topics, and capstone milestone records remain in `localStorage` (`engineering-lab-learner-state-v1`).
+  - First launch begins with an empty personal bookshelf (`0/5` installed) and clear **My Bookshelf** vs **Available Books** separation.
+  - Direct visits to `/courses/[courseId]` or `/lessons/[lessonId]` for an uninstalled book display an explicit **Book Not Installed** gate with one-click installation instead of granting reader access.
+  - Uninstalling a book removes only the IndexedDB package records while leaving all `localStorage` learner progress intact; reinstalling the book restores full study access with all prior mastery, notes, and bookmarks preserved.
+
+---
+
+## 5. Deferred Scope (Future Milestones)
 
 - ZIP package archive import & drag-and-drop installer UI.
-- IndexedDB storage for dynamically installed packs/books alongside built-in books.
-- Public browsable package library / catalog interface.
+- External downloadable package URLs & public library catalog hosting.
+- Cloud services, user accounts, or social features.

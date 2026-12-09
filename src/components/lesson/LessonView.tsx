@@ -17,8 +17,8 @@ import {
   Terminal,
 } from 'lucide-react';
 import { Lesson } from '@/types/curriculum';
-import { getAdjacentLessons, getCourseById, getLessonById } from '@/data/curriculum';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VisualizationHost } from '@/components/visualizations/VisualizationHost';
@@ -45,6 +45,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     addNote,
     saveNoteDraft,
   } = useLearner();
+
+  const { installedEngine } = useLibrary();
+  const { getAdjacentLessons, getCourseById, getLessonById } = installedEngine;
 
   const matchingDraft =
     hydrated && state.noteDraft && state.noteDraft.lessonId === lesson.id ? state.noteDraft : null;

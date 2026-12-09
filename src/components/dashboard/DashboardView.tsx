@@ -2,29 +2,32 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Database } from 'lucide-react';
-import {
-  ALL_LESSONS,
-  CAPSTONE_MILESTONES,
-  COURSES,
-  LEARNING_PATH_WEEKS,
-  WEEKLY_CS_PROBLEMS,
-} from '@/data/curriculum';
+import { ArrowRight, Check, Database, Library } from 'lucide-react';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export function DashboardView() {
   const { state, getLessonStatus } = useLearner();
+  const { libraryHydrated, installedBooks, catalogBooks, installedEngine } = useLibrary();
+
+  const installedCourses = installedEngine.courses;
+  const installedLessons = installedEngine.lessons;
+  const learningWeeks = installedEngine.learningPathWeeks;
+  const bookProblems = installedEngine.weeklyProblems;
+  const milestones = installedEngine.capstoneMilestones;
 
   const stats = useMemo(() => {
-    const totalLessons = ALL_LESSONS.length;
-    const mastered = ALL_LESSONS.filter((l) => getLessonStatus(l) === 'mastered').length;
-    const practiced = ALL_LESSONS.filter((l) => getLessonStatus(l) === 'practiced').length;
-    const inProgress = ALL_LESSONS.filter((l) => getLessonStatus(l) === 'in_progress').length;
-    const overallPct = Math.round((mastered / totalLessons) * 100);
+    const totalLessons = installedLessons.length;
+    const mastered = installedLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
+    const practiced = installedLessons.filter((l) => getLessonStatus(l) === 'practiced').length;
+    const inProgress = installedLessons.filter((l) => getLessonStatus(l) === 'in_progress').length;
+    const overallPct = totalLessons > 0 ? Math.round((mastered / totalLessons) * 100) : 0;
 
-    const orderedByWeek = [...ALL_LESSONS].sort((a, b) => a.week - b.week || a.order - b.order);
+    const orderedByWeek = [...installedLessons].sort(
+      (a, b) => a.week - b.week || a.order - b.order
+    );
     const activeLesson =
       orderedByWeek.find((l) => {
         const s = getLessonStatus(l);
@@ -32,16 +35,17 @@ export function DashboardView() {
       }) ?? null;
 
     const recommendedNext =
-      orderedByWeek.find((l) => getLessonStatus(l) !== 'mastered') ?? orderedByWeek[0];
+      orderedByWeek.find((l) => getLessonStatus(l) !== 'mastered') ?? orderedByWeek[0] ?? null;
 
-    const currentWeekObj =
-      LEARNING_PATH_WEEKS.find((w) => w.week === recommendedNext.week) ?? LEARNING_PATH_WEEKS[0];
+    const currentWeekObj = recommendedNext
+      ? learningWeeks.find((w) => w.week === recommendedNext.week) ?? learningWeeks[0] ?? null
+      : learningWeeks[0] ?? null;
 
-    const capstoneDone = CAPSTONE_MILESTONES.filter(
+    const capstoneDone = milestones.filter(
       (m) => state.capstoneMilestones[m.id]?.completed
     ).length;
 
-    const csSolved = WEEKLY_CS_PROBLEMS.filter((p) => state.csProblemResults[p.id]?.solved).length;
+    const csSolved = bookProblems.filter((p) => state.csProblemResults[p.id]?.solved).length;
 
     const last7Days: { date: string; label: string; count: number }[] = [];
     for (let i = 6; i >= 0; i--) {
@@ -58,10 +62,9 @@ export function DashboardView() {
       });
     }
 
-    const pendingExercises = ALL_LESSONS.filter((l) => getLessonStatus(l) !== 'mastered').slice(
-      0,
-      6
-    );
+    const pendingExercises = installedLessons
+      .filter((l) => getLessonStatus(l) !== 'mastered')
+      .slice(0, 6);
 
     return {
       totalLessons,
@@ -77,7 +80,16 @@ export function DashboardView() {
       last7Days,
       pendingExercises,
     };
-  }, [getLessonStatus, state.capstoneMilestones, state.csProblemResults, state.weeklyActivity]);
+  }, [
+    bookProblems,
+    getLessonStatus,
+    installedLessons,
+    learningWeeks,
+    milestones,
+    state.capstoneMilestones,
+    state.csProblemResults,
+    state.weeklyActivity,
+  ]);
 
   const maxWeeklyCount = Math.max(1, ...stats.last7Days.map((d) => d.count));
 
@@ -94,7 +106,7 @@ export function DashboardView() {
               className="font-mono text-xs uppercase tracking-wider"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Phase 1 · Two-Month Engineering Curriculum
+              Personal Library · Engineering Workstation
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Become Technically Independent
@@ -105,239 +117,327 @@ export function DashboardView() {
               and implementation challenges. All work saves locally automatically.
             </p>
           </div>
-          <Link
-            href={`/lessons/${stats.recommendedNext.id}`}
-            className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--btn-primary-bg)',
-              color: 'var(--btn-primary-fg)',
-            }}
-          >
-            <span>Continue: {stats.recommendedNext.title}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          {stats.recommendedNext ? (
+            <Link
+              href={`/lessons/${stats.recommendedNext.id}`}
+              className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--btn-primary-bg)',
+                color: 'var(--btn-primary-fg)',
+              }}
+            >
+              <span>Continue: {stats.recommendedNext.title}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link
+              href="/library"
+              className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--btn-primary-bg)',
+                color: 'var(--btn-primary-fg)',
+              }}
+            >
+              <Library className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open Bookshelf &amp; Install Books</span>
+            </Link>
+          )}
         </header>
 
-        {/* Monochrome Metric Strip */}
-        <section
-          aria-label="Progress summary"
-          className="grid divide-y rounded-lg border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-surface)',
-          }}
-        >
-          <MetricCell
-            label="Phase 1 Completion"
-            value={`${stats.overallPct}%`}
-            detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced`}
-          />
-          <MetricCell
-            label="Current Learning Path"
-            value={`Week ${stats.currentWeekObj.week}`}
-            detail={stats.currentWeekObj.title}
-          />
-          <MetricCell
-            label="Capstone Milestones"
-            value={`${stats.capstoneDone}/${CAPSTONE_MILESTONES.length}`}
-            detail="Personal Data Collector"
-          />
-          <MetricCell
-            label="Weekly CS Problems"
-            value={`${stats.csSolved}/${WEEKLY_CS_PROBLEMS.length}`}
-            detail="Algorithms & systems drills"
-          />
-        </section>
-
-        {/* Current Focus & Recommended Next */}
-        <section
-          className="grid gap-8 border-b pb-8 md:grid-cols-2"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2
-                className="font-mono text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Current Lesson
-              </h2>
-              {stats.activeLesson && <StatusBadge status={getLessonStatus(stats.activeLesson)} />}
-            </div>
-            {stats.activeLesson ? (
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">{stats.activeLesson.title}</h3>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  {stats.activeLesson.shortDescription}
-                </p>
-                <Link
-                  href={`/lessons/${stats.activeLesson.id}`}
-                  className="inline-flex items-center gap-1.5 pt-1 font-mono text-xs font-semibold underline-offset-4 hover:underline"
-                >
-                  Resume lesson <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Start Python Fundamentals</h3>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  Opening a lesson does not award progress—run experiments and complete exercises
-                  to advance.
-                </p>
-                <Link
-                  href="/lessons/py-01-variables-types"
-                  className="inline-flex items-center gap-1.5 pt-1 font-mono text-xs font-semibold underline-offset-4 hover:underline"
-                >
-                  Start Lesson 1: Variables, Data Types and Operators{' '}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <div
-            className="space-y-3 rounded-lg border p-5"
+        {/* Empty Library Onboarding State */}
+        {libraryHydrated && installedCourses.length === 0 ? (
+          <section
+            className="space-y-4 rounded-lg border border-dashed p-6"
             style={{
               borderColor: 'var(--border-strong)',
-              backgroundColor: 'var(--bg-elevated)',
+              backgroundColor: 'var(--bg-surface)',
             }}
           >
-            <div className="flex items-center justify-between font-mono text-xs">
-              <span className="font-semibold uppercase tracking-wider">Recommended Next</span>
-              <span style={{ color: 'var(--text-secondary)' }}>
-                Week {stats.recommendedNext.week} · {stats.recommendedNext.estimatedMinutes}m
-              </span>
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+              <Library className="h-4 w-4" aria-hidden="true" />
+              <span>Empty Personal Bookshelf (0 of {catalogBooks.length} catalog books installed)</span>
             </div>
-            <h3 className="text-lg font-semibold">{stats.recommendedNext.title}</h3>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {stats.recommendedNext.shortDescription}
+            <h2 className="text-xl font-semibold">Install your first engineering book</h2>
+            <p className="max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Engineering Lab separates the reader application from installed curriculum packages. Visit the Bookshelf to install Python Programming, Linux Fundamentals, Git &amp; GitHub, Networking Fundamentals, or Computer Science Fundamentals—individually or as a complete pack.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+            {Object.keys(state.lessonProgress).length > 0 && (
+              <p className="text-xs" style={{ color: 'var(--text-primary)' }}>
+                Saved learner progress detected for {Object.keys(state.lessonProgress).length} chapter(s) in browser localStorage—installing a book restores access without losing your history.
+              </p>
+            )}
+            <div className="pt-1">
               <Link
-                href={`/lessons/${stats.recommendedNext.id}`}
-                className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold"
+                href="/library"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
                 style={{
                   backgroundColor: 'var(--btn-primary-bg)',
                   color: 'var(--btn-primary-fg)',
                 }}
               >
-                Open Lesson Lab <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/learning-paths"
-                className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-xs font-medium"
-                style={{
-                  borderColor: 'var(--border-strong)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                View 8-Week Path
+                Browse Available Books
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : (
+          <>
+            {/* Monochrome Metric Strip */}
+            <section
+              aria-label="Progress summary"
+              className="grid divide-y rounded-lg border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <MetricCell
+                label="Installed Mastery"
+                value={`${stats.overallPct}%`}
+                detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced`}
+              />
+              <MetricCell
+                label="Bookshelf"
+                value={`${installedBooks.length}/${catalogBooks.length}`}
+                detail={
+                  stats.currentWeekObj
+                    ? `Active focus: Week ${stats.currentWeekObj.week}`
+                    : 'Manage in Library'
+                }
+              />
+              <MetricCell
+                label="Capstone Milestones"
+                value={
+                  milestones.length > 0
+                    ? `${stats.capstoneDone}/${milestones.length}`
+                    : 'Python book'
+                }
+                detail={
+                  milestones.length > 0
+                    ? 'Personal Data Collector'
+                    : 'Install Python book to unlock'
+                }
+              />
+              <MetricCell
+                label="Practice Problems"
+                value={
+                  bookProblems.length > 0
+                    ? `${stats.csSolved}/${bookProblems.length}`
+                    : 'CS book'
+                }
+                detail={
+                  bookProblems.length > 0
+                    ? 'Algorithms & systems drills'
+                    : 'Install CS book to unlock'
+                }
+              />
+            </section>
 
-        {/* Course-by-Course Progress (Editorial Rows) */}
-        <section className="space-y-4 border-b pb-8" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-semibold">Course-by-Course Progress</h2>
-            <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {COURSES.length} core tracks
-            </span>
-          </div>
-
-          <div
-            className="divide-y rounded-lg border"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
-          >
-            {COURSES.map((course) => {
-              const lessons = ALL_LESSONS.filter((l) => l.courseId === course.id);
-              const mastered = lessons.filter((l) => getLessonStatus(l) === 'mastered').length;
-              const practiced = lessons.filter((l) => getLessonStatus(l) === 'practiced').length;
-              const pct = lessons.length > 0 ? Math.round((mastered / lessons.length) * 100) : 0;
-              return (
-                <Link
-                  key={course.id}
-                  href={`/courses/${course.id}`}
-                  className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)] sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
-                        style={{
-                          borderColor: 'var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        {course.accentLabel}
-                      </span>
-                      <h3 className="text-sm font-semibold">{course.title}</h3>
-                    </div>
-                    <p className="line-clamp-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {course.description}
-                    </p>
+            {/* Current Focus & Recommended Next */}
+            {stats.recommendedNext && (
+              <section
+                className="grid gap-8 border-b pb-8 md:grid-cols-2"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2
+                      className="font-mono text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Current Lesson
+                    </h2>
+                    {stats.activeLesson && <StatusBadge status={getLessonStatus(stats.activeLesson)} />}
                   </div>
-
-                  <div className="flex shrink-0 items-center gap-4 sm:w-56">
-                    <div className="flex-1 space-y-1">
-                      <div
-                        className="h-1.5 w-full overflow-hidden rounded-full"
-                        style={{ backgroundColor: 'var(--bg-elevated)' }}
+                  {stats.activeLesson ? (
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">{stats.activeLesson.title}</h3>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        {stats.activeLesson.shortDescription}
+                      </p>
+                      <Link
+                        href={`/lessons/${stats.activeLesson.id}`}
+                        className="inline-flex items-center gap-1.5 pt-1 font-mono text-xs font-semibold underline-offset-4 hover:underline"
                       >
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: 'var(--text-primary)',
-                          }}
+                        Resume lesson <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-semibold">Start Your Next Chapter</h3>
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        Opening a lesson does not award progress—run experiments and complete exercises
+                        to advance.
+                      </p>
+                      <Link
+                        href={`/lessons/${stats.recommendedNext.id}`}
+                        className="inline-flex items-center gap-1.5 pt-1 font-mono text-xs font-semibold underline-offset-4 hover:underline"
+                      >
+                        Start {stats.recommendedNext.title}{' '}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="space-y-3 rounded-lg border p-5"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    backgroundColor: 'var(--bg-elevated)',
+                  }}
+                >
+                  <div className="flex items-center justify-between font-mono text-xs">
+                    <span className="font-semibold uppercase tracking-wider">Recommended Next</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      Week {stats.recommendedNext.week} · {stats.recommendedNext.estimatedMinutes}m
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-semibold">{stats.recommendedNext.title}</h3>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {stats.recommendedNext.shortDescription}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link
+                      href={`/lessons/${stats.recommendedNext.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold"
+                      style={{
+                        backgroundColor: 'var(--btn-primary-bg)',
+                        color: 'var(--btn-primary-fg)',
+                      }}
+                    >
+                      Open Lesson Lab <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/learning-paths"
+                      className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-xs font-medium"
+                      style={{
+                        borderColor: 'var(--border-strong)',
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      View Learning Path
+                    </Link>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Installed Books Progress (Editorial Rows) */}
+            <section className="space-y-4 border-b pb-8" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-lg font-semibold">Installed Books Progress</h2>
+                <Link
+                  href="/library"
+                  className="font-mono text-xs underline-offset-4 hover:underline"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {installedCourses.length}/{catalogBooks.length} installed · Manage Bookshelf →
+                </Link>
+              </div>
+
+              <div
+                className="divide-y rounded-lg border"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                {installedCourses.map((course) => {
+                  const lessons = installedLessons.filter((l) => l.courseId === course.id);
+                  const mastered = lessons.filter((l) => getLessonStatus(l) === 'mastered').length;
+                  const practiced = lessons.filter((l) => getLessonStatus(l) === 'practiced').length;
+                  const pct = lessons.length > 0 ? Math.round((mastered / lessons.length) * 100) : 0;
+                  return (
+                    <Link
+                      key={course.id}
+                      href={`/courses/${course.id}`}
+                      className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)] sm:flex-row sm:items-center"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                            style={{
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            {course.accentLabel}
+                          </span>
+                          <h3 className="text-sm font-semibold">{course.title}</h3>
+                        </div>
+                        <p className="line-clamp-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                          {course.description}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-4 sm:w-56">
+                        <div className="flex-1 space-y-1">
+                          <div
+                            className="h-1.5 w-full overflow-hidden rounded-full"
+                            style={{ backgroundColor: 'var(--bg-elevated)' }}
+                          >
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: 'var(--text-primary)',
+                              }}
+                            />
+                          </div>
+                          <div
+                            className="flex justify-between font-mono text-[11px]"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            <span>
+                              {mastered}/{lessons.length} mastered
+                            </span>
+                            <span>{practiced} practiced</span>
+                          </div>
+                        </div>
+                        <ArrowRight
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: 'var(--text-secondary)' }}
+                          aria-hidden="true"
                         />
                       </div>
-                      <div
-                        className="flex justify-between font-mono text-[11px]"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        <span>
-                          {mastered}/{lessons.length} mastered
-                        </span>
-                        <span>{practiced} practiced</span>
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: 'var(--text-secondary)' }}
-                      aria-hidden="true"
-                    />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
 
         {/* Bottom Editorial Grid: Pending Exercises, Capstone Milestones, Weekly Stats + Activity */}
         <section className="grid gap-8 lg:grid-cols-3">
           {/* Pending Exercises */}
           <div className="space-y-3">
             <h2 className="text-base font-semibold">Pending Exercises &amp; Mastery</h2>
-            <ul
-              className="divide-y border-t border-b"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              {stats.pendingExercises.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                  <Link
-                    href={`/lessons/${l.id}`}
-                    className="truncate font-medium underline-offset-4 hover:underline"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {l.title}
-                  </Link>
-                  <StatusBadge status={getLessonStatus(l)} />
-                </li>
-              ))}
-            </ul>
+            {stats.pendingExercises.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {installedCourses.length === 0
+                  ? 'Install a book from the Bookshelf to see chapter exercises.'
+                  : 'All chapters in your installed books are mastered.'}
+              </p>
+            ) : (
+              <ul
+                className="divide-y border-t border-b"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {stats.pendingExercises.map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                    <Link
+                      href={`/lessons/${l.id}`}
+                      className="truncate font-medium underline-offset-4 hover:underline"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {l.title}
+                    </Link>
+                    <StatusBadge status={getLessonStatus(l)} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Capstone Milestones */}
@@ -352,34 +452,40 @@ export function DashboardView() {
                 Workspace →
               </Link>
             </div>
-            <ul
-              className="divide-y border-t border-b"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              {CAPSTONE_MILESTONES.map((m) => {
-                const done = Boolean(state.capstoneMilestones[m.id]?.completed);
-                return (
-                  <li key={m.id} className="flex items-center gap-2.5 py-2 text-xs">
-                    <span
-                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                      style={{
-                        borderColor: done ? 'var(--status-success)' : 'var(--border-strong)',
-                        backgroundColor: done ? 'var(--status-success-bg)' : 'transparent',
-                        color: done ? 'var(--status-success)' : 'transparent',
-                      }}
-                    >
-                      {done && <Check className="h-3 w-3" aria-hidden="true" />}
-                    </span>
-                    <span
-                      className="truncate"
-                      style={{ color: done ? 'var(--text-primary)' : 'var(--text-secondary)' }}
-                    >
-                      {m.title}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {milestones.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                Install the Python Programming book to view capstone milestones. Saved milestone state: {Object.values(state.capstoneMilestones).filter((m) => m.completed).length} completed.
+              </p>
+            ) : (
+              <ul
+                className="divide-y border-t border-b"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {milestones.map((m) => {
+                  const done = Boolean(state.capstoneMilestones[m.id]?.completed);
+                  return (
+                    <li key={m.id} className="flex items-center gap-2.5 py-2 text-xs">
+                      <span
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                        style={{
+                          borderColor: done ? 'var(--status-success)' : 'var(--border-strong)',
+                          backgroundColor: done ? 'var(--status-success-bg)' : 'transparent',
+                          color: done ? 'var(--status-success)' : 'transparent',
+                        }}
+                      >
+                        {done && <Check className="h-3 w-3" aria-hidden="true" />}
+                      </span>
+                      <span
+                        className="truncate"
+                        style={{ color: done ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                      >
+                        {m.title}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           {/* Weekly Stats & Recent Activity */}
