@@ -253,7 +253,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -264,8 +264,8 @@
     "fileName": "networking-fundamentals-1.0.0.zip",
     "downloadPath": "/downloads/networking-fundamentals-1.0.0.zip",
     "sizeBytes": 35396,
-    "sha256": "2f63e7af60b9c21f5559d2833723659907114020dea942b6100b0b6219430e62",
-    "downloadAvailable": true
+    "sha256": "e21f3191ab22a93d8c3a4ea4d1f6f6fedce5c2b94d89f089f7282a2c4301821c",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

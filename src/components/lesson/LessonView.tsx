@@ -412,7 +412,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               blocks={sectionBBlocks}
               bookId={lesson.courseId}
               assets={lesson.assets}
-              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
             />
           )}
 
@@ -624,7 +624,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               blocks={sectionCBlocks}
               bookId={lesson.courseId}
               assets={lesson.assets}
-              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
             />
           )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -695,7 +695,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             title={lesson.visualization.title}
             description={lesson.visualization.description}
             whatYouAreSeeing={lesson.visualization.whatYouAreSeeing}
-            onExplore={() => markVisualizationExplored(lesson.id, lesson.title)}
+            onExplore={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
           />
           <ChapterAssetsSection bookId={lesson.courseId} assets={lesson.assets} />
         </section>
@@ -718,7 +718,11 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             onChange={(code) => saveExperimentDraft(lesson.id, code)}
             runtime={lesson.experiment.runtime}
             localGuide={lesson.experiment.localGuide}
-            onRunComplete={(_, code) => markExperimentRun(lesson.id, lesson.title, code)}
+            onRunComplete={(res, code) => {
+              if (!res.cancelled && !res.initFailed) {
+                markExperimentRun(lesson.id, lesson.title, code, lesson);
+              }
+            }}
           />
           <div
             className="grid gap-6 border-y py-4 text-xs md:grid-cols-2"
@@ -815,7 +819,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               blocks={sectionGBlocks}
               bookId={lesson.courseId}
               assets={lesson.assets}
-              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
             />
           )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>

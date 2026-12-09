@@ -151,7 +151,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -159,8 +159,8 @@
     "fileName": "programming-foundations-1.0.0.zip",
     "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
     "sizeBytes": 228959,
-    "sha256": "8a7d82f0bdff02a633a0919d7a8b13410528d870ee0360933f007428cd886a8b",
-    "downloadAvailable": true
+    "sha256": "d5dae6c32f6a38e5627834f4f99030f6565e988b7b391fdb0d8a71b60e25d008",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

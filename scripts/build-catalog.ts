@@ -23,21 +23,6 @@ const CATALOG_DIR = path.join(ROOT, 'content/catalog');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DOWNLOADS_DIR = path.join(PUBLIC_DIR, 'downloads');
 
-/**
- * Legacy Milestone 4 Phase 1 migrated IDs distributed on `/catalog` with explicit
- * `pedagogicalVerification: "pending_human_review"` disclaimers. Any newly authored book/pack
- * outside this allowlist — or any build run with `--strict` — CANNOT enter `published`
- * until `lifecycleStatus` is `verified` with human `pedagogicalVerification: "verified"`.
- */
-const LEGACY_MIGRATED_PHASE1_ALLOWLIST = new Set([
-  'python',
-  'linux',
-  'git',
-  'networking',
-  'cs',
-  'programming-foundations',
-]);
-
 interface SubjectConfig {
   id: string;
   slug: string;
@@ -134,6 +119,17 @@ function main() {
   }
   const { pack, books } = loaded.bundle;
 
+  const bookAudits = books.map((pkg) => auditBookLifecycle(pkg, true));
+  const packEligibility = evaluatePackPublishingEligibility(loaded.bundle, bookAudits);
+
+  if (strictLifecycleGate && !packEligibility.eligibleForPublishing) {
+    console.error('Strict public catalog gate failed: unverified/draft curriculum cannot be published.');
+    for (const reason of packEligibility.blockingReasons) {
+      console.error(`  - ${reason}`);
+    }
+    process.exit(1);
+  }
+
   if (fs.existsSync(CATALOG_DIR)) {
     fs.rmSync(CATALOG_DIR, { recursive: true, force: true });
   }
@@ -188,24 +184,18 @@ function main() {
     }
 
     const lifecycleAudit = auditBookLifecycle(pkg, true);
-    const allowBaselinePreview =
-      !strictLifecycleGate && LEGACY_MIGRATED_PHASE1_ALLOWLIST.has(bm.id);
     if (!lifecycleAudit.eligibleForPublishing) {
-      if (allowBaselinePreview) {
-        console.warn(
-          `[LIFECYCLE AUDIT] Book "${bm.id}" is still "${pkg.qualityReport.lifecycleStatus}" (${pkg.qualityReport.pedagogicalVerification}); distributed under Milestone 4 baseline preview policy with honest review badges.`
-        );
-      } else {
-        console.warn(
-          `[PUBLISH GATE BLOCKED] Book "${bm.id}" cannot become "published": ${lifecycleAudit.blockingReasons.join(' ')}`
-        );
-      }
+      console.warn(
+        `[PUBLISH GATE HELD] Book "${bm.id}" remains "${pkg.qualityReport.lifecycleStatus}" (${pkg.qualityReport.pedagogicalVerification}); not promoted to published.`
+      );
     }
     const publicationStatus = lifecycleAudit.eligibleForPublishing
       ? 'published'
-      : allowBaselinePreview
-        ? 'published'
-        : pkg.qualityReport.lifecycleStatus;
+      : pkg.qualityReport.lifecycleStatus;
+    const gatedArtifact = {
+      ...publishedArtifact,
+      downloadAvailable: lifecycleAudit.eligibleForPublishing && publishedArtifact.downloadAvailable,
+    };
 
     return {
       schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
@@ -258,7 +248,7 @@ function main() {
       technicalVerification: 'passed',
       pedagogicalVerification: pkg.qualityReport.pedagogicalVerification,
       includedInPackIds: [pack.id],
-      packageArtifact: publishedArtifact,
+      packageArtifact: gatedArtifact,
       lastUpdated,
     };
   });
@@ -278,17 +268,13 @@ function main() {
     30
   );
 
-  const packEligibility = evaluatePackPublishingEligibility(
-    loaded.bundle,
-    books.map((pkg) => auditBookLifecycle(pkg, true))
-  );
-  const allowPackPreview =
-    !strictLifecycleGate && LEGACY_MIGRATED_PHASE1_ALLOWLIST.has(pack.id);
   const packPublicationStatus = packEligibility.eligibleForPublishing
     ? 'published'
-    : allowPackPreview
-      ? 'published'
-      : pack.lifecycleStatus;
+    : pack.lifecycleStatus;
+  const gatedPackArtifact = {
+    ...packArtifact,
+    downloadAvailable: packEligibility.eligibleForPublishing && packArtifact.downloadAvailable,
+  };
 
   const packEntry: CatalogPackEntry = {
     schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
@@ -337,7 +323,7 @@ function main() {
     pedagogicalVerification: packEligibility.eligibleForPublishing
       ? 'verified'
       : 'pending_human_review',
-    packageArtifact: packArtifact,
+    packageArtifact: gatedPackArtifact,
     lastUpdated,
   };
 

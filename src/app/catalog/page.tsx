@@ -191,7 +191,22 @@ export default function PublicCatalogHomePage() {
           </div>
 
           <div className="space-y-4">
-            {packs.map((pack) => (
+            {packs.length === 0 ? (
+              <div
+                className="rounded-lg border p-6 text-sm"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                No curriculum packs are marked <code className="font-mono">published</code> yet. Existing Phase 1 packages are currently in <code className="font-mono">draft</code> status pending human pedagogical verification. Open your local{' '}
+                <Link href="/library" className="underline" style={{ color: 'var(--text-primary)' }}>
+                  Bookshelf
+                </Link>{' '}
+                to install bundled study drafts or import local `.zip` packages.
+              </div>
+            ) : packs.map((pack) => (
               <article
                 key={pack.id}
                 className="rounded-lg border p-6"
@@ -283,7 +298,18 @@ export default function PublicCatalogHomePage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {books.map((book) => (
+            {books.length === 0 ? (
+              <div
+                className="col-span-full rounded-lg border p-6 text-sm"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                No standalone books have completed human pedagogical sign-off for public distribution yet.
+              </div>
+            ) : books.map((book) => (
               <article
                 key={book.id}
                 className="flex flex-col justify-between space-y-4 rounded-lg border p-5"

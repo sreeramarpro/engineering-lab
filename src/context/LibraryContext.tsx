@@ -240,8 +240,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
             return res;
           }
           await applySnapshot();
-          const { installedBookIds, alreadyInstalledBookIds } = res.data;
-          if (installedBookIds.length === 0 && alreadyInstalledBookIds.length > 0) {
+          const { installedBookIds, alreadyInstalledBookIds, failedBooks } = res.data;
+          if (failedBooks.length > 0) {
+            setLibraryError(failedBooks[0].error);
+            setActionNotice({
+              ok: false,
+              message: `Pack installation incomplete: ${failedBooks.length} book(s) failed (${failedBooks[0].error.message}).`,
+            });
+          } else if (installedBookIds.length === 0 && alreadyInstalledBookIds.length > 0) {
             setActionNotice({
               ok: true,
               message: `All ${alreadyInstalledBookIds.length} books in this pack are already installed.`,
@@ -457,4 +463,8 @@ export function useLibrary(): LibraryContextValue {
     throw new Error('useLibrary must be used within a LibraryProvider');
   }
   return ctx;
+}
+
+export function useOptionalLibrary(): LibraryContextValue | null {
+  return useContext(LibraryContext);
 }

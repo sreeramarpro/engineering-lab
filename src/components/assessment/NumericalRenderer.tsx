@@ -19,6 +19,7 @@ export function NumericalQuestionRenderer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     onSubmitOutcome(evaluateNumericalSubmission(exercise, value));
   };
 

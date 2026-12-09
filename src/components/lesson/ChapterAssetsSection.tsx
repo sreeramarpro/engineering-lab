@@ -3,17 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
+import {
+  isRenderableImageMime,
+  resolveSafeRenderableImageMime,
+} from '@/lib/packages/assetSecurity';
 import type { AssetReference } from '@/types/package';
-
-function isRenderableImageMime(mime: string): boolean {
-  return (
-    mime === 'image/svg+xml' ||
-    mime === 'image/png' ||
-    mime === 'image/jpeg' ||
-    mime === 'image/webp' ||
-    mime === 'image/gif'
-  );
-}
 
 export function ChapterAssetsSection({
   bookId,
@@ -37,8 +31,10 @@ export function ChapterAssetsSection({
         const res = await getBookAsset(bookId, asset.relativePath);
         if (cancelled) return;
         if (res.ok && res.data) {
+          const safeMime = resolveSafeRenderableImageMime(res.data.mimeType, res.data.relativePath);
+          if (!safeMime) continue;
           const copy = new Uint8Array(res.data.data);
-          const blob = new Blob([copy], { type: res.data.mimeType });
+          const blob = new Blob([copy], { type: safeMime });
           const url = URL.createObjectURL(blob);
           createdUrls.push(url);
           next[asset.id] = url;

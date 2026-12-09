@@ -13,9 +13,23 @@ export interface CatalogValidationIssue {
     | 'MISSING_BOOK_REF'
     | 'MISSING_PACK_REF'
     | 'MISSING_SUBJECT_REF'
-    | 'INVALID_PACK_BOOK_LINK';
+    | 'INVALID_PACK_BOOK_LINK'
+    | 'INVALID_PUBLICATION_LIFECYCLE';
   scope: string;
   message: string;
+}
+
+function isVerifiedPublishedEntry(entry: {
+  publicationStatus: string;
+  curriculumLifecycleStatus: string;
+  pedagogicalVerification: string;
+}): boolean {
+  return (
+    entry.publicationStatus === 'published' &&
+    (entry.curriculumLifecycleStatus === 'verified' ||
+      entry.curriculumLifecycleStatus === 'published') &&
+    entry.pedagogicalVerification === 'verified'
+  );
 }
 
 export function validateCatalogManifest(
@@ -68,6 +82,14 @@ export function validateCatalogManifest(
         message: `Book "${b.id}" references missing subject "${b.subjectId}".`,
       });
     }
+
+    if (b.publicationStatus === 'published' && !isVerifiedPublishedEntry(b)) {
+      issues.push({
+        code: 'INVALID_PUBLICATION_LIFECYCLE',
+        scope: `book:${b.id}`,
+        message: `Book "${b.id}" cannot claim publicationStatus "published" while curriculumLifecycleStatus="${b.curriculumLifecycleStatus}" and pedagogicalVerification="${b.pedagogicalVerification}".`,
+      });
+    }
   }
 
   const packIds = new Set<string>();
@@ -107,6 +129,14 @@ export function validateCatalogManifest(
           message: `Pack "${p.id}" references missing subject "${sid}".`,
         });
       }
+    }
+
+    if (p.publicationStatus === 'published' && !isVerifiedPublishedEntry(p)) {
+      issues.push({
+        code: 'INVALID_PUBLICATION_LIFECYCLE',
+        scope: `pack:${p.id}`,
+        message: `Pack "${p.id}" cannot claim publicationStatus "published" while curriculumLifecycleStatus="${p.curriculumLifecycleStatus}" and pedagogicalVerification="${p.pedagogicalVerification}".`,
+      });
     }
   }
 
@@ -208,13 +238,13 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
   }
   const manifest = validation.catalog;
 
-  // Strictly expose ONLY explicitly published packs and books in the public catalog
-  const publishedBooks = manifest.books.filter((b) => b.publicationStatus === 'published');
+  // Strictly expose ONLY verified, human-reviewed, and explicitly published packs and books
+  const publishedBooks = manifest.books.filter(isVerifiedPublishedEntry);
   const publishedBookIds = new Set(publishedBooks.map((b) => b.id));
   const publishedBooksById = new Map(publishedBooks.map((b) => [b.id, b]));
 
   const publishedPacks = manifest.packs
-    .filter((p) => p.publicationStatus === 'published')
+    .filter(isVerifiedPublishedEntry)
     .map((p) => {
       const visibleBookIds = p.bookIds.filter((bid) => publishedBookIds.has(bid));
       return {

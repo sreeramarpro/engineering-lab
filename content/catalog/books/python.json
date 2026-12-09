@@ -389,7 +389,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -400,8 +400,8 @@
     "fileName": "python-programming-1.0.0.zip",
     "downloadPath": "/downloads/python-programming-1.0.0.zip",
     "sizeBytes": 77860,
-    "sha256": "208572ab6835a4768696088249d0f960cd910acb955b9d396a2b9705dc7fd540",
-    "downloadAvailable": true
+    "sha256": "6dc5b9944f4f7f69f1316d087f225c0516849895d7660035c815b3fa562147a7",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

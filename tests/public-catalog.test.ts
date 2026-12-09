@@ -137,7 +137,28 @@ function cloneCatalog(): PublicCatalogManifest {
   return JSON.parse(JSON.stringify(PUBLIC_CATALOG_RAW)) as PublicCatalogManifest;
 }
 
-test('Catalog validation: generated catalog bundle and catalog.json validate cleanly', () => {
+/**
+ * Produces an in-memory test fixture simulating human-verified packages so published catalog
+ * filtering, sorting, search, and ZIP artifact checks are tested without promoting real Phase 1 drafts.
+ */
+function makeVerifiedPublishedFixture(): PublicCatalogManifest {
+  const cat = cloneCatalog();
+  for (const b of cat.books) {
+    b.curriculumLifecycleStatus = 'verified';
+    b.pedagogicalVerification = 'verified';
+    b.publicationStatus = 'published';
+    b.packageArtifact.downloadAvailable = true;
+  }
+  for (const p of cat.packs) {
+    p.curriculumLifecycleStatus = 'verified';
+    p.pedagogicalVerification = 'verified';
+    p.publicationStatus = 'published';
+    p.packageArtifact.downloadAvailable = true;
+  }
+  return cat;
+}
+
+test('Catalog validation: generated catalog bundle and catalog.json validate cleanly and do NOT auto-promote drafts', () => {
   const fromBundle = validateCatalogManifest(PUBLIC_CATALOG_RAW);
   assert.equal(fromBundle.ok, true);
 
@@ -146,10 +167,25 @@ test('Catalog validation: generated catalog bundle and catalog.json validate cle
   const fromDisk = validateCatalogManifest(rawDisk);
   assert.equal(fromDisk.ok, true);
 
-  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
-  assert.equal(service.getPublishedPacks().length, 1);
-  assert.equal(service.getPublishedBooks().length, 5);
-  assert.equal(service.getPublishedSubjects().length, 5);
+  // Real workspace Phase 1 books remain draft / pending_human_review -> 0 publicly published
+  const workspaceService = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+  assert.equal(workspaceService.getPublishedPacks().length, 0);
+  assert.equal(workspaceService.getPublishedBooks().length, 0);
+  assert.equal(workspaceService.getPublishedSubjects().length, 0);
+
+  // Tampered catalog claiming publicationStatus="published" for draft/pending_human_review is rejected
+  const forged = cloneCatalog();
+  forged.books[0].publicationStatus = 'published';
+  const forgedCheck = validateCatalogManifest(forged);
+  assert.equal(forgedCheck.ok, false);
+  if (!forgedCheck.ok) {
+    assert.ok(forgedCheck.issues.some((i) => i.code === 'INVALID_PUBLICATION_LIFECYCLE'));
+  }
+
+  const verifiedService = createPublicCatalogService(makeVerifiedPublishedFixture());
+  assert.equal(verifiedService.getPublishedPacks().length, 1);
+  assert.equal(verifiedService.getPublishedBooks().length, 5);
+  assert.equal(verifiedService.getPublishedSubjects().length, 5);
 });
 
 test('Catalog validation: rejects invalid metadata, duplicate IDs, missing refs, bad versions, and invalid checksums', () => {
@@ -188,20 +224,20 @@ test('Catalog validation: rejects invalid metadata, duplicate IDs, missing refs,
   }
 
   // Invalid SemVer package version
-  const badVersion = cloneCatalog();
+  const badVersion = makeVerifiedPublishedFixture();
   badVersion.books[0].version = 'v1-beta';
   const badVerRes = validateCatalogManifest(badVersion);
   assert.equal(badVerRes.ok, false);
 
   // Missing / malformed SHA-256 checksum
-  const badChecksum = cloneCatalog();
+  const badChecksum = makeVerifiedPublishedFixture();
   badChecksum.books[0].packageArtifact.sha256 = 'not-a-sha256';
   const badChecksumRes = validateCatalogManifest(badChecksum);
   assert.equal(badChecksumRes.ok, false);
 });
 
 test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empty subjects', () => {
-  const modified = cloneCatalog();
+  const modified = makeVerifiedPublishedFixture();
   // Mark Linux Fundamentals as draft (not published)
   const linuxBook = modified.books.find((b) => b.id === 'linux');
   assert.ok(linuxBook);
@@ -252,7 +288,7 @@ test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empt
 });
 
 test('Catalog search, filtering, and sorting work without backend', () => {
-  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+  const service = createPublicCatalogService(makeVerifiedPublishedFixture());
 
   const pythonSearch = service.searchCatalog('Python 3.14');
   assert.ok(pythonSearch.some((h) => h.kind === 'book' && h.id === 'python'));
@@ -275,7 +311,7 @@ test('Catalog search, filtering, and sorting work without backend', () => {
 });
 
 test('Distribution integrity: all 6 ZIPs exist in public/downloads with exact byte size and SHA-256 checksum', () => {
-  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+  const service = createPublicCatalogService(makeVerifiedPublishedFixture());
   const artifacts = [
     ...service.getPublishedPacks().map((p) => ({ label: p.id, artifact: p.packageArtifact })),
     ...service.getPublishedBooks().map((b) => ({ label: b.id, artifact: b.packageArtifact })),
@@ -297,7 +333,7 @@ test('Distribution integrity: all 6 ZIPs exist in public/downloads with exact by
 });
 
 test('Distribution safety: gracefully handles missing ZIP artifact, size mismatch, and checksum mismatch', () => {
-  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+  const service = createPublicCatalogService(makeVerifiedPublishedFixture());
   const pythonArtifact = service.getPublishedBookById('python')!.packageArtifact;
 
   const tempPublicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'englab-catalog-test-'));
@@ -325,7 +361,7 @@ test('Distribution safety: gracefully handles missing ZIP artifact, size mismatc
 });
 
 test('End-to-end Milestone 3 + 4 integration: distributed catalog ZIPs pass SHA-256 check, install offline, and open in reader engine', async () => {
-  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+  const service = createPublicCatalogService(makeVerifiedPublishedFixture());
   const pack = service.getPublishedPackById('programming-foundations');
   assert.ok(pack);
 

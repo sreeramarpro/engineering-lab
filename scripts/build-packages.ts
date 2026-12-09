@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { zipSync, Zippable } from 'fflate';
+import { buildBundledAssetsFile } from './build-bundled-assets';
 import { loadBookFromDirectory, loadPackFromDirectory } from '../src/lib/packages/fsLoader';
 import { extractAndValidateCurriculumZip } from '../src/lib/packages/zipPackageLoader';
 import type { PackManifest } from '../src/types/package';
@@ -118,6 +119,7 @@ export function buildAllDistributionPackages(verbose = true): GeneratedArchiveAr
     console.log(`Built pack archive: dist/packages/${packFileName} (${(packSize / 1024).toFixed(1)} KB)`);
   }
 
+  buildBundledAssetsFile();
   return artifacts;
 }
 

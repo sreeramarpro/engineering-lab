@@ -12,6 +12,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
+import { resolveSafeRenderableImageMime } from '@/lib/packages/assetSecurity';
 import { renderOfflineMathText } from '@/lib/content/mathRenderer';
 import { tokenizeCodeLine } from '@/lib/content/syntaxHighlight';
 import { VisualizationHost } from '@/components/visualizations/VisualizationHost';
@@ -288,8 +289,13 @@ function DiagramBlockView({
       const res = await getBookAsset(bookId, resolvedPath);
       if (cancelled) return;
       if (res.ok && res.data) {
+        const safeMime = resolveSafeRenderableImageMime(res.data.mimeType, res.data.relativePath);
+        if (!safeMime) {
+          setMissingError(true);
+          return;
+        }
         const copy = new Uint8Array(res.data.data);
-        const blob = new Blob([copy], { type: res.data.mimeType });
+        const blob = new Blob([copy], { type: safeMime });
         created = URL.createObjectURL(blob);
         setBlobUrl(created);
         setMissingError(false);

@@ -37,6 +37,7 @@ export class PyodideRunner {
   private lastError: string | null = null;
   private statusListeners = new Set<(status: PyodideRuntimeStatus) => void>();
   private createWorkerFn: () => WorkerLike;
+  private warmupPromise: Promise<void> | null = null;
 
   constructor(createWorkerFn?: () => WorkerLike) {
     this.createWorkerFn =
@@ -111,6 +112,7 @@ export class PyodideRunner {
               ? data.error
               : 'Pyodide runtime initialization failed.';
           this.lastError = msg;
+          this.terminateWorkerOnly();
           this.setStatus('error');
           const req = this.pending.get(Number(data.id));
           if (req) {
@@ -125,9 +127,10 @@ export class PyodideRunner {
           const initFailed = Boolean(data.initFailed);
           if (initFailed) {
             this.lastError =
-              typeof data.stderr === 'string'
+              typeof data.stderr === 'string' && data.stderr
                 ? data.stderr
                 : 'Pyodide initialization failed.';
+            this.terminateWorkerOnly();
             this.setStatus('error');
           } else {
             this.lastError = null;
@@ -156,6 +159,7 @@ export class PyodideRunner {
         if (this.worker !== w) return;
         const msg = err.message || 'Web Worker error';
         this.lastError = msg;
+        this.terminateWorkerOnly();
         this.setStatus('error');
         for (const [id, req] of this.pending.entries()) {
           clearTimeout(req.timeoutId);
@@ -169,12 +173,13 @@ export class PyodideRunner {
 
   public async warmup(timeoutMs = 45000): Promise<void> {
     if (this.status === 'ready') return;
+    if (this.warmupPromise) return this.warmupPromise;
     if (this.status === 'error') {
-      this.resetWorker();
+      this.terminateWorkerOnly();
     }
     const worker = this.ensureWorker();
     const id = ++this.reqCounter;
-    await new Promise<PythonRunResult>((resolve, reject) => {
+    const p = new Promise<void>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         this.pending.delete(id);
         this.lastError =
@@ -183,9 +188,19 @@ export class PyodideRunner {
         this.setStatus('error');
         reject(new Error(this.lastError));
       }, timeoutMs);
-      this.pending.set(id, { resolve, reject, timeoutId });
+      this.pending.set(id, {
+        resolve: () => resolve(),
+        reject,
+        timeoutId,
+      });
       worker.postMessage({ id, type: 'init' });
+    }).finally(() => {
+      if (this.warmupPromise === p) {
+        this.warmupPromise = null;
+      }
     });
+    this.warmupPromise = p;
+    await p;
   }
 
   public async run(
@@ -259,6 +274,7 @@ export class PyodideRunner {
   }
 
   private terminateWorkerOnly() {
+    this.warmupPromise = null;
     if (this.worker) {
       const w = this.worker;
       w.onmessage = null;

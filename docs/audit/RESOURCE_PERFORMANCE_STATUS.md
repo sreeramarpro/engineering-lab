@@ -1,0 +1,22 @@
+# Engineering Lab — Resource & Performance Audit Status
+
+- **Audit Status:** `Completed` (Audit-only; zero application/curriculum/config files modified)
+- **Audit Report:** [RESOURCE_PERFORMANCE_AUDIT.md](file:///c:/Users/ayith/OneDrive/Desktop/learning/docs/audit/RESOURCE_PERFORMANCE_AUDIT.md)
+- **Environment:** Windows 11 (`10.0.26300`), Intel Core Ultra 5 226V (8 logical CPUs), `15.48 GB` RAM, Node `v24.21.0`, `Chrome/158.0.8127.108` (`HeadlessChrome`), Next.js `16.5.1` production build (`next start -p 3007`)
+- **Workloads Tested:**
+  - Cold startup (`953 ms` usable, `726.5 KB`, `10.79 MB` heap, `1` `82 ms` long task)
+  - Warm startup (`508 ms` usable, `26.1 KB`, `0` long tasks)
+  - 15s Idle (`0 ms` script delta, `0` layout delta, `0` network requests)
+  - General SPA Navigation (`8–68 ms`) & `SearchDialog` (`284 ms`)
+  - Pyodide Cold Init (`2,662 ms`, `5,471.1 KB` from `cdn.jsdelivr.net`), Warm Runs (`57–74 ms`), 500k Compute (`70 ms`), Leave-Lesson Retention (`+140.9–204.4 MB` OS Working Set retained)
+  - CodeMirror (`12.7 ms` avg keystroke, `327 ms` 120-line paste)
+  - Direct Lesson / Visualization Load (`/lessons/net-02-tcp-udp`, `2,445–2,462 ms`)
+  - ZIP Pack Install (`programming-foundations-1.0.0.zip` `228.9 KB` -> `104 ms` total, `+275.8 KB` IDB)
+  - Notes & Learner Storage (`6 ms` save, `1,164` bytes `localStorage` total)
+  - Mobile Emulation (`390x844`, `4x` CPU throttle: `1,972 ms` load, `61.18 MB` heap, `0` overflow)
+- **Key Findings:**
+  - **High:** Pyodide fetches `5.34 MB` externally from `cdn.jsdelivr.net` (`2,662 ms` cold) and blocks offline Python (`M7 CORE-02`).
+  - **Medium:** Singleton Pyodide worker retains `~141–204 MB` OS Working Set across non-Python routes; direct deep-link lesson loads take `~2.45 s` due to full IndexedDB snapshot hydration.
+  - **Acceptable:** SPA nav, CodeMirror, ZIP extraction/commit, idle CPU, and `localStorage` persistence are fast and well within target.
+- **Unavailable Measurements:** Isolated per-worker RAM (only process-tree WorkingSet/PrivateBytes available on Windows), interactive visualization click frame deltas on `net-02-tcp-udp`, and real mobile device battery/thermal metrics.
+- **Sufficiency Decision:** **Yes** — measurements are sufficient to proceed directly to justified optimizations and M7+ platform completion without further auditing.

@@ -9,6 +9,7 @@ import {
   LibraryIDBStore,
 } from '@/lib/library/idbStore';
 import { buildImportPreviewPlan } from '@/lib/library/importPlanner';
+import { validateSafeAssetEntry } from '@/lib/packages/assetSecurity';
 import { LoadedBookPackage, validateBookPackage } from '@/lib/packages/validator';
 import {
   extractAndValidateCurriculumZip,
@@ -103,6 +104,7 @@ export interface LocalLibraryService {
     currentInstalled: InstalledBookRecord[],
     options?: {
       onProgress?: (progress: PackInstallProgress) => void;
+      abortBeforeCommit?: boolean;
     }
   ) => Promise<LibraryActionResult<InstallPackOutcome>>;
   inspectZipPackage: (params: {
@@ -365,7 +367,27 @@ export function createLocalLibraryService(deps?: {
       installStatus: 'installed',
     };
 
+    const storedAssets: StoredBookAssetRecord[] = [];
+    for (const asset of source.assets) {
+      const secErr = validateSafeAssetEntry(asset.relativePath, asset.data, asset.mimeType);
+      if (secErr) {
+        return {
+          ok: false,
+          error: makeServiceError('VALIDATION_FAILED', secErr.message),
+        };
+      }
+      storedAssets.push({
+        assetKey: `${valRes.book.manifest.id}::${asset.relativePath}`,
+        bookId: valRes.book.manifest.id,
+        relativePath: asset.relativePath,
+        mimeType: asset.mimeType,
+        data: asset.data,
+        storedAt: now,
+      });
+    }
+
     return idb.putBookAtomic(record, valRes.book, {
+      assets: storedAssets,
       abortBeforeCommit: options?.abortBeforeCommit,
       leaveInstallingState: options?.leaveInstallingState,
     });
@@ -376,6 +398,7 @@ export function createLocalLibraryService(deps?: {
     currentInstalled: InstalledBookRecord[],
     options?: {
       onProgress?: (progress: PackInstallProgress) => void;
+      abortBeforeCommit?: boolean;
     }
   ): Promise<LibraryActionResult<InstallPackOutcome>> => {
     const pack = catalog.getPack(packId);
@@ -389,10 +412,17 @@ export function createLocalLibraryService(deps?: {
       };
     }
 
-    const workingInstalled = [...currentInstalled];
+    const existingMap = new Map(
+      currentInstalled
+        .filter((r) => r.installStatus === 'installed')
+        .map((r) => [r.bookId, r])
+    );
     const installedBookIds: string[] = [];
     const alreadyInstalledBookIds: string[] = [];
-    const failedBooks: { bookId: string; error: LibraryErrorInfo }[] = [];
+    const booksToWrite: { record: InstalledBookRecord; packageData: LoadedBookPackage }[] = [];
+    const assetsToWrite: StoredBookAssetRecord[] = [];
+    const replaceAssetBookIds: string[] = [];
+    const now = new Date().toISOString();
 
     const sortedRefs = [...pack.books].sort((a, b) => a.order - b.order);
     for (let idx = 0; idx < sortedRefs.length; idx++) {
@@ -406,29 +436,97 @@ export function createLocalLibraryService(deps?: {
         total: sortedRefs.length,
       });
 
-      if (isBookInstalled(ref.bookId, workingInstalled)) {
+      const existing = existingMap.get(ref.bookId);
+      if (existing) {
         alreadyInstalledBookIds.push(ref.bookId);
+        // Ensure existing installed record tracks membership in this pack cleanly
+        if (bookSrc) {
+          const owners = getBookPackIds(existing);
+          if (!owners.includes(pack.id)) {
+            owners.push(pack.id);
+            booksToWrite.push({
+              record: {
+                ...existing,
+                packId: existing.packId ?? pack.id,
+                installedFromPackIds: owners,
+                updatedAt: now,
+              },
+              packageData: bookSrc.packageData,
+            });
+          }
+        }
         continue;
       }
-      const res = await installBook(ref.bookId, workingInstalled);
-      if (res.ok) {
-        installedBookIds.push(ref.bookId);
-        workingInstalled.push(res.data.record);
-      } else {
-        failedBooks.push({ bookId: ref.bookId, error: res.error });
+
+      if (!bookSrc) {
+        return {
+          ok: false,
+          error: makeServiceError(
+            'NOT_FOUND_IN_CATALOG',
+            `Book "${ref.bookId}" required by pack "${pack.title}" was not found in the catalog.`
+          ),
+        };
       }
+
+      const knownExternalChapters = new Set<string>(
+        bookSrc.packageData.curriculumMap.externalPrerequisites ?? []
+      );
+      const knownExternalBooks = new Set<string>(bookSrc.packageData.manifest.prerequisites);
+      const valRes = validateBookPackage(
+        bookSrc.packageData,
+        knownExternalChapters,
+        knownExternalBooks
+      );
+      if (!valRes.ok) {
+        return {
+          ok: false,
+          error: makeServiceError(
+            'VALIDATION_FAILED',
+            `Book package "${ref.bookId}" failed validation: ${valRes.issues[0]?.message ?? 'unknown error'}`
+          ),
+        };
+      }
+
+      for (const asset of bookSrc.assets) {
+        const secErr = validateSafeAssetEntry(asset.relativePath, asset.data, asset.mimeType);
+        if (secErr) {
+          return {
+            ok: false,
+            error: makeServiceError('VALIDATION_FAILED', secErr.message),
+          };
+        }
+        assetsToWrite.push({
+          assetKey: `${valRes.book.manifest.id}::${asset.relativePath}`,
+          bookId: valRes.book.manifest.id,
+          relativePath: asset.relativePath,
+          mimeType: asset.mimeType,
+          data: asset.data,
+          storedAt: now,
+        });
+      }
+
+      const record: InstalledBookRecord = {
+        bookId: valRes.book.manifest.id,
+        slug: valRes.book.manifest.slug,
+        title: valRes.book.manifest.title,
+        contentVersion: valRes.book.manifest.contentVersion,
+        packageSchemaVersion: valRes.book.manifest.schemaVersion,
+        librarySchemaVersion: LIBRARY_SCHEMA_VERSION,
+        lifecycleStatus: valRes.book.qualityReport.lifecycleStatus,
+        installedAt: now,
+        updatedAt: now,
+        sourceKind: 'bundled-pack',
+        packId: pack.id,
+        installedFromPackIds: [pack.id],
+        installStatus: 'installed',
+      };
+
+      booksToWrite.push({ record, packageData: valRes.book });
+      replaceAssetBookIds.push(valRes.book.manifest.id);
+      installedBookIds.push(ref.bookId);
     }
 
-    if (failedBooks.length > 0 && installedBookIds.length === 0) {
-      return { ok: false, error: failedBooks[0].error };
-    }
-
-    const finalBookIds = pack.books
-      .map((b) => b.bookId)
-      .filter((id) => isBookInstalled(id, workingInstalled));
-
-    const now = new Date().toISOString();
-    await idb.putPackRecord({
+    const packRecord: InstalledPackRecord = {
       packId: pack.id,
       title: pack.title,
       description: pack.description,
@@ -437,9 +535,21 @@ export function createLocalLibraryService(deps?: {
       installedAt: now,
       updatedAt: now,
       sourceKind: 'bundled-pack',
-      bookIds: finalBookIds,
+      bookIds: sortedRefs.map((b) => b.bookId),
       packManifest: pack,
+    };
+
+    const commitRes = await idb.putImportBundleAtomic({
+      books: booksToWrite,
+      assets: assetsToWrite,
+      replaceAssetBookIds,
+      pack: packRecord,
+      options: { abortBeforeCommit: options?.abortBeforeCommit },
     });
+
+    if (!commitRes.ok) {
+      return { ok: false, error: commitRes.error };
+    }
 
     return {
       ok: true,
@@ -447,7 +557,7 @@ export function createLocalLibraryService(deps?: {
         packId: pack.id,
         installedBookIds,
         alreadyInstalledBookIds,
-        failedBooks,
+        failedBooks: [],
       },
     };
   };
@@ -509,6 +619,7 @@ export function createLocalLibraryService(deps?: {
 
     const booksToWrite: { record: InstalledBookRecord; packageData: LoadedBookPackage }[] = [];
     const assetsToWrite: StoredBookAssetRecord[] = [];
+    const replaceAssetBookIds: string[] = [];
     const installedBookIds: string[] = [];
     const updatedBookIds: string[] = [];
     const attachedSharedBookIds: string[] = [];
@@ -579,6 +690,7 @@ export function createLocalLibraryService(deps?: {
       };
 
       booksToWrite.push({ record, packageData: incomingPkg });
+      replaceAssetBookIds.push(incomingPkg.manifest.id);
 
       for (const a of staged.assets) {
         if (a.bookId === incomingPkg.manifest.id) {
@@ -641,6 +753,7 @@ export function createLocalLibraryService(deps?: {
     const writeRes = await idb.putImportBundleAtomic({
       books: booksToWrite,
       assets: assetsToWrite,
+      replaceAssetBookIds,
       pack: packRecord,
       options: { abortBeforeCommit },
     });

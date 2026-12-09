@@ -268,7 +268,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -279,8 +279,8 @@
     "fileName": "computer-science-fundamentals-1.0.0.zip",
     "downloadPath": "/downloads/computer-science-fundamentals-1.0.0.zip",
     "sizeBytes": 44213,
-    "sha256": "2b91189b9ddea24c4af818c15b1597824156f7a9f9055353137bc6a145cee744",
-    "downloadAvailable": true
+    "sha256": "05eec429a3d28116c3025f840527996103edf5bef415b64d6df4808532a48525",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

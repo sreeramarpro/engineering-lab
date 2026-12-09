@@ -86,12 +86,12 @@ function createMockIDBFactory() {
                 } as unknown as IDBObjectStore;
               },
             };
-            queueMicrotask(() => {
+            setTimeout(() => {
               if (!done) {
                 done = true;
                 (tx.oncomplete as (() => void) | null)?.();
               }
-            });
+            }, 0);
             return tx as unknown as IDBTransaction;
           },
           close() {},

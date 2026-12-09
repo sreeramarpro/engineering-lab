@@ -1,4 +1,5 @@
 import { DEFAULT_ZIP_SECURITY_LIMITS, ZipSecurityLimits } from '@/lib/packages/limits';
+import { validateSafeAssetEntry } from '@/lib/packages/assetSecurity';
 import {
   BookManifestSchema,
   PackManifestSchema,
@@ -136,6 +137,13 @@ function extractBookAssetsFromArchive(
         return {
           ok: false,
           message: `Declared asset "${asset.relativePath}" is missing inside ZIP archive.`,
+        };
+      }
+      const assetSecurityErr = validateSafeAssetEntry(asset.relativePath, bytes, asset.mimeType);
+      if (assetSecurityErr) {
+        return {
+          ok: false,
+          message: assetSecurityErr.message,
         };
       }
       assets.push({

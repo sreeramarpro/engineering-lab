@@ -35,11 +35,13 @@ export function FillCodeBlanksRenderer({
   const [answers, setAnswers] = useState<Record<string, string>>(() => parseSavedBlanks(record));
 
   const updateBlank = (id: string, val: string) => {
+    if (disabled) return;
     setAnswers((prev) => ({ ...prev, [id]: val }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     onSubmitOutcome(evaluateFillCodeBlanksSubmission(exercise, answers));
   };
 

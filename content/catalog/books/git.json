@@ -211,7 +211,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -222,8 +222,8 @@
     "fileName": "git-and-github-1.0.0.zip",
     "downloadPath": "/downloads/git-and-github-1.0.0.zip",
     "sizeBytes": 29382,
-    "sha256": "2162caeb7802aeab0d12b33995ac78e60e2f931ccdd21e9dbcefb76df78a569d",
-    "downloadAvailable": true
+    "sha256": "ff250005d4889bdc028a2ae0468200445e5d39c3d4672d63148be8e38d947c0b",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

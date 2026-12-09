@@ -1,5 +1,8 @@
-import { unzipSync } from 'fflate';
+import { Inflate } from 'fflate';
 import { DEFAULT_ZIP_SECURITY_LIMITS, ZipSecurityLimits } from '@/lib/packages/limits';
+import { validateSafeAssetEntry, validateSafeSvgBytes } from '@/lib/packages/assetSecurity';
+
+export { validateSafeSvgBytes };
 
 export type ZipReadErrorCode =
   | 'ARCHIVE_EMPTY'
@@ -10,7 +13,8 @@ export type ZipReadErrorCode =
   | 'ARCHIVE_FORBIDDEN_EXTENSION'
   | 'ARCHIVE_UNSUPPORTED_COMPRESSION'
   | 'ARCHIVE_BOMB_DETECTED'
-  | 'ARCHIVE_UNSAFE_SVG';
+  | 'ARCHIVE_UNSAFE_SVG'
+  | 'ARCHIVE_UNSAFE_ASSET';
 
 export interface ZipReadError {
   code: ZipReadErrorCode;
@@ -30,13 +34,42 @@ interface CentralDirEntry {
   rawName: string;
   normalizedName: string;
   isDirectory: boolean;
+  flags: number;
   compressionMethod: number;
+  crc32: number;
   compressedSize: number;
   uncompressedSize: number;
+  dataStart: number;
+  dataEnd: number;
 }
 
 const EOCD_SIG = 0x06054b50;
 const CDH_SIG = 0x02014b50;
+const LFH_SIG = 0x04034b50;
+const ZIP64_SENTINEL_32 = 0xffffffff;
+const FLAG_ENCRYPTED = 0x0001;
+const FLAG_DATA_DESCRIPTOR = 0x0008;
+const CHUNK_SIZE = 16 * 1024;
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function computeCrc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.byteLength; i++) {
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function getExtension(posixPath: string): string {
   const base = posixPath.split('/').pop() ?? '';
@@ -139,9 +172,9 @@ export function validateAndNormalizeZipEntryPath(
 }
 
 /**
- * Parses the PKZIP End of Central Directory & Central Directory headers prior to inflating
- * any compressed payload so compression bombs, unsupported methods, traversal paths,
- * and duplicate entry names are rejected before inflating bytes.
+ * Parses EOCD, Central Directory, AND each referenced Local File Header prior to inflating any
+ * bytes so encryption, ZIP64 overflows, Local/CD filename or metadata mismatches, invalid
+ * bit-3 data descriptors, missing compressed sizes, and compression bombs fail pre-allocation.
  */
 function inspectZipCentralDirectory(
   bytes: Uint8Array,
@@ -160,7 +193,6 @@ function inspectZipCentralDirectory(
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const decoder = new TextDecoder('utf-8', { fatal: false });
 
-  // Search backward for EOCD signature (0x06054b50) within last 64KB + 22 bytes
   const minOffset = Math.max(0, bytes.byteLength - 65557);
   let eocdOffset = -1;
   for (let i = bytes.byteLength - 22; i >= minOffset; i--) {
@@ -180,9 +212,22 @@ function inspectZipCentralDirectory(
     };
   }
 
+  const diskNum = view.getUint16(eocdOffset + 4, true);
+  const cdDiskNum = view.getUint16(eocdOffset + 6, true);
+  const diskEntries = view.getUint16(eocdOffset + 8, true);
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   const cdSize = view.getUint32(eocdOffset + 12, true);
   const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  if (diskNum !== 0 || cdDiskNum !== 0 || diskEntries !== totalEntries) {
+    return {
+      ok: false,
+      error: {
+        code: 'ARCHIVE_MALFORMED',
+        message: 'Multi-disk or split ZIP archives are not supported.',
+      },
+    };
+  }
 
   if (totalEntries === 0) {
     return {
@@ -204,12 +249,16 @@ function inspectZipCentralDirectory(
     };
   }
 
-  if (cdOffset + cdSize > eocdOffset) {
+  if (
+    cdSize === ZIP64_SENTINEL_32 ||
+    cdOffset === ZIP64_SENTINEL_32 ||
+    cdOffset + cdSize > eocdOffset
+  ) {
     return {
       ok: false,
       error: {
         code: 'ARCHIVE_MALFORMED',
-        message: 'Corrupt ZIP Central Directory bounds.',
+        message: 'Corrupt or unsupported ZIP Central Directory bounds.',
       },
     };
   }
@@ -220,7 +269,7 @@ function inspectZipCentralDirectory(
   let declaredTotalUncompressed = 0;
 
   for (let idx = 0; idx < totalEntries; idx++) {
-    if (cursor + 46 > bytes.byteLength || view.getUint32(cursor, true) !== CDH_SIG) {
+    if (cursor + 46 > cdOffset + cdSize || view.getUint32(cursor, true) !== CDH_SIG) {
       return {
         ok: false,
         error: {
@@ -230,14 +279,17 @@ function inspectZipCentralDirectory(
       };
     }
 
+    const flags = view.getUint16(cursor + 8, true);
     const compressionMethod = view.getUint16(cursor + 10, true);
+    const crc32 = view.getUint32(cursor + 16, true);
     const compressedSize = view.getUint32(cursor + 20, true);
     const uncompressedSize = view.getUint32(cursor + 24, true);
     const nameLen = view.getUint16(cursor + 28, true);
     const extraLen = view.getUint16(cursor + 30, true);
     const commentLen = view.getUint16(cursor + 32, true);
+    const localHeaderOffset = view.getUint32(cursor + 42, true);
 
-    if (cursor + 46 + nameLen > bytes.byteLength) {
+    if (cursor + 46 + nameLen > cdOffset + cdSize) {
       return {
         ok: false,
         error: {
@@ -253,6 +305,120 @@ function inspectZipCentralDirectory(
     const pathRes = validateAndNormalizeZipEntryPath(rawName, limits);
     if (!pathRes.ok) {
       return pathRes;
+    }
+
+    // Verify paired Local File Header exists inside archive before Central Directory
+    if (
+      localHeaderOffset === ZIP64_SENTINEL_32 ||
+      localHeaderOffset + 30 > cdOffset ||
+      view.getUint32(localHeaderOffset, true) !== LFH_SIG
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_MALFORMED',
+          message: `Malformed Local File Header for "${pathRes.normalized}".`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    const lfFlags = view.getUint16(localHeaderOffset + 6, true);
+    const lfMethod = view.getUint16(localHeaderOffset + 8, true);
+    const lfCrc32 = view.getUint32(localHeaderOffset + 14, true);
+    const lfCompressedSize = view.getUint32(localHeaderOffset + 18, true);
+    const lfUncompressedSize = view.getUint32(localHeaderOffset + 22, true);
+    const lfNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const lfExtraLen = view.getUint16(localHeaderOffset + 28, true);
+
+    if (localHeaderOffset + 30 + lfNameLen + lfExtraLen > cdOffset) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_MALFORMED',
+          message: `Truncated Local File Header for "${pathRes.normalized}".`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    const lfRawName = decoder.decode(
+      bytes.subarray(localHeaderOffset + 30, localHeaderOffset + 30 + lfNameLen)
+    );
+    if (lfRawName !== rawName) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_MALFORMED',
+          message: `Local File Header filename ("${lfRawName}") disagrees with Central Directory entry ("${rawName}").`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    if ((flags & FLAG_ENCRYPTED) !== 0 || (lfFlags & FLAG_ENCRYPTED) !== 0) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_UNSUPPORTED_COMPRESSION',
+          message: `Encrypted ZIP entry "${pathRes.normalized}" is not supported.`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    if (
+      !limits.allowedCompressionMethods.has(compressionMethod) ||
+      !limits.allowedCompressionMethods.has(lfMethod)
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_UNSUPPORTED_COMPRESSION',
+          message: `Unsupported ZIP compression method (${!limits.allowedCompressionMethods.has(compressionMethod) ? compressionMethod : lfMethod}) on "${pathRes.normalized}". Only Store (0) and Deflate (8) are supported.`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    if (lfMethod !== compressionMethod) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_MALFORMED',
+          message: `Compression method mismatch between Local Header and Central Directory on "${pathRes.normalized}".`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    if (
+      compressedSize === ZIP64_SENTINEL_32 ||
+      uncompressedSize === ZIP64_SENTINEL_32 ||
+      lfCompressedSize === ZIP64_SENTINEL_32 ||
+      lfUncompressedSize === ZIP64_SENTINEL_32
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_TOO_LARGE',
+          message: `ZIP64 entry sizes on "${pathRes.normalized}" exceed supported archive limits.`,
+          entryPath: pathRes.normalized,
+        },
+      };
+    }
+
+    const dataStart = localHeaderOffset + 30 + lfNameLen + lfExtraLen;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > cdOffset) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_MALFORMED',
+          message: `Compressed byte span for "${pathRes.normalized}" exceeds archive bounds.`,
+          entryPath: pathRes.normalized,
+        },
+      };
     }
 
     if (!pathRes.isDirectory) {
@@ -279,6 +445,73 @@ function inspectZipCentralDirectory(
         };
       }
 
+      const cdHasBit3 = (flags & FLAG_DATA_DESCRIPTOR) !== 0;
+      const lfHasBit3 = (lfFlags & FLAG_DATA_DESCRIPTOR) !== 0;
+      if (cdHasBit3 !== lfHasBit3) {
+        return {
+          ok: false,
+          error: {
+            code: 'ARCHIVE_MALFORMED',
+            message: `Inconsistent bit-3 data descriptor flags on "${pathRes.normalized}".`,
+            entryPath: pathRes.normalized,
+          },
+        };
+      }
+
+      if (!cdHasBit3) {
+        if (
+          lfCompressedSize !== compressedSize ||
+          lfUncompressedSize !== uncompressedSize ||
+          lfCrc32 !== crc32
+        ) {
+          return {
+            ok: false,
+            error: {
+              code: 'ARCHIVE_MALFORMED',
+              message: `Header size or CRC mismatch between Local Header and Central Directory on "${pathRes.normalized}".`,
+              entryPath: pathRes.normalized,
+            },
+          };
+        }
+      } else {
+        // Streaming bit-3 ZIPs carry 0 in Local Header but must provide valid Central Directory sizes
+        const validBit3Local =
+          (lfCompressedSize === 0 && lfUncompressedSize === 0) ||
+          (lfCompressedSize === compressedSize && lfUncompressedSize === uncompressedSize);
+        if (!validBit3Local || (compressedSize === 0 && uncompressedSize > 0)) {
+          return {
+            ok: false,
+            error: {
+              code: 'ARCHIVE_MALFORMED',
+              message: `Malformed bit-3 data descriptor metadata on "${pathRes.normalized}".`,
+              entryPath: pathRes.normalized,
+            },
+          };
+        }
+      }
+
+      if (compressionMethod === 8 && compressedSize === 0) {
+        return {
+          ok: false,
+          error: {
+            code: 'ARCHIVE_MALFORMED',
+            message: `Deflate entry "${pathRes.normalized}" declares zero compressed bytes.`,
+            entryPath: pathRes.normalized,
+          },
+        };
+      }
+
+      if (compressionMethod === 0 && compressedSize !== uncompressedSize) {
+        return {
+          ok: false,
+          error: {
+            code: 'ARCHIVE_MALFORMED',
+            message: `Stored entry "${pathRes.normalized}" has mismatched compressed and uncompressed sizes.`,
+            entryPath: pathRes.normalized,
+          },
+        };
+      }
+
       if (uncompressedSize > limits.maxSingleFileBytes) {
         return {
           ok: false,
@@ -292,14 +525,13 @@ function inspectZipCentralDirectory(
 
       if (
         uncompressedSize > limits.ratioCheckMinBytes &&
-        compressedSize > 0 &&
-        uncompressedSize / compressedSize > limits.maxCompressionRatio
+        (compressedSize === 0 || uncompressedSize / compressedSize > limits.maxCompressionRatio)
       ) {
         return {
           ok: false,
           error: {
             code: 'ARCHIVE_BOMB_DETECTED',
-            message: `Potential compression bomb detected on "${pathRes.normalized}" (ratio ${Math.round(uncompressedSize / compressedSize)}:1).`,
+            message: `Potential compression bomb detected on "${pathRes.normalized}" (ratio ${compressedSize === 0 ? '∞' : Math.round(uncompressedSize / compressedSize)}:1).`,
             entryPath: pathRes.normalized,
           },
         };
@@ -321,9 +553,13 @@ function inspectZipCentralDirectory(
       rawName,
       normalizedName: pathRes.normalized,
       isDirectory: pathRes.isDirectory,
+      flags,
       compressionMethod,
+      crc32,
       compressedSize,
       uncompressedSize,
+      dataStart,
+      dataEnd,
     });
   }
 
@@ -331,40 +567,128 @@ function inspectZipCentralDirectory(
 }
 
 /**
- * Verifies an imported SVG asset contains no active scripts, event handlers,
- * foreignObject HTML embeddings, or external network references.
+ * Inflates a single DEFLATE entry in bounded chunks so decompression bombs with spoofed headers
+ * abort immediately mid-stream before exhausting browser memory.
  */
-export function validateSafeSvgBytes(
-  entryPath: string,
-  bytes: Uint8Array
-): ZipReadError | null {
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-  const lower = text.toLowerCase();
+function inflateEntryBounded(
+  compressedSlice: Uint8Array,
+  entry: CentralDirEntry,
+  remainingArchiveBudget: number,
+  limits: ZipSecurityLimits
+): { ok: true; data: Uint8Array } | { ok: false; error: ZipReadError } {
+  if (entry.compressionMethod === 0) {
+    if (compressedSlice.byteLength > limits.maxSingleFileBytes) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_TOO_LARGE',
+          message: `Entry "${entry.normalizedName}" exceeds single-file byte limit.`,
+          entryPath: entry.normalizedName,
+        },
+      };
+    }
+    if (compressedSlice.byteLength > remainingArchiveBudget) {
+      return {
+        ok: false,
+        error: {
+          code: 'ARCHIVE_TOO_LARGE',
+          message: 'Actual decompressed payload exceeds maximum archive limit.',
+        },
+      };
+    }
+    return { ok: true, data: new Uint8Array(compressedSlice) };
+  }
 
-  if (lower.includes('<script') || lower.includes('<foreignobject') || lower.includes('<iframe') || lower.includes('<object')) {
+  const chunks: Uint8Array[] = [];
+  let entryTotal = 0;
+  let sawFinal = false;
+  let abortError: ZipReadError | null = null;
+
+  const inflater = new Inflate((chunk, final) => {
+    if (abortError) return;
+    entryTotal += chunk.byteLength;
+
+    if (entryTotal > limits.maxSingleFileBytes) {
+      abortError = {
+        code: 'ARCHIVE_TOO_LARGE',
+        message: `Inflated file "${entry.normalizedName}" exceeds limit (${limits.maxSingleFileBytes} bytes).`,
+        entryPath: entry.normalizedName,
+      };
+      return;
+    }
+
+    if (entryTotal > remainingArchiveBudget) {
+      abortError = {
+        code: 'ARCHIVE_TOO_LARGE',
+        message: 'Actual decompressed payload exceeds maximum archive limit.',
+      };
+      return;
+    }
+
+    if (
+      entryTotal > limits.ratioCheckMinBytes &&
+      (entry.compressedSize === 0 || entryTotal / entry.compressedSize > limits.maxCompressionRatio)
+    ) {
+      abortError = {
+        code: 'ARCHIVE_BOMB_DETECTED',
+        message: `Decompression bomb detected on "${entry.normalizedName}" (actual ratio ${entry.compressedSize === 0 ? '∞' : Math.round(entryTotal / entry.compressedSize)}:1).`,
+        entryPath: entry.normalizedName,
+      };
+      return;
+    }
+
+    if (chunk.byteLength > 0) {
+      chunks.push(chunk);
+    }
+    if (final) {
+      sawFinal = true;
+    }
+  });
+
+  try {
+    for (let offset = 0; offset < compressedSlice.byteLength; offset += CHUNK_SIZE) {
+      const end = Math.min(compressedSlice.byteLength, offset + CHUNK_SIZE);
+      const isLast = end === compressedSlice.byteLength;
+      inflater.push(compressedSlice.subarray(offset, end), isLast);
+      if (abortError) {
+        return { ok: false, error: abortError };
+      }
+    }
+  } catch (err) {
+    if (abortError) return { ok: false, error: abortError };
     return {
-      code: 'ARCHIVE_UNSAFE_SVG',
-      message: `SVG asset "${entryPath}" contains forbidden active elements (<script>, <foreignObject>, etc.).`,
-      entryPath,
-    };
-  }
-  if (/\son[a-z]+\s*=/i.test(text) || /javascript:/i.test(text)) {
-    return {
-      code: 'ARCHIVE_UNSAFE_SVG',
-      message: `SVG asset "${entryPath}" contains inline event handlers or javascript: URIs.`,
-      entryPath,
-    };
-  }
-  // Block external URL references (http:// or https://) in href/xlink:href/url() attributes inside SVGs
-  if (/(?:href|src|url)\s*(?:=|\()\s*["']?\s*https?:\/\//i.test(text)) {
-    return {
-      code: 'ARCHIVE_UNSAFE_SVG',
-      message: `SVG asset "${entryPath}" references external HTTP(S) resources, which are blocked for offline security.`,
-      entryPath,
+      ok: false,
+      error: {
+        code: 'ARCHIVE_MALFORMED',
+        message: `Failed to decompress "${entry.normalizedName}": ${err instanceof Error ? err.message : String(err)}`,
+        entryPath: entry.normalizedName,
+      },
     };
   }
 
-  return null;
+  if (abortError) {
+    return { ok: false, error: abortError };
+  }
+
+  if (!sawFinal) {
+    return {
+      ok: false,
+      error: {
+        code: 'ARCHIVE_MALFORMED',
+        message: `Truncated or malformed deflate stream for "${entry.normalizedName}".`,
+        entryPath: entry.normalizedName,
+      },
+    };
+  }
+
+  const out = new Uint8Array(entryTotal);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.byteLength;
+  }
+
+  return { ok: true, data: out };
 }
 
 export function readAndValidateZipArchive(
@@ -396,10 +720,8 @@ export function readAndValidateZipArchive(
     return cdCheck;
   }
 
-  const cdMap = new Map(
-    cdCheck.entries.filter((e) => !e.isDirectory).map((e) => [e.rawName, e])
-  );
-  if (cdMap.size === 0) {
+  const fileEntries = cdCheck.entries.filter((e) => !e.isDirectory);
+  if (fileEntries.length === 0) {
     return {
       ok: false,
       error: {
@@ -409,141 +731,59 @@ export function readAndValidateZipArchive(
     };
   }
 
-  let runningUncompressed = 0;
-  let filterViolation: ZipReadError | null = null;
-  let inflatedMap: Record<string, Uint8Array>;
-
-  try {
-    inflatedMap = unzipSync(zipBytes, {
-      filter: (file) => {
-        if (filterViolation) return false;
-        if (file.name.endsWith('/')) return false;
-
-        // Ignore macOS metadata artifacts cleanly if present? Better: reject unsafe paths; normal __MACOSX without unsafe paths still must respect caps
-        const cdEntry = cdMap.get(file.name);
-        if (!cdEntry) {
-          // Local header filename disagreed with Central Directory -> suspicious mismatch
-          const pCheck = validateAndNormalizeZipEntryPath(file.name, limits);
-          if (!pCheck.ok) {
-            filterViolation = pCheck.error;
-            return false;
-          }
-          if (!limits.allowedCompressionMethods.has(file.compression)) {
-            filterViolation = {
-              code: 'ARCHIVE_UNSUPPORTED_COMPRESSION',
-              message: `Unsupported compression method (${file.compression}) in "${file.name}".`,
-              entryPath: file.name,
-            };
-            return false;
-          }
-        }
-
-        const estSize = Math.max(file.originalSize, cdEntry?.uncompressedSize ?? 0);
-        if (estSize > limits.maxSingleFileBytes) {
-          filterViolation = {
-            code: 'ARCHIVE_TOO_LARGE',
-            message: `File "${file.name}" exceeds max single file size limit.`,
-            entryPath: file.name,
-          };
-          return false;
-        }
-        runningUncompressed += estSize;
-        if (runningUncompressed > limits.maxUncompressedBytes) {
-          filterViolation = {
-            code: 'ARCHIVE_TOO_LARGE',
-            message: 'Total uncompressed archive size exceeds safety limit.',
-          };
-          return false;
-        }
-        return true;
-      },
-    });
-  } catch (err) {
-    if (filterViolation) {
-      return { ok: false, error: filterViolation };
-    }
-    return {
-      ok: false,
-      error: {
-        code: 'ARCHIVE_MALFORMED',
-        message: `Failed to read ZIP archive: ${err instanceof Error ? err.message : String(err)}`,
-      },
-    };
-  }
-
-  if (filterViolation) {
-    return { ok: false, error: filterViolation };
-  }
-
-  // Post-inflation exact byte verification against spoofed local headers / zip bombs
   let actualTotalBytes = 0;
   const rawNormalizedFiles = new Map<string, Uint8Array>();
 
-  for (const [rawName, data] of Object.entries(inflatedMap)) {
-    const normCheck = validateAndNormalizeZipEntryPath(rawName, limits);
-    if (!normCheck.ok) {
-      return normCheck;
+  for (const entry of fileEntries) {
+    const slice = zipBytes.subarray(entry.dataStart, entry.dataEnd);
+    const inflated = inflateEntryBounded(
+      slice,
+      entry,
+      limits.maxUncompressedBytes - actualTotalBytes,
+      limits
+    );
+    if (!inflated.ok) {
+      return inflated;
     }
-    if (normCheck.isDirectory) continue;
 
-    if (rawNormalizedFiles.has(normCheck.normalized)) {
+    const data = inflated.data;
+    if (data.byteLength !== entry.uncompressedSize) {
       return {
         ok: false,
         error: {
-          code: 'ARCHIVE_DUPLICATE_PATH',
-          message: `Duplicate normalized path "${normCheck.normalized}" in archive.`,
-          entryPath: normCheck.normalized,
+          code: 'ARCHIVE_MALFORMED',
+          message: `Inflated byte count (${data.byteLength}) does not match declared size (${entry.uncompressedSize}) for "${entry.normalizedName}".`,
+          entryPath: entry.normalizedName,
         },
       };
     }
 
-    if (data.byteLength > limits.maxSingleFileBytes) {
+    if (computeCrc32(data) !== entry.crc32) {
       return {
         ok: false,
         error: {
-          code: 'ARCHIVE_TOO_LARGE',
-          message: `Inflated file "${normCheck.normalized}" (${data.byteLength} bytes) exceeds limit (${limits.maxSingleFileBytes} bytes).`,
-          entryPath: normCheck.normalized,
+          code: 'ARCHIVE_MALFORMED',
+          message: `CRC-32 checksum mismatch on "${entry.normalizedName}".`,
+          entryPath: entry.normalizedName,
         },
       };
     }
 
-    const cdEntry = cdMap.get(rawName);
-    if (
-      data.byteLength > limits.ratioCheckMinBytes &&
-      cdEntry &&
-      cdEntry.compressedSize > 0 &&
-      data.byteLength / cdEntry.compressedSize > limits.maxCompressionRatio
-    ) {
+    // Validate actual file content regardless of misleading filename extensions
+    const contentErr = validateSafeAssetEntry(entry.normalizedName, data);
+    if (contentErr) {
       return {
         ok: false,
         error: {
-          code: 'ARCHIVE_BOMB_DETECTED',
-          message: `Decompression bomb detected on "${normCheck.normalized}" (actual ratio ${Math.round(data.byteLength / cdEntry.compressedSize)}:1).`,
-          entryPath: normCheck.normalized,
+          code: contentErr.code,
+          message: contentErr.message,
+          entryPath: contentErr.entryPath,
         },
       };
     }
 
     actualTotalBytes += data.byteLength;
-    if (actualTotalBytes > limits.maxUncompressedBytes) {
-      return {
-        ok: false,
-        error: {
-          code: 'ARCHIVE_TOO_LARGE',
-          message: 'Actual decompressed payload exceeds maximum archive limit.',
-        },
-      };
-    }
-
-    if (getExtension(normCheck.normalized) === '.svg') {
-      const svgErr = validateSafeSvgBytes(normCheck.normalized, data);
-      if (svgErr) {
-        return { ok: false, error: svgErr };
-      }
-    }
-
-    rawNormalizedFiles.set(normCheck.normalized, data);
+    rawNormalizedFiles.set(entry.normalizedName, data);
   }
 
   if (rawNormalizedFiles.size === 0) {

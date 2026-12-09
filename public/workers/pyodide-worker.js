@@ -8,12 +8,18 @@ async function ensurePyodide() {
   if (pyodideInstance) return pyodideInstance;
   if (!pyodideReadyPromise) {
     pyodideReadyPromise = (async () => {
-      importScripts(`${PYODIDE_BASE_URL}pyodide.js`);
-      const pyodide = await loadPyodide({
-        indexURL: PYODIDE_BASE_URL,
-      });
-      pyodideInstance = pyodide;
-      return pyodide;
+      try {
+        importScripts(`${PYODIDE_BASE_URL}pyodide.js`);
+        const pyodide = await loadPyodide({
+          indexURL: PYODIDE_BASE_URL,
+        });
+        pyodideInstance = pyodide;
+        return pyodide;
+      } catch (err) {
+        pyodideReadyPromise = null;
+        pyodideInstance = null;
+        throw err;
+      }
     })();
   }
   return pyodideReadyPromise;
@@ -39,11 +45,29 @@ self.onmessage = async (event) => {
 
   if (type === 'run') {
     const startTime = performance.now();
+    let pyodide;
     try {
       if (!pyodideInstance) {
         self.postMessage({ id, type: 'status', phase: 'initializing' });
       }
-      const pyodide = await ensurePyodide();
+      pyodide = await ensurePyodide();
+    } catch (initErr) {
+      const durationMs = Math.round(performance.now() - startTime);
+      const errMsg = initErr instanceof Error ? initErr.message : String(initErr);
+      self.postMessage({
+        id,
+        type: 'result',
+        stdout: '',
+        stderr: errMsg,
+        testsPassed: false,
+        testError: errMsg,
+        durationMs,
+        initFailed: true,
+      });
+      return;
+    }
+
+    try {
       self.postMessage({ id, type: 'status', phase: 'executing' });
       const stdoutLines = [];
       const stderrLines = [];

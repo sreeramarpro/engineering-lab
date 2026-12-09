@@ -15,6 +15,7 @@ import {
   getEffectiveGradingMode,
   getQuestionVersion,
   isAttemptCurrentForVersion,
+  isQuestionSubmissionLocked,
   normalizeAssessmentType,
 } from '@/lib/assessment/evaluator';
 import { ChoiceQuestionRenderer } from '@/components/assessment/ChoiceQuestionRenderer';
@@ -96,15 +97,23 @@ export function AssessmentQuestionHost({
         : null
   );
 
+  const locked = isQuestionSubmissionLocked(exercise, record);
   const maxAttemptsReached =
     typeof exercise.maxAttempts === 'number' &&
-    (record?.attempts ?? 0) >= exercise.maxAttempts &&
+    (versionMatches ? (record?.attempts ?? 0) : 0) >= exercise.maxAttempts &&
     !solved;
 
-  const allowRetry = exercise.allowRetry !== false && !maxAttemptsReached;
+  const allowRetry = exercise.allowRetry !== false && !locked;
 
   const handleSubmitOutcome = (outcome: EvaluationOutcome) => {
     setIsEvaluating(false);
+    if (locked) {
+      setFeedback({
+        ok: false,
+        msg: 'Submissions are locked for this exercise because the allowed attempts have been used.',
+      });
+      return;
+    }
     if (!outcome.validSubmission) {
       setFeedback({ ok: false, msg: outcome.feedback });
       return;
@@ -127,7 +136,7 @@ export function AssessmentQuestionHost({
   };
 
   const renderInputByType = () => {
-    const disabled = maxAttemptsReached;
+    const disabled = locked;
 
     if (
       canonicalType === 'multiple-choice' ||

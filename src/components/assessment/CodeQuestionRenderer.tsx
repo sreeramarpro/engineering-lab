@@ -9,6 +9,7 @@ import type { ExerciseAttemptRecord, PracticeExercise } from '@/types/curriculum
 export function CodeQuestionRenderer({
   exercise,
   record,
+  disabled,
   onDraftChange,
   onExecutionStart,
   onSubmitOutcome,
@@ -27,11 +28,20 @@ export function CodeQuestionRenderer({
   );
 
   const handleChange = (next: string) => {
+    if (disabled) return;
     setCodeValue(next);
     onDraftChange?.(next);
   };
 
   const handleRun = (res: PythonRunResult, submittedCode: string) => {
+    if (disabled) {
+      onSubmitOutcome({
+        validSubmission: false,
+        passed: false,
+        feedback: 'Submissions are locked for this exercise.',
+      });
+      return;
+    }
     if (res.cancelled) {
       onSubmitOutcome({
         validSubmission: false,
@@ -81,6 +91,7 @@ export function CodeQuestionRenderer({
       starterCode={exercise.starterCode ?? ''}
       pythonTestHarness={exercise.pythonTestHarness}
       timeoutMs={exercise.timeoutMs ?? 10000}
+      disabled={disabled}
       value={codeValue}
       onChange={handleChange}
       onRunStart={onExecutionStart}

@@ -7,7 +7,6 @@ import { Bookmark, BookOpen, Flag, HelpCircle, Plus, Search, Trash2 } from 'luci
 import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
-import { getLessonById } from '@/data/curriculum';
 
 function NotesContent() {
   const searchParams = useSearchParams();
@@ -175,7 +174,9 @@ function NotesContent() {
                 </div>
               ) : (
                 state.notes.map((note) => {
-                  const linkedLesson = note.lessonId ? getLessonById(note.lessonId) : null;
+                  const linkedLesson = note.lessonId
+                    ? installedEngine.getLessonById(note.lessonId)
+                    : null;
                   return (
                     <div
                       key={note.id}
@@ -208,14 +209,16 @@ function NotesContent() {
                       >
                         {note.content}
                       </p>
-                      {linkedLesson && (
+                      {note.lessonId && (
                         <Link
-                          href={`/lessons/${linkedLesson.id}`}
+                          href={`/lessons/${note.lessonId}`}
                           className="mt-2 inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           <BookOpen className="h-3 w-3" aria-hidden="true" />
-                          {linkedLesson.title}
+                          {linkedLesson
+                            ? linkedLesson.title
+                            : `${note.lessonId} (book currently uninstalled)`}
                         </Link>
                       )}
                     </div>
@@ -277,8 +280,7 @@ function NotesContent() {
                 </p>
               ) : (
                 state.difficultTopics.map((lid) => {
-                  const l = getLessonById(lid);
-                  if (!l) return null;
+                  const l = installedEngine.getLessonById(lid);
                   return (
                     <div
                       key={lid}
@@ -292,7 +294,7 @@ function NotesContent() {
                         href={`/lessons/${lid}`}
                         className="text-sm font-medium underline-offset-4 hover:underline"
                       >
-                        {l.title}
+                        {l ? l.title : `${lid} (book currently uninstalled)`}
                       </Link>
                       <button
                         type="button"

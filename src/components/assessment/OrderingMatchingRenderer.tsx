@@ -45,6 +45,7 @@ export function OrderingQuestionRenderer({
   const [orderIds, setOrderIds] = useState<string[]>(() => parseOrderAnswer(exercise, record));
 
   const move = (idx: number, delta: -1 | 1) => {
+    if (disabled) return;
     const target = idx + delta;
     if (target < 0 || target >= orderIds.length) return;
     const next = [...orderIds];
@@ -105,7 +106,10 @@ export function OrderingQuestionRenderer({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => onSubmitOutcome(evaluateOrderingSubmission(exercise, orderIds))}
+        onClick={() => {
+          if (disabled) return;
+          onSubmitOutcome(evaluateOrderingSubmission(exercise, orderIds));
+        }}
         className="rounded px-4 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-45"
         style={{
           backgroundColor: 'var(--btn-primary-bg)',
@@ -153,6 +157,7 @@ export function MatchingQuestionRenderer({
   );
 
   const updatePair = (pairId: string, rightVal: string) => {
+    if (disabled) return;
     setAssignments((prev) => ({ ...prev, [pairId]: rightVal }));
   };
 
@@ -200,7 +205,10 @@ export function MatchingQuestionRenderer({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => onSubmitOutcome(evaluateMatchingSubmission(exercise, assignments))}
+        onClick={() => {
+          if (disabled) return;
+          onSubmitOutcome(evaluateMatchingSubmission(exercise, assignments));
+        }}
         className="rounded px-4 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-45"
         style={{
           backgroundColor: 'var(--btn-primary-bg)',

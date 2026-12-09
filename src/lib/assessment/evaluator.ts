@@ -53,6 +53,27 @@ export function isAttemptCurrentForVersion(
   return recorded === current;
 }
 
+/**
+ * Enforces retry limits and `allowRetry: false` across all question renderers and hosts.
+ * Version bumps reset active attempt locks so updated questions can be attempted fresh.
+ */
+export function isQuestionSubmissionLocked(
+  exercise: Pick<PracticeExercise, 'allowRetry' | 'maxAttempts' | 'questionVersion'>,
+  record?: ExerciseAttemptRecord
+): boolean {
+  const versionMatches = isAttemptCurrentForVersion(record, exercise);
+  const solved = Boolean(record?.solved) && versionMatches;
+  if (solved) return false;
+  const attempts = versionMatches ? (record?.attempts ?? 0) : 0;
+  if (typeof exercise.maxAttempts === 'number' && attempts >= exercise.maxAttempts) {
+    return true;
+  }
+  if (exercise.allowRetry === false && attempts >= 1) {
+    return true;
+  }
+  return false;
+}
+
 export interface EvaluationOutcome {
   validSubmission: boolean;
   passed: boolean;

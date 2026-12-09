@@ -18,8 +18,8 @@ import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
 
 export const CURRENT_SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'engineering-lab-learner-state-v1';
-const BACKUP_MIRROR_KEY = 'engineering-lab-learner-state-v1:mirror';
-const CORRUPTED_ARCHIVE_KEY = 'engineering-lab-learner-state-v1:corrupted';
+export const BACKUP_MIRROR_KEY = 'engineering-lab-learner-state-v1:mirror';
+export const CORRUPTED_ARCHIVE_KEY = 'engineering-lab-learner-state-v1:corrupted';
 
 function isPlainObject(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -150,6 +150,70 @@ function sanitizeNoteDraft(raw: unknown): NoteDraft | null {
   };
 }
 
+function sanitizeNotes(raw: unknown): NoteEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: NoteEntry[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item) || typeof item.id !== 'string' || typeof item.content !== 'string') {
+      continue;
+    }
+    clean.push({
+      id: item.id,
+      lessonId: typeof item.lessonId === 'string' ? item.lessonId : undefined,
+      title: typeof item.title === 'string' ? item.title : 'Note',
+      content: item.content,
+      isQuestion: Boolean(item.isQuestion),
+      isDifficult: Boolean(item.isDifficult),
+      updatedAt:
+        typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+    });
+  }
+  return clean;
+}
+
+function sanitizeBookmarks(raw: unknown): BookmarkEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: BookmarkEntry[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item) || typeof item.id !== 'string' || typeof item.lessonId !== 'string') {
+      continue;
+    }
+    clean.push({
+      id: item.id,
+      lessonId: item.lessonId,
+      label: typeof item.label === 'string' ? item.label : item.lessonId,
+      section: typeof item.section === 'string' ? item.section : undefined,
+      createdAt:
+        typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
+    });
+  }
+  return clean;
+}
+
+function sanitizeActivityLog(raw: unknown): ActivityEvent[] {
+  if (!Array.isArray(raw)) return [];
+  const validTypes = new Set(['practice', 'assessment', 'mastered', 'experiment', 'capstone', 'note', 'cs-problem']);
+  const clean: ActivityEvent[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item) || typeof item.id !== 'string' || typeof item.title !== 'string') {
+      continue;
+    }
+    const type =
+      typeof item.type === 'string' && validTypes.has(item.type)
+        ? (item.type as ActivityEvent['type'])
+        : 'practice';
+    clean.push({
+      id: item.id,
+      type,
+      title: item.title,
+      lessonId: typeof item.lessonId === 'string' ? item.lessonId : undefined,
+      timestamp:
+        typeof item.timestamp === 'string' ? item.timestamp : new Date().toISOString(),
+    });
+  }
+  return clean;
+}
+
 export function migrateLearnerState(raw: unknown): {
   state: LearnerState;
   migratedFrom?: number;
@@ -158,10 +222,13 @@ export function migrateLearnerState(raw: unknown): {
     throw new Error('Stored learner state must be a JSON object.');
   }
 
-  const rawVersion =
-    typeof raw.schemaVersion === 'number' && Number.isInteger(raw.schemaVersion)
-      ? raw.schemaVersion
-      : 1;
+  let rawVersion = 1;
+  if ('schemaVersion' in raw && raw.schemaVersion !== undefined) {
+    if (typeof raw.schemaVersion !== 'number' || !Number.isInteger(raw.schemaVersion)) {
+      throw new Error(`Invalid schema version: ${String(raw.schemaVersion)}`);
+    }
+    rawVersion = raw.schemaVersion;
+  }
 
   if (rawVersion < 1) {
     throw new Error(`Invalid schema version: ${rawVersion}`);
@@ -172,30 +239,14 @@ export function migrateLearnerState(raw: unknown): {
     );
   }
 
-  const notes: NoteEntry[] = Array.isArray(raw.notes)
-    ? raw.notes.filter(
-        (n): n is NoteEntry =>
-          isPlainObject(n) && typeof n.id === 'string' && typeof n.content === 'string'
-      )
-    : [];
-
-  const bookmarks: BookmarkEntry[] = Array.isArray(raw.bookmarks)
-    ? raw.bookmarks.filter(
-        (b): b is BookmarkEntry =>
-          isPlainObject(b) && typeof b.id === 'string' && typeof b.lessonId === 'string'
-      )
-    : [];
+  const notes: NoteEntry[] = sanitizeNotes(raw.notes);
+  const bookmarks: BookmarkEntry[] = sanitizeBookmarks(raw.bookmarks);
 
   const difficultTopics: string[] = Array.isArray(raw.difficultTopics)
     ? raw.difficultTopics.filter((id): id is string => typeof id === 'string')
     : [];
 
-  const activityLog: ActivityEvent[] = Array.isArray(raw.activityLog)
-    ? raw.activityLog.filter(
-        (ev): ev is ActivityEvent =>
-          isPlainObject(ev) && typeof ev.id === 'string' && typeof ev.title === 'string'
-      )
-    : [];
+  const activityLog: ActivityEvent[] = sanitizeActivityLog(raw.activityLog);
 
   const weeklyActivity: Record<string, number> = {};
   if (isPlainObject(raw.weeklyActivity)) {
@@ -286,6 +337,17 @@ export function loadLearnerStateWithRecovery(): LoadLearnerResult {
     if (mirrorRaw) {
       const parsedMirror = JSON.parse(mirrorRaw) as unknown;
       const { state, migratedFrom } = migrateLearnerState(parsedMirror);
+      if (raw !== null) {
+        // Best-effort repair of corrupted primary key from valid mirror
+        try {
+          window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ ...state, schemaVersion: CURRENT_SCHEMA_VERSION })
+          );
+        } catch {
+          // Ignore repair quota/access error
+        }
+      }
       return {
         state,
         hasStoredData: true,
@@ -403,6 +465,332 @@ export function saveLearnerStateSafe(state: LearnerState): SaveLearnerResult {
 
 export function saveLearnerState(state: LearnerState): void {
   saveLearnerStateSafe(state);
+}
+
+export interface LearnerDirtyMask {
+  noteDraftDirty?: boolean;
+  experimentDraftLessonIds?: Iterable<string>;
+  practiceDraftKeys?: Iterable<string>;
+  assessmentDraftKeys?: Iterable<string>;
+  csProblemDraftIds?: Iterable<string>;
+  capstoneCodeDraftIds?: Iterable<string>;
+  deletedNoteIds?: Iterable<string>;
+  deletedBookmarkLessonIds?: Iterable<string>;
+  removedDifficultTopicIds?: Iterable<string>;
+  themeChanged?: boolean;
+}
+
+const TOPIC_STATUS_RANK: Record<TopicStatus, number> = {
+  not_started: 0,
+  in_progress: 1,
+  practiced: 2,
+  mastered: 3,
+};
+
+function parseIsoMs(iso?: string): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function mergeAttemptRecord(
+  diskRec: ExerciseAttemptRecord | undefined,
+  localRec: ExerciseAttemptRecord | undefined,
+  keepLocalDraftAnswer: boolean
+): ExerciseAttemptRecord {
+  if (!diskRec && !localRec) {
+    return { attempts: 0, solved: false, hintsUsed: 0, lastUpdatedAt: new Date().toISOString() };
+  }
+  if (!diskRec) return localRec!;
+  if (!localRec) return diskRec;
+
+  const diskMs = parseIsoMs(diskRec.lastUpdatedAt);
+  const localMs = parseIsoMs(localRec.lastUpdatedAt);
+  const newer = localMs >= diskMs ? localRec : diskRec;
+  const older = localMs >= diskMs ? diskRec : localRec;
+
+  const sameVersion =
+    (diskRec.recordedQuestionVersion ?? '1.0.0') ===
+    (localRec.recordedQuestionVersion ?? '1.0.0');
+
+  const solved = sameVersion ? Boolean(diskRec.solved || localRec.solved) : Boolean(newer.solved);
+
+  return {
+    attempts: Math.max(diskRec.attempts, localRec.attempts),
+    solved,
+    hintsUsed: sameVersion ? Math.max(diskRec.hintsUsed, localRec.hintsUsed) : newer.hintsUsed,
+    lastAnswer: keepLocalDraftAnswer
+      ? (localRec.lastAnswer ?? diskRec.lastAnswer)
+      : (newer.lastAnswer ?? older.lastAnswer),
+    recordedQuestionVersion:
+      newer.recordedQuestionVersion ?? older.recordedQuestionVersion,
+    gradingMode: newer.gradingMode ?? older.gradingMode,
+    pendingHumanReview: solved
+      ? false
+      : localMs >= diskMs
+        ? localRec.pendingHumanReview
+        : diskRec.pendingHumanReview,
+    lastUpdatedAt:
+      keepLocalDraftAnswer || localMs >= diskMs
+        ? localRec.lastUpdatedAt
+        : diskRec.lastUpdatedAt,
+  };
+}
+
+function mergeExerciseResultMaps(
+  diskMap: Record<string, ExerciseAttemptRecord>,
+  localMap: Record<string, ExerciseAttemptRecord>,
+  dirtyKeys: Set<string>,
+  lessonPrefix = ''
+): Record<string, ExerciseAttemptRecord> {
+  const keys = new Set([...Object.keys(diskMap), ...Object.keys(localMap)]);
+  const merged: Record<string, ExerciseAttemptRecord> = {};
+  for (const k of keys) {
+    const dirtyId = lessonPrefix ? `${lessonPrefix}::${k}` : k;
+    merged[k] = mergeAttemptRecord(diskMap[k], localMap[k], dirtyKeys.has(dirtyId));
+  }
+  return merged;
+}
+
+/**
+ * Merges concurrent multi-tab LearnerState snapshots without losing either tab's
+ * saved progress, active uncommitted drafts, or assessment/version metadata.
+ */
+export function mergeLearnerStates(
+  diskState: LearnerState,
+  localState: LearnerState,
+  dirty: LearnerDirtyMask = {}
+): LearnerState {
+  const dirtyExp = new Set(dirty.experimentDraftLessonIds ?? []);
+  const dirtyPractice = new Set(dirty.practiceDraftKeys ?? []);
+  const dirtyAssessment = new Set(dirty.assessmentDraftKeys ?? []);
+  const dirtyCs = new Set(dirty.csProblemDraftIds ?? []);
+  const dirtyCapstone = new Set(dirty.capstoneCodeDraftIds ?? []);
+  const deletedNotes = new Set(dirty.deletedNoteIds ?? []);
+  const deletedBookmarks = new Set(dirty.deletedBookmarkLessonIds ?? []);
+  const removedDifficult = new Set(dirty.removedDifficultTopicIds ?? []);
+
+  // 1. Lesson progress merge
+  const allLessonIds = new Set([
+    ...Object.keys(diskState.lessonProgress),
+    ...Object.keys(localState.lessonProgress),
+  ]);
+  const lessonProgress: Record<string, LessonProgressRecord> = {};
+  for (const lid of allLessonIds) {
+    const d = diskState.lessonProgress[lid];
+    const l = localState.lessonProgress[lid];
+    if (!d) {
+      lessonProgress[lid] = l!;
+      continue;
+    }
+    if (!l) {
+      lessonProgress[lid] = d;
+      continue;
+    }
+    const dVisit = parseIsoMs(d.lastVisitedAt);
+    const lVisit = parseIsoMs(l.lastVisitedAt);
+    const newerVisit = lVisit >= dVisit ? l.lastVisitedAt : d.lastVisitedAt;
+
+    const completedSections = Array.from(
+      new Set([...(d.completedSections ?? []), ...(l.completedSections ?? [])])
+    );
+
+    const experimentDraftCode = dirtyExp.has(lid)
+      ? (l.experimentDraftCode ?? d.experimentDraftCode)
+      : lVisit >= dVisit
+        ? (l.experimentDraftCode ?? d.experimentDraftCode)
+        : (d.experimentDraftCode ?? l.experimentDraftCode);
+
+    const status =
+      TOPIC_STATUS_RANK[l.status] >= TOPIC_STATUS_RANK[d.status] ? l.status : d.status;
+
+    lessonProgress[lid] = {
+      lessonId: lid,
+      status,
+      experimentRun: d.experimentRun || l.experimentRun,
+      visualizationExplored: d.visualizationExplored || l.visualizationExplored,
+      completedSections,
+      experimentDraftCode,
+      practiceResults: mergeExerciseResultMaps(d.practiceResults, l.practiceResults, dirtyPractice, lid),
+      assessmentResults: mergeExerciseResultMaps(
+        d.assessmentResults,
+        l.assessmentResults,
+        dirtyAssessment,
+        lid
+      ),
+      masteryChallengePassed: d.masteryChallengePassed || l.masteryChallengePassed,
+      lastVisitedAt: newerVisit,
+      masteredAt: d.masteredAt ?? l.masteredAt,
+    };
+  }
+
+  // 2. CS problem results
+  const csProblemResults = mergeExerciseResultMaps(
+    diskState.csProblemResults,
+    localState.csProblemResults,
+    dirtyCs
+  );
+
+  // 3. Capstone milestones
+  const allMilestoneIds = new Set([
+    ...Object.keys(diskState.capstoneMilestones),
+    ...Object.keys(localState.capstoneMilestones),
+  ]);
+  const capstoneMilestones: LearnerState['capstoneMilestones'] = {};
+  for (const mid of allMilestoneIds) {
+    const d = diskState.capstoneMilestones[mid];
+    const l = localState.capstoneMilestones[mid];
+    if (!d) {
+      capstoneMilestones[mid] = l!;
+      continue;
+    }
+    if (!l) {
+      capstoneMilestones[mid] = d;
+      continue;
+    }
+    const dMs = parseIsoMs(d.updatedAt);
+    const lMs = parseIsoMs(l.updatedAt);
+    const newer = lMs >= dMs ? l : d;
+    capstoneMilestones[mid] = {
+      completed: newer.completed,
+      checkedCriteria: newer.checkedCriteria,
+      code: dirtyCapstone.has(mid) ? l.code : newer.code,
+      updatedAt: dirtyCapstone.has(mid) || lMs >= dMs ? l.updatedAt : d.updatedAt,
+    };
+  }
+
+  // 4. Notes
+  const notesById = new Map<string, NoteEntry>();
+  for (const n of diskState.notes) {
+    if (!deletedNotes.has(n.id)) notesById.set(n.id, n);
+  }
+  for (const n of localState.notes) {
+    if (deletedNotes.has(n.id)) continue;
+    const prev = notesById.get(n.id);
+    if (!prev || parseIsoMs(n.updatedAt) >= parseIsoMs(prev.updatedAt)) {
+      notesById.set(n.id, n);
+    }
+  }
+  const notes = Array.from(notesById.values()).sort(
+    (a, b) => parseIsoMs(b.updatedAt) - parseIsoMs(a.updatedAt)
+  );
+
+  // 5. Note draft
+  let noteDraft: NoteDraft | null = null;
+  if (dirty.noteDraftDirty) {
+    noteDraft = localState.noteDraft ?? null;
+  } else if (diskState.noteDraft && localState.noteDraft) {
+    noteDraft =
+      parseIsoMs(localState.noteDraft.updatedAt) >= parseIsoMs(diskState.noteDraft.updatedAt)
+        ? localState.noteDraft
+        : diskState.noteDraft;
+  } else {
+    noteDraft = localState.noteDraft ?? diskState.noteDraft ?? null;
+  }
+
+  // 6. Bookmarks
+  const bmByLesson = new Map<string, BookmarkEntry>();
+  for (const bm of diskState.bookmarks) {
+    if (!deletedBookmarks.has(bm.lessonId)) bmByLesson.set(bm.lessonId, bm);
+  }
+  for (const bm of localState.bookmarks) {
+    if (deletedBookmarks.has(bm.lessonId)) continue;
+    const prev = bmByLesson.get(bm.lessonId);
+    if (!prev || parseIsoMs(bm.createdAt) >= parseIsoMs(prev.createdAt)) {
+      bmByLesson.set(bm.lessonId, bm);
+    }
+  }
+  const bookmarks = Array.from(bmByLesson.values()).sort(
+    (a, b) => parseIsoMs(b.createdAt) - parseIsoMs(a.createdAt)
+  );
+
+  // 7. Difficult topics
+  const difficultTopics = Array.from(
+    new Set([...diskState.difficultTopics, ...localState.difficultTopics])
+  ).filter((id) => !removedDifficult.has(id));
+
+  // 8. Activity log & weekly activity
+  const actMap = new Map<string, ActivityEvent>();
+  for (const ev of [...localState.activityLog, ...diskState.activityLog]) {
+    if (!actMap.has(ev.id)) actMap.set(ev.id, ev);
+  }
+  const activityLog = Array.from(actMap.values())
+    .sort((a, b) => parseIsoMs(b.timestamp) - parseIsoMs(a.timestamp))
+    .slice(0, 40);
+
+  const weeklyActivity: Record<string, number> = { ...diskState.weeklyActivity };
+  for (const [day, count] of Object.entries(localState.weeklyActivity)) {
+    weeklyActivity[day] = Math.max(weeklyActivity[day] ?? 0, count);
+  }
+
+  // 9. Preferences
+  const diskSavedMs = parseIsoMs(diskState.lastSavedAt);
+  const localSavedMs = parseIsoMs(localState.lastSavedAt);
+  const preferences = dirty.themeChanged
+    ? localState.preferences
+    : diskSavedMs > localSavedMs
+      ? diskState.preferences
+      : localState.preferences;
+
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    lastSavedAt: localState.lastSavedAt ?? diskState.lastSavedAt,
+    preferences,
+    lessonProgress,
+    csProblemResults,
+    capstoneMilestones,
+    notes,
+    noteDraft,
+    bookmarks,
+    difficultTopics,
+    activityLog,
+    weeklyActivity,
+  };
+}
+
+export type SaveMergedLearnerResult =
+  | { ok: true; savedAt: string; state: LearnerState }
+  | { ok: false; error: SaveErrorInfo };
+
+/**
+ * Re-reads current localStorage right before writing so concurrent saves from another tab are
+ * merged cleanly instead of silently clobbered.
+ */
+export function saveLearnerStateMergedSafe(
+  localState: LearnerState,
+  dirty: LearnerDirtyMask,
+  lastKnownDiskSavedAt: string | null
+): SaveMergedLearnerResult {
+  let targetToWrite = localState;
+  if (typeof window !== 'undefined') {
+    try {
+      const currentRaw = window.localStorage.getItem(STORAGE_KEY);
+      if (currentRaw) {
+        const parsed = JSON.parse(currentRaw) as unknown;
+        const { state: diskState } = migrateLearnerState(parsed);
+        const diskSavedAt = diskState.lastSavedAt ?? null;
+        if (diskSavedAt && diskSavedAt !== lastKnownDiskSavedAt) {
+          targetToWrite = mergeLearnerStates(diskState, localState, dirty);
+        }
+      }
+    } catch {
+      // If disk raw was unreadable or inaccessible, proceed safely with localState
+    }
+  }
+
+  const res = saveLearnerStateSafe(targetToWrite);
+  if (!res.ok) {
+    return res;
+  }
+  return {
+    ok: true,
+    savedAt: res.savedAt,
+    state: {
+      ...targetToWrite,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      lastSavedAt: res.savedAt,
+    },
+  };
 }
 
 export function exportLearnerBackup(state: LearnerState): LearnerBackupPayload {

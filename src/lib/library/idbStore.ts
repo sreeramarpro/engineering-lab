@@ -30,6 +30,7 @@ export interface LibraryIDBStore {
     record: InstalledBookRecord,
     pkg: LoadedBookPackage,
     options?: {
+      assets?: StoredBookAssetRecord[];
       abortBeforeCommit?: boolean;
       leaveInstallingState?: boolean;
     }
@@ -37,6 +38,7 @@ export interface LibraryIDBStore {
   putImportBundleAtomic: (params: {
     books: { record: InstalledBookRecord; packageData: LoadedBookPackage }[];
     assets: StoredBookAssetRecord[];
+    replaceAssetBookIds?: string[];
     pack?: InstalledPackRecord;
     options?: { abortBeforeCommit?: boolean };
   }) => Promise<LibraryActionResult<{ installedBookIds: string[]; packId?: string }>>;
@@ -199,19 +201,37 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
 
       if (interruptedIds.length > 0) {
         const cleanTx = db.transaction(
-          [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS],
+          [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS, STORE_INSTALLED_PACKS],
           'readwrite'
         );
         for (const badId of interruptedIds) {
           cleanTx.objectStore(STORE_INSTALLED_BOOKS).delete(badId);
           cleanTx.objectStore(STORE_BOOK_PACKAGES).delete(badId);
         }
+        const badSet = new Set(interruptedIds);
         const allAssetsReq = cleanTx.objectStore(STORE_BOOK_ASSETS).getAll();
         allAssetsReq.onsuccess = () => {
           const allAssets = (allAssetsReq.result ?? []) as StoredBookAssetRecord[];
           for (const a of allAssets) {
-            if (interruptedIds.includes(a.bookId)) {
+            if (badSet.has(a.bookId)) {
               cleanTx.objectStore(STORE_BOOK_ASSETS).delete(a.assetKey);
+            }
+          }
+        };
+        const allPacksReq = cleanTx.objectStore(STORE_INSTALLED_PACKS).getAll();
+        allPacksReq.onsuccess = () => {
+          const allPacks = (allPacksReq.result ?? []) as InstalledPackRecord[];
+          for (const p of allPacks) {
+            if (p.bookIds.some((bid) => badSet.has(bid))) {
+              const remaining = p.bookIds.filter((bid) => !badSet.has(bid));
+              if (remaining.length === 0) {
+                cleanTx.objectStore(STORE_INSTALLED_PACKS).delete(p.packId);
+              } else {
+                cleanTx.objectStore(STORE_INSTALLED_PACKS).put({
+                  ...p,
+                  bookIds: remaining,
+                });
+              }
             }
           }
         };
@@ -239,7 +259,11 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
   const putBookAtomic = async (
     record: InstalledBookRecord,
     pkg: LoadedBookPackage,
-    options?: { abortBeforeCommit?: boolean; leaveInstallingState?: boolean }
+    options?: {
+      assets?: StoredBookAssetRecord[];
+      abortBeforeCommit?: boolean;
+      leaveInstallingState?: boolean;
+    }
   ): Promise<LibraryActionResult<InstalledLibraryBook>> => {
     if (!isAvailable()) {
       return {
@@ -251,7 +275,10 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     let db: IDBDatabase | null = null;
     try {
       db = await openDb();
-      const tx = db.transaction([STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES], 'readwrite');
+      const tx = db.transaction(
+        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS],
+        'readwrite'
+      );
       const finalRecord: InstalledBookRecord = {
         ...record,
         installedFromPackIds: getBookPackIds(record),
@@ -268,6 +295,23 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       tx.objectStore(STORE_INSTALLED_BOOKS).put(finalRecord);
       if (!options?.leaveInstallingState) {
         tx.objectStore(STORE_BOOK_PACKAGES).put(storedPkg);
+        const incomingAssets = options?.assets ?? [];
+        const incomingKeys = new Set(incomingAssets.map((a) => a.assetKey));
+
+        // Prune stale assets from prior versions of this book inside the same transaction
+        const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+        assetsReq.onsuccess = () => {
+          const existing = (assetsReq.result ?? []) as StoredBookAssetRecord[];
+          for (const oldAsset of existing) {
+            if (oldAsset.bookId === record.bookId && !incomingKeys.has(oldAsset.assetKey)) {
+              tx.objectStore(STORE_BOOK_ASSETS).delete(oldAsset.assetKey);
+            }
+          }
+        };
+
+        for (const asset of incomingAssets) {
+          tx.objectStore(STORE_BOOK_ASSETS).put(asset);
+        }
       }
 
       if (options?.abortBeforeCommit) {
@@ -293,11 +337,13 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
   const putImportBundleAtomic = async ({
     books,
     assets,
+    replaceAssetBookIds,
     pack,
     options,
   }: {
     books: { record: InstalledBookRecord; packageData: LoadedBookPackage }[];
     assets: StoredBookAssetRecord[];
+    replaceAssetBookIds?: string[];
     pack?: InstalledPackRecord;
     options?: { abortBeforeCommit?: boolean };
   }): Promise<LibraryActionResult<{ installedBookIds: string[]; packId?: string }>> => {
@@ -331,6 +377,20 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
         };
         tx.objectStore(STORE_INSTALLED_BOOKS).put(finalRecord);
         tx.objectStore(STORE_BOOK_PACKAGES).put(storedPkg);
+      }
+
+      const pruneBookIds = new Set(replaceAssetBookIds ?? []);
+      if (pruneBookIds.size > 0) {
+        const incomingKeys = new Set(assets.map((a) => a.assetKey));
+        const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+        assetsReq.onsuccess = () => {
+          const existing = (assetsReq.result ?? []) as StoredBookAssetRecord[];
+          for (const oldAsset of existing) {
+            if (pruneBookIds.has(oldAsset.bookId) && !incomingKeys.has(oldAsset.assetKey)) {
+              tx.objectStore(STORE_BOOK_ASSETS).delete(oldAsset.assetKey);
+            }
+          }
+        };
       }
 
       for (const asset of assets) {
@@ -379,7 +439,13 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       db = await openDb();
       const tx = db.transaction([STORE_BOOK_ASSETS], 'readonly');
       const assetKey = `${bookId}::${relativePath}`;
-      const allReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+      const store = tx.objectStore(STORE_BOOK_ASSETS);
+      if (typeof store.get === 'function') {
+        const getReq = store.get(assetKey);
+        const [item] = await Promise.all([idbRequestToPromise(getReq), txDone(tx)]);
+        return { ok: true, data: (item as StoredBookAssetRecord | undefined) ?? null };
+      }
+      const allReq = store.getAll();
       const [allAssets] = await Promise.all([idbRequestToPromise(allReq), txDone(tx)]);
       const found = ((allAssets ?? []) as StoredBookAssetRecord[]).find(
         (a) => a.assetKey === assetKey

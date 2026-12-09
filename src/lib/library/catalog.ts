@@ -1,5 +1,7 @@
 import { BUILTIN_PACK_BUNDLES_RAW } from '../../../content/generated/bundle';
+import { BUILTIN_BOOK_ASSETS_RAW } from '../../../content/generated/assets';
 import { LoadedBookPackage, LoadedPackBundle, validatePackBundle } from '@/lib/packages/validator';
+import type { ExtractedAssetFile } from '@/lib/packages/zipPackageLoader';
 import type { CatalogBookEntry, LibrarySourceKind } from '@/types/library';
 import type { PackManifest } from '@/types/package';
 
@@ -11,7 +13,30 @@ export interface LocalCatalogSource {
     packageData: LoadedBookPackage;
     sourceKind: LibrarySourceKind;
     packId?: string;
+    assets: ExtractedAssetFile[];
   } | null;
+}
+
+function decodeBase64Bytes(base64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(base64, 'base64'));
+  }
+  const bin = atob(base64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function resolveBuiltinBookAssets(bookId: string): ExtractedAssetFile[] {
+  const rawList = BUILTIN_BOOK_ASSETS_RAW[bookId] ?? [];
+  return rawList.map((item) => ({
+    bookId,
+    relativePath: item.relativePath,
+    mimeType: item.mimeType,
+    data: decodeBase64Bytes(item.base64),
+  }));
 }
 
 function validateBuiltinCatalog(): {
@@ -97,6 +122,7 @@ export function createBundledCatalogSource(): LocalCatalogSource {
         packageData: item.pkg,
         sourceKind: item.packIds.length > 0 ? 'bundled-pack' : 'bundled-book',
         packId: item.packIds[0],
+        assets: resolveBuiltinBookAssets(bookId),
       };
     },
   };

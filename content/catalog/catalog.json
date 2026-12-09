@@ -229,7 +229,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -237,8 +237,8 @@
         "fileName": "programming-foundations-1.0.0.zip",
         "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
         "sizeBytes": 228959,
-        "sha256": "8a7d82f0bdff02a633a0919d7a8b13410528d870ee0360933f007428cd886a8b",
-        "downloadAvailable": true
+        "sha256": "d5dae6c32f6a38e5627834f4f99030f6565e988b7b391fdb0d8a71b60e25d008",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     }
@@ -635,7 +635,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -646,8 +646,8 @@
         "fileName": "python-programming-1.0.0.zip",
         "downloadPath": "/downloads/python-programming-1.0.0.zip",
         "sizeBytes": 77860,
-        "sha256": "208572ab6835a4768696088249d0f960cd910acb955b9d396a2b9705dc7fd540",
-        "downloadAvailable": true
+        "sha256": "6dc5b9944f4f7f69f1316d087f225c0516849895d7660035c815b3fa562147a7",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     },
@@ -903,7 +903,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -914,8 +914,8 @@
         "fileName": "linux-fundamentals-1.0.0.zip",
         "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
         "sizeBytes": 36181,
-        "sha256": "ff4492e4f1bd02fe46968b251ba1e8744fa36d405007ffa995682b9d0e37d44a",
-        "downloadAvailable": true
+        "sha256": "ed9604753660dff5504c8d486473f79b101931cd8f29b17028944e5bd3e2e5c6",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     },
@@ -1132,7 +1132,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -1143,8 +1143,8 @@
         "fileName": "git-and-github-1.0.0.zip",
         "downloadPath": "/downloads/git-and-github-1.0.0.zip",
         "sizeBytes": 29382,
-        "sha256": "2162caeb7802aeab0d12b33995ac78e60e2f931ccdd21e9dbcefb76df78a569d",
-        "downloadAvailable": true
+        "sha256": "ff250005d4889bdc028a2ae0468200445e5d39c3d4672d63148be8e38d947c0b",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     },
@@ -1403,7 +1403,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -1414,8 +1414,8 @@
         "fileName": "networking-fundamentals-1.0.0.zip",
         "downloadPath": "/downloads/networking-fundamentals-1.0.0.zip",
         "sizeBytes": 35396,
-        "sha256": "2f63e7af60b9c21f5559d2833723659907114020dea942b6100b0b6219430e62",
-        "downloadAvailable": true
+        "sha256": "e21f3191ab22a93d8c3a4ea4d1f6f6fedce5c2b94d89f089f7282a2c4301821c",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     },
@@ -1689,7 +1689,7 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "draft",
       "curriculumLifecycleStatus": "draft",
       "technicalVerification": "passed",
       "pedagogicalVerification": "pending_human_review",
@@ -1700,8 +1700,8 @@
         "fileName": "computer-science-fundamentals-1.0.0.zip",
         "downloadPath": "/downloads/computer-science-fundamentals-1.0.0.zip",
         "sizeBytes": 44213,
-        "sha256": "2b91189b9ddea24c4af818c15b1597824156f7a9f9055353137bc6a145cee744",
-        "downloadAvailable": true
+        "sha256": "05eec429a3d28116c3025f840527996103edf5bef415b64d6df4808532a48525",
+        "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
     }

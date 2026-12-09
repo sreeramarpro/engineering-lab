@@ -250,7 +250,7 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "published",
+  "publicationStatus": "draft",
   "curriculumLifecycleStatus": "draft",
   "technicalVerification": "passed",
   "pedagogicalVerification": "pending_human_review",
@@ -261,8 +261,8 @@
     "fileName": "linux-fundamentals-1.0.0.zip",
     "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
     "sizeBytes": 36181,
-    "sha256": "ff4492e4f1bd02fe46968b251ba1e8744fa36d405007ffa995682b9d0e37d44a",
-    "downloadAvailable": true
+    "sha256": "ed9604753660dff5504c8d486473f79b101931cd8f29b17028944e5bd3e2e5c6",
+    "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"
 }

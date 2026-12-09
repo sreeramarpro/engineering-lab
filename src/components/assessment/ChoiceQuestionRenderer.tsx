@@ -55,6 +55,7 @@ export function ChoiceQuestionRenderer({
   };
 
   const handleSubmit = () => {
+    if (disabled) return;
     const outcome = evaluateChoiceSubmission(exercise, selected);
     onSubmitOutcome(outcome);
   };

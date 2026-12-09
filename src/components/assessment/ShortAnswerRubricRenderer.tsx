@@ -59,6 +59,7 @@ export function ShortAnswerRubricRenderer({
       : exercise.rubricCriteria ?? [];
 
   const toggleCheck = (id: string) => {
+    if (disabled) return;
     setCheckedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
@@ -66,6 +67,7 @@ export function ShortAnswerRubricRenderer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     if (canonical === 'practical-challenge') {
       onSubmitOutcome(evaluatePracticalChallengeSubmission(exercise, text, checkedIds));
     } else {

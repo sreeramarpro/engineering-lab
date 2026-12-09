@@ -31,6 +31,7 @@ interface CodeLabProps {
   runtime?: RuntimeEnvironment;
   pythonTestHarness?: string;
   timeoutMs?: number;
+  disabled?: boolean;
   localGuide?: LocalExecutionGuide;
   value?: string;
   onChange?: (code: string) => void;
@@ -46,6 +47,7 @@ export function CodeLab({
   runtime = 'pyodide',
   pythonTestHarness,
   timeoutMs = 10000,
+  disabled = false,
   localGuide,
   value,
   onChange,
@@ -56,6 +58,7 @@ export function CodeLab({
   const [internalCode, setInternalCode] = useState(starterCode);
   const code = value !== undefined ? value : internalCode;
   const setCode = (next: string) => {
+    if (disabled) return;
     if (onChange) onChange(next);
     else setInternalCode(next);
   };
@@ -75,6 +78,7 @@ export function CodeLab({
   const isSimulation = runtime !== 'pyodide';
 
   const handleRun = async () => {
+    if (disabled || running) return;
     setRunning(true);
     onRunStart?.();
     try {
@@ -87,6 +91,7 @@ export function CodeLab({
   };
 
   const handleReset = () => {
+    if (disabled) return;
     setCode(starterCode);
     setResult(null);
   };
@@ -250,7 +255,8 @@ export function CodeLab({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs transition-colors hover:bg-[var(--bg-surface)]"
+            disabled={disabled}
+            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-45"
             style={{
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-secondary)',
@@ -282,6 +288,8 @@ export function CodeLab({
               value={code}
               height={height}
               theme={oneDark}
+              editable={!disabled}
+              readOnly={disabled}
               extensions={[python()]}
               onChange={(val) => setCode(val)}
               basicSetup={{
@@ -364,7 +372,7 @@ export function CodeLab({
               <button
                 type="button"
                 onClick={() => void handleRun()}
-                disabled={running}
+                disabled={running || disabled}
                 className="inline-flex min-h-[32px] items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--btn-primary-bg)',
