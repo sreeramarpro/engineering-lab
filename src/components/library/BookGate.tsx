@@ -8,12 +8,18 @@ import { useLearner } from '@/context/LearnerContext';
 import { AppShell } from '@/components/shell/AppShell';
 
 interface BookGateProps {
-  bookId: string;
+  bookId?: string;
+  chapterId?: string;
   requestedTitle?: string;
   children: React.ReactNode;
 }
 
-export function BookNotInstalledGate({ bookId, requestedTitle, children }: BookGateProps) {
+export function BookNotInstalledGate({
+  bookId,
+  chapterId,
+  requestedTitle,
+  children,
+}: BookGateProps) {
   const {
     libraryHydrated,
     isBookInstalled,
@@ -36,17 +42,19 @@ export function BookNotInstalledGate({ bookId, requestedTitle, children }: BookG
     );
   }
 
-  if (isBookInstalled(bookId)) {
+  if (bookId && isBookInstalled(bookId)) {
     return <>{children}</>;
   }
 
-  const catalogBook = catalogBooks.find((b) => b.bookId === bookId);
-  const isBusy = busyBookIds.includes(bookId);
+  const catalogBook = bookId ? catalogBooks.find((b) => b.bookId === bookId) : undefined;
+  const isBusy = bookId ? busyBookIds.includes(bookId) : false;
   const savedChapterCount = catalogBook
     ? Object.keys(state.lessonProgress).filter((lid) =>
         catalogBook.manifest.modules.some((m) => m.chapterIds.includes(lid))
       ).length
-    : 0;
+    : chapterId && state.lessonProgress[chapterId]
+      ? 1
+      : 0;
 
   return (
     <AppShell currentCourseLabel="BOOK NOT INSTALLED">
@@ -65,12 +73,14 @@ export function BookNotInstalledGate({ bookId, requestedTitle, children }: BookG
 
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight">
-              {catalogBook?.title ?? requestedTitle ?? `Book: ${bookId}`}
+              {catalogBook?.title ??
+                requestedTitle ??
+                (bookId ? `Book: ${bookId}` : `Chapter: ${chapterId ?? 'Unknown'}`)}
             </h1>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {catalogBook
                 ? catalogBook.description
-                : 'This book is not currently installed in your personal IndexedDB library.'}
+                : 'This book or chapter is not currently installed in your personal IndexedDB library. Install it from the local catalog or import its `.zip` package on the Bookshelf page.'}
             </p>
           </div>
 

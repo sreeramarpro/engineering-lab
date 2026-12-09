@@ -7,6 +7,7 @@ import {
   LibraryActionResult,
   LibraryErrorCode,
   LibraryErrorInfo,
+  StoredBookAssetRecord,
   StoredBookPackageRecord,
 } from '@/types/library';
 import type { LoadedBookPackage } from '@/lib/packages/validator';
@@ -14,6 +15,7 @@ import type { LoadedBookPackage } from '@/lib/packages/validator';
 export const STORE_INSTALLED_BOOKS = 'installed_books' as const;
 export const STORE_BOOK_PACKAGES = 'book_packages' as const;
 export const STORE_INSTALLED_PACKS = 'installed_packs' as const;
+export const STORE_BOOK_ASSETS = 'book_assets' as const;
 
 export interface LibrarySnapshot {
   installedBooks: InstalledLibraryBook[];
@@ -28,13 +30,25 @@ export interface LibraryIDBStore {
     record: InstalledBookRecord,
     pkg: LoadedBookPackage,
     options?: {
-      /** Test-only fault-injection hook simulating transaction abort before completion */
       abortBeforeCommit?: boolean;
-      /** Test-only hook to stage an interrupted `'installing'` record */
       leaveInstallingState?: boolean;
     }
   ) => Promise<LibraryActionResult<InstalledLibraryBook>>;
+  putImportBundleAtomic: (params: {
+    books: { record: InstalledBookRecord; packageData: LoadedBookPackage }[];
+    assets: StoredBookAssetRecord[];
+    pack?: InstalledPackRecord;
+    options?: { abortBeforeCommit?: boolean };
+  }) => Promise<LibraryActionResult<{ installedBookIds: string[]; packId?: string }>>;
+  getBookAsset: (
+    bookId: string,
+    relativePath: string
+  ) => Promise<LibraryActionResult<StoredBookAssetRecord | null>>;
   deleteBookAtomic: (bookId: string) => Promise<LibraryActionResult<void>>;
+  deletePackAtomic: (
+    packId: string,
+    options: { removeUnsharedBooks: boolean }
+  ) => Promise<LibraryActionResult<{ removedBookIds: string[]; preservedSharedBookIds: string[] }>>;
   putPackRecord: (pack: InstalledPackRecord) => Promise<LibraryActionResult<InstalledPackRecord>>;
   clearAll: () => Promise<LibraryActionResult<void>>;
 }
@@ -67,8 +81,15 @@ function txDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
-    tx.onabort = () => reject(tx.error ?? Object.assign(new Error('Transaction aborted'), { name: 'AbortError' }));
+    tx.onabort = () =>
+      reject(tx.error ?? Object.assign(new Error('Transaction aborted'), { name: 'AbortError' }));
   });
+}
+
+export function getBookPackIds(record: InstalledBookRecord): string[] {
+  const ids = new Set<string>(record.installedFromPackIds ?? []);
+  if (record.packId) ids.add(record.packId);
+  return Array.from(ids);
 }
 
 export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null): LibraryIDBStore {
@@ -83,7 +104,11 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
   const openDb = (): Promise<IDBDatabase> => {
     const factory = getFactory();
     if (!factory) {
-      return Promise.reject(Object.assign(new Error('IndexedDB is unavailable in this environment.'), { name: 'UnavailableError' }));
+      return Promise.reject(
+        Object.assign(new Error('IndexedDB is unavailable in this environment.'), {
+          name: 'UnavailableError',
+        })
+      );
     }
     return new Promise((resolve, reject) => {
       try {
@@ -98,6 +123,9 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
           }
           if (!db.objectStoreNames.contains(STORE_INSTALLED_PACKS)) {
             db.createObjectStore(STORE_INSTALLED_PACKS, { keyPath: 'packId' });
+          }
+          if (!db.objectStoreNames.contains(STORE_BOOK_ASSETS)) {
+            db.createObjectStore(STORE_BOOK_ASSETS, { keyPath: 'assetKey' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -138,9 +166,7 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       const packages = (packagesRaw ?? []) as StoredBookPackageRecord[];
       const installedPacks = (packsRaw ?? []) as InstalledPackRecord[];
 
-      const pkgMap = new Map<string, StoredBookPackageRecord>(
-        packages.map((p) => [p.bookId, p])
-      );
+      const pkgMap = new Map<string, StoredBookPackageRecord>(packages.map((p) => [p.bookId, p]));
       const installedBooks: InstalledLibraryBook[] = [];
       const interruptedIds: string[] = [];
 
@@ -156,12 +182,14 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
           continue;
         }
         installedBooks.push({
-          record: rec,
+          record: {
+            ...rec,
+            installedFromPackIds: getBookPackIds(rec),
+          },
           packageData: storedPkg.packageData,
         });
       }
 
-      // Also detect orphan package rows without metadata record
       const recordIds = new Set(records.map((r) => r.bookId));
       for (const p of packages) {
         if (!recordIds.has(p.bookId) && !interruptedIds.includes(p.bookId)) {
@@ -169,13 +197,24 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
         }
       }
 
-      // Clean up any interrupted/incomplete records in a separate readwrite transaction
       if (interruptedIds.length > 0) {
-        const cleanTx = db.transaction([STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES], 'readwrite');
+        const cleanTx = db.transaction(
+          [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS],
+          'readwrite'
+        );
         for (const badId of interruptedIds) {
           cleanTx.objectStore(STORE_INSTALLED_BOOKS).delete(badId);
           cleanTx.objectStore(STORE_BOOK_PACKAGES).delete(badId);
         }
+        const allAssetsReq = cleanTx.objectStore(STORE_BOOK_ASSETS).getAll();
+        allAssetsReq.onsuccess = () => {
+          const allAssets = (allAssetsReq.result ?? []) as StoredBookAssetRecord[];
+          for (const a of allAssets) {
+            if (interruptedIds.includes(a.bookId)) {
+              cleanTx.objectStore(STORE_BOOK_ASSETS).delete(a.assetKey);
+            }
+          }
+        };
         await txDone(cleanTx);
       }
 
@@ -215,6 +254,7 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       const tx = db.transaction([STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES], 'readwrite');
       const finalRecord: InstalledBookRecord = {
         ...record,
+        installedFromPackIds: getBookPackIds(record),
         installStatus: options?.leaveInstallingState ? 'installing' : 'installed',
       };
       const storedPkg: StoredBookPackageRecord = {
@@ -250,6 +290,111 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     }
   };
 
+  const putImportBundleAtomic = async ({
+    books,
+    assets,
+    pack,
+    options,
+  }: {
+    books: { record: InstalledBookRecord; packageData: LoadedBookPackage }[];
+    assets: StoredBookAssetRecord[];
+    pack?: InstalledPackRecord;
+    options?: { abortBeforeCommit?: boolean };
+  }): Promise<LibraryActionResult<{ installedBookIds: string[]; packId?: string }>> => {
+    if (!isAvailable()) {
+      return {
+        ok: false,
+        error: makeError('IDB_UNAVAILABLE', 'IndexedDB is unavailable; cannot import package.'),
+      };
+    }
+
+    let db: IDBDatabase | null = null;
+    try {
+      db = await openDb();
+      const tx = db.transaction(
+        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS, STORE_INSTALLED_PACKS],
+        'readwrite'
+      );
+
+      for (const item of books) {
+        const finalRecord: InstalledBookRecord = {
+          ...item.record,
+          installedFromPackIds: getBookPackIds(item.record),
+          installStatus: 'installed',
+        };
+        const storedPkg: StoredBookPackageRecord = {
+          bookId: item.record.bookId,
+          contentVersion: item.record.contentVersion,
+          packageSchemaVersion: item.record.packageSchemaVersion,
+          packageData: item.packageData,
+          storedAt: item.record.updatedAt,
+        };
+        tx.objectStore(STORE_INSTALLED_BOOKS).put(finalRecord);
+        tx.objectStore(STORE_BOOK_PACKAGES).put(storedPkg);
+      }
+
+      for (const asset of assets) {
+        tx.objectStore(STORE_BOOK_ASSETS).put(asset);
+      }
+
+      if (pack) {
+        tx.objectStore(STORE_INSTALLED_PACKS).put(pack);
+      }
+
+      if (options?.abortBeforeCommit) {
+        tx.abort();
+      }
+
+      await txDone(tx);
+      return {
+        ok: true,
+        data: {
+          installedBookIds: books.map((b) => b.record.bookId),
+          packId: pack?.packId,
+        },
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: classifyIDBError(err, 'Failed to commit imported package to IndexedDB'),
+      };
+    } finally {
+      db?.close();
+    }
+  };
+
+  const getBookAsset = async (
+    bookId: string,
+    relativePath: string
+  ): Promise<LibraryActionResult<StoredBookAssetRecord | null>> => {
+    if (!isAvailable()) {
+      return {
+        ok: false,
+        error: makeError('IDB_UNAVAILABLE', 'IndexedDB is unavailable.'),
+      };
+    }
+
+    let db: IDBDatabase | null = null;
+    try {
+      db = await openDb();
+      const tx = db.transaction([STORE_BOOK_ASSETS], 'readonly');
+      const assetKey = `${bookId}::${relativePath}`;
+      const allReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+      const [allAssets] = await Promise.all([idbRequestToPromise(allReq), txDone(tx)]);
+      const found = ((allAssets ?? []) as StoredBookAssetRecord[]).find(
+        (a) => a.assetKey === assetKey
+      );
+      return { ok: true, data: found ?? null };
+    } catch (err) {
+      return {
+        ok: false,
+        error: classifyIDBError(err, `Failed to load asset "${relativePath}"`),
+      };
+    } finally {
+      db?.close();
+    }
+  };
+
   const deleteBookAtomic = async (bookId: string): Promise<LibraryActionResult<void>> => {
     if (!isAvailable()) {
       return {
@@ -262,13 +407,22 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     try {
       db = await openDb();
       const tx = db.transaction(
-        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_INSTALLED_PACKS],
+        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_INSTALLED_PACKS, STORE_BOOK_ASSETS],
         'readwrite'
       );
       tx.objectStore(STORE_INSTALLED_BOOKS).delete(bookId);
       tx.objectStore(STORE_BOOK_PACKAGES).delete(bookId);
 
-      // Update any pack registry entries to drop uninstalled book cleanly
+      const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+      assetsReq.onsuccess = () => {
+        const assets = (assetsReq.result ?? []) as StoredBookAssetRecord[];
+        for (const a of assets) {
+          if (a.bookId === bookId) {
+            tx.objectStore(STORE_BOOK_ASSETS).delete(a.assetKey);
+          }
+        }
+      };
+
       const packsReq = tx.objectStore(STORE_INSTALLED_PACKS).getAll();
       packsReq.onsuccess = () => {
         const packs = (packsReq.result ?? []) as InstalledPackRecord[];
@@ -290,6 +444,121 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       return {
         ok: false,
         error: classifyIDBError(err, `Failed to uninstall book "${bookId}" from IndexedDB`),
+      };
+    } finally {
+      db?.close();
+    }
+  };
+
+  const deletePackAtomic = async (
+    packId: string,
+    options: { removeUnsharedBooks: boolean }
+  ): Promise<
+    LibraryActionResult<{ removedBookIds: string[]; preservedSharedBookIds: string[] }>
+  > => {
+    if (!isAvailable()) {
+      return {
+        ok: false,
+        error: makeError('IDB_UNAVAILABLE', 'IndexedDB is unavailable; cannot remove pack.'),
+      };
+    }
+
+    let db: IDBDatabase | null = null;
+    const removedBookIds: string[] = [];
+    const preservedSharedBookIds: string[] = [];
+
+    try {
+      db = await openDb();
+      const tx = db.transaction(
+        [STORE_INSTALLED_PACKS, STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_BOOK_ASSETS],
+        'readwrite'
+      );
+
+      const packsReq = tx.objectStore(STORE_INSTALLED_PACKS).getAll();
+      const booksReq = tx.objectStore(STORE_INSTALLED_BOOKS).getAll();
+      const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+
+      let packs: InstalledPackRecord[] = [];
+      let books: InstalledBookRecord[] = [];
+      let assets: StoredBookAssetRecord[] = [];
+      let loadedCount = 0;
+
+      const processDeletes = () => {
+        loadedCount++;
+        if (loadedCount < 3) return;
+
+        const targetPack = packs.find((p) => p.packId === packId);
+        const remainingPackOwners = new Map<string, Set<string>>();
+        for (const p of packs) {
+          if (p.packId === packId) continue;
+          for (const bid of p.bookIds) {
+            if (!remainingPackOwners.has(bid)) remainingPackOwners.set(bid, new Set());
+            remainingPackOwners.get(bid)!.add(p.packId);
+          }
+        }
+
+        tx.objectStore(STORE_INSTALLED_PACKS).delete(packId);
+
+        const targetBookIds = new Set(targetPack?.bookIds ?? []);
+        for (const b of books) {
+          const owners = new Set(getBookPackIds(b));
+          const hadTargetOwner = owners.delete(packId) || targetBookIds.has(b.bookId);
+          if (!hadTargetOwner) continue;
+
+          // Combine remaining owners from pack registry + record metadata
+          for (const otherPack of remainingPackOwners.get(b.bookId) ?? []) {
+            owners.add(otherPack);
+          }
+
+          if (owners.size > 0) {
+            // Still referenced by another installed pack -> preserve book and update owner list
+            preservedSharedBookIds.push(b.bookId);
+            tx.objectStore(STORE_INSTALLED_BOOKS).put({
+              ...b,
+              packId: Array.from(owners)[0],
+              installedFromPackIds: Array.from(owners),
+            });
+          } else if (options.removeUnsharedBooks) {
+            // No remaining packs reference this book -> safe to delete
+            removedBookIds.push(b.bookId);
+            tx.objectStore(STORE_INSTALLED_BOOKS).delete(b.bookId);
+            tx.objectStore(STORE_BOOK_PACKAGES).delete(b.bookId);
+            for (const a of assets) {
+              if (a.bookId === b.bookId) {
+                tx.objectStore(STORE_BOOK_ASSETS).delete(a.assetKey);
+              }
+            }
+          } else {
+            // User chose to keep standalone books when removing the pack
+            preservedSharedBookIds.push(b.bookId);
+            tx.objectStore(STORE_INSTALLED_BOOKS).put({
+              ...b,
+              packId: undefined,
+              installedFromPackIds: [],
+            });
+          }
+        }
+      };
+
+      packsReq.onsuccess = () => {
+        packs = (packsReq.result ?? []) as InstalledPackRecord[];
+        processDeletes();
+      };
+      booksReq.onsuccess = () => {
+        books = (booksReq.result ?? []) as InstalledBookRecord[];
+        processDeletes();
+      };
+      assetsReq.onsuccess = () => {
+        assets = (assetsReq.result ?? []) as StoredBookAssetRecord[];
+        processDeletes();
+      };
+
+      await txDone(tx);
+      return { ok: true, data: { removedBookIds, preservedSharedBookIds } };
+    } catch (err) {
+      return {
+        ok: false,
+        error: classifyIDBError(err, `Failed to remove pack "${packId}"`),
       };
     } finally {
       db?.close();
@@ -335,12 +604,13 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     try {
       db = await openDb();
       const tx = db.transaction(
-        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_INSTALLED_PACKS],
+        [STORE_INSTALLED_BOOKS, STORE_BOOK_PACKAGES, STORE_INSTALLED_PACKS, STORE_BOOK_ASSETS],
         'readwrite'
       );
       tx.objectStore(STORE_INSTALLED_BOOKS).clear();
       tx.objectStore(STORE_BOOK_PACKAGES).clear();
       tx.objectStore(STORE_INSTALLED_PACKS).clear();
+      tx.objectStore(STORE_BOOK_ASSETS).clear();
       await txDone(tx);
       return { ok: true, data: undefined };
     } catch (err) {
@@ -357,7 +627,10 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     isAvailable,
     readSnapshot,
     putBookAtomic,
+    putImportBundleAtomic,
+    getBookAsset,
     deleteBookAtomic,
+    deletePackAtomic,
     putPackRecord,
     clearAll,
   };

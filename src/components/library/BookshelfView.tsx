@@ -21,6 +21,8 @@ import {
 import { AppShell } from '@/components/shell/AppShell';
 import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
+import { PackImportPanel } from '@/components/library/PackImportPanel';
+import { InstalledPacksSection } from '@/components/library/InstalledPacksSection';
 import { CatalogBookEntry } from '@/types/library';
 
 export function BookshelfView() {
@@ -208,6 +210,9 @@ export function BookshelfView() {
             </button>
           </div>
         )}
+
+        {/* Offline Curriculum ZIP Importer */}
+        <PackImportPanel />
 
         {/* Pack Overview */}
         {catalogPacks.map((entry) => {
@@ -473,6 +478,9 @@ export function BookshelfView() {
             )}
           </section>
         )}
+
+        {/* Installed Pack Management */}
+        <InstalledPacksSection />
       </div>
 
       {/* Native Accessible Confirmation Dialog for Uninstall */}

@@ -24,6 +24,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VisualizationHost } from '@/components/visualizations/VisualizationHost';
 import { CodeLab } from '@/components/lab/CodeLab';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
+import { ChapterAssetsSection } from '@/components/lesson/ChapterAssetsSection';
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const {
@@ -658,6 +659,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             whatYouAreSeeing={lesson.visualization.whatYouAreSeeing}
             onExplore={() => markVisualizationExplored(lesson.id, lesson.title)}
           />
+          <ChapterAssetsSection bookId={lesson.courseId} assets={lesson.assets} />
         </section>
 
         {/* E. Experiment */}

@@ -56,10 +56,21 @@ All 5 migrated books, chapters, and the Programming Foundations pack explicitly 
   - Direct visits to `/courses/[courseId]` or `/lessons/[lessonId]` for an uninstalled book display an explicit **Book Not Installed** gate with one-click installation instead of granting reader access.
   - Uninstalling a book removes only the IndexedDB package records while leaving all `localStorage` learner progress intact; reinstalling the book restores full study access with all prior mastery, notes, and bookmarks preserved.
 
+## 5. Milestone 3 — Offline ZIP Import, Versioning & Pack Management
+
+- **Browser-Only Extraction & Security (`src/lib/packages/zipReader.ts`, `src/lib/packages/zipPackageLoader.ts`)**:
+  - Parses and extracts `.zip` packs and standalone book archives locally in the browser using `fflate`.
+  - Inspects PKZIP Central Directory headers prior to inflation, blocking path traversal (`..`), absolute/Windows paths, null-byte tricks, duplicate paths, unsupported compression, script/executable/nested-archive extensions, active SVGs (`<script>` / external `https://`), and compression bombs.
+- **IndexedDB `v2` & Offline Assets (`src/lib/library/idbStore.ts`)**:
+  - Seamlessly upgrades `engineering-lab-library-v1` schema from `v1` to `v2`, adding `book_assets` for offline diagram/asset Blob resolution (`ChapterAssetsSection.tsx`) and `installedFromPackIds` for shared-book deduplication across multiple packs.
+  - Imported packs & books work completely offline without rebuilding static Next.js bundles (`LessonReader.tsx` and `/courses/[courseId]` dynamically resolve installed content from IndexedDB).
+- **Learner Progress & Version Safety**:
+  - Book updates and replacements (`importPlanner.ts`) never delete `lessonProgress`, mastery, notes, bookmarks, assessments, capstone progress, or drafts in `localStorage`.
+  - Updates that remove chapter IDs tied to existing learner progress are flagged as `incompatible-content` and never silently remapped by title similarity.
+
 ---
 
-## 5. Deferred Scope (Future Milestones)
+## 6. Deferred Scope (Future Milestones)
 
-- ZIP package archive import & drag-and-drop installer UI.
-- External downloadable package URLs & public library catalog hosting.
-- Cloud services, user accounts, or social features.
+- Public package marketplace & remote package registry downloads.
+- Cloud services, user accounts, cloud synchronization, ratings/reviews, or payments.

@@ -6,16 +6,23 @@ import {
   createLocalLibraryService,
   InstallPackOutcome,
   LocalLibraryService,
+  ZipImportCommitOutcome,
+  ZipImportInspectOutcome,
 } from '@/lib/library/libraryService';
+import { StagedImportPackage } from '@/lib/packages/zipPackageLoader';
 import {
+  BookImportAction,
   CatalogBookEntry,
   CatalogPackEntry,
+  ImportPreviewPlan,
   InstalledBookRecord,
   InstalledLibraryBook,
   InstalledPackRecord,
   LibraryActionResult,
   LibraryErrorInfo,
+  StoredBookAssetRecord,
 } from '@/types/library';
+import type { LearnerState } from '@/types/curriculum';
 
 interface LibraryContextValue {
   libraryHydrated: boolean;
@@ -36,12 +43,31 @@ interface LibraryContextValue {
   clearActionNotice: () => void;
   isBookInstalled: (bookId: string) => boolean;
   findCatalogBookForChapter: (chapterId: string) => CatalogBookEntry | undefined;
+  getBookAsset: (
+    bookId: string,
+    relativePath: string
+  ) => Promise<LibraryActionResult<StoredBookAssetRecord | null>>;
   installBook: (
     bookId: string,
     options?: { allowReinstall?: boolean }
   ) => Promise<LibraryActionResult<InstalledLibraryBook>>;
   installPack: (packId: string) => Promise<LibraryActionResult<InstallPackOutcome>>;
+  inspectZipImport: (params: {
+    fileName: string;
+    zipBytes: Uint8Array;
+    learnerState: LearnerState;
+  }) => LibraryActionResult<ZipImportInspectOutcome>;
+  commitZipImport: (params: {
+    staged: StagedImportPackage;
+    plan: ImportPreviewPlan;
+    decisions: Record<string, BookImportAction>;
+    allowIncompatibleOverride?: boolean;
+  }) => Promise<LibraryActionResult<ZipImportCommitOutcome>>;
   uninstallBook: (bookId: string) => Promise<LibraryActionResult<{ bookId: string }>>;
+  removePack: (
+    packId: string,
+    removeUnsharedBooks: boolean
+  ) => Promise<LibraryActionResult<{ removedBookIds: string[]; preservedSharedBookIds: string[] }>>;
   refreshLibrary: () => Promise<void>;
 }
 
@@ -60,6 +86,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [actionNotice, setActionNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const installedRef = useRef<InstalledLibraryBook[]>([]);
+  const installedPacksRef = useRef<InstalledPackRecord[]>([]);
   const opQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const installedRecords = useMemo(
@@ -68,13 +95,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const installedEngine = useMemo(
-    () => service.buildInstalledEngine(installedBooks),
-    [service, installedBooks]
+    () => service.buildInstalledEngine(installedBooks, installedPacks),
+    [service, installedBooks, installedPacks]
   );
 
   const catalogBooks = useMemo(
-    () => service.listCatalogBooks(installedRecords),
-    [service, installedRecords]
+    () => service.listCatalogBooks(installedRecords, installedBooks),
+    [service, installedRecords, installedBooks]
   );
 
   const catalogPacks = useMemo(
@@ -105,6 +132,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     installedRef.current = res.data.installedBooks;
+    installedPacksRef.current = res.data.installedPacks;
     setInstalledBooks(res.data.installedBooks);
     setInstalledPacks(res.data.installedPacks);
     setLibraryError(null);
@@ -127,6 +155,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       installedRef.current = res.data.installedBooks;
+      installedPacksRef.current = res.data.installedPacks;
       setInstalledBooks(res.data.installedBooks);
       setInstalledPacks(res.data.installedPacks);
       setLibraryError(null);
@@ -216,6 +245,73 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [applySnapshot, enqueueOp, service]
   );
 
+  const inspectZipImport = useCallback(
+    ({
+      fileName,
+      zipBytes,
+      learnerState,
+    }: {
+      fileName: string;
+      zipBytes: Uint8Array;
+      learnerState: LearnerState;
+    }): LibraryActionResult<ZipImportInspectOutcome> => {
+      return service.inspectZipPackage({
+        fileName,
+        zipBytes,
+        installedBooks: installedRef.current,
+        installedPacks: installedPacksRef.current,
+        learnerState,
+      });
+    },
+    [service]
+  );
+
+  const commitZipImport = useCallback(
+    ({
+      staged,
+      plan,
+      decisions,
+      allowIncompatibleOverride,
+    }: {
+      staged: StagedImportPackage;
+      plan: ImportPreviewPlan;
+      decisions: Record<string, BookImportAction>;
+      allowIncompatibleOverride?: boolean;
+    }): Promise<LibraryActionResult<ZipImportCommitOutcome>> => {
+      return enqueueOp(async () => {
+        const res = await service.installStagedPackage({
+          staged,
+          plan,
+          decisions,
+          installedBooks: installedRef.current,
+          installedPacks: installedPacksRef.current,
+          allowIncompatibleOverride,
+        });
+        if (!res.ok) {
+          setLibraryError(res.error);
+          setActionNotice({ ok: false, message: res.error.message });
+          return res;
+        }
+        await applySnapshot();
+        const { installedBookIds, updatedBookIds, attachedSharedBookIds, skippedBookIds } = res.data;
+        const parts: string[] = [];
+        if (installedBookIds.length > 0) parts.push(`${installedBookIds.length} installed`);
+        if (updatedBookIds.length > 0) parts.push(`${updatedBookIds.length} updated`);
+        if (attachedSharedBookIds.length > 0) {
+          parts.push(`${attachedSharedBookIds.length} shared book(s) linked`);
+        }
+        if (skippedBookIds.length > 0) parts.push(`${skippedBookIds.length} skipped`);
+
+        setActionNotice({
+          ok: true,
+          message: `Imported "${staged.fileName}": ${parts.join(', ') || 'completed'}. Existing learner progress preserved.`,
+        });
+        return res;
+      });
+    },
+    [applySnapshot, enqueueOp, service]
+  );
+
   const uninstallBook = useCallback(
     (bookId: string): Promise<LibraryActionResult<{ bookId: string }>> => {
       setBusyBookIds((prev) => (prev.includes(bookId) ? prev : [...prev, bookId]));
@@ -244,6 +340,41 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     [applySnapshot, enqueueOp, service]
   );
 
+  const removePack = useCallback(
+    (
+      packId: string,
+      removeUnsharedBooks: boolean
+    ): Promise<
+      LibraryActionResult<{ removedBookIds: string[]; preservedSharedBookIds: string[] }>
+    > => {
+      setBusyPackIds((prev) => (prev.includes(packId) ? prev : [...prev, packId]));
+      return enqueueOp(async () => {
+        try {
+          const res = await service.removePack(
+            packId,
+            removeUnsharedBooks,
+            installedPacksRef.current
+          );
+          if (!res.ok) {
+            setLibraryError(res.error);
+            setActionNotice({ ok: false, message: res.error.message });
+            return res;
+          }
+          await applySnapshot();
+          const { removedBookIds, preservedSharedBookIds } = res.data;
+          setActionNotice({
+            ok: true,
+            message: `Removed pack "${packId}". ${removedBookIds.length} unshared book(s) removed, ${preservedSharedBookIds.length} book(s) preserved. Learner progress intact.`,
+          });
+          return res;
+        } finally {
+          setBusyPackIds((prev) => prev.filter((id) => id !== packId));
+        }
+      });
+    },
+    [applySnapshot, enqueueOp, service]
+  );
+
   const isBookInstalled = useCallback(
     (bookId: string) => service.isBookInstalled(bookId, installedRecords),
     [service, installedRecords]
@@ -252,6 +383,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const findCatalogBookForChapter = useCallback(
     (chapterId: string) => chapterToBookMap.get(chapterId),
     [chapterToBookMap]
+  );
+
+  const getBookAsset = useCallback(
+    (bookId: string, relativePath: string) => service.getBookAsset(bookId, relativePath),
+    [service]
   );
 
   return (
@@ -275,9 +411,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         clearActionNotice: () => setActionNotice(null),
         isBookInstalled,
         findCatalogBookForChapter,
+        getBookAsset,
         installBook,
         installPack,
+        inspectZipImport,
+        commitZipImport,
         uninstallBook,
+        removePack,
         refreshLibrary: applySnapshot,
       }}
     >

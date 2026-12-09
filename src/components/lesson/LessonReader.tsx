@@ -11,14 +11,20 @@ export function LessonReader({
   fallbackTitle,
 }: {
   lessonId: string;
-  bookId: string;
-  fallbackTitle: string;
+  bookId?: string;
+  fallbackTitle?: string;
 }) {
-  const { installedEngine } = useLibrary();
+  const { installedEngine, findCatalogBookForChapter } = useLibrary();
   const installedLesson = installedEngine.getLessonById(lessonId);
+  const resolvedBookId =
+    installedLesson?.courseId ?? bookId ?? findCatalogBookForChapter(lessonId)?.bookId;
 
   return (
-    <BookNotInstalledGate bookId={bookId} requestedTitle={fallbackTitle}>
+    <BookNotInstalledGate
+      bookId={resolvedBookId}
+      chapterId={lessonId}
+      requestedTitle={installedLesson?.title ?? fallbackTitle}
+    >
       {installedLesson && <LessonView lesson={installedLesson} />}
     </BookNotInstalledGate>
   );

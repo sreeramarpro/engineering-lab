@@ -114,7 +114,7 @@ function createMemoryIDBFactory() {
                   });
                   return req as unknown as IDBRequest<IDBValidKey>;
                 }
-                const key = String(val.bookId ?? val.packId);
+                const key = String(val.assetKey ?? val.bookId ?? val.packId);
                 storeMap.set(key, clone(val));
                 req.result = key;
                 queueMicrotask(() => req.onsuccess?.(new Event('success')));
