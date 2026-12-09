@@ -1,0 +1,285 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-04-http-methods-status",
+  "slug": "http-methods-and-status-codes",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 4,
+  "week": 5,
+  "title": "HTTP Methods and Status Codes",
+  "shortDescription": "Read raw HTTP request/response wire messages, choose `GET`/`POST`/`PUT`/`PATCH`/`DELETE` properly, and decode `2xx`/`3xx`/`4xx`/`5xx` status families.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "net-02-tcp-vs-udp",
+    "net-03-dns-resolution"
+  ],
+  "prerequisiteConcepts": [
+    "net-02-tcp-vs-udp",
+    "net-03-dns-resolution"
+  ],
+  "relatedChapters": [
+    "py-08-http-rest-apis",
+    "net-05-https-tls-certs"
+  ],
+  "keywords": [
+    "HTTP",
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "headers",
+    "200",
+    "201",
+    "400",
+    "401",
+    "403",
+    "404",
+    "429",
+    "500"
+  ],
+  "commands": [
+    "curl -i",
+    "curl -X POST -H \"Content-Type: application/json\""
+  ],
+  "objectives": [
+    "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
+    "Distinguish safe/idempotent methods (`GET`, `PUT`, `DELETE`) from non-idempotent `POST`.",
+    "Interpret `2xx`, `3xx`, `4xx` (caller fault) vs `5xx` (server fault) status codes accurately."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-04-http-methods-status-obj-1",
+      "statement": "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net04-p1"
+      ]
+    },
+    {
+      "id": "net-04-http-methods-status-obj-2",
+      "statement": "Distinguish safe/idempotent methods (`GET`, `PUT`, `DELETE`) from non-idempotent `POST`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net04-p2"
+      ]
+    },
+    {
+      "id": "net-04-http-methods-status-obj-3",
+      "statement": "Interpret `2xx`, `3xx`, `4xx` (caller fault) vs `5xx` (server fault) status codes accurately.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "HTTP is a plain-text (or binary in HTTP/2+) application protocol riding over TCP (or QUIC). A request has a **method + path** (`GET /v1/users`), **headers** (`Host`, `Accept`, `Authorization`), a blank line, and an optional **body**.",
+      "Methods express intent: `GET` (read, no body, safe & idempotent), `POST` (create/trigger action, NOT idempotent), `PUT` (replace full resource, idempotent), `PATCH` (partial update), `DELETE` (remove, idempotent).",
+      "Status codes tell clients what happened: `200 OK`, `201 Created`, `301/302` Redirect, `400 Bad Request`, `401 Unauthorized` (missing/invalid credentials), `403 Forbidden` (authenticated, lacks permission), `404 Not Found`, `429 Too Many Requests`, `500 Internal Server Error`, `503 Service Unavailable`."
+    ],
+    "whyItExists": "Shared HTTP semantics allow browsers, Python scripts, load balancers, and CDNs to cache, retry, and route requests without custom per-app protocols.",
+    "problemItSolves": "Separates client errors (`4xx`—fix your request!) from transient server errors (`5xx`—safe to retry with backoff).",
+    "definitions": [
+      {
+        "term": "`401` vs `403`",
+        "definition": "`401 Unauthorized` means \"who are you?\" (unauthenticated); `403 Forbidden` means \"I know who you are, and you aren’t allowed.\""
+      }
+    ],
+    "realWorldExamples": [
+      "Using `curl -i` to see `301 Moved Permanently` + `Location: https://...` when hitting an `http://` URL."
+    ],
+    "codeExamples": [
+      {
+        "title": "Raw HTTP/1.1 Request and Response over TCP",
+        "language": "text",
+        "code": "GET /repos/python/cpython HTTP/1.1\nHost: api.github.com\nUser-Agent: EngineeringLab/1.0\nAccept: application/json\n\nHTTP/1.1 200 OK\nContent-Type: application/json; charset=utf-8\nCache-Control: public, max-age=60\n\n{\"id\": 81598961, \"name\": \"cpython\"}"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Retrying failed `POST /orders` requests automatically on timeout is always safe.",
+        "reality": "If the server processed the first `POST` and only the response dropped, retrying `POST` can charge a credit card twice! Only retry idempotent operations or use an `Idempotency-Key` header."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "HTTP/1.1 uses `Content-Length` or `Transfer-Encoding: chunked` over a single persistent TCP stream (`Keep-Alive`); HTTP/2 multiplexes concurrent streams on one TCP connection to avoid HTTP-level head-of-line blocking.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Request Framing",
+        "detail": "Start line + headers end at `\\r\\n\\r\\n`."
+      },
+      {
+        "step": 2,
+        "title": "Status + Header Routing",
+        "detail": "Caches/proxies inspect `Cache-Control`, `Authorization`, and status code before forwarding body."
+      }
+    ],
+    "deepDiveNote": "HTTP headers are case-insensitive (`Content-Type` == `content-type`), which is why Python HTTP libraries normalize header lookups cleanly."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-http",
+    "title": "Interactive HTTP Request / Response Wire Explorer",
+    "description": "Pick an HTTP method (`GET`, `POST`, `PUT`, `DELETE`), path, headers, and server scenario (`200`, `201`, `301`, `401`, `429`, `503`) to inspect exact raw HTTP wire text and retry guidance.",
+    "whatYouAreSeeing": "Serialized HTTP request, server processing decision, and raw HTTP response headers + body."
+  },
+  "experiment": {
+    "title": "Parse Raw HTTP/1.1 Wire Messages in Python",
+    "instructions": "Run the Python HTTP parser to split start-line, case-insensitive headers, and JSON body.",
+    "runtime": "network-sim",
+    "starterCode": "import json\n\nraw_http = (\n    \"HTTP/1.1 200 OK\\r\\n\"\n    \"Content-Type: application/json\\r\\n\"\n    \"X-RateLimit-Remaining: 59\\r\\n\"\n    \"\\r\\n\"\n    '{\"status\": \"healthy\", \"version\": 1}'\n)\n\nhead, body = raw_http.split(\"\\r\\n\\r\\n\", 1)\nlines = head.split(\"\\r\\n\")\nproto, code, reason = lines[0].split(\" \", 2)\nheaders = {k.strip().lower(): v.strip() for line in lines[1:] for k, v in [line.split(\":\", 1)]}\n\nprint(\"Status:\", int(code), reason)\nprint(\"Headers:\", headers)\nprint(\"Parsed JSON:\", json.loads(body))\n",
+    "suggestedTweaks": [
+      "Change `200 OK` to `429 Too Many Requests` and inspect how a client should react."
+    ],
+    "whyItHappens": "Every HTTP message separates header lines from body payload using an empty `\\r\\n\\r\\n` boundary.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 / PowerShell",
+      "filename": "http_inspect.sh",
+      "terminalCommands": [
+        "curl -i -sS \"https://api.github.com/zen\""
+      ],
+      "comparisonNote": "`curl -i` prints the exact HTTP status line and response headers from live servers."
+    }
+  },
+  "practice": [
+    {
+      "id": "net04-p1",
+      "kind": "mcq",
+      "title": "401 vs 403 Semantics",
+      "prompt": "A logged-in standard user requests `/admin/delete-user`, and the server sees a valid JWT token without the `admin` role. Which status code should the server return?",
+      "options": [
+        "200 OK",
+        "401 Unauthorized",
+        "403 Forbidden",
+        "500 Internal Server Error"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "The server already verified *who* they are; they lack *permission*."
+      ],
+      "explanation": "`403 Forbidden` indicates valid identity but insufficient permissions."
+    },
+    {
+      "id": "net04-p2",
+      "kind": "coding",
+      "title": "Parse HTTP Response Header Block",
+      "prompt": "Write `parse_http_status_and_headers(raw_response: str) -> tuple[int, dict[str, str]]` splitting at `\"\\r\\n\\r\\n\"` (or `\"\\n\\n\"` fallback), returning `(status_code, lowercase_headers_dict)`.",
+      "starterCode": "def parse_http_status_and_headers(raw_response: str) -> tuple[int, dict[str, str]]:\n    # TODO: Extract integer status code and lowercased header dict\n    pass\n",
+      "pythonTestHarness": "raw = \"HTTP/1.1 201 Created\\r\\nContent-Type: application/json\\r\\nX-Req-Id: abc\\r\\n\\r\\n{}\"\ncode, hdrs = parse_http_status_and_headers(raw)\nassert code == 201 and hdrs == {\"content-type\": \"application/json\", \"x-req-id\": \"abc\"}, (code, hdrs)\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Split start line with `lines[0].split(\" \", 2)` so `code = int(parts[1])`."
+      ],
+      "explanation": "Normalizing header keys to lowercase matches RFC 9110 case-insensitivity.",
+      "solutionCode": "def parse_http_status_and_headers(raw_response: str) -> tuple[int, dict[str, str]]:\n    sep = \"\\r\\n\\r\\n\" if \"\\r\\n\\r\\n\" in raw_response else \"\\n\\n\"\n    head = raw_response.split(sep, 1)[0]\n    lines = head.splitlines()\n    status = int(lines[0].split(\" \", 2)[1])\n    headers: dict[str, str] = {}\n    for line in lines[1:]:\n        if \":\" in line:\n            k, v = line.split(\":\", 1)\n            headers[k.strip().lower()] = v.strip()\n    return status, headers"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Fluent HTTP debugging turns API errors from guesswork into 10-second diagnoses.",
+    "useCases": [
+      {
+        "role": "API / Full-Stack Engineer",
+        "scenario": "Designs REST endpoints with accurate status codes (`201`, `400`, `401`, `403`, `404`, `429`)."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify HTTP method idempotency and implement a retry policy check.",
+    "questions": [
+      {
+        "id": "net04-a1",
+        "kind": "mcq",
+        "title": "Method Idempotency",
+        "prompt": "Which HTTP method is specifically designed NOT to be idempotent by default?",
+        "options": [
+          "GET",
+          "PUT",
+          "POST",
+          "DELETE"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Submitting a form or creating a new payment/order each call."
+        ],
+        "explanation": "`POST` creates a new side effect each time; `GET`, `PUT`, and `DELETE` are idempotent by spec."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net04-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Idempotent Retry Policy",
+      "prompt": "Write `should_retry(method: str, status: int) -> bool`. Only retry if `method.upper() in {\"GET\", \"PUT\", \"DELETE\", \"HEAD\"}` AND `status in {429, 502, 503, 504}`.",
+      "starterCode": "def should_retry(method: str, status: int) -> bool:\n    # TODO: Return True only for idempotent methods + transient status codes\n    pass\n",
+      "pythonTestHarness": "assert should_retry(\"GET\", 503) is True\nassert should_retry(\"get\", 429) is True\nassert should_retry(\"POST\", 503) is False\nassert should_retry(\"GET\", 404) is False\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check both method idempotency and transient status membership."
+      ],
+      "explanation": "Never auto-retry `POST` on ambiguous network failures unless you pass an idempotency key.",
+      "solutionCode": "def should_retry(method: str, status: int) -> bool:\n    idempotent = method.strip().upper() in {\"GET\", \"PUT\", \"DELETE\", \"HEAD\"}\n    transient = status in {429, 502, 503, 504}\n    return idempotent and transient"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

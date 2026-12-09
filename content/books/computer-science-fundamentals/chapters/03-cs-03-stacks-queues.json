@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-03-stacks-queues",
+  "slug": "stacks-and-queues",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 3,
+  "week": 3,
+  "title": "Stacks and Queues",
+  "shortDescription": "Master LIFO stacks (function call stacks, undo, bracket parsing) and FIFO queues (`collections.deque`, BFS, task buffers).",
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "cs-01-arrays-lists",
+    "py-02-control-flow-functions"
+  ],
+  "prerequisiteConcepts": [
+    "cs-01-arrays-lists",
+    "py-02-control-flow-functions"
+  ],
+  "relatedChapters": [
+    "cs-04-algorithms-search-sort-recursion",
+    "git-01-repos-commits-branches"
+  ],
+  "keywords": [
+    "stack",
+    "queue",
+    "LIFO",
+    "FIFO",
+    "deque",
+    "call stack",
+    "push",
+    "pop"
+  ],
+  "objectives": [
+    "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
+    "Recognize stack-powered systems: Python function call stack, undo history, balanced parentheses.",
+    "Recognize queue-powered systems: breadth-first search, rate-limit buffers, background job queues."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-03-stacks-queues-obj-1",
+      "statement": "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs03-p1"
+      ]
+    },
+    {
+      "id": "cs-03-stacks-queues-obj-2",
+      "statement": "Recognize stack-powered systems: Python function call stack, undo history, balanced parentheses.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs03-p2"
+      ]
+    },
+    {
+      "id": "cs-03-stacks-queues-obj-3",
+      "statement": "Recognize queue-powered systems: breadth-first search, rate-limit buffers, background job queues.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs03-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "**Stacks** and **Queues** are restricted-access linear structures that enforce disciplined ordering rules.",
+      "A **Stack** is **LIFO** (Last-In, First-Out): push and pop happen at the same end (`top`). Every time a Python function calls another function, a new stack frame is pushed; when it returns, it pops.",
+      "A **Queue** is **FIFO** (First-In, First-Out): items enqueue at the back and dequeue from the front. In Python, use `collections.deque` (`append` + `popleft`) so both ends run in O(1)—never `list.pop(0)`!"
+    ],
+    "whyItExists": "Constraining insertion/removal order models call frames, parsing, and fair job scheduling cleanly without accidental middle edits.",
+    "problemItSolves": "Powers recursion/expression evaluation (stacks) and fair task scheduling / BFS traversal (queues).",
+    "definitions": [
+      {
+        "term": "LIFO vs FIFO",
+        "definition": "Last-In First-Out (stack of plates) vs First-In First-Out (checkout line)."
+      }
+    ],
+    "realWorldExamples": [
+      "Validating matching brackets `({[]})` in a compiler or JSON parser using a stack."
+    ],
+    "codeExamples": [
+      {
+        "title": "Using list as Stack and deque as Queue",
+        "language": "python",
+        "code": "from collections import deque\n\nstack: list[str] = []\nstack.append(\"frame_main\")\nstack.append(\"frame_parse\")\nprint(\"Popped from stack:\", stack.pop())\n\nqueue: deque[str] = deque()\nqueue.append(\"job_1\")\nqueue.append(\"job_2\")\nprint(\"Dequeued from front:\", queue.popleft())"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Using a Python `list` with `.append()` and `.pop(0)` is an efficient queue.",
+        "reality": "`list.pop(0)` shifts every remaining element left in O(n)! Always use `collections.deque` for O(1) `popleft()`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`collections.deque` uses a doubly-linked list of fixed-size memory blocks, achieving O(1) push/pop at both ends with strong cache locality.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Stack Push/Pop",
+        "detail": "Increments/decrements top pointer in O(1)."
+      },
+      {
+        "step": 2,
+        "title": "Deque Head/Tail Blocks",
+        "detail": "Advances head/tail block cursor on `popleft()` / `append()` in O(1)."
+      }
+    ],
+    "deepDiveNote": "Python’s recursion limit (`sys.getrecursionlimit()`, usually 1000) prevents stack overflow crashes when recursive calls push too many stack frames."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-stacks-queues",
+    "title": "Interactive LIFO Stack vs FIFO Queue Playground",
+    "description": "Push/enqueue and pop/dequeue values on a side-by-side Stack and Queue, or step through bracket-matching `({[]})` with a live stack.",
+    "whatYouAreSeeing": "Live Stack (`top` pointer) and Queue (`head`/`tail` cursors) state transitions."
+  },
+  "experiment": {
+    "title": "Trace Bracket Balancing & Compare `deque` vs `list.pop(0)`",
+    "instructions": "Run the bracket validator and benchmark `deque.popleft()` vs `list.pop(0)`.",
+    "runtime": "pyodide",
+    "starterCode": "from collections import deque\nimport time\n\nN = 15_000\nlst = list(range(N))\nt0 = time.perf_counter()\nwhile lst:\n    lst.pop(0)\nt1 = time.perf_counter()\n\ndq = deque(range(N))\nwhile dq:\n    dq.popleft()\nt2 = time.perf_counter()\n\nprint(f\"list.pop(0)    x{N}: {(t1-t0)*1000:.2f}ms\")\nprint(f\"deque.popleft() x{N}: {(t2-t1)*1000:.3f}ms\")\n",
+    "suggestedTweaks": [
+      "Double `N` to `30_000` and notice `list.pop(0)` takes ~4x longer (O(n²)), while `deque` only doubles (O(n))."
+    ],
+    "whyItHappens": "`deque.popleft()` never shifts remaining elements.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_03_stacks_queues.py",
+      "terminalCommands": [
+        "python cs_03_stacks_queues.py"
+      ],
+      "comparisonNote": "Same asymptotic ratio in Pyodide and local Python 3.14.7."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs03-p1",
+      "kind": "mcq",
+      "title": "Choosing the Python Queue Type",
+      "prompt": "Which Python standard-library type gives O(1) FIFO `append` and `popleft`?",
+      "options": [
+        "list",
+        "tuple",
+        "collections.deque",
+        "set"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Double-ended queue in `collections`."
+      ],
+      "explanation": "`collections.deque` provides O(1) operations on both ends."
+    },
+    {
+      "id": "cs03-p2",
+      "kind": "coding",
+      "title": "Balanced Brackets Validator",
+      "prompt": "Write `is_balanced(s: str) -> bool` checking whether brackets `()[]{}` in `s` are properly nested and balanced (ignore non-bracket characters).",
+      "starterCode": "def is_balanced(s: str) -> bool:\n    # TODO: Use a stack + closing->opening dict\n    pass\n",
+      "pythonTestHarness": "assert is_balanced(\"({[a+b]})\") is True\nassert is_balanced(\"([)]\") is False\nassert is_balanced(\"(((\") is False\nassert is_balanced(\"]\") is False\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Push opening brackets onto a stack; on a closing bracket, check stack is non-empty and top matches."
+      ],
+      "explanation": "Stack LIFO order mirrors nested structure depth.",
+      "solutionCode": "def is_balanced(s: str) -> bool:\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    opens = set(pairs.values())\n    stack: list[str] = []\n    for ch in s:\n        if ch in opens:\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return len(stack) == 0"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Stacks drive parsing and call frames; queues drive task scheduling and BFS.",
+    "useCases": [
+      {
+        "role": "Systems / Backend Engineer",
+        "scenario": "Uses `deque(maxlen=100)` for sliding-window rate-limit tracking."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify LIFO/FIFO properties and build a FIFO task scheduler.",
+    "questions": [
+      {
+        "id": "cs03-a1",
+        "kind": "predict-output",
+        "title": "Stack vs Queue Output Order",
+        "prompt": "You push `1, 2, 3` onto a stack and enqueue `1, 2, 3` into a queue. If you pop one item from each, what do you get?",
+        "options": [
+          "Stack: 1, Queue: 3",
+          "Stack: 3, Queue: 1",
+          "Stack: 3, Queue: 3",
+          "Stack: 1, Queue: 1"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Stack = LIFO (3), Queue = FIFO (1)."
+        ],
+        "explanation": "Stack returns the newest item (`3`); queue returns the oldest item (`1`)."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs03-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Sliding-Window Rate Limiter",
+      "prompt": "Implement `RateWindow(limit: int, window_s: int)` using `collections.deque`. `.allow(timestamp_s: int) -> bool` evicts timestamps `<= timestamp_s - window_s` from the front, then if fewer than `limit` timestamps remain, appends `timestamp_s` and returns `True` (else `False`).",
+      "starterCode": "from collections import deque\n\nclass RateWindow:\n    def __init__(self, limit: int, window_s: int) -> None:\n        self.limit = limit\n        self.window_s = window_s\n        self._hits: deque[int] = deque()\n\n    def allow(self, timestamp_s: int) -> bool:\n        # TODO: Pop expired timestamps from left, enforce limit\n        pass\n",
+      "pythonTestHarness": "rw = RateWindow(2, 10)\nassert rw.allow(1) is True\nassert rw.allow(5) is True\nassert rw.allow(8) is False\nassert rw.allow(11) is True  # timestamp 1 expired (11 - 10 == 1)\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `while self._hits and self._hits[0] <= timestamp_s - self.window_s: self._hits.popleft()`."
+      ],
+      "explanation": "API gateways implement sliding-window rate limits with this exact O(1)-amortized `deque` pattern.",
+      "solutionCode": "from collections import deque\n\nclass RateWindow:\n    def __init__(self, limit: int, window_s: int) -> None:\n        self.limit = limit\n        self.window_s = window_s\n        self._hits: deque[int] = deque()\n\n    def allow(self, timestamp_s: int) -> bool:\n        cutoff = timestamp_s - self.window_s\n        while self._hits and self._hits[0] <= cutoff:\n            self._hits.popleft()\n        if len(self._hits) >= self.limit:\n            return False\n        self._hits.append(timestamp_s)\n        return True"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

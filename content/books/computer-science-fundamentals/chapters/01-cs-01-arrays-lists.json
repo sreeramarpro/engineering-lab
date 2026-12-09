@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-01-arrays-lists",
+  "slug": "arrays-and-lists",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 1,
+  "week": 2,
+  "title": "Arrays and Dynamic Lists",
+  "shortDescription": "Learn why contiguous memory enables O(1) random indexing (`base + i * stride`), how dynamic lists resize geometrically, and why `insert(0, x)` is O(n).",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-01-variables-types",
+    "cs-06-memory-cpu-storage"
+  ],
+  "prerequisiteConcepts": [
+    "py-01-variables-types",
+    "cs-06-memory-cpu-storage"
+  ],
+  "relatedChapters": [
+    "py-03-collections",
+    "cs-05-big-o-complexity"
+  ],
+  "keywords": [
+    "array",
+    "dynamic array",
+    "contiguous",
+    "O(1)",
+    "O(n)",
+    "amortized",
+    "linked list"
+  ],
+  "objectives": [
+    "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+    "Explain how Python’s `list` (dynamic pointer array) achieves amortized O(1) `.append()`.",
+    "Contrast O(1) indexing & end-append against O(n) front-insertion/deletion."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-01-arrays-lists-obj-1",
+      "statement": "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs01-p1"
+      ]
+    },
+    {
+      "id": "cs-01-arrays-lists-obj-2",
+      "statement": "Explain how Python’s `list` (dynamic pointer array) achieves amortized O(1) `.append()`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs01-p2"
+      ]
+    },
+    {
+      "id": "cs-01-arrays-lists-obj-3",
+      "statement": "Contrast O(1) indexing & end-append against O(n) front-insertion/deletion.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs01-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "An **array** stores items side by side in a single contiguous block of RAM. Because every slot has the exact same width (e.g., 8 bytes for a 64-bit pointer in a Python `list`), finding item `i` requires zero searching: `address = base_address + i * 8`. That arithmetic takes 1 CPU step regardless of whether the array holds 10 items or 10 million!",
+      "Fixed-size arrays cannot grow once allocated. A **dynamic array** (like Python `list` or C++ `std::vector`) solves this by allocating extra spare capacity and doubling/growing geometrically whenever full.",
+      "Inserting or popping at the *front* (`lst.insert(0, x)`) forces every subsequent element to shift one slot right/left—costing O(n) time."
+    ],
+    "whyItExists": "Contiguous memory makes indexing instant and maximizes CPU cache locality (L1/L2 prefetching).",
+    "problemItSolves": "Combines instant random index lookup (`arr[i]`) with flexible growth (`append`).",
+    "definitions": [
+      {
+        "term": "Amortized O(1)",
+        "definition": "Most `.append()` calls take 1 step; occasional resizes take O(n) steps, averaging out to O(1) per append across `n` operations."
+      }
+    ],
+    "realWorldExamples": [
+      "Processing a 1M-item queue using `list.pop(0)` takes minutes (O(n²)), whereas `collections.deque.popleft()` finishes in milliseconds."
+    ],
+    "codeExamples": [
+      {
+        "title": "Observing Python list over-allocation with sys.getsizeof",
+        "language": "python",
+        "code": "import sys\narr = []\nfor i in range(12):\n    arr.append(i)\n    print(f\"len={len(arr):2} bytes={sys.getsizeof(arr)}\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Python `list` is a linked list.",
+        "reality": "Python `list` is a **contiguous dynamic array of object pointers** (`PyObject**`). That is why `lst[999999]` is instant O(1) while `lst.pop(0)` is slow O(n)!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython `PyListObject` stores `ob_item` (pointer to heap pointer array), `ob_size` (current length), and `allocated` (capacity).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "O(1) Address Arithmetic",
+        "detail": "`ob_item[i]` reads `*(ob_item + i)` directly."
+      },
+      {
+        "step": 2,
+        "title": "Geometric Growth",
+        "detail": "When `ob_size == allocated`, CPython allocates ~1.125x larger capacity and `memcpy`s pointers."
+      }
+    ],
+    "deepDiveNote": "Notice `sys.getsizeof(lst)` only counts the pointer array itself (8 bytes per slot on 64-bit), NOT the size of the objects pointed to."
+  },
+  "assets": [
+    {
+      "id": "cs-overview-diagram",
+      "type": "diagram",
+      "title": "Memory Hierarchy & Asymptotic Complexity Trade-offs",
+      "relativePath": "assets/memory-complexity-map.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Monochrome chart relating CPU registers, RAM, disk, and O(1)/O(log n)/O(n)/O(n log n) growth curves"
+    }
+  ],
+  "visualization": {
+    "id": "cs-arrays-lists",
+    "title": "Contiguous Array & Dynamic Resize Simulator",
+    "description": "Append and insert-at-front elements to watch contiguous slots fill, pointers shift on `insert(0)`, and capacity resize events trigger.",
+    "whatYouAreSeeing": "Contiguous memory cells (`base + i * 8`), spare capacity slots, and shift operations count."
+  },
+  "experiment": {
+    "title": "Measure `append()` vs `insert(0)` & Inspect Allocation Jumps",
+    "instructions": "Run the experiment to watch `sys.getsizeof` jump in discrete capacity steps and compare `append` vs `insert(0)` timing.",
+    "runtime": "pyodide",
+    "starterCode": "import sys, time\n\narr = []\nprev_size = sys.getsizeof(arr)\nfor i in range(30):\n    arr.append(i)\n    sz = sys.getsizeof(arr)\n    if sz != prev_size:\n        print(f\"Resized at len={len(arr):2} -> {sz} bytes\")\n        prev_size = sz\n\n# Benchmark append vs insert(0)\nN = 15_000\nt0 = time.perf_counter()\na = []\nfor i in range(N): a.append(i)\nt1 = time.perf_counter()\nb = []\nfor i in range(N): b.insert(0, i)\nt2 = time.perf_counter()\nprint(f\"append x{N}: {(t1-t0)*1000:.2f}ms | insert(0) x{N}: {(t2-t1)*1000:.2f}ms\")\n",
+    "suggestedTweaks": [
+      "Replace `b.insert(0, i)` with `collections.deque().appendleft(i)` and compare speed!"
+    ],
+    "whyItHappens": "Every `insert(0, i)` shifts all existing pointers one slot right, summing `1 + 2 + ... + N = N*(N-1)/2` shifts!",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_01_arrays.py",
+      "terminalCommands": [
+        "python cs_01_arrays.py"
+      ],
+      "comparisonNote": "Pointer sizes in 64-bit Windows Python are 8 bytes/slot; WASM/Pyodide uses 4 bytes/slot."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs01-p1",
+      "kind": "mcq",
+      "title": "Array Random Access Cost",
+      "prompt": "Why does `my_list[500_000]` run in O(1) constant time?",
+      "options": [
+        "Python caches the last index looked up.",
+        "Elements are contiguous pointers, so `base + 500000 * stride` computes the exact memory address directly.",
+        "Python scans from both ends simultaneously.",
+        "Lists use binary search for indices."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Contiguous slots enable direct pointer arithmetic."
+      ],
+      "explanation": "Direct `base + i * stride` math takes constant time regardless of list length."
+    },
+    {
+      "id": "cs01-p2",
+      "kind": "coding",
+      "title": "In-Place Array Rotation / Compacting",
+      "prompt": "Write `remove_zeros_in_place(nums: list[int]) -> list[int]` that compacts all non-zero elements to the front preserving order and fills trailing slots with `0` (two-pointer write index), mutating and returning `nums` in O(n) time and O(1) extra space.",
+      "starterCode": "def remove_zeros_in_place(nums: list[int]) -> list[int]:\n    # TODO: Use write pointer w to compact non-zeros in O(n) time, O(1) extra space\n    pass\n",
+      "pythonTestHarness": "a = [0, 1, 0, 3, 12]\nres = remove_zeros_in_place(a)\nassert res is a and a == [1, 3, 12, 0, 0], a\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Maintain `write = 0`; for each `x` in `nums`, if `x != 0`, set `nums[write] = x; write += 1`; then zero out `write..len-1`."
+      ],
+      "explanation": "Two-pointer compaction avoids O(n²) repeated `list.pop()` shifts.",
+      "solutionCode": "def remove_zeros_in_place(nums: list[int]) -> list[int]:\n    write = 0\n    for val in nums:\n        if val != 0:\n            nums[write] = val\n            write += 1\n    for i in range(write, len(nums)):\n        nums[i] = 0\n    return nums"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Choosing append/two-pointer scans over `insert(0)`/`pop(0)` prevents hidden O(n²) bottlenecks.",
+    "useCases": [
+      {
+        "role": "Data / Systems Engineer",
+        "scenario": "Uses two-pointer array slices and `deque` for streaming buffers."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify dynamic array resizing and solve the in-place sorted merge challenge.",
+    "questions": [
+      {
+        "id": "cs01-a1",
+        "kind": "mcq",
+        "title": "Costly List Operation",
+        "prompt": "Which operation on a 1,000,000-element Python `list` takes O(n) linear time?",
+        "options": [
+          "lst[500_000]",
+          "lst.append(99)",
+          "lst.pop(0)",
+          "len(lst)"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Removing the first element forces all 999,999 remaining pointers to shift left."
+        ],
+        "explanation": "`lst.pop(0)` shifts every remaining element left, costing O(n)."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Merge Two Sorted Lists in O(n + m)",
+      "prompt": "Write `merge_sorted(a: list[int], b: list[int]) -> list[int]` merging two ascending sorted lists into one ascending sorted list in O(n + m) time using two index pointers (do NOT call `sorted()`).",
+      "starterCode": "def merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    # TODO: Use i and j pointers to merge in a single linear pass\n    pass\n",
+      "pythonTestHarness": "assert merge_sorted([1, 4, 7], [2, 3, 7, 9]) == [1, 2, 3, 4, 7, 7, 9]\nassert merge_sorted([], [1, 2]) == [1, 2]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Compare `a[i]` and `b[j]` while both are in bounds, then append remaining slices `a[i:]` and `b[j:]`."
+      ],
+      "explanation": "This two-pointer merge is the core subroutine of Merge Sort and external database sort-merge joins.",
+      "solutionCode": "def merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    out: list[int] = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,486 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "python",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "python-outcome-1",
+      "statement": "Distinguish between a variable name (label) and the Python object living in memory.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py01-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-2",
+      "statement": "Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py02-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-3",
+      "statement": "Compare `list`, `tuple`, `set`, and `dict` across mutability, ordering, duplicates, and lookup speed.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py03-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-4",
+      "statement": "Use slice notation `[start:stop:step]` including negative indices and reversal `[::-1]`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py04-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-5",
+      "statement": "Explain the difference between a module (`.py` file) and a package (directory of modules).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-6",
+      "statement": "Define classes with `__init__`, typed attributes, methods, and clean `__repr__` output.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py06-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": [
+    "net-04-http-methods-status"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "py-01-variables-types",
+      "toConcept": "py-02-control-flow-functions",
+      "relation": "prerequisite",
+      "chapterId": "py-02-control-flow-functions"
+    },
+    {
+      "fromConcept": "py-01-variables-types",
+      "toConcept": "py-03-collections",
+      "relation": "prerequisite",
+      "chapterId": "py-03-collections"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-03-collections",
+      "relation": "prerequisite",
+      "chapterId": "py-03-collections"
+    },
+    {
+      "fromConcept": "py-03-collections",
+      "toConcept": "py-04-strings-comprehensions",
+      "relation": "prerequisite",
+      "chapterId": "py-04-strings-comprehensions"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-05-modules-packages",
+      "relation": "prerequisite",
+      "chapterId": "py-05-modules-packages"
+    },
+    {
+      "fromConcept": "py-01-variables-types",
+      "toConcept": "py-06-oop-basics",
+      "relation": "prerequisite",
+      "chapterId": "py-06-oop-basics"
+    },
+    {
+      "fromConcept": "py-05-modules-packages",
+      "toConcept": "py-06-oop-basics",
+      "relation": "prerequisite",
+      "chapterId": "py-06-oop-basics"
+    },
+    {
+      "fromConcept": "py-03-collections",
+      "toConcept": "py-07-file-handling",
+      "relation": "prerequisite",
+      "chapterId": "py-07-file-handling"
+    },
+    {
+      "fromConcept": "py-04-strings-comprehensions",
+      "toConcept": "py-07-file-handling",
+      "relation": "prerequisite",
+      "chapterId": "py-07-file-handling"
+    },
+    {
+      "fromConcept": "py-07-file-handling",
+      "toConcept": "py-08-http-rest-apis",
+      "relation": "prerequisite",
+      "chapterId": "py-08-http-rest-apis"
+    },
+    {
+      "fromConcept": "net-04-http-methods-status",
+      "toConcept": "py-08-http-rest-apis",
+      "relation": "prerequisite",
+      "chapterId": "py-08-http-rest-apis"
+    },
+    {
+      "fromConcept": "py-06-oop-basics",
+      "toConcept": "py-09-exceptions-validation",
+      "relation": "prerequisite",
+      "chapterId": "py-09-exceptions-validation"
+    },
+    {
+      "fromConcept": "py-07-file-handling",
+      "toConcept": "py-09-exceptions-validation",
+      "relation": "prerequisite",
+      "chapterId": "py-09-exceptions-validation"
+    },
+    {
+      "fromConcept": "py-05-modules-packages",
+      "toConcept": "py-10-logging-debugging",
+      "relation": "prerequisite",
+      "chapterId": "py-10-logging-debugging"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-10-logging-debugging",
+      "relation": "prerequisite",
+      "chapterId": "py-10-logging-debugging"
+    },
+    {
+      "fromConcept": "py-05-modules-packages",
+      "toConcept": "py-11-venv-dependencies",
+      "relation": "prerequisite",
+      "chapterId": "py-11-venv-dependencies"
+    },
+    {
+      "fromConcept": "py-06-oop-basics",
+      "toConcept": "py-12-typing-pytest",
+      "relation": "prerequisite",
+      "chapterId": "py-12-typing-pytest"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-12-typing-pytest",
+      "relation": "prerequisite",
+      "chapterId": "py-12-typing-pytest"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "py-01-variables-types",
+      "order": 1,
+      "objectiveIds": [
+        "py-01-variables-types-obj-1",
+        "py-01-variables-types-obj-2",
+        "py-01-variables-types-obj-3",
+        "py-01-variables-types-obj-4"
+      ],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "py-02-control-flow-functions",
+      "order": 2,
+      "objectiveIds": [
+        "py-02-control-flow-functions-obj-1",
+        "py-02-control-flow-functions-obj-2",
+        "py-02-control-flow-functions-obj-3",
+        "py-02-control-flow-functions-obj-4"
+      ],
+      "prerequisites": [
+        "py-01-variables-types"
+      ]
+    },
+    {
+      "chapterId": "py-03-collections",
+      "order": 3,
+      "objectiveIds": [
+        "py-03-collections-obj-1",
+        "py-03-collections-obj-2",
+        "py-03-collections-obj-3",
+        "py-03-collections-obj-4"
+      ],
+      "prerequisites": [
+        "py-01-variables-types",
+        "py-02-control-flow-functions"
+      ]
+    },
+    {
+      "chapterId": "py-04-strings-comprehensions",
+      "order": 4,
+      "objectiveIds": [
+        "py-04-strings-comprehensions-obj-1",
+        "py-04-strings-comprehensions-obj-2",
+        "py-04-strings-comprehensions-obj-3",
+        "py-04-strings-comprehensions-obj-4"
+      ],
+      "prerequisites": [
+        "py-03-collections"
+      ]
+    },
+    {
+      "chapterId": "py-05-modules-packages",
+      "order": 5,
+      "objectiveIds": [
+        "py-05-modules-packages-obj-1",
+        "py-05-modules-packages-obj-2",
+        "py-05-modules-packages-obj-3",
+        "py-05-modules-packages-obj-4"
+      ],
+      "prerequisites": [
+        "py-02-control-flow-functions"
+      ]
+    },
+    {
+      "chapterId": "py-06-oop-basics",
+      "order": 6,
+      "objectiveIds": [
+        "py-06-oop-basics-obj-1",
+        "py-06-oop-basics-obj-2",
+        "py-06-oop-basics-obj-3",
+        "py-06-oop-basics-obj-4"
+      ],
+      "prerequisites": [
+        "py-01-variables-types",
+        "py-05-modules-packages"
+      ]
+    },
+    {
+      "chapterId": "py-07-file-handling",
+      "order": 7,
+      "objectiveIds": [
+        "py-07-file-handling-obj-1",
+        "py-07-file-handling-obj-2",
+        "py-07-file-handling-obj-3",
+        "py-07-file-handling-obj-4"
+      ],
+      "prerequisites": [
+        "py-03-collections",
+        "py-04-strings-comprehensions"
+      ]
+    },
+    {
+      "chapterId": "py-08-http-rest-apis",
+      "order": 8,
+      "objectiveIds": [
+        "py-08-http-rest-apis-obj-1",
+        "py-08-http-rest-apis-obj-2",
+        "py-08-http-rest-apis-obj-3",
+        "py-08-http-rest-apis-obj-4"
+      ],
+      "prerequisites": [
+        "py-07-file-handling",
+        "net-04-http-methods-status"
+      ]
+    },
+    {
+      "chapterId": "py-09-exceptions-validation",
+      "order": 9,
+      "objectiveIds": [
+        "py-09-exceptions-validation-obj-1",
+        "py-09-exceptions-validation-obj-2",
+        "py-09-exceptions-validation-obj-3",
+        "py-09-exceptions-validation-obj-4"
+      ],
+      "prerequisites": [
+        "py-06-oop-basics",
+        "py-07-file-handling"
+      ]
+    },
+    {
+      "chapterId": "py-10-logging-debugging",
+      "order": 10,
+      "objectiveIds": [
+        "py-10-logging-debugging-obj-1",
+        "py-10-logging-debugging-obj-2",
+        "py-10-logging-debugging-obj-3"
+      ],
+      "prerequisites": [
+        "py-05-modules-packages",
+        "py-09-exceptions-validation"
+      ]
+    },
+    {
+      "chapterId": "py-11-venv-dependencies",
+      "order": 11,
+      "objectiveIds": [
+        "py-11-venv-dependencies-obj-1",
+        "py-11-venv-dependencies-obj-2",
+        "py-11-venv-dependencies-obj-3",
+        "py-11-venv-dependencies-obj-4"
+      ],
+      "prerequisites": [
+        "py-05-modules-packages"
+      ]
+    },
+    {
+      "chapterId": "py-12-typing-pytest",
+      "order": 12,
+      "objectiveIds": [
+        "py-12-typing-pytest-obj-1",
+        "py-12-typing-pytest-obj-2",
+        "py-12-typing-pytest-obj-3"
+      ],
+      "prerequisites": [
+        "py-06-oop-basics",
+        "py-09-exceptions-validation"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "py-01-variables-types",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-01-variables-types-obj-1",
+        "py-01-variables-types-obj-2",
+        "py-01-variables-types-obj-3",
+        "py-01-variables-types-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-02-control-flow-functions",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-02-control-flow-functions-obj-1",
+        "py-02-control-flow-functions-obj-2",
+        "py-02-control-flow-functions-obj-3",
+        "py-02-control-flow-functions-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-03-collections",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-03-collections-obj-1",
+        "py-03-collections-obj-2",
+        "py-03-collections-obj-3",
+        "py-03-collections-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-04-strings-comprehensions",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-04-strings-comprehensions-obj-1",
+        "py-04-strings-comprehensions-obj-2",
+        "py-04-strings-comprehensions-obj-3",
+        "py-04-strings-comprehensions-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-05-modules-packages",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-05-modules-packages-obj-1",
+        "py-05-modules-packages-obj-2",
+        "py-05-modules-packages-obj-3",
+        "py-05-modules-packages-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-06-oop-basics",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-06-oop-basics-obj-1",
+        "py-06-oop-basics-obj-2",
+        "py-06-oop-basics-obj-3",
+        "py-06-oop-basics-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-07-file-handling",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-07-file-handling-obj-1",
+        "py-07-file-handling-obj-2",
+        "py-07-file-handling-obj-3",
+        "py-07-file-handling-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-08-http-rest-apis",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-08-http-rest-apis-obj-1",
+        "py-08-http-rest-apis-obj-2",
+        "py-08-http-rest-apis-obj-3",
+        "py-08-http-rest-apis-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-09-exceptions-validation",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-09-exceptions-validation-obj-1",
+        "py-09-exceptions-validation-obj-2",
+        "py-09-exceptions-validation-obj-3",
+        "py-09-exceptions-validation-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-10-logging-debugging",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-10-logging-debugging-obj-1",
+        "py-10-logging-debugging-obj-2",
+        "py-10-logging-debugging-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-11-venv-dependencies",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-11-venv-dependencies-obj-1",
+        "py-11-venv-dependencies-obj-2",
+        "py-11-venv-dependencies-obj-3",
+        "py-11-venv-dependencies-obj-4"
+      ]
+    },
+    {
+      "chapterId": "py-12-typing-pytest",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-12-typing-pytest-obj-1",
+        "py-12-typing-pytest-obj-2",
+        "py-12-typing-pytest-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Write clean, typed Python 3.14 functions, classes, and file/API pipelines independently.",
+    "Handle malformed inputs cleanly using structured exception handling and logging.",
+    "Manage isolated virtual environments and verify behavior with pytest."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Topic reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

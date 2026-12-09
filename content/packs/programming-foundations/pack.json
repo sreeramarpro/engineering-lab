@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "programming-foundations",
+  "slug": "programming-foundations",
+  "title": "Programming Foundations Pack",
+  "subtitle": "Phase 1: Become Technically Independent",
+  "description": "Cohesive 8-week engineering foundation uniting Python 3.14, Linux/WSL2, Git & GitHub, Networking, and Computer Science into a single structured curriculum.",
+  "packageVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "authors": [
+    {
+      "name": "Engineering Lab Curriculum Authoring",
+      "role": "Maintainer"
+    }
+  ],
+  "license": "MIT",
+  "tags": [
+    "phase-1",
+    "python",
+    "linux",
+    "git",
+    "networking",
+    "computer-science"
+  ],
+  "books": [
+    {
+      "bookId": "python",
+      "slug": "python-programming",
+      "path": "../../books/python-fundamentals",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 1
+    },
+    {
+      "bookId": "linux",
+      "slug": "linux-fundamentals",
+      "path": "../../books/linux-fundamentals",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 2
+    },
+    {
+      "bookId": "git",
+      "slug": "git-and-github",
+      "path": "../../books/git-and-github",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 3
+    },
+    {
+      "bookId": "networking",
+      "slug": "networking-fundamentals",
+      "path": "../../books/networking-fundamentals",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 4
+    },
+    {
+      "bookId": "cs",
+      "slug": "computer-science-fundamentals",
+      "path": "../../books/computer-science-fundamentals",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 5
+    }
+  ],
+  "learningPath": [
+    {
+      "week": 1,
+      "title": "Week 1: Memory, Values & Shell Foundations",
+      "focus": "Python object model, control flow, Ubuntu WSL2 setup, and how RAM/CPU execute instructions.",
+      "lessonIds": [
+        "py-01-variables-types",
+        "py-02-control-flow-functions",
+        "linux-01-wsl2-ubuntu",
+        "cs-06-memory-cpu-storage"
+      ],
+      "csTopicNote": "Pair Python variables with RAM addressing and stack vs heap concepts."
+    },
+    {
+      "week": 2,
+      "title": "Week 2: Collections, Strings & Filesystems",
+      "focus": "Python data structures paired with contiguous arrays, hash tables, and Linux filesystem trees.",
+      "lessonIds": [
+        "py-03-collections",
+        "py-04-strings-comprehensions",
+        "linux-02-filesystem-navigation",
+        "cs-01-arrays-lists",
+        "cs-02-hash-maps-sets"
+      ],
+      "csTopicNote": "Understand why list indexing is O(1) and dict/set lookup uses hashing."
+    },
+    {
+      "week": 3,
+      "title": "Week 3: Modularity, Permissions & Git Snapshots",
+      "focus": "Organizing Python code, OOP, Linux permissions, and Git DAG fundamentals.",
+      "lessonIds": [
+        "py-05-modules-packages",
+        "py-06-oop-basics",
+        "linux-03-users-permissions",
+        "git-01-repos-commits-branches",
+        "cs-03-stacks-queues"
+      ],
+      "csTopicNote": "Connect Python call stacks and Git commit graphs with stack/DAG structures."
+    },
+    {
+      "week": 4,
+      "title": "Week 4: Algorithms, Complexity & Git Workflows",
+      "focus": "File I/O, searching/sorting, Big-O growth analysis, and merge/rebase conflict resolution.",
+      "lessonIds": [
+        "py-07-file-handling",
+        "git-02-merge-rebase-conflicts",
+        "cs-04-algorithms-search-sort-recursion",
+        "cs-05-big-o-complexity"
+      ],
+      "csTopicNote": "Analyze algorithmic trade-offs before writing data processing scripts."
+    },
+    {
+      "week": 5,
+      "title": "Week 5: Networking & Talking to REST APIs",
+      "focus": "IP addressing, TCP/UDP, DNS, HTTP semantics, and Python HTTP clients.",
+      "lessonIds": [
+        "net-01-ip-ports-subnetting",
+        "net-02-tcp-vs-udp",
+        "net-03-dns-resolution",
+        "net-04-http-methods-status",
+        "py-08-http-rest-apis"
+      ],
+      "csTopicNote": "Trace every byte of an API request from Python down to TCP sockets."
+    },
+    {
+      "week": 6,
+      "title": "Week 6: Reliability, TLS, Processes & Validation",
+      "focus": "Defensive Python validation, logging, Linux systemd processes, HTTPS/TLS, and OS concurrency.",
+      "lessonIds": [
+        "py-09-exceptions-validation",
+        "py-10-logging-debugging",
+        "linux-04-processes-systemd",
+        "net-05-https-tls-certs",
+        "cs-07-processes-threads-concurrency"
+      ],
+      "csTopicNote": "Contrast OS processes and threads with Python execution and systemd services."
+    },
+    {
+      "week": 7,
+      "title": "Week 7: Environments, CLI Pipelines & CI/CD",
+      "focus": "venv/uv, type hints & pytest, Linux grep/jq/SSH, proxies, and GitHub Actions.",
+      "lessonIds": [
+        "py-11-venv-dependencies",
+        "py-12-typing-pytest",
+        "linux-05-env-packages",
+        "linux-06-cli-tools-ssh",
+        "git-03-pull-requests-reviews",
+        "git-04-gitignore-hygiene",
+        "git-05-github-actions",
+        "net-06-firewalls-proxies-lb"
+      ],
+      "csTopicNote": "Automate quality gates with pytest and GitHub Actions."
+    },
+    {
+      "week": 8,
+      "title": "Week 8: Phase 1 Capstone — Personal Data Collector",
+      "focus": "Synthesize Python, HTTP, validation, logging, pytest, Linux, and GitHub into a shippable project.",
+      "lessonIds": [],
+      "csTopicNote": "Complete all 8 capstone milestones and publish a clean repository on GitHub."
+    }
+  ],
+  "capstoneProjectPath": "../../books/python-fundamentals/projects/capstone-personal-data-collector.json",
+  "metadata": {
+    "targetAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
+    "estimatedWeeks": 8,
+    "createdAt": "2026-12-09T10:55:00.000Z",
+    "updatedAt": "2026-12-09T10:55:00.000Z",
+    "minAppVersion": "1.0.0"
+  }
+}

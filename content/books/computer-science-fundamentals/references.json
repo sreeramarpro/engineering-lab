@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "cs",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-py-complexity",
+      "title": "Python Wiki — TimeComplexity",
+      "url": "https://wiki.python.org/moin/TimeComplexity",
+      "kind": "official-docs",
+      "notes": "Big-O complexity table for CPython list, dict, set, and deque operations.",
+      "chapterIds": [
+        "cs-01-arrays-lists",
+        "cs-02-hash-maps-sets",
+        "cs-05-big-o-complexity"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-03-pull-requests-reviews",
+  "slug": "pull-requests-and-code-reviews",
+  "bookId": "git",
+  "moduleId": "git-core",
+  "moduleTitle": "Version Control & Collaboration",
+  "order": 3,
+  "week": 7,
+  "title": "Pull Requests and Code Reviews",
+  "shortDescription": "Structure small, reviewable Pull Requests, write clear descriptions, respond constructively to review feedback, and choose merge vs squash.",
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "git-02-merge-rebase-conflicts"
+  ],
+  "prerequisiteConcepts": [
+    "git-02-merge-rebase-conflicts"
+  ],
+  "relatedChapters": [
+    "git-05-github-actions",
+    "py-12-typing-pytest"
+  ],
+  "keywords": [
+    "Pull Request",
+    "PR",
+    "code review",
+    "squash",
+    "fork",
+    "branch protection"
+  ],
+  "commands": [
+    "git push -u origin feat/x",
+    "git diff main...HEAD"
+  ],
+  "objectives": [
+    "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
+    "Update an open PR by pushing additional commits to the same branch.",
+    "Compare Merge Commit vs Squash and Merge vs Rebase and Merge on GitHub."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git-03-pull-requests-reviews-obj-1",
+      "statement": "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git03-p1"
+      ]
+    },
+    {
+      "id": "git-03-pull-requests-reviews-obj-2",
+      "statement": "Update an open PR by pushing additional commits to the same branch.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git03-p2"
+      ]
+    },
+    {
+      "id": "git-03-pull-requests-reviews-obj-3",
+      "statement": "Compare Merge Commit vs Squash and Merge vs Rebase and Merge on GitHub.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git03-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A **Pull Request (PR)** is not just a Git merge button—it is a structured engineering conversation proposing to merge commits from your branch (or fork) into a protected target branch like `main`.",
+      "Great PRs are small and single-purpose. A 150-line PR changing one feature + tests gets thoughtful review in 10 minutes; a 2,500-line PR mixing formatting changes, refactors, and 4 features gets rubber-stamped or stalled."
+    ],
+    "whyItExists": "Peer code review catches subtle logic bugs, security gaps, and unclear naming before code ships to production.",
+    "problemItSolves": "Shares codebase knowledge across the team and protects `main` via automated CI checks and human approval.",
+    "definitions": [
+      {
+        "term": "Squash and Merge",
+        "definition": "Combines all WIP commits on a feature branch (`\"wip\"`, `\"fix typo\"`) into a single clean commit on `main`."
+      },
+      {
+        "term": "Branch Protection Rules",
+        "definition": "GitHub rules blocking direct pushes to `main` and requiring passing status checks (`pytest`) + >=1 approval before merging."
+      }
+    ],
+    "realWorldExamples": [
+      "Reviewer asks you to extract a duplicated helper: you edit locally, run `pytest`, commit `\"refactor: extract validate_row\"`, and `git push` — the open PR updates automatically."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting your PR diff before opening on GitHub",
+        "language": "bash",
+        "code": "# Review every line your PR will change relative to main\ngit diff main...HEAD --stat\ngit diff main...HEAD\npytest -v\ngit push -u origin feat/csv-export"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If a reviewer requests changes, you have to close the PR and open a new one.",
+        "reality": "Never close and reopen! Simply commit fixes to the same branch and run `git push`—GitHub automatically appends them to the existing PR."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "GitHub computes PR diffs using triple-dot `git diff base...head` (changes on `head` since its merge-base with `base`), avoiding noise from unrelated commits landed on `main`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Create Branch & Push",
+        "detail": "`origin/feat/x` is published."
+      },
+      {
+        "step": 2,
+        "title": "Triple-Dot Diff & CI Trigger",
+        "detail": "GitHub computes `merge-base(main, feat/x)..feat/x` and triggers `pull_request` workflows."
+      }
+    ],
+    "deepDiveNote": "Self-reviewing your own PR diff on GitHub before requesting reviewers catches leftover `print()` lines, unused imports, and formatting noise immediately."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-pr-review",
+    "title": "Pull Request Lifecycle & Merge Strategy Explorer",
+    "description": "Compare Merge Commit, Squash & Merge, and Rebase & Merge on a 3-commit feature branch and simulate CI + Review approval gates.",
+    "whatYouAreSeeing": "How `main` commit topology differs across GitHub’s three merge strategies."
+  },
+  "experiment": {
+    "title": "Simulate PR Readiness & Diff Scope Linter",
+    "instructions": "Run the Python PR readiness checker to verify commit hygiene, test inclusion, and diff size thresholds.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: Automated PR checklist evaluator\npr = {\n    \"title\": \"feat: add CSV exporter with tests\",\n    \"files_changed\": [\"src/exporter.py\", \"tests/test_exporter.py\"],\n    \"lines_added\": 95,\n    \"ci_passed\": True,\n    \"has_conflict_markers\": False,\n}\n\nchecks = {\n    \"includes_tests\": any(\"test\" in f for f in pr[\"files_changed\"]),\n    \"focused_size\": pr[\"lines_added\"] <= 400,\n    \"ci_green\": pr[\"ci_passed\"],\n    \"clean_merge\": not pr[\"has_conflict_markers\"],\n}\nprint(\"PR Checks:\", checks, \"| Ready to merge?\", all(checks.values()))\n",
+    "suggestedTweaks": [
+      "Set `lines_added = 1200` or remove the test file to see why reviewers reject oversized/untested PRs."
+    ],
+    "whyItHappens": "Small, tested PRs keep CI green and reviews fast.",
+    "localGuide": {
+      "environmentLabel": "Git CLI + GitHub Web UI",
+      "filename": "pr_checklist.sh",
+      "terminalCommands": [
+        "git diff main...HEAD --stat",
+        "git push -u origin feat/your-branch"
+      ],
+      "comparisonNote": "PR creation and reviews happen on GitHub after pushing your local branch."
+    }
+  },
+  "practice": [
+    {
+      "id": "git03-p1",
+      "kind": "mcq",
+      "title": "Updating an Open Pull Request",
+      "prompt": "A teammate leaves a review comment asking for a test on your open PR. What should you do?",
+      "options": [
+        "Delete the PR and open a brand new PR.",
+        "Add the test locally, commit, and `git push` to the same branch.",
+        "Edit code directly on `main` without a PR.",
+        "Run `git init` again."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "PRs track branches dynamically."
+      ],
+      "explanation": "Pushing new commits to the PR’s branch updates the open PR and re-runs CI automatically."
+    },
+    {
+      "id": "git03-p2",
+      "kind": "coding",
+      "title": "Evaluate PR Merge Readiness",
+      "prompt": "Write `can_merge_pr(approvals: int, required_approvals: int, ci_passed: bool, has_conflicts: bool) -> bool` returning `True` only when all merge gates pass.",
+      "starterCode": "def can_merge_pr(approvals: int, required_approvals: int, ci_passed: bool, has_conflicts: bool) -> bool:\n    # TODO: Return True iff approvals >= required, ci_passed, and not has_conflicts\n    pass\n",
+      "pythonTestHarness": "assert can_merge_pr(1, 1, True, False) is True\nassert can_merge_pr(0, 1, True, False) is False\nassert can_merge_pr(2, 1, False, False) is False\nassert can_merge_pr(2, 1, True, True) is False\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Combine conditions with `and`."
+      ],
+      "explanation": "Branch protection rules enforce these exact invariants before enabling the Merge button.",
+      "solutionCode": "def can_merge_pr(approvals: int, required_approvals: int, ci_passed: bool, has_conflicts: bool) -> bool:\n    return approvals >= required_approvals and ci_passed and not has_conflicts"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Clean PRs accelerate team velocity and build engineering trust.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Splits large features into reviewable PRs with clear descriptions and passing CI checks."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify PR diff mechanics and implement a PR review summary builder.",
+    "questions": [
+      {
+        "id": "git03-a1",
+        "kind": "mcq",
+        "title": "Squash and Merge Benefit",
+        "prompt": "When is \"Squash and Merge\" especially useful?",
+        "options": [
+          "When a feature branch has 12 messy WIP commits (`\"fix typo\"`, `\"oops\"`) and you want 1 clean commit on `main`.",
+          "When you want to preserve every WIP commit separately on `main`.",
+          "When you need to bypass `.gitignore`.",
+          "When deleting a repository."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Squashing collapses branch history into one clean commit on `main`."
+        ],
+        "explanation": "Squash and Merge keeps `main` clean and bisect-friendly."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git03-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: PR Scope & Risk Classifier",
+      "prompt": "Write `classify_pr(files: list[str], lines_changed: int) -> str` returning `\"small\"` if `lines_changed <= 150`, `\"medium\"` if `<= 500`, and `\"split_recommended\"` if `> 500`—UNLESS any file ends with `\".lock\"` (exclude lockfiles? No, assume `lines_changed` already excludes lockfiles, just classify cleanly AND return `\"needs_tests\"` if `any(f.endswith(\".py\") and \"test\" not in f for f in files)` and no file contains `\"test\"`). Wait: let’s keep rule crisp: if `any(f.endswith(\".py\") for f in files)` and NO file has `\"test\"` in its name, return `\"needs_tests\"`; otherwise classify `\"small\"` (`<=150`), `\"medium\"` (`<=500`), or `\"split_recommended\"`.",
+      "starterCode": "def classify_pr(files: list[str], lines_changed: int) -> str:\n    # TODO: Return 'needs_tests' if .py files exist without any test file; else small/medium/split_recommended\n    pass\n",
+      "pythonTestHarness": "assert classify_pr([\"src/app.py\"], 40) == \"needs_tests\"\nassert classify_pr([\"src/app.py\", \"tests/test_app.py\"], 80) == \"small\"\nassert classify_pr([\"src/app.py\", \"tests/test_app.py\"], 300) == \"medium\"\nassert classify_pr([\"src/app.py\", \"tests/test_app.py\"], 800) == \"split_recommended\"\nassert classify_pr([\"README.md\"], 20) == \"small\"\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check `has_py = any(f.endswith(\".py\") for f in files)` and `has_test = any(\"test\" in f for f in files)`."
+      ],
+      "explanation": "Automated PR bots flag missing tests and oversized diffs before human reviewers spend time.",
+      "solutionCode": "def classify_pr(files: list[str], lines_changed: int) -> str:\n    has_py = any(f.endswith(\".py\") for f in files)\n    has_test = any(\"test\" in f for f in files)\n    if has_py and not has_test:\n        return \"needs_tests\"\n    if lines_changed <= 150:\n        return \"small\"\n    if lines_changed <= 500:\n        return \"medium\"\n    return \"split_recommended\""
+    }
+  },
+  "lifecycleStatus": "draft"
+}

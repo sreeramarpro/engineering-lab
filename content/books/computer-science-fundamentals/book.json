@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs",
+  "slug": "computer-science-fundamentals",
+  "title": "Course 5 — Computer Science Fundamentals",
+  "shortTitle": "Computer Science",
+  "description": "Integrated alongside every week of Phase 1: memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+  "accentLabel": "CS CORE",
+  "iconKey": "cpu",
+  "contentVersion": "1.0.0",
+  "subject": "Data Structures, Algorithms & Computer Systems",
+  "difficulty": "foundational",
+  "estimatedHours": 4.3,
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "cs-outcome-1",
+      "statement": "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs01-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-2",
+      "statement": "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs02-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-3",
+      "statement": "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs03-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-4",
+      "statement": "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs04-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-5",
+      "statement": "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs05-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-6",
+      "statement": "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs06-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "cs-core",
+      "title": "Data Structures, Algorithms & Systems",
+      "description": "Mental models of memory, complexity, algorithms, and OS concurrency.",
+      "chapterIds": [
+        "cs-01-arrays-lists",
+        "cs-02-hash-maps-sets",
+        "cs-03-stacks-queues",
+        "cs-04-algorithms-search-sort-recursion",
+        "cs-05-big-o-complexity",
+        "cs-06-memory-cpu-storage",
+        "cs-07-processes-threads-concurrency"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-cs-01-arrays-lists.json",
+    "chapters/02-cs-02-hash-maps-sets.json",
+    "chapters/03-cs-03-stacks-queues.json",
+    "chapters/04-cs-04-algorithms-search-sort-recursion.json",
+    "chapters/05-cs-05-big-o-complexity.json",
+    "chapters/06-cs-06-memory-cpu-storage.json",
+    "chapters/07-cs-07-processes-threads-concurrency.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "weeklyProblemsPath": "projects/weekly-cs-problems.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

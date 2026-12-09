@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-pro-git",
+      "title": "Pro Git Book (Scott Chacon & Ben Straub)",
+      "url": "https://git-scm.com/book/en/v2",
+      "kind": "book",
+      "notes": "Canonical deep dive into Git DAG internals, branching, rebasing, and remote protocols."
+    },
+    {
+      "id": "ref-gh-actions",
+      "title": "GitHub Actions Workflow Syntax",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "kind": "official-docs",
+      "notes": "Reference for CI jobs, runners, and steps.",
+      "chapterIds": [
+        "git-05-github-actions"
+      ]
+    }
+  ]
+}

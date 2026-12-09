@@ -1,0 +1,288 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-05-https-tls-certs",
+  "slug": "https-tls-and-certificates",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 5,
+  "week": 6,
+  "title": "HTTPS, TLS and Certificates",
+  "shortDescription": "Understand why plaintext HTTP leaks tokens, how TLS combines asymmetric certificates with fast symmetric encryption, and how X.509 trust chains verify servers.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "net-03-dns-resolution",
+    "net-04-http-methods-status"
+  ],
+  "prerequisiteConcepts": [
+    "net-03-dns-resolution",
+    "net-04-http-methods-status"
+  ],
+  "relatedChapters": [
+    "linux-06-cli-tools-ssh",
+    "net-06-firewalls-proxies-lb"
+  ],
+  "keywords": [
+    "HTTPS",
+    "TLS",
+    "X.509",
+    "CA",
+    "certificate",
+    "asymmetric",
+    "symmetric",
+    "MITM",
+    "SNI"
+  ],
+  "commands": [
+    "openssl s_client -connect example.com:443",
+    "curl -vI https://example.com"
+  ],
+  "objectives": [
+    "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
+    "Explain why TLS uses asymmetric keys during the handshake to agree on a symmetric session key for data transfer.",
+    "Trace X.509 certificate chain verification (Root CA -> Intermediate CA -> Leaf cert matching hostname & expiry)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-05-https-tls-certs-obj-1",
+      "statement": "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net05-p1"
+      ]
+    },
+    {
+      "id": "net-05-https-tls-certs-obj-2",
+      "statement": "Explain why TLS uses asymmetric keys during the handshake to agree on a symmetric session key for data transfer.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net05-p2"
+      ]
+    },
+    {
+      "id": "net-05-https-tls-certs-obj-3",
+      "statement": "Trace X.509 certificate chain verification (Root CA -> Intermediate CA -> Leaf cert matching hostname & expiry).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net05-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Plaintext HTTP sends URLs, cookies, API keys, and JSON bodies in clear ASCII across every Wi-Fi router and ISP along the path. Anyone on the path can read or alter it.",
+      "**HTTPS** wraps HTTP inside **TLS (Transport Layer Security)** right on top of TCP. During the **TLS 1.3 handshake** (just 1 RTT!), client and server exchange key shares, verify the server’s **X.509 certificate** signed by a trusted **Certificate Authority (CA)**, and derive shared **symmetric session keys** (AES-GCM / ChaCha20).",
+      "Never disable TLS verification (`verify=False` or `curl -k`) in production—that lets an attacker impersonate your API with a fake self-signed certificate."
+    ],
+    "whyItExists": "Public networks are untrusted; encryption without identity verification still falls to Man-in-the-Middle (MITM) attacks.",
+    "problemItSolves": "Prevents eavesdropping, payload tampering, and server impersonation across the internet.",
+    "definitions": [
+      {
+        "term": "Certificate Authority (CA)",
+        "definition": "Trusted organization (e.g., Let’s Encrypt, DigiCert) whose root certificates ship inside your OS/browser trust store."
+      },
+      {
+        "term": "SNI (Server Name Indication)",
+        "definition": "TLS extension sending the target hostname (`api.github.com`) in the `ClientHello` so one IP can serve certificates for hundreds of domains."
+      }
+    ],
+    "realWorldExamples": [
+      "Encountering `CERTIFICATE_VERIFY_FAILED` when an internal cert expired or corporate proxy certificates aren’t in Python’s CA bundle."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting live TLS handshake & cert expiry in WSL2",
+        "language": "bash",
+        "code": "curl -vI https://api.github.com 2>&1 | grep -E \"SSL|subject|expire|issuer\"\nopenssl s_client -connect api.github.com:443 -servername api.github.com </dev/null 2>/dev/null | openssl x509 -noout -dates -subject"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "TLS encrypts all HTTP traffic using the server’s RSA/ECDSA public key directly.",
+        "reality": "Asymmetric crypto is far too slow for gigabytes of data and lacks forward secrecy if a key leaks later. TLS uses asymmetric crypto + Diffie-Hellman ONLY during the handshake to agree on ephemeral **symmetric** session keys."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "TLS 1.3 completes key exchange and server certificate verification in 1 RTT using ephemeral ECDHE keys (giving Forward Secrecy).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "ClientHello",
+        "detail": "Sends supported cipher suites, SNI hostname, and ephemeral public key share."
+      },
+      {
+        "step": 2,
+        "title": "ServerHello + Certificate + Verify",
+        "detail": "Server sends its key share, X.509 chain, and signature proving it owns the private key."
+      },
+      {
+        "step": 3,
+        "title": "Symmetric Encrypted Stream",
+        "detail": "Both sides derive identical AES/ChaCha20 session keys; HTTP bytes now flow encrypted."
+      }
+    ],
+    "deepDiveNote": "Because `curl -k` or Python `verify=False` skips step 2’s CA & hostname check, any attacker can intercept traffic silently."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-tls",
+    "title": "TLS 1.3 Handshake & Certificate Chain Verifier",
+    "description": "Step through ClientHello -> ServerHello/Cert -> Symmetric Encrypted Stream, and test certificate failure modes (expired cert, hostname mismatch, untrusted CA).",
+    "whatYouAreSeeing": "Asymmetric handshake verification transitioning into symmetric encrypted HTTP stream."
+  },
+  "experiment": {
+    "title": "Simulate X.509 Certificate Verification Rules",
+    "instructions": "Run the simulated certificate verifier to test expiry timestamps, Subject Alternative Name (SAN) hostnames, and CA signature trust.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION: What TLS client verification checks on a server's certificate\nTRUSTED_CAS = {\"LetsEncrypt_R3\", \"DigiCert_G2\"}\n\ndef verify_cert(cert: dict, target_host: str, now_day: int) -> tuple[bool, str]:\n    if cert[\"issuer\"] not in TRUSTED_CAS:\n        return False, \"UNTRUSTED_CA\"\n    if not (cert[\"valid_from\"] <= now_day <= cert[\"valid_to\"]):\n        return False, \"CERT_EXPIRED_OR_NOT_YET_VALID\"\n    if target_host not in cert[\"san_hosts\"]:\n        return False, \"HOSTNAME_MISMATCH\"\n    return True, \"TLS_VERIFIED\"\n\ngood_cert = {\"issuer\": \"LetsEncrypt_R3\", \"valid_from\": 1, \"valid_to\": 90, \"san_hosts\": [\"api.lab.dev\"]}\nprint(\"Valid:\", verify_cert(good_cert, \"api.lab.dev\", 45))\nprint(\"Expired:\", verify_cert(good_cert, \"api.lab.dev\", 120))\nprint(\"Wrong host:\", verify_cert(good_cert, \"evil.lab.dev\", 45))\n",
+    "suggestedTweaks": [
+      "Test a self-signed cert whose `issuer` is `\"SelfSigned\"` to see why browsers show a security warning."
+    ],
+    "whyItHappens": "All three checks—trusted CA signature, valid date window, and matching hostname—must pass before sending credentials.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "tls_check.sh",
+      "terminalCommands": [
+        "curl -vI https://example.com 2>&1 | head -n 30"
+      ],
+      "comparisonNote": "Simulated in browser; `curl -vI` inspects real live TLS certificates."
+    }
+  },
+  "practice": [
+    {
+      "id": "net05-p1",
+      "kind": "mcq",
+      "title": "Why `verify=False` Is Unsafe",
+      "prompt": "What vulnerability do you introduce if you disable TLS certificate verification (`verify=False`)?",
+      "options": [
+        "DNS lookups stop working.",
+        "An attacker on the network can present a fake certificate and read/modify your HTTPS traffic (MITM).",
+        "JSON becomes CSV.",
+        "TCP switches to UDP."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Encryption without authentication lets anyone pretend to be the server."
+      ],
+      "explanation": "Skipping certificate verification leaves you vulnerable to Man-in-the-Middle attacks."
+    },
+    {
+      "id": "net05-p2",
+      "kind": "coding",
+      "title": "Wildcard Hostname Matcher for Certificates",
+      "prompt": "Write `matches_san(pattern: str, hostname: str) -> bool` supporting exact match (`\"api.lab.dev\"`) and single-label wildcard certs (`\"*.lab.dev\"` matches `\"api.lab.dev\"` but NOT `\"a.b.lab.dev\"` or `\"lab.dev\"`). Case-insensitive.",
+      "starterCode": "def matches_san(pattern: str, hostname: str) -> bool:\n    # TODO: Support exact and single-subdomain '*.' wildcard matching\n    pass\n",
+      "pythonTestHarness": "assert matches_san(\"api.lab.dev\", \"API.lab.dev\") is True\nassert matches_san(\"*.lab.dev\", \"api.lab.dev\") is True\nassert matches_san(\"*.lab.dev\", \"a.b.lab.dev\") is False\nassert matches_san(\"*.lab.dev\", \"lab.dev\") is False\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "If `pattern.startswith(\"*.\")`, check `host.endswith(pattern[1:])` and that the prefix before it has no `\".\"` and is non-empty."
+      ],
+      "explanation": "RFC 6125 restricts TLS wildcard certificates strictly to a single subdomain label.",
+      "solutionCode": "def matches_san(pattern: str, hostname: str) -> bool:\n    p = pattern.strip().lower()\n    h = hostname.strip().lower()\n    if p.startswith(\"*.\"):\n        suffix = p[1:]  # '.lab.dev'\n        if not h.endswith(suffix):\n            return False\n        prefix = h[: len(h) - len(suffix)]\n        return bool(prefix) and \".\" not in prefix\n    return p == h"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Understanding TLS chains lets you fix certificate errors properly instead of disabling security checks.",
+    "useCases": [
+      {
+        "role": "Backend / Security Engineer",
+        "scenario": "Automates Let’s Encrypt certificate renewals and keeps CA bundles updated."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify TLS hybrid encryption and implement a certificate chain expiry auditor.",
+    "questions": [
+      {
+        "id": "net05-a1",
+        "kind": "mcq",
+        "title": "Hybrid Cryptography in TLS",
+        "prompt": "Why does TLS combine asymmetric cryptography with symmetric cryptography?",
+        "options": [
+          "Asymmetric verifies identity and establishes keys during the handshake; symmetric encrypts bulk data fast.",
+          "Symmetric keys are public; asymmetric keys are fast.",
+          "Asymmetric only works on port 80.",
+          "TLS does not use symmetric keys."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Handshake uses asymmetric signatures/key-exchange; payload uses fast AES/ChaCha20."
+        ],
+        "explanation": "Hybrid crypto gets the trust benefits of asymmetric PKI and the high throughput of symmetric ciphers."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net05-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Certificate Chain Expiry Checker",
+      "prompt": "Write `days_until_expiry(chain: list[dict], current_day: int) -> int | None` where each cert dict has `{\"name\": str, \"expires_day\": int}`. A chain is valid only if EVERY cert in the chain has `expires_day > current_day`. Return the minimum remaining days across the chain, or `None` if any cert is expired (`expires_day <= current_day`) or chain is empty.",
+      "starterCode": "def days_until_expiry(chain: list[dict], current_day: int) -> int | None:\n    # TODO: Return min(expires_day - current_day) if all valid, else None\n    pass\n",
+      "pythonTestHarness": "assert days_until_expiry([{\"name\": \"leaf\", \"expires_day\": 120}, {\"name\": \"root\", \"expires_day\": 500}], 100) == 20\nassert days_until_expiry([{\"name\": \"leaf\", \"expires_day\": 120}, {\"name\": \"inter\", \"expires_day\": 95}], 100) is None\nassert days_until_expiry([], 100) is None\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "An expired intermediate cert breaks the entire chain even if the leaf cert looks fresh!"
+      ],
+      "explanation": "Monitoring the *minimum* remaining lifetime across the full chain prevents surprise intermediate-CA outages.",
+      "solutionCode": "def days_until_expiry(chain: list[dict], current_day: int) -> int | None:\n    if not chain:\n        return None\n    remaining = [c[\"expires_day\"] - current_day for c in chain]\n    if any(r <= 0 for r in remaining):\n        return None\n    return min(remaining)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

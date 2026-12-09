@@ -1,0 +1,289 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-05-github-actions",
+  "slug": "github-actions-basics",
+  "bookId": "git",
+  "moduleId": "git-core",
+  "moduleTitle": "Version Control & Collaboration",
+  "order": 5,
+  "week": 7,
+  "title": "GitHub Actions Basics",
+  "shortDescription": "Automate `pytest` and linting on every push and Pull Request using `.github/workflows/ci.yml`, triggers, runners, and steps.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "git-03-pull-requests-reviews",
+    "py-12-typing-pytest"
+  ],
+  "prerequisiteConcepts": [
+    "git-03-pull-requests-reviews",
+    "py-12-typing-pytest"
+  ],
+  "relatedChapters": [
+    "py-12-typing-pytest",
+    "linux-05-env-packages"
+  ],
+  "keywords": [
+    "GitHub Actions",
+    "CI",
+    "workflow",
+    "YAML",
+    "on: push",
+    "pull_request",
+    "runs-on",
+    "steps"
+  ],
+  "commands": [
+    "actions/checkout@v4",
+    "actions/setup-python@v5",
+    "pytest -v"
+  ],
+  "objectives": [
+    "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
+    "Explain what happens on an ephemeral `ubuntu-latest` runner when a PR opens.",
+    "Fail builds automatically on non-zero exit codes from `pytest` or linters."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git-05-github-actions-obj-1",
+      "statement": "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git05-p1"
+      ]
+    },
+    {
+      "id": "git-05-github-actions-obj-2",
+      "statement": "Explain what happens on an ephemeral `ubuntu-latest` runner when a PR opens.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git05-p2"
+      ]
+    },
+    {
+      "id": "git-05-github-actions-obj-3",
+      "statement": "Fail builds automatically on non-zero exit codes from `pytest` or linters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git05-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Continuous Integration (CI) runs your automated tests on a clean, fresh cloud machine every time code is pushed or a Pull Request is opened—catching \"worked on my laptop because I forgot to commit a file\" bugs instantly.",
+      "GitHub Actions looks for YAML files in `.github/workflows/`. Each workflow defines **triggers** (`on: [push, pull_request]`), **jobs** running on fresh VMs (`runs-on: ubuntu-latest`), and sequential **steps** (`actions/checkout`, `actions/setup-python`, `pip install`, `pytest`).",
+      "If any shell command in a step exits with a non-zero exit code (like a failing `pytest` assertion), the job stops and marks the PR check red (`X`)."
+    ],
+    "whyItExists": "Humans forget to run tests before pushing; CI enforces a consistent, clean-room verification gate.",
+    "problemItSolves": "Prevents broken code from silently landing on `main`.",
+    "definitions": [
+      {
+        "term": "Runner (`ubuntu-latest`)",
+        "definition": "An ephemeral virtual machine spun up freshly for each job and destroyed afterward—guaranteeing no leftover local state."
+      },
+      {
+        "term": "Exit Code (`0` vs non-zero)",
+        "definition": "Unix convention where `0` means success and any non-zero code (`1`, `2`) signals failure to GitHub Actions."
+      }
+    ],
+    "realWorldExamples": [
+      "Milestone 8 of your Personal Data Collector uses a workflow running `pytest -v` on `ubuntu-latest` with Python 3.14."
+    ],
+    "codeExamples": [
+      {
+        "title": ".github/workflows/ci.yml for a Python 3.14 project",
+        "language": "yaml",
+        "code": "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.14\"\n      - run: python -m pip install -r requirements.txt\n      - run: pytest -v"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "GitHub Actions runners already have your repository files and packages pre-installed.",
+        "reality": "Runners start completely empty! You MUST include `actions/checkout@v4` to clone your repo and `pip install` to install dependencies."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "GitHub dispatches each job to a fresh VM, clones only the commit SHA being tested, executes steps sequentially via bash, and halts on the first non-zero exit code.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Webhook Trigger",
+        "detail": "Push or PR event matches `.github/workflows/*.yml`."
+      },
+      {
+        "step": 2,
+        "title": "VM Provision & Checkout",
+        "detail": "Fresh `ubuntu-latest` VM boots and `actions/checkout` fetches the commit."
+      },
+      {
+        "step": 3,
+        "title": "Step Exit Code Evaluation",
+        "detail": "Each `run:` step runs; exit code != 0 aborts remaining steps and reports failure back to the PR."
+      }
+    ],
+    "deepDiveNote": "Always test YAML indentation carefully—YAML uses spaces (never tabs), and a 2-space indentation typo changes step hierarchy."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-actions",
+    "title": "GitHub Actions CI Pipeline Simulator",
+    "description": "Trigger a simulated push/PR event and watch an `ubuntu-latest` runner step through `checkout -> setup-python -> pip install -> pytest`, toggling failures to see exit-code short-circuiting.",
+    "whatYouAreSeeing": "Step-by-step CI runner execution timeline, exit codes, and PR status check badge."
+  },
+  "experiment": {
+    "title": "Simulate a CI Runner Step Executor in Python",
+    "instructions": "Run the simulated CI runner to observe how a non-zero exit code halts subsequent steps.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: GitHub Actions job step runner\nsteps = [\n    {\"name\": \"actions/checkout@v4\", \"exit_code\": 0},\n    {\"name\": \"setup-python 3.14\", \"exit_code\": 0},\n    {\"name\": \"pip install -r requirements.txt\", \"exit_code\": 0},\n    {\"name\": \"pytest -v\", \"exit_code\": 1},  # simulate a failing unit test!\n    {\"name\": \"build release artifact\", \"exit_code\": 0},\n]\n\njob_status = \"success\"\nfor step in steps:\n    if job_status != \"success\":\n        print(f\"SKIPPED: {step['name']}\")\n        continue\n    print(f\"RUN: {step['name']} -> exit {step['exit_code']}\")\n    if step[\"exit_code\"] != 0:\n        job_status = \"failure\"\n\nprint(\"Final CI status:\", job_status)\n",
+    "suggestedTweaks": [
+      "Change `pytest -v` `exit_code` to `0` and observe `build release artifact` execute."
+    ],
+    "whyItHappens": "CI stops immediately when a test step returns non-zero (`1`) so broken artifacts are never published.",
+    "localGuide": {
+      "environmentLabel": "Local Repo + GitHub",
+      "filename": ".github/workflows/ci.yml",
+      "terminalCommands": [
+        "mkdir -p .github/workflows",
+        "pytest -v   # always verify locally before pushing!"
+      ],
+      "comparisonNote": "Workflows execute on GitHub-hosted runners once pushed to `.github/workflows/`."
+    }
+  },
+  "practice": [
+    {
+      "id": "git05-p1",
+      "kind": "mcq",
+      "title": "First Step in Any GitHub Actions Job",
+      "prompt": "Why does almost every GitHub Actions job start with `- uses: actions/checkout@v4`?",
+      "options": [
+        "It installs Python 3.14.",
+        "Fresh runners start empty—`checkout` clones your repository files onto the runner.",
+        "It pushes changes back to `main`.",
+        "It deletes `.gitignore`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Without `checkout`, `pytest` cannot find your code!"
+      ],
+      "explanation": "Runners start empty; `actions/checkout` downloads the tested commit."
+    },
+    {
+      "id": "git05-p2",
+      "kind": "coding",
+      "title": "Simulate Job Step Runner with Exit Codes",
+      "prompt": "Write `run_ci_steps(steps: list[tuple[str, int]]) -> tuple[str, list[str]]` where each tuple is `(step_name, exit_code)`. Execute in order, stop immediately after the first step with `exit_code != 0`, and return `(\"passed\" | \"failed\", executed_step_names)`.",
+      "starterCode": "def run_ci_steps(steps: list[tuple[str, int]]) -> tuple[str, list[str]]:\n    # TODO: Execute until first non-zero exit_code\n    pass\n",
+      "pythonTestHarness": "assert run_ci_steps([(\"checkout\", 0), (\"pytest\", 0)]) == (\"passed\", [\"checkout\", \"pytest\"])\nassert run_ci_steps([(\"checkout\", 0), (\"pytest\", 1), (\"deploy\", 0)]) == (\"failed\", [\"checkout\", \"pytest\"])\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Append `name` before checking `if code != 0: return \"failed\", ran`."
+      ],
+      "explanation": "Fail-fast step execution saves runner minutes and prevents deploying untested builds.",
+      "solutionCode": "def run_ci_steps(steps: list[tuple[str, int]]) -> tuple[str, list[str]]:\n    ran: list[str] = []\n    for name, code in steps:\n        ran.append(name)\n        if code != 0:\n            return \"failed\", ran\n    return \"passed\", ran"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "CI workflows turn every Pull Request into an automatically verified release candidate.",
+    "useCases": [
+      {
+        "role": "Software / Platform Engineer",
+        "scenario": "Configures `ci.yml` to run `pytest` and linters on every PR before merging."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify CI runner isolation and implement a workflow validator.",
+    "questions": [
+      {
+        "id": "git05-a1",
+        "kind": "mcq",
+        "title": "How CI Detects Test Failure",
+        "prompt": "How does GitHub Actions know whether `pytest` passed or failed?",
+        "options": [
+          "It parses English words from stdout.",
+          "It inspects the process exit code (`0` = pass, non-zero = fail).",
+          "It checks `.gitignore`.",
+          "It emails the author to ask."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Every Unix command returns an integer exit code to its parent process."
+        ],
+        "explanation": "Exit code `0` signals success; any non-zero exit code fails the step."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git05-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Workflow Trigger & Checkout Linter",
+      "prompt": "Write `audit_workflow(workflow: dict) -> list[str]` given a parsed workflow dict `{\"on\": [...], \"jobs\": {name: {\"runs-on\": str, \"steps\": [{\"uses\": ..., \"run\": ...}]}}}`. Return sorted warning strings if: `\"on\"` is missing/empty (`\"missing_trigger\"`), any job lacks `\"runs-on\"` (`\"missing_runner\"`), or any job’s steps lack an `\"actions/checkout\"` `uses` entry (`\"missing_checkout\"`).",
+      "starterCode": "def audit_workflow(workflow: dict) -> list[str]:\n    # TODO: Validate triggers, runs-on, and actions/checkout presence\n    pass\n",
+      "pythonTestHarness": "good = {\"on\": [\"push\"], \"jobs\": {\"test\": {\"runs-on\": \"ubuntu-latest\", \"steps\": [{\"uses\": \"actions/checkout@v4\"}, {\"run\": \"pytest\"}]}}}\nassert audit_workflow(good) == []\nbad = {\"on\": [], \"jobs\": {\"test\": {\"steps\": [{\"run\": \"pytest\"}]}}}\nassert audit_workflow(bad) == [\"missing_checkout\", \"missing_runner\", \"missing_trigger\"]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Collect warnings in a `set[str]` and return `sorted(warnings)`."
+      ],
+      "explanation": "Static workflow audits catch forgotten checkouts or missing runners before pushing broken YAML.",
+      "solutionCode": "def audit_workflow(workflow: dict) -> list[str]:\n    warnings: set[str] = set()\n    if not workflow.get(\"on\"):\n        warnings.add(\"missing_trigger\")\n    jobs = workflow.get(\"jobs\", {})\n    for job in jobs.values():\n        if not job.get(\"runs-on\"):\n            warnings.add(\"missing_runner\")\n        steps = job.get(\"steps\", [])\n        if not any(str(s.get(\"uses\", \"\")).startswith(\"actions/checkout\") for s in steps):\n            warnings.add(\"missing_checkout\")\n    return sorted(warnings)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

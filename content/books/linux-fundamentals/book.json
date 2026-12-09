@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux",
+  "slug": "linux-fundamentals",
+  "title": "Course 2 — Linux Fundamentals",
+  "shortTitle": "Linux",
+  "description": "Transition from Windows to professional Linux workflows via Ubuntu on WSL2: filesystem hierarchy, permissions, systemd services, environment variables, and CLI data pipelines.",
+  "accentLabel": "WSL2 / BASH",
+  "iconKey": "terminal",
+  "contentVersion": "1.0.0",
+  "subject": "Operating Systems & POSIX Shell",
+  "difficulty": "foundational",
+  "estimatedHours": 3.6,
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "linux-outcome-1",
+      "statement": "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin01-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-2",
+      "statement": "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin02-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-3",
+      "statement": "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin03-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-4",
+      "statement": "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-5",
+      "statement": "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin05-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-6",
+      "statement": "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin06-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "linux-core",
+      "title": "Linux & Shell Engineering",
+      "description": "WSL2 Ubuntu, filesystem, permissions, processes, env vars, and core CLI tools.",
+      "chapterIds": [
+        "linux-01-wsl2-ubuntu",
+        "linux-02-filesystem-navigation",
+        "linux-03-users-permissions",
+        "linux-04-processes-systemd",
+        "linux-05-env-packages",
+        "linux-06-cli-tools-ssh"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-linux-01-wsl2-ubuntu.json",
+    "chapters/02-linux-02-filesystem-navigation.json",
+    "chapters/03-linux-03-users-permissions.json",
+    "chapters/04-linux-04-processes-systemd.json",
+    "chapters/05-linux-05-env-packages.json",
+    "chapters/06-linux-06-cli-tools-ssh.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

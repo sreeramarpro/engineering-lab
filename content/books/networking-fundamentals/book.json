@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "networking",
+  "slug": "networking-fundamentals",
+  "title": "Course 4 — Networking Fundamentals",
+  "shortTitle": "Networking",
+  "description": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+  "accentLabel": "TCP / HTTP",
+  "iconKey": "globe",
+  "contentVersion": "1.0.0",
+  "subject": "Computer Networks & Web Protocols",
+  "difficulty": "foundational",
+  "estimatedHours": 3.6,
+  "prerequisites": [
+    "cs"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "networking-outcome-1",
+      "statement": "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-2",
+      "statement": "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-3",
+      "statement": "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net03-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-4",
+      "statement": "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-5",
+      "statement": "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-6",
+      "statement": "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "networking-core",
+      "title": "Network Protocols & Infrastructure",
+      "description": "Packet routing, transport protocols, name resolution, web transport, and traffic control.",
+      "chapterIds": [
+        "net-01-ip-ports-subnetting",
+        "net-02-tcp-vs-udp",
+        "net-03-dns-resolution",
+        "net-04-http-methods-status",
+        "net-05-https-tls-certs",
+        "net-06-firewalls-proxies-lb"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-net-01-ip-ports-subnetting.json",
+    "chapters/02-net-02-tcp-vs-udp.json",
+    "chapters/03-net-03-dns-resolution.json",
+    "chapters/04-net-04-http-methods-status.json",
+    "chapters/05-net-05-https-tls-certs.json",
+    "chapters/06-net-06-firewalls-proxies-lb.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

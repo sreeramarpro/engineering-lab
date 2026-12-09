@@ -1,0 +1,117 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRight, Compass, Cpu, FolderKanban } from 'lucide-react';
+import { AppShell } from '@/components/shell/AppShell';
+import { LEARNING_PATH_WEEKS, getCourseById, getLessonById } from '@/data/curriculum';
+import { useLearner } from '@/context/LearnerContext';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+
+export default function LearningPathsPage() {
+  const { getLessonStatus } = useLearner();
+
+  return (
+    <AppShell currentCourseLabel="LEARNING PATHS">
+      <div className="mx-auto max-w-5xl space-y-8">
+        <header className="space-y-2 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div
+            className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <Compass className="h-4 w-4" aria-hidden="true" />
+            <span>Phase 1 · 8-Week Integrated Sequence</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Phase 1 Learning Path: Become Technically Independent
+          </h1>
+          <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            Computer Science fundamentals are woven directly alongside Python, Linux, Git, and Networking every week—so you learn why data structures, memory, and complexity matter as you build real code.
+          </p>
+        </header>
+
+        <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+          {LEARNING_PATH_WEEKS.map((wk) => {
+            const lessons = wk.lessonIds.map((id) => getLessonById(id)).filter(Boolean);
+            const masteredCount = lessons.filter((l) => l && getLessonStatus(l) === 'mastered').length;
+
+            return (
+              <section key={wk.week} className="py-6 first:pt-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-semibold">{wk.title}</h2>
+                    <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                      {wk.focus}
+                    </p>
+                  </div>
+                  {lessons.length > 0 && (
+                    <span className="font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {masteredCount}/{lessons.length} mastered
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className="mt-3 flex items-start gap-2 border-l-2 py-1.5 pl-3 text-xs"
+                  style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-elevated)' }}
+                >
+                  <Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>CS Integration: </strong>
+                    {wk.csTopicNote}
+                  </span>
+                </div>
+
+                {lessons.length > 0 ? (
+                  <div className="mt-4 grid gap-2.5 md:grid-cols-2">
+                    {lessons.map((lesson) => {
+                      if (!lesson) return null;
+                      const course = getCourseById(lesson.courseId);
+                      return (
+                        <Link
+                          key={lesson.id}
+                          href={`/lessons/${lesson.id}`}
+                          className="flex items-center justify-between gap-2 rounded-md border p-3 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                          style={{
+                            borderColor: 'var(--border-subtle)',
+                            backgroundColor: 'var(--bg-surface)',
+                          }}
+                        >
+                          <div className="min-w-0">
+                            <div
+                              className="font-mono text-[10px] uppercase"
+                              style={{ color: 'var(--text-secondary)' }}
+                            >
+                              {course?.shortTitle}
+                            </div>
+                            <div className="truncate text-sm font-medium">{lesson.title}</div>
+                          </div>
+                          <StatusBadge status={getLessonStatus(lesson)} />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-4">
+                    <Link
+                      href="/projects"
+                      className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+                      style={{
+                        backgroundColor: 'var(--btn-primary-bg)',
+                        color: 'var(--btn-primary-fg)',
+                      }}
+                    >
+                      <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                      Launch Personal Data Collector Capstone Workspace
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </AppShell>
+  );
+}

@@ -1,0 +1,273 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-02-hash-maps-sets",
+  "slug": "hash-maps-and-sets",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 2,
+  "week": 2,
+  "title": "Hash Maps and Sets",
+  "shortDescription": "See how hash functions map arbitrary keys to array indices for O(1) average lookup, handle hash collisions, and resize when load factor rises.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "cs-01-arrays-lists",
+    "py-03-collections"
+  ],
+  "prerequisiteConcepts": [
+    "cs-01-arrays-lists",
+    "py-03-collections"
+  ],
+  "relatedChapters": [
+    "py-03-collections",
+    "cs-05-big-o-complexity"
+  ],
+  "keywords": [
+    "hash map",
+    "hash table",
+    "set",
+    "hash function",
+    "collision",
+    "load factor",
+    "O(1)"
+  ],
+  "objectives": [
+    "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
+    "Contrast collision handling via separate chaining vs open addressing.",
+    "Explain why load factor triggers table resizing to keep lookups O(1)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-02-hash-maps-sets-obj-1",
+      "statement": "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs02-p1"
+      ]
+    },
+    {
+      "id": "cs-02-hash-maps-sets-obj-2",
+      "statement": "Contrast collision handling via separate chaining vs open addressing.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs02-p2"
+      ]
+    },
+    {
+      "id": "cs-02-hash-maps-sets-obj-3",
+      "statement": "Explain why load factor triggers table resizing to keep lookups O(1).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs02-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Arrays give O(1) lookup by *integer index*, not by string name (`users[\"alice\"]`). A **hash map** (Python `dict`) bridges that gap by passing `\"alice\"` through a deterministic **hash function** `h(key)` and taking `h(key) % num_buckets` to pick an array slot.",
+      "Because infinitely many possible strings map into a finite number of buckets, **collisions** inevitably occur (`h(\"k1\") % M == h(\"k2\") % M`). Hash tables resolve collisions via **chaining** (a bucket holds a small list of `(key, value)` pairs) or **open addressing** (probing another empty slot).",
+      "A **hash set** (`set`) is simply a hash map storing keys only with no values."
+    ],
+    "whyItExists": "Turns slow O(n) linear scans (\"find user X in 1M rows\") into O(1) instant lookups.",
+    "problemItSolves": "Powers Python `dict`/`set`, database hash joins, caches, and symbol tables.",
+    "definitions": [
+      {
+        "term": "Load Factor (`n / capacity`)",
+        "definition": "Ratio of stored keys to total buckets; once above ~0.66–0.75, the table doubles in size and rehashes entries to prevent long collision chains."
+      }
+    ],
+    "realWorldExamples": [
+      "Solving \"Two Sum\" or \"First Duplicate\" in O(n) using a hash map/set instead of nested O(n²) loops."
+    ],
+    "codeExamples": [
+      {
+        "title": "Minimal hash table with separate chaining",
+        "language": "python",
+        "code": "class MiniHashMap:\n    def __init__(self, buckets: int = 8) -> None:\n        self.buckets: list[list[tuple[str, object]]] = [[] for _ in range(buckets)]\n\n    def put(self, key: str, val: object) -> None:\n        idx = hash(key) % len(self.buckets)\n        bucket = self.buckets[idx]\n        for i, (k, _) in enumerate(bucket):\n            if k == key:\n                bucket[i] = (key, val)\n                return\n        bucket.append((key, val))"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If two keys have the same hash bucket, the second key overwrites the first.",
+        "reality": "Hash tables compare exact key equality (`==`) after reaching the bucket, storing both colliding keys cleanly."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Hash invariants require: if `a == b`, then `hash(a) == hash(b)` (though equal hashes do not guarantee equal keys!).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Compute Hash & Mask",
+        "detail": "`slot = hash(key) & (size - 1)`."
+      },
+      {
+        "step": 2,
+        "title": "Resolve Collisions & Resize",
+        "detail": "Probe/scan matching bucket until `==` hits or empty slot reached; resize when > 2/3 full."
+      }
+    ],
+    "deepDiveNote": "Python randomizes string hashes (`PYTHONHASHSEED`) on every process start to prevent HashDoS attacks where malicious users craft colliding keys to degrade O(1) to O(n)."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-hash-maps",
+    "title": "Interactive Hash Table & Collision Bucket Explorer",
+    "description": "Insert keys into an 8-bucket hash table, observe hash codes, watch collisions chain/probe, and trigger an automatic resize when load factor crosses 0.75.",
+    "whatYouAreSeeing": "Hash calculation (`sum/hash % buckets`), bucket occupancy, collision indicators, and load factor meter."
+  },
+  "experiment": {
+    "title": "Test Hash Collisions & Load Factor Distribution",
+    "instructions": "Run our mini hash map to inspect bucket distribution and collision rates across keys.",
+    "runtime": "pyodide",
+    "starterCode": "def simple_hash(key: str) -> int:\n    return sum(ord(ch) * (i + 1) for i, ch in enumerate(key))\n\nbuckets = [[] for _ in range(8)]\nfor k in [\"port\", \"host\", \"user\", \"pass\", \"env\", \"mode\", \"timeout\"]:\n    idx = simple_hash(k) % len(buckets)\n    buckets[idx].append(k)\n\nfor i, b in enumerate(buckets):\n    print(f\"Bucket {i}: {b}\")\n",
+    "suggestedTweaks": [
+      "Increase buckets from `8` to `16` and observe collisions drop."
+    ],
+    "whyItHappens": "Keeping load factor low (< 0.7) spreads keys evenly so each bucket averages ~1 entry.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_02_hashmap.py",
+      "terminalCommands": [
+        "python cs_02_hashmap.py"
+      ],
+      "comparisonNote": "Notice `PYTHONHASHSEED` randomizes built-in `hash(\"abc\")` across runs locally and in Pyodide."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs02-p1",
+      "kind": "mcq",
+      "title": "Hash Invariant Rule",
+      "prompt": "Which fundamental contract MUST hold for any hashable key type?",
+      "options": [
+        "If `hash(a) == hash(b)`, then `a == b`.",
+        "If `a == b`, then `hash(a) == hash(b)`.",
+        "Hashes must always be positive < 100.",
+        "Keys must be mutable."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Equal objects MUST land in the same bucket; different objects MAY collide in the same bucket."
+      ],
+      "explanation": "Equal keys must produce identical hashes (`a == b => hash(a) == hash(b)`)."
+    },
+    {
+      "id": "cs02-p2",
+      "kind": "coding",
+      "title": "O(n) Two-Sum Using a Hash Map",
+      "prompt": "Write `two_sum(nums: list[int], target: int) -> tuple[int, int] | None` returning the pair of indices `(i, j)` (`i < j`) whose values sum to `target`, in O(n) time using a `dict`.",
+      "starterCode": "def two_sum(nums: list[int], target: int) -> tuple[int, int] | None:\n    # TODO: Map value -> index in one pass\n    pass\n",
+      "pythonTestHarness": "assert two_sum([2, 7, 11, 15], 9) == (0, 1)\nassert two_sum([3, 2, 4], 6) == (1, 2)\nassert two_sum([1, 2, 3], 99) is None\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Store `seen[val] = idx` as you scan; check `need = target - val` in `seen` BEFORE inserting `val`!"
+      ],
+      "explanation": "Checking `seen` in O(1) avoids checking every pair in O(n²).",
+      "solutionCode": "def two_sum(nums: list[int], target: int) -> tuple[int, int] | None:\n    seen: dict[int, int] = {}\n    for i, val in enumerate(nums):\n        need = target - val\n        if need in seen:\n            return (seen[need], i)\n        seen[val] = i\n    return None"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Hash maps are the workhorse behind caching, indexing, deduplication, and fast joins.",
+    "useCases": [
+      {
+        "role": "Backend / Data Engineer",
+        "scenario": "Builds in-memory lookup indexes (`by_id = {r[\"id\"]: r for r in rows}`) for O(1) enrichment."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify collision/load-factor concepts and implement `MiniHashMap`.",
+    "questions": [
+      {
+        "id": "cs02-a1",
+        "kind": "mcq",
+        "title": "Worst-Case vs Average Lookup",
+        "prompt": "When can a hash table degrade from O(1) toward O(n) lookup time?",
+        "options": [
+          "When keys are strings.",
+          "When a poor hash function or attack sends all keys into the same bucket.",
+          "When the table holds integers.",
+          "When values are `None`."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "If every key lands in bucket 0, scanning bucket 0 is linear!"
+        ],
+        "explanation": "Mass collisions force linear scans along the collided entries."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs02-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Group Anagrams via Hash Map",
+      "prompt": "Write `group_anagrams(words: list[str]) -> list[list[str]]` grouping anagrams together (sorted internally, groups sorted by first element). Example: `[\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]` -> `[[\"ate\", \"eat\", \"tea\"], [\"bat\"], [\"nat\", \"tan\"]]`.",
+      "starterCode": "def group_anagrams(words: list[str]) -> list[list[str]]:\n    # TODO: Use canonical sorted tuple/string key in a dict\n    pass\n",
+      "pythonTestHarness": "res = group_anagrams([\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"])\nassert res == [[\"ate\", \"eat\", \"tea\"], [\"bat\"], [\"nat\", \"tan\"]], res\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `\"\".join(sorted(w))` as the hash map key!"
+      ],
+      "explanation": "Canonicalizing keys into a hash map groups equivalence classes cleanly in O(n * k log k).",
+      "solutionCode": "def group_anagrams(words: list[str]) -> list[list[str]]:\n    groups: dict[str, list[str]] = {}\n    for w in words:\n        key = \"\".join(sorted(w))\n        groups.setdefault(key, []).append(w)\n    return sorted(sorted(g) for g in groups.values())"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

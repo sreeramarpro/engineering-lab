@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "python",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-py-docs",
+      "title": "Python 3.14 Official Documentation",
+      "url": "https://docs.python.org/3.14/",
+      "kind": "official-docs",
+      "notes": "Primary reference for Python 3.14 standard library, data model, and built-in types."
+    },
+    {
+      "id": "ref-pytest-docs",
+      "title": "pytest Documentation",
+      "url": "https://docs.pytest.org/",
+      "kind": "tool",
+      "notes": "Unit testing framework covered in Module 2.",
+      "chapterIds": [
+        "py-12-typing-pytest"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "python",
+  "slug": "python-programming",
+  "title": "Course 1 — Python Programming",
+  "shortTitle": "Python",
+  "description": "Build rock-solid programming fluency with Python 3.14: object model internals, control flow, data structures, OOP, file I/O, HTTP APIs, validation, logging, virtual environments, and pytest.",
+  "accentLabel": "PY 3.14",
+  "iconKey": "code",
+  "contentVersion": "1.0.0",
+  "subject": "Programming & Software Automation",
+  "difficulty": "foundational",
+  "estimatedHours": 7.5,
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "python-outcome-1",
+      "statement": "Distinguish between a variable name (label) and the Python object living in memory.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py01-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-2",
+      "statement": "Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py02-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-3",
+      "statement": "Compare `list`, `tuple`, `set`, and `dict` across mutability, ordering, duplicates, and lookup speed.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py03-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-4",
+      "statement": "Use slice notation `[start:stop:step]` including negative indices and reversal `[::-1]`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py04-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-5",
+      "statement": "Explain the difference between a module (`.py` file) and a package (directory of modules).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-mastery"
+      ]
+    },
+    {
+      "id": "python-outcome-6",
+      "statement": "Define classes with `__init__`, typed attributes, methods, and clean `__repr__` output.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py06-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "python-fundamentals",
+      "title": "Module 1: Python Fundamentals",
+      "description": "Variables, object references, control flow, collections, strings, modules, and OOP.",
+      "chapterIds": [
+        "py-01-variables-types",
+        "py-02-control-flow-functions",
+        "py-03-collections",
+        "py-04-strings-comprehensions",
+        "py-05-modules-packages",
+        "py-06-oop-basics"
+      ]
+    },
+    {
+      "id": "python-real-apps",
+      "title": "Module 2: Python for Real Applications",
+      "description": "CSV/JSON I/O, REST APIs, exceptions, logging, virtual environments, type hints, and pytest.",
+      "chapterIds": [
+        "py-07-file-handling",
+        "py-08-http-rest-apis",
+        "py-09-exceptions-validation",
+        "py-10-logging-debugging",
+        "py-11-venv-dependencies",
+        "py-12-typing-pytest"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-py-01-variables-types.json",
+    "chapters/02-py-02-control-flow-functions.json",
+    "chapters/03-py-03-collections.json",
+    "chapters/04-py-04-strings-comprehensions.json",
+    "chapters/05-py-05-modules-packages.json",
+    "chapters/06-py-06-oop-basics.json",
+    "chapters/07-py-07-file-handling.json",
+    "chapters/08-py-08-http-rest-apis.json",
+    "chapters/09-py-09-exceptions-validation.json",
+    "chapters/10-py-10-logging-debugging.json",
+    "chapters/11-py-11-venv-dependencies.json",
+    "chapters/12-py-12-typing-pytest.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "projectsPath": "projects/capstone-personal-data-collector.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

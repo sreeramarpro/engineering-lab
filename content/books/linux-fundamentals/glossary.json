@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-wsl2",
+      "term": "WSL2",
+      "courseId": "linux",
+      "shortDef": "Windows Subsystem for Linux v2 — runs a genuine Linux kernel inside a lightweight Hyper-V VM on Windows.",
+      "engineeringContext": "Gives Windows engineers native POSIX paths, bash, systemd, Docker compatibility, and real Linux permissions.",
+      "relatedLessonId": "linux-01-wsl2-ubuntu"
+    },
+    {
+      "id": "g-inode",
+      "term": "inode",
+      "courseId": "linux",
+      "shortDef": "A filesystem metadata structure storing file permissions, owner, size, timestamps, and disk block pointers (everything except the filename).",
+      "engineeringContext": "Directory entries map filenames to inode numbers; hard links point two filenames at the same inode.",
+      "relatedLessonId": "linux-02-filesystem-navigation"
+    },
+    {
+      "id": "g-chmod",
+      "term": "POSIX Permissions (rwx / octal)",
+      "courseId": "linux",
+      "shortDef": "Bitmask controlling read (4), write (2), and execute (1) rights for Owner, Group, and Others.",
+      "engineeringContext": "`chmod 750 script.sh` grants owner rwx (7), group r-x (5), and others --- (0). Execute bit on directories controls traversal (`cd`).",
+      "relatedLessonId": "linux-03-users-permissions"
+    },
+    {
+      "id": "g-systemd",
+      "term": "systemd",
+      "courseId": "linux",
+      "shortDef": "Linux init system (PID 1) and service manager controlling background daemons, restarts, and logs (`journalctl`).",
+      "engineeringContext": "Used in production servers to keep APIs, databases, and background workers running reliably across crashes and reboots.",
+      "relatedLessonId": "linux-04-processes-systemd"
+    }
+  ]
+}

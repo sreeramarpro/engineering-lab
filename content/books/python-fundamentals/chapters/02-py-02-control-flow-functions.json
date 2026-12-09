@@ -1,0 +1,321 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "py-02-control-flow-functions",
+  "slug": "conditions-loops-functions",
+  "bookId": "python",
+  "moduleId": "python-fundamentals",
+  "moduleTitle": "Module 1: Python Fundamentals",
+  "order": 2,
+  "week": 1,
+  "title": "Conditions, Loops and Functions",
+  "shortDescription": "Master branching, iteration protocols, function stack frames, LEGB scoping, and the mutable default argument trap.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-01-variables-types"
+  ],
+  "prerequisiteConcepts": [
+    "py-01-variables-types"
+  ],
+  "relatedChapters": [
+    "cs-03-stacks-queues",
+    "py-06-oop-basics"
+  ],
+  "keywords": [
+    "if",
+    "elif",
+    "for",
+    "while",
+    "range",
+    "def",
+    "return",
+    "LEGB",
+    "scope",
+    "default argument"
+  ],
+  "objectives": [
+    "Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+    "Explain how `for` loops use Python’s iterator protocol rather than manual index counters.",
+    "Trace function calls, local stack frames, and LEGB name resolution.",
+    "Avoid the classic Python mutable default argument bug (`def f(items=[])`)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-02-control-flow-functions-obj-1",
+      "statement": "Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py02-p1"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions-obj-2",
+      "statement": "Explain how `for` loops use Python’s iterator protocol rather than manual index counters.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py02-p2"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions-obj-3",
+      "statement": "Trace function calls, local stack frames, and LEGB name resolution.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py02-a1"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions-obj-4",
+      "statement": "Avoid the classic Python mutable default argument bug (`def f(items=[])`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Control flow directs which instructions execute and how many times. In Python, indentation (4 spaces by convention) defines block boundaries rather than curly braces.",
+      "Python `for` loops do not work like C’s `for (int i = 0; i < n; i++)`. Instead, `for item in iterable:` asks the iterable for an iterator and pulls items one by one until exhausted. When you need both index and item, use `enumerate()`.",
+      "Functions encapsulate reusable logic. Every call pushes a new stack frame holding its own parameters and local variables, completely isolated from other calls unless a mutable object is passed in or mutated."
+    ],
+    "whyItExists": "Without functions and structured iteration, programs become copy-pasted scripts where fixing a single bug requires editing dozens of places and tracking state becomes impossible.",
+    "problemItSolves": "Breaks complex tasks into small, testable units with clear inputs (`parameters`), local isolation (`stack frames`), and explicit outputs (`return`).",
+    "definitions": [
+      {
+        "term": "Truthy / Falsy",
+        "definition": "In boolean contexts (`if x:`), `False`, `None`, `0`, `0.0`, `\"\"`, `[]`, `{}`, and `set()` evaluate to False; non-empty containers and non-zero numbers evaluate to True."
+      },
+      {
+        "term": "LEGB Rule",
+        "definition": "Python resolves a variable name in order: Local (current function) -> Enclosing (outer nested function) -> Global (module) -> Built-in (`len`, `print`)."
+      },
+      {
+        "term": "Guard Clause",
+        "definition": "Returning early from a function when preconditions fail, avoiding deeply nested `if/else` pyramids."
+      }
+    ],
+    "realWorldExamples": [
+      "Input validation functions check error conditions first with `if not payload: return None` guard clauses before running business logic.",
+      "Retry loops combine `for attempt in range(1, max_attempts + 1):` with `break` on success."
+    ],
+    "codeExamples": [
+      {
+        "title": "Clean guard clauses and enumerate()",
+        "language": "python",
+        "code": "def find_first_error(lines: list[str]) -> tuple[int, str] | None:\n    if not lines:\n        return None  # guard clause\n    for line_no, text in enumerate(lines, start=1):\n        if \"ERROR\" in text:\n            return (line_no, text)\n    return None"
+      },
+      {
+        "title": "Avoiding the mutable default argument trap",
+        "language": "python",
+        "code": "# BAD: [] is created ONCE when def runs, shared across all calls!\ndef bad_append(val, bucket=[]):\n    bucket.append(val)\n    return bucket\n\n# GOOD: use None sentinel and allocate inside the call\ndef safe_append(val, bucket: list | None = None) -> list:\n    if bucket is None:\n        bucket = []\n    bucket.append(val)\n    return bucket"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Default parameter values like `bucket=[]` are re-created fresh every time the function is called.",
+        "reality": "Default expressions are evaluated **once** when `def` executes at function definition time. Mutating a default list persists across future calls!"
+      },
+      {
+        "myth": "If a function doesn’t have a `return` statement, it returns the last evaluated expression.",
+        "reality": "In Python, falling off the end of a function always returns `None` (unlike Rust or Ruby)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Each `def` creates a `function` object storing compiled bytecode and any evaluated default arguments. Each call allocates a new Frame object on the call stack.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Function Definition Time (`def`)",
+        "detail": "Python compiles the body to bytecode and evaluates default argument expressions once, storing them on `fn.__defaults__`.",
+        "memoryOrStateNote": "fn.__defaults__ = ([],)  <-- persistent tuple!"
+      },
+      {
+        "step": 2,
+        "title": "Call Frame Allocation",
+        "detail": "Calling `fn(arg)` pushes a new Frame onto CPython’s call stack with slots for parameters and locals."
+      },
+      {
+        "step": 3,
+        "title": "Iterator Protocol in `for`",
+        "detail": "`for x in seq:` executes `GET_ITER` once, then `FOR_ITER` repeatedly until `StopIteration` terminates the loop."
+      },
+      {
+        "step": 4,
+        "title": "Return & Frame Pop",
+        "detail": "`return val` passes the object reference back to the caller’s stack and destroys the callee’s local frame."
+      }
+    ],
+    "deepDiveNote": "Short-circuit operators `A and B` and `A or B` return the deciding operand itself (not necessarily a `bool`). For example, `name = user_input or \"anonymous\"` works because `or` evaluates and returns the right side only if the left side is falsy."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-control-flow",
+    "title": "Loop & Call Stack Stepper",
+    "description": "Step line-by-line through a Python function containing a loop and conditional branch to watch stack frames, loop index, and return values evolve.",
+    "whatYouAreSeeing": "Active line highlight, call stack frames, and live variable table updating per bytecode step."
+  },
+  "experiment": {
+    "title": "Observe the Mutable Default Trap & Loop Control",
+    "instructions": "Run the experiment and inspect `fn.__defaults__`. Observe how `bad_log` leaks state across calls while `good_log` stays isolated.",
+    "runtime": "pyodide",
+    "starterCode": "def bad_log(event, history=[]):\n    history.append(event)\n    return history\n\ndef good_log(event, history=None):\n    if history is None:\n        history = []\n    history.append(event)\n    return history\n\nprint(\"bad_log 1:\", bad_log(\"start\"))\nprint(\"bad_log 2:\", bad_log(\"retry\"))\nprint(\"bad_log.__defaults__:\", bad_log.__defaults__)\n\nprint(\"good_log 1:\", good_log(\"start\"))\nprint(\"good_log 2:\", good_log(\"retry\"))\nprint(\"good_log.__defaults__:\", good_log.__defaults__)\n",
+    "suggestedTweaks": [
+      "Add a `for i in range(5):` loop with `continue` on even numbers and `else:` after the loop to see when `for ... else` triggers.",
+      "Test what `\"\" or \"fallback\"` and `0 and \"ignored\"` evaluate to."
+    ],
+    "whyItHappens": "`bad_log.__defaults__` holds a single list object created at `def` time. Every call without an explicit second argument appends to that exact same list.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "exp_02_functions.py",
+      "terminalCommands": [
+        "python exp_02_functions.py"
+      ],
+      "comparisonNote": "Identical behavior in Pyodide and local Python 3.14.7."
+    }
+  },
+  "practice": [
+    {
+      "id": "py02-p1",
+      "kind": "predict-output",
+      "title": "Short-Circuit & Return None",
+      "prompt": "What does this code print?",
+      "codeSnippet": "def add_positive(a, b):\n    if a > 0 and b > 0:\n        return a + b\n\nres = add_positive(-1, 5)\nprint(res, res or \"invalid\")",
+      "options": [
+        "0 invalid",
+        "None invalid",
+        "-1 -1",
+        "Error: cannot use or on None"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "When `if` is False and there is no other `return`, what does a Python function return?",
+        "`None` is falsy, so `None or \"invalid\"` returns `\"invalid\"`."
+      ],
+      "explanation": "`add_positive(-1, 5)` falls off the end and returns `None`. `None or \"invalid\"` short-circuits to `\"invalid\"`."
+    },
+    {
+      "id": "py02-p2",
+      "kind": "debug",
+      "title": "Fix the Broken Retry Accumulator",
+      "prompt": "The function `collect_above(nums, threshold, out=[])` fails when called multiple times because previous results leak into subsequent calls. Fix it so each call without `out` starts clean.",
+      "starterCode": "def collect_above(nums: list[int], threshold: int, out: list[int] = []) -> list[int]:\n    for n in nums:\n        if n > threshold:\n            out.append(n)\n    return out\n",
+      "pythonTestHarness": "assert collect_above([1, 5, 2], 3) == [5]\nassert collect_above([10, 2], 4) == [10], \"Previous call leaked into second call!\"\nexisting = [99]\nassert collect_above([7], 5, existing) is existing and existing == [99, 7]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Replace `out: list[int] = []` with `out: list[int] | None = None`.",
+        "Inside the function, add `if out is None: out = []`."
+      ],
+      "explanation": "Using `None` as the sentinel default ensures a fresh list is allocated per call when the caller omits `out`, while still allowing callers to pass an existing list.",
+      "solutionCode": "def collect_above(nums: list[int], threshold: int, out: list[int] | None = None) -> list[int]:\n    if out is None:\n        out = []\n    for n in nums:\n        if n > threshold:\n            out.append(n)\n    return out"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Well-factored functions with guard clauses and clean defaults form the backbone of testable backend services and CLI utilities.",
+    "useCases": [
+      {
+        "role": "API Developer",
+        "scenario": "Uses guard clauses to validate request headers and tokens early, returning HTTP 401/400 before touching database connections."
+      },
+      {
+        "role": "Automation Engineer",
+        "scenario": "Uses `enumerate()` and `break`/`continue` to scan log streams and stop immediately once a critical threshold is reached."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass the concept check and implement the independent `fizz_summary` function.",
+    "questions": [
+      {
+        "id": "py02-a1",
+        "kind": "mcq",
+        "title": "LEGB Scope Resolution",
+        "prompt": "Inside a function, Python looks up a variable name in which order?",
+        "options": [
+          "Global -> Local -> Built-in -> Enclosing",
+          "Local -> Enclosing -> Global -> Built-in",
+          "Built-in -> Global -> Enclosing -> Local",
+          "Local -> Global -> Enclosing -> Built-in"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think innermost scope outward: Local first, Built-in (`len`) last."
+        ],
+        "explanation": "LEGB stands for Local -> Enclosing -> Global -> Built-in."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py02-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Log Level Filter & Counter",
+      "prompt": "Write `summarize_levels(lines: list[str], target: str = \"ERROR\") -> tuple[int, list[int]]` that scans `lines` with 1-based line numbers and returns `(count, matching_line_numbers)` for lines starting with `target + \":\"` (e.g. `\"ERROR: disk full\"`). Return `(0, [])` if `lines` is empty.",
+      "starterCode": "def summarize_levels(lines: list[str], target: str = \"ERROR\") -> tuple[int, list[int]]:\n    # TODO: Use enumerate(..., start=1) and return (count, line_numbers)\n    pass\n\nsample = [\"INFO: boot\", \"ERROR: timeout\", \"WARN: slow\", \"ERROR: retry failed\"]\nprint(summarize_levels(sample))\n",
+      "pythonTestHarness": "c, nums = summarize_levels([\"INFO: ok\", \"ERROR: a\", \"WARN: b\", \"ERROR: c\"])\nassert c == 2 and nums == [2, 4], (c, nums)\nassert summarize_levels([], \"WARN\") == (0, [])\nassert summarize_levels([\"WARN: x\"], \"WARN\") == (1, [1])\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Initialize `line_numbers: list[int] = []` inside the function.",
+        "Loop `for idx, line in enumerate(lines, start=1):` and check `line.startswith(f\"{target}:\")`."
+      ],
+      "explanation": "Combining `enumerate(..., start=1)` with clean parameter defaults lets you trace exact source line positions without off-by-one index bugs.",
+      "solutionCode": "def summarize_levels(lines: list[str], target: str = \"ERROR\") -> tuple[int, list[int]]:\n    line_numbers: list[int] = []\n    prefix = f\"{target}:\"\n    for idx, line in enumerate(lines, start=1):\n        if line.startswith(prefix):\n            line_numbers.append(idx)\n    return len(line_numbers), line_numbers"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git",
+  "slug": "git-and-github",
+  "title": "Course 3 — Git and GitHub",
+  "shortTitle": "Git & GitHub",
+  "description": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
+  "accentLabel": "GIT DAG",
+  "iconKey": "git",
+  "contentVersion": "1.0.0",
+  "subject": "Version Control & Collaboration",
+  "difficulty": "foundational",
+  "estimatedHours": 2.9,
+  "prerequisites": [
+    "linux"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "git-outcome-1",
+      "statement": "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git01-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-2",
+      "statement": "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-3",
+      "statement": "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git03-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-4",
+      "statement": "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-5",
+      "statement": "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git05-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "git-core",
+      "title": "Version Control & Collaboration",
+      "description": "Local DAG mechanics, remote collaboration, conflict resolution, and CI automation.",
+      "chapterIds": [
+        "git-01-repos-commits-branches",
+        "git-02-merge-rebase-conflicts",
+        "git-03-pull-requests-reviews",
+        "git-04-gitignore-hygiene",
+        "git-05-github-actions"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-git-01-repos-commits-branches.json",
+    "chapters/02-git-02-merge-rebase-conflicts.json",
+    "chapters/03-git-03-pull-requests-reviews.json",
+    "chapters/04-git-04-gitignore-hygiene.json",
+    "chapters/05-git-05-github-actions.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

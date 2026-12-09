@@ -1,0 +1,305 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "py-03-collections",
+  "slug": "lists-tuples-sets-dictionaries",
+  "bookId": "python",
+  "moduleId": "python-fundamentals",
+  "moduleTitle": "Module 1: Python Fundamentals",
+  "order": 3,
+  "week": 2,
+  "title": "Lists, Tuples, Sets and Dictionaries",
+  "shortDescription": "Choose the right Python container by understanding mutability, ordering, hashing, and O(1) vs O(n) performance.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "py-01-variables-types",
+    "py-02-control-flow-functions"
+  ],
+  "prerequisiteConcepts": [
+    "py-01-variables-types",
+    "py-02-control-flow-functions"
+  ],
+  "relatedChapters": [
+    "cs-01-arrays-lists",
+    "cs-02-hash-maps-sets"
+  ],
+  "keywords": [
+    "list",
+    "tuple",
+    "set",
+    "dict",
+    "hashable",
+    "get()",
+    "setdefault",
+    "unpacking"
+  ],
+  "objectives": [
+    "Compare `list`, `tuple`, `set`, and `dict` across mutability, ordering, duplicates, and lookup speed.",
+    "Explain why dictionary keys and set elements must be hashable.",
+    "Use `dict.get()`, `.items()`, tuple unpacking, and set algebra (`|`, `&`, `-`) idiomatically.",
+    "Recognize when `x in my_list` causes an O(n) performance bottleneck compared to `x in my_set`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-03-collections-obj-1",
+      "statement": "Compare `list`, `tuple`, `set`, and `dict` across mutability, ordering, duplicates, and lookup speed.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py03-p1"
+      ]
+    },
+    {
+      "id": "py-03-collections-obj-2",
+      "statement": "Explain why dictionary keys and set elements must be hashable.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py03-p2"
+      ]
+    },
+    {
+      "id": "py-03-collections-obj-3",
+      "statement": "Use `dict.get()`, `.items()`, tuple unpacking, and set algebra (`|`, `&`, `-`) idiomatically.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py03-a1"
+      ]
+    },
+    {
+      "id": "py-03-collections-obj-4",
+      "statement": "Recognize when `x in my_list` causes an O(n) performance bottleneck compared to `x in my_set`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py03-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Python ships four foundational collection types that solve 95% of everyday engineering tasks: `list`, `tuple`, `set`, and `dict`.",
+      "A `list` is an ordered, mutable dynamic array of object references (`[1, 2, 3]`). A `tuple` is an ordered, immutable sequence (`(1, 2, 3)`), ideal for fixed-shape records like `(lat, lon)` or function return pairs.",
+      "A `set` is an unordered collection of unique hashable items (`{\"a\", \"b\"}`) built on a hash table for instant membership checks (`x in my_set`). A `dict` maps unique hashable keys to values (`{\"host\": \"localhost\", \"port\": 5432}`) and preserves insertion order in modern Python."
+    ],
+    "whyItExists": "Each container trades memory layout and flexibility for specific guarantees: ordered indexing (`list`/`tuple`), uniqueness & fast membership (`set`), or key-value association (`dict`).",
+    "problemItSolves": "Prevents slow linear scans over millions of items and makes structured data modeling concise and expressive.",
+    "definitions": [
+      {
+        "term": "Hashable Object",
+        "definition": "An object with a fixed `__hash__()` value throughout its lifetime and `__eq__()` comparison. Immutable primitives (`int`, `str`, `tuple` of immutables) are hashable; `list`, `dict`, and `set` are unhashable."
+      },
+      {
+        "term": "Tuple Unpacking",
+        "definition": "Binding multiple names simultaneously from a sequence: `host, port = (\"127.0.0.1\", 8080)`."
+      }
+    ],
+    "realWorldExamples": [
+      "Deduplicating 500,000 user IDs and checking blocklist membership uses a `set` (microseconds) rather than scanning a `list` (seconds).",
+      "Counting frequency of HTTP status codes from server logs uses a `dict` mapping `status_code -> count`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Idiomatic dict counting and set operations",
+        "language": "python",
+        "code": "codes = [200, 404, 200, 500, 200]\ncounts: dict[int, int] = {}\nfor code in codes:\n    counts[code] = counts.get(code, 0) + 1\n\nrequired_scopes = {\"read\", \"write\"}\nuser_scopes = {\"read\", \"profile\"}\nmissing = required_scopes - user_scopes  # {\"write\"}"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`tuple` is just a read-only `list` that saves memory, nothing more.",
+        "reality": "Semantically, lists represent homogeneous sequences of arbitrary length, while tuples represent fixed-structure records (like a row or coordinate). Also, tuples of hashable items can be dictionary keys (`grid[(x, y)] = \"wall\"`), whereas lists cannot."
+      },
+      {
+        "myth": "`(42)` is a 1-element tuple.",
+        "reality": "`(42)` is just parenthesized integer `42`! A single-element tuple requires a trailing comma: `(42,)`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`list` stores a contiguous array of pointers (`PyObject**`) that over-allocates capacity to make `.append()` amortized O(1). `dict` and `set` store a sparse hash table indexing into compact key/value entries.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "List Over-Allocation",
+        "detail": "Appending past capacity allocates a ~1.125x larger pointer array and copies the pointers (not the underlying objects!).",
+        "memoryOrStateNote": "list buffer: [ptr0, ptr1, ptr2, <empty>, <empty>]"
+      },
+      {
+        "step": 2,
+        "title": "Dict Hashing (`hash(key)`)",
+        "detail": "When inserting `d[\"host\"] = \"db\"`, Python computes `h = hash(\"host\")`, masks the lower bits (`h & mask`) to pick a slot in the indices array, and stores `(hash, key_ptr, val_ptr)` in the compact `entries` table.",
+        "memoryOrStateNote": "hash(\"host\") & 0b111 -> slot 5 -> entry[0]"
+      },
+      {
+        "step": 3,
+        "title": "Collision Probing",
+        "detail": "If slot 5 is occupied by a different key, CPython’s open-addressing probe formula steps deterministically to another slot until it finds the matching key (`==`) or an empty slot."
+      }
+    ],
+    "deepDiveNote": "Because `dict` looks up keys by `hash(key)` first, if you ever allowed a mutable `list` as a key and then mutated it, its hash/position would break — which is why Python raises `TypeError: unhashable type: 'list'`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-collections",
+    "title": "Dict Hash Bucket & List Index Explorer",
+    "description": "Insert keys into a simulated Python `dict` to watch `hash(key) % size`, bucket probing, and insertion-order preservation, or compare O(1) dict lookup vs O(n) list scan.",
+    "whatYouAreSeeing": "Compact insertion-ordered entries array paired with the sparse hash index table."
+  },
+  "experiment": {
+    "title": "Measure Set vs List Membership Speed & Explore Dict Mutability",
+    "instructions": "Run the timing comparison between `in list` and `in set`, and observe why a tuple containing a list raises `TypeError` when hashed.",
+    "runtime": "pyodide",
+    "starterCode": "import time\n\nN = 20_000\nbig_list = list(range(N))\nbig_set = set(big_list)\ntarget = N - 1  # worst case for list!\n\nt0 = time.perf_counter()\nfor _ in range(200):\n    _ = target in big_list\nt1 = time.perf_counter()\n\nfor _ in range(200):\n    _ = target in big_set\nt2 = time.perf_counter()\n\nprint(f\"List lookup x200: {(t1 - t0)*1000:.2f} ms\")\nprint(f\"Set  lookup x200: {(t2 - t1)*1000:.4f} ms\")\n\n# Why tuple(list) is unhashable\ncoord = (10, 20)\ngrid = {coord: \"origin\"}\nprint(\"Valid tuple key:\", grid[(10, 20)])\n\ntry:\n    bad = ([1, 2], \"x\")\n    hash(bad)\nexcept TypeError as e:\n    print(\"Hash error as expected:\", e)\n",
+    "suggestedTweaks": [
+      "Increase `N` to `50_000` and see how list time grows linearly while set time stays flat.",
+      "Try creating a single-element tuple `(42)` vs `(42,)` and print `type()` of each."
+    ],
+    "whyItHappens": "`target in big_list` checks elements sequentially from index 0 to `N-1`. `target in big_set` computes `hash(target)` and jumps straight to the bucket in constant O(1) average time.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "exp_03_collections.py",
+      "terminalCommands": [
+        "python exp_03_collections.py"
+      ],
+      "comparisonNote": "Native Windows timings will be faster than WebAssembly, while the O(n) vs O(1) ratio remains dramatic."
+    }
+  },
+  "practice": [
+    {
+      "id": "py03-p1",
+      "kind": "mcq",
+      "title": "Valid Dictionary Keys",
+      "prompt": "Which of the following CANNOT be used as a Python dictionary key?",
+      "options": [
+        "(\"us-east\", 443)",
+        "42",
+        "[1, 2, 3]",
+        "\"api_key\""
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Dictionary keys must be hashable (immutable)."
+      ],
+      "explanation": "Lists are mutable and unhashable, so `[1, 2, 3]` raises `TypeError: unhashable type: 'list'`."
+    },
+    {
+      "id": "py03-p2",
+      "kind": "coding",
+      "title": "Group Records by Key & Deduplicate",
+      "prompt": "Write `group_tags(events: list[tuple[str, str]]) -> dict[str, set[str]]` that takes `(service, tag)` pairs and returns a dictionary mapping each service name to a `set` of unique tags.",
+      "starterCode": "def group_tags(events: list[tuple[str, str]]) -> dict[str, set[str]]:\n    # TODO: Group tags per service into sets without KeyError\n    pass\n\nsample = [(\"auth\", \"login\"), (\"api\", \"timeout\"), (\"auth\", \"login\"), (\"auth\", \"mfa\")]\nprint(group_tags(sample))\n",
+      "pythonTestHarness": "res = group_tags([(\"auth\", \"login\"), (\"api\", \"timeout\"), (\"auth\", \"login\"), (\"auth\", \"mfa\")])\nassert res == {\"auth\": {\"login\", \"mfa\"}, \"api\": {\"timeout\"}}, res\nassert group_tags([]) == {}\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `grouped.setdefault(service, set()).add(tag)` or `if service not in grouped: grouped[service] = set()`."
+      ],
+      "explanation": "`setdefault(key, set())` inserts an empty set only if `key` is missing, then returns the set so `.add(tag)` works in one clean line.",
+      "solutionCode": "def group_tags(events: list[tuple[str, str]]) -> dict[str, set[str]]:\n    grouped: dict[str, set[str]] = {}\n    for service, tag in events:\n        grouped.setdefault(service, set()).add(tag)\n    return grouped"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Selecting the right container transforms sluggish O(n²) scripts into clean O(n) pipelines.",
+    "useCases": [
+      {
+        "role": "Data Pipeline Engineer",
+        "scenario": "Uses a `set` of processed record IDs to skip duplicates in O(1) per row during ingestion."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Uses `dict` indexing (`users_by_id = {u[\"id\"]: u for u in users}`) to join two API responses without nested loops."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Complete the concept check and build the `reconcile_inventory` challenge.",
+    "questions": [
+      {
+        "id": "py03-a1",
+        "kind": "predict-output",
+        "title": "Single-Element Tuple & Set Uniqueness",
+        "prompt": "What does `print(type((5)), type((5,)), len({1, 1, 2, 2}))` output?",
+        "options": [
+          "<class 'tuple'> <class 'tuple'> 4",
+          "<class 'int'> <class 'tuple'> 2",
+          "<class 'int'> <class 'int'> 2",
+          "<class 'tuple'> <class 'int'> 4"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "A trailing comma makes a 1-element tuple; sets drop duplicates."
+        ],
+        "explanation": "`(5)` is `int`, `(5,)` is `tuple`, and `{1, 1, 2, 2}` has length 2."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py03-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Word Frequency & Common Vocabulary",
+      "prompt": "Write `compare_docs(words_a: list[str], words_b: list[str]) -> dict` returning `{\"common\": sorted_common_list, \"only_a\": sorted_only_a_list, \"counts_a\": freq_dict}` where `common` are unique words in both lists (sorted), `only_a` are unique words in `words_a` not in `words_b` (sorted), and `counts_a` maps each word in `words_a` to its count.",
+      "starterCode": "def compare_docs(words_a: list[str], words_b: list[str]) -> dict:\n    # TODO: Use sets for common/only_a and dict for counts_a\n    pass\n",
+      "pythonTestHarness": "out = compare_docs([\"api\", \"db\", \"api\", \"cache\"], [\"db\", \"queue\"])\nassert out == {\n    \"common\": [\"db\"],\n    \"only_a\": [\"api\", \"cache\"],\n    \"counts_a\": {\"api\": 2, \"db\": 1, \"cache\": 1},\n}, out\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Convert `words_a` and `words_b` to sets `set_a` and `set_b`.",
+        "Use `sorted(set_a & set_b)` for `common` and `sorted(set_a - set_b)` for `only_a`."
+      ],
+      "explanation": "Set intersection (`&`) and difference (`-`) compute overlaps cleanly, while a dictionary accumulates exact counts.",
+      "solutionCode": "def compare_docs(words_a: list[str], words_b: list[str]) -> dict:\n    set_a = set(words_a)\n    set_b = set(words_b)\n    counts_a: dict[str, int] = {}\n    for w in words_a:\n        counts_a[w] = counts_a.get(w, 0) + 1\n    return {\n        \"common\": sorted(set_a & set_b),\n        \"only_a\": sorted(set_a - set_b),\n        \"counts_a\": counts_a,\n    }"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

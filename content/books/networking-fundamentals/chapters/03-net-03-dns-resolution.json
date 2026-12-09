@@ -1,0 +1,293 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-03-dns-resolution",
+  "slug": "dns-and-domain-resolution",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 3,
+  "week": 5,
+  "title": "DNS and Domain Resolution",
+  "shortDescription": "Trace hierarchical DNS resolution from stub resolver -> recursive resolver -> Root -> TLD -> Authoritative nameserver, record types (`A`, `AAAA`, `CNAME`), and TTL caching.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "net-01-ip-ports-subnetting",
+    "net-02-tcp-vs-udp"
+  ],
+  "prerequisiteConcepts": [
+    "net-01-ip-ports-subnetting",
+    "net-02-tcp-vs-udp"
+  ],
+  "relatedChapters": [
+    "net-04-http-methods-status",
+    "net-05-https-tls-certs"
+  ],
+  "keywords": [
+    "DNS",
+    "A record",
+    "AAAA",
+    "CNAME",
+    "TTL",
+    "resolver",
+    "NXDOMAIN",
+    "dig",
+    "nslookup"
+  ],
+  "commands": [
+    "dig api.github.com",
+    "nslookup api.github.com",
+    "cat /etc/resolv.conf"
+  ],
+  "objectives": [
+    "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
+    "Explain `A`, `AAAA`, `CNAME`, `MX`, and `TXT` DNS record types.",
+    "Understand TTL caching and diagnose `NXDOMAIN` vs stale-cache propagation delays."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-03-dns-resolution-obj-1",
+      "statement": "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net03-p1"
+      ]
+    },
+    {
+      "id": "net-03-dns-resolution-obj-2",
+      "statement": "Explain `A`, `AAAA`, `CNAME`, `MX`, and `TXT` DNS record types.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net03-p2"
+      ]
+    },
+    {
+      "id": "net-03-dns-resolution-obj-3",
+      "statement": "Understand TTL caching and diagnose `NXDOMAIN` vs stale-cache propagation delays.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net03-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Computers communicate using IP addresses (`140.82.121.6`), not domain names (`api.github.com`). **DNS** is the distributed hierarchical phonebook translating names to IPs.",
+      "When your Python app requests `api.github.com`, your OS checks its local cache and `/etc/hosts`, then asks a **Recursive Resolver** (your ISP, router, or `1.1.1.1`/`8.8.8.8`). On a cache miss, the recursive resolver walks the tree: **Root server** (`.` -> points to `.com`) -> **TLD server** (`.com` -> points to GitHub’s nameservers) -> **Authoritative server** (returns the `A` record IP + **TTL**)."
+    ],
+    "whyItExists": "One giant central `hosts.txt` file could never scale to billions of domains updated every minute.",
+    "problemItSolves": "Decentralizes ownership by domain hierarchy while keeping lookups fast (~1–20ms) via aggressive TTL caching.",
+    "definitions": [
+      {
+        "term": "`A` / `AAAA` Record",
+        "definition": "Maps a domain name directly to an IPv4 (`A`) or IPv6 (`AAAA`) address."
+      },
+      {
+        "term": "`CNAME` Record",
+        "definition": "Alias pointing one domain name (`www.example.com`) to another canonical domain (`edge.cdn.net`)."
+      },
+      {
+        "term": "TTL (Time To Live)",
+        "definition": "Seconds a resolver is allowed to cache an answer before re-querying."
+      }
+    ],
+    "realWorldExamples": [
+      "Deploying a new server IP and seeing half of users still reach the old server for 1 hour because the previous `A` record had `TTL=3600`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting DNS records from Ubuntu / Windows",
+        "language": "bash",
+        "code": "dig +short api.github.com A\ndig example.com +trace   # watch Root -> TLD -> Authoritative walk!"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "DNS changes propagate across the entire internet simultaneously.",
+        "reality": "Resolvers around the world cache old answers until their previous `TTL` expires—which is why engineers lower TTL to 60s *before* migrating servers."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "DNS is a tree read right-to-left (`api` . `github` . `com` . ``) where each zone delegates authority to child nameservers via `NS` records.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "OS Stub & Cache",
+        "detail": "Checks `/etc/hosts` and local DNS cache."
+      },
+      {
+        "step": 2,
+        "title": "Recursive Resolver Walk",
+        "detail": "Queries Root -> `.com` TLD -> Authoritative NS if uncached."
+      },
+      {
+        "step": 3,
+        "title": "Cache with TTL",
+        "detail": "Stores answer for `TTL` seconds before expiry."
+      }
+    ],
+    "deepDiveNote": "`NXDOMAIN` means the authoritative server confirmed the domain does NOT exist (often a typo in a URL), whereas `SERVFAIL` means the nameserver failed or timed out."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-dns",
+    "title": "Hierarchical DNS Lookup & TTL Cache Simulator",
+    "description": "Resolve domains (`api.github.com`, `cdn.example.org`, `bad.invalid`) in Warm-Cache vs Cold-Cache mode to watch Root -> TLD -> Authoritative steps and TTL countdown.",
+    "whatYouAreSeeing": "Step-by-step packet hops between Stub, Recursive Resolver, Root, TLD, and Authoritative servers."
+  },
+  "experiment": {
+    "title": "Simulate Recursive DNS Resolution & TTL Caching",
+    "instructions": "Run the Python DNS resolver + TTL cache simulation and watch cache hits vs cold recursive lookups.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION: DNS Recursive Resolver with TTL cache & CNAME following\nRECORDS = {\n    \"www.lab.dev\": (\"CNAME\", \"edge.lab.dev\", 60),\n    \"edge.lab.dev\": (\"A\", \"203.0.113.42\", 300),\n}\ncache = {}\n\ndef resolve(domain: str, now: int) -> str:\n    if domain in cache and cache[domain][\"expires\"] > now:\n        print(f\"CACHE HIT {domain} -> {cache[domain]['val']}\")\n        val = cache[domain][\"val\"]\n        rtype = cache[domain][\"type\"]\n    else:\n        print(f\"CACHE MISS {domain} -> querying authoritative NS\")\n        rtype, val, ttl = RECORDS[domain]\n        cache[domain] = {\"type\": rtype, \"val\": val, \"expires\": now + ttl}\n    return resolve(val, now) if rtype == \"CNAME\" else val\n\nprint(\"t=0  :\", resolve(\"www.lab.dev\", now=0))\nprint(\"t=10 :\", resolve(\"www.lab.dev\", now=10))\nprint(\"t=100:\", resolve(\"www.lab.dev\", now=100))\n",
+    "suggestedTweaks": [
+      "Test `now=400` to observe both cached records expiring and re-fetching."
+    ],
+    "whyItHappens": "CNAME records redirect the resolver to resolve the canonical target domain recursively.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 / Windows PowerShell",
+      "filename": "dns_check.sh",
+      "terminalCommands": [
+        "nslookup api.github.com",
+        "dig api.github.com +noall +answer"
+      ],
+      "comparisonNote": "Simulated in browser; run `dig` in Ubuntu WSL2 to inspect real TTLs live."
+    }
+  },
+  "practice": [
+    {
+      "id": "net03-p1",
+      "kind": "mcq",
+      "title": "Zero-Downtime IP Migration",
+      "prompt": "You plan to move `api.mysite.com` to a new server IP tomorrow. What should you do 24 hours in advance?",
+      "options": [
+        "Set the DNS `A` record TTL to a low value (e.g. `60` seconds) before switching.",
+        "Increase TTL to `86400` seconds.",
+        "Delete the `A` record completely.",
+        "Switch TCP to UDP."
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Resolvers keep cached old IPs until the old TTL expires."
+      ],
+      "explanation": "Lowering TTL ahead of migration ensures resolvers pick up the new IP quickly when you cut over."
+    },
+    {
+      "id": "net03-p2",
+      "kind": "coding",
+      "title": "Follow CNAME Chains Safely",
+      "prompt": "Write `resolve_cname(records: dict[str, tuple[str, str]], domain: str) -> str | None` where `records` maps `{name: (type, target)}`. Follow `\"CNAME\"` hops up to 10 steps (returning `None` on cycle or missing domain) until reaching `\"A\"`.",
+      "starterCode": "def resolve_cname(records: dict[str, tuple[str, str]], domain: str) -> str | None:\n    # TODO: Follow CNAMEs safely with cycle protection, return A record value\n    pass\n",
+      "pythonTestHarness": "recs = {\n    \"a.dev\": (\"CNAME\", \"b.dev\"),\n    \"b.dev\": (\"A\", \"198.51.100.1\"),\n    \"loop1.dev\": (\"CNAME\", \"loop2.dev\"),\n    \"loop2.dev\": (\"CNAME\", \"loop1.dev\"),\n}\nassert resolve_cname(recs, \"a.dev\") == \"198.51.100.1\"\nassert resolve_cname(recs, \"loop1.dev\") is None\nassert resolve_cname(recs, \"missing.dev\") is None\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Keep a `seen` set and loop at most 10 times."
+      ],
+      "explanation": "Real DNS resolvers enforce CNAME hop limits and loop detection to avoid infinite resolution cycles.",
+      "solutionCode": "def resolve_cname(records: dict[str, tuple[str, str]], domain: str) -> str | None:\n    cur = domain\n    seen: set[str] = set()\n    for _ in range(10):\n        if cur in seen or cur not in records:\n            return None\n        seen.add(cur)\n        rtype, target = records[cur]\n        if rtype == \"A\":\n            return target\n        cur = target\n    return None"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Diagnosing DNS failures (`NXDOMAIN`, stale TTLs) is one of the fastest ways to solve \"site unreachable\" bugs.",
+    "useCases": [
+      {
+        "role": "DevOps / Backend Engineer",
+        "scenario": "Uses `dig` to verify DNS records and TTL propagation before switching production traffic."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify DNS hierarchy knowledge and implement a TTL-aware resolver cache.",
+    "questions": [
+      {
+        "id": "net03-a1",
+        "kind": "mcq",
+        "title": "DNS Hierarchy Order",
+        "prompt": "On a cold cache miss for `api.example.com`, in what order does a recursive resolver contact authoritative servers?",
+        "options": [
+          "`.com` TLD -> Root -> `example.com` Authoritative",
+          "Root (`.`) -> `.com` TLD -> `example.com` Authoritative",
+          "`example.com` -> Root -> `.com`",
+          "Client browser -> `example.com` directly"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Read `api.example.com.` right-to-left: `.` then `com` then `example.com`."
+        ],
+        "explanation": "Resolution walks Root -> TLD -> Authoritative nameserver."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net03-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: TTL-Aware DNS Cache",
+      "prompt": "Implement `DnsCache` with `.put(domain: str, ip: str, ttl: int, now: int)` and `.get(domain: str, now: int) -> str | None`. Return `ip` ONLY if `now < inserted_at + ttl`; otherwise purge expired entry and return `None`.",
+      "starterCode": "class DnsCache:\n    def __init__(self) -> None:\n        self._store: dict[str, tuple[str, int]] = {}\n\n    def put(self, domain: str, ip: str, ttl: int, now: int) -> None:\n        pass\n\n    def get(self, domain: str, now: int) -> str | None:\n        pass\n",
+      "pythonTestHarness": "c = DnsCache()\nc.put(\"api.test\", \"1.2.3.4\", ttl=60, now=100)\nassert c.get(\"api.test\", now=159) == \"1.2.3.4\"\nassert c.get(\"api.test\", now=160) is None\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Store `(ip, now + ttl)` and compare `now < expires_at`."
+      ],
+      "explanation": "Respecting exact expiry boundaries prevents serving stale IPs past their TTL.",
+      "solutionCode": "class DnsCache:\n    def __init__(self) -> None:\n        self._store: dict[str, tuple[str, int]] = {}\n\n    def put(self, domain: str, ip: str, ttl: int, now: int) -> None:\n        self._store[domain] = (ip, now + ttl)\n\n    def get(self, domain: str, now: int) -> str | None:\n        entry = self._store.get(domain)\n        if not entry:\n            return None\n        ip, expires_at = entry\n        if now >= expires_at:\n            del self._store[domain]\n            return None\n        return ip"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

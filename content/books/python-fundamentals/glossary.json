@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "python",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-object-ref",
+      "term": "Object Reference",
+      "courseId": "python",
+      "shortDef": "A binding between a variable name in a namespace and a PyObject in memory.",
+      "engineeringContext": "Assignment (`a = b`) copies the reference, not the object. Mutating a shared mutable object (`list`, `dict`) affects every name pointing to it.",
+      "relatedLessonId": "py-01-variables-types"
+    },
+    {
+      "id": "g-mutable",
+      "term": "Mutability",
+      "courseId": "python",
+      "shortDef": "Whether an object’s internal state can be modified in-place after creation (`list`, `dict`, `set`) vs immutable (`int`, `str`, `tuple`).",
+      "engineeringContext": "Only hashable (typically immutable) objects can serve as dictionary keys or set elements because their hash must stay constant.",
+      "relatedLessonId": "py-03-collections"
+    },
+    {
+      "id": "g-comprehension",
+      "term": "Comprehension",
+      "courseId": "python",
+      "shortDef": "Concise syntax for constructing a list, dict, or set from an iterable with optional filtering.",
+      "engineeringContext": "Often faster and clearer than manual `.append()` loops because iteration and allocation execute inside CPython’s loop bytecode.",
+      "relatedLessonId": "py-04-strings-comprehensions"
+    },
+    {
+      "id": "g-venv",
+      "term": "Virtual Environment (venv)",
+      "courseId": "python",
+      "shortDef": "An isolated directory containing its own Python binary symlink and `site-packages` folder.",
+      "engineeringContext": "Prevents dependency version conflicts across projects and protects the OS system Python from accidental package upgrades.",
+      "relatedLessonId": "py-11-venv-dependencies"
+    }
+  ]
+}

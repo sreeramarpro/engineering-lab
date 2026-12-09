@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-rfc-9110",
+      "title": "RFC 9110 — HTTP Semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "kind": "specification",
+      "notes": "IETF standard defining HTTP methods, status codes, and headers.",
+      "chapterIds": [
+        "net-04-http-methods-status"
+      ]
+    },
+    {
+      "id": "ref-mdn-http",
+      "title": "MDN Web Docs — HTTP Overview",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+      "kind": "official-docs",
+      "notes": "Developer-focused guide to HTTP, TLS, and browser/server communication."
+    }
+  ]
+}

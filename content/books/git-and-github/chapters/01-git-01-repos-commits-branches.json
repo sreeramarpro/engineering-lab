@@ -1,0 +1,327 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-01-repos-commits-branches",
+  "slug": "repositories-commits-and-branches",
+  "bookId": "git",
+  "moduleId": "git-core",
+  "moduleTitle": "Version Control & Collaboration",
+  "order": 1,
+  "week": 3,
+  "title": "Repositories, Commits and Branches",
+  "shortDescription": "Understand Git’s three areas (working tree, staging index, repository), commit snapshots as a DAG, cheap branches, and `git push`/`fetch`.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "linux-02-filesystem-navigation"
+  ],
+  "prerequisiteConcepts": [
+    "linux-02-filesystem-navigation"
+  ],
+  "relatedChapters": [
+    "git-02-merge-rebase-conflicts",
+    "cs-03-stacks-queues"
+  ],
+  "keywords": [
+    "git init",
+    "git status",
+    "git add",
+    "git commit",
+    "git switch",
+    "HEAD",
+    "branch",
+    "DAG",
+    "remote",
+    "origin"
+  ],
+  "commands": [
+    "git status",
+    "git add -p",
+    "git commit -m",
+    "git switch -c",
+    "git log --oneline --graph",
+    "git push -u origin"
+  ],
+  "objectives": [
+    "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+    "Explain why commits are immutable snapshots (not diffs) forming a Directed Acyclic Graph (DAG).",
+    "Create and switch branches cleanly with `git switch -c` and understand `HEAD`.",
+    "Sync local branches with remote `origin` using `git fetch` and `git push -u origin <branch>`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git-01-repos-commits-branches-obj-1",
+      "statement": "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git01-p1"
+      ]
+    },
+    {
+      "id": "git-01-repos-commits-branches-obj-2",
+      "statement": "Explain why commits are immutable snapshots (not diffs) forming a Directed Acyclic Graph (DAG).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git01-p2"
+      ]
+    },
+    {
+      "id": "git-01-repos-commits-branches-obj-3",
+      "statement": "Create and switch branches cleanly with `git switch -c` and understand `HEAD`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git01-a1"
+      ]
+    },
+    {
+      "id": "git-01-repos-commits-branches-obj-4",
+      "statement": "Sync local branches with remote `origin` using `git fetch` and `git push -u origin <branch>`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Git does NOT store \"file diffs\" as its primary database. Instead, every **commit** records a complete snapshot of your staged project tree, author metadata, a message, and pointers to its parent commit(s), identified by a content hash (SHA).",
+      "Before a commit is created, changes pass through three zones: your **Working Tree** (files you edit in VS Code), the **Staging Area / Index** (`git add` — choosing exactly what belongs in the next logical commit), and the **Local Repository** (`.git/`).",
+      "A **branch** in Git is literally a tiny movable label pointing to one commit hash. `HEAD` is a pointer telling Git which branch you currently have checked out."
+    ],
+    "whyItExists": "Without version control, collaborating or experimenting safely degrades into `final_v2_REAL_final.py` folders.",
+    "problemItSolves": "Gives instant time-travel, isolated feature branches, and distributed syncing with GitHub remotes.",
+    "definitions": [
+      {
+        "term": "Staging Area (Index)",
+        "definition": "A draft snapshot allowing you to commit only completed files/hunks (`git add -p`) while leaving half-finished experiments unstaged."
+      },
+      {
+        "term": "`HEAD`",
+        "definition": "Symbolic pointer (`ref: refs/heads/main`) identifying your currently active branch or commit."
+      }
+    ],
+    "realWorldExamples": [
+      "Creating `git switch -c feat/api-retry` before touching code, making small atomic commits, and pushing to `origin` with `git push -u origin feat/api-retry`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Daily local -> remote Git workflow",
+        "language": "bash",
+        "code": "git status\ngit switch -c feat/csv-export\n# ... edit collector/exporter.py in VS Code ...\ngit diff\ngit add collector/exporter.py\ngit commit -m \"feat: export validated records to UTF-8 CSV\"\ngit push -u origin feat/csv-export"
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git switch -c feat/csv-export",
+        "summary": "Creates a new branch pointer at the current commit and switches `HEAD` to it.",
+        "parts": [
+          {
+            "token": "git switch",
+            "meaning": "Modern Git command to switch branches (clearer than overloaded `checkout`)"
+          },
+          {
+            "token": "-c",
+            "meaning": "Create the new branch before switching"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Deleting or switching branches copies your entire repository folder.",
+        "reality": "Creating a branch writes a 41-byte file in `.git/refs/heads/`. Switching branches updates files in place in milliseconds."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Inside `.git/objects/`, Git stores a content-addressable object database: `blob` (file bytes), `tree` (directory snapshot), and `commit` (pointing to root `tree` + parent commit hashes).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "`git add` -> Blob + Index",
+        "detail": "Hashes file contents into a `blob` object and records it in `.git/index`."
+      },
+      {
+        "step": 2,
+        "title": "`git commit` -> Tree + Commit",
+        "detail": "Builds `tree` snapshots, creates a `commit` pointing to previous `HEAD` as parent, and advances the current branch pointer."
+      },
+      {
+        "step": 3,
+        "title": "`git push` -> Remote Refs",
+        "detail": "Transfers missing commit/tree/blob objects to GitHub (`origin`) and updates `refs/heads/<branch>` on the server."
+      }
+    ],
+    "deepDiveNote": "Always prefer `git fetch` + inspect before merging rather than blindly running `git pull` when unsure what changed on `origin`."
+  },
+  "assets": [
+    {
+      "id": "git-overview-diagram",
+      "type": "diagram",
+      "title": "Git Directed Acyclic Commit Graph & Branch Pointers",
+      "relativePath": "assets/git-commit-dag.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing immutable commit nodes pointing to parents with movable branch labels"
+    }
+  ],
+  "visualization": {
+    "id": "git-commit-graph",
+    "title": "Interactive Git Commit DAG & Branch/HEAD Simulator",
+    "description": "Click `git commit`, `git switch -c`, `git switch`, and `git push` in a simulated repository to watch commits, branch pointers, `HEAD`, and `origin/main` move.",
+    "whatYouAreSeeing": "Simulated commit DAG nodes, parent arrows, local branch pointers, `HEAD`, and remote-tracking refs (`origin/*`)."
+  },
+  "experiment": {
+    "title": "Simulate Git Snapshot DAG & Practice Real Repo Commands",
+    "instructions": "Note: Browser execution simulates a Git DAG in Python memory and NEVER touches your real `.git` repository. Use the `localGuide` commands in your terminal to practice on a real local sandbox repo.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: Minimal content-addressed commit DAG\nimport hashlib\n\ncommits = {}\nbranches = {\"main\": None}\nhead = \"main\"\n\ndef git_commit(msg: str, files: dict[str, str]) -> str:\n    parent = branches[head]\n    raw = f\"{parent}|{msg}|{sorted(files.items())}\"\n    sha = hashlib.sha1(raw.encode()).hexdigest()[:7]\n    commits[sha] = {\"parent\": parent, \"msg\": msg, \"files\": dict(files)}\n    branches[head] = sha\n    return sha\n\nc1 = git_commit(\"init project\", {\"README.md\": \"# Collector\"})\nbranches[\"feat/fetch\"] = c1\nhead = \"feat/fetch\"\nc2 = git_commit(\"add fetcher\", {\"README.md\": \"# Collector\", \"fetch.py\": \"def fetch(): pass\"})\n\nprint(\"Branches:\", branches, \"| HEAD:\", head)\nfor sha, data in commits.items():\n    print(f\"commit {sha} (parent={data['parent']}) -> {data['msg']}\")\n",
+    "suggestedTweaks": [
+      "Switch `head = \"main\"` and commit a hotfix—notice both branches now share `c1` as common ancestor!"
+    ],
+    "whyItHappens": "Every commit hashes its tree + parent SHA + message. Changing history alters every descendant SHA automatically.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or Ubuntu WSL2",
+      "filename": "git_sandbox.sh",
+      "terminalCommands": [
+        "mkdir -p ~/git-practice && cd ~/git-practice && git init",
+        "echo \"print(1)\" > app.py && git add app.py && git commit -m \"init\"",
+        "git switch -c feat/test && git log --oneline --graph --all"
+      ],
+      "comparisonNote": "Run these in a fresh `~/git-practice` folder so you observe real `.git/HEAD` and `git log --graph` behavior safely."
+    }
+  },
+  "practice": [
+    {
+      "id": "git01-p1",
+      "kind": "mcq",
+      "title": "Understanding Git Commits & Branches",
+      "prompt": "What actually happens inside `.git/` when you run `git branch feat/ui`?",
+      "options": [
+        "Git copies your entire workspace folder into `.git/branches/feat/ui`.",
+        "Git writes a tiny file containing the 40-char SHA of the current commit.",
+        "Git immediately pushes a new repository to GitHub.",
+        "Git deletes unstaged changes."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Branches in Git are just lightweight movable pointers to commits."
+      ],
+      "explanation": "A Git branch is simply a reference file holding one commit SHA."
+    },
+    {
+      "id": "git01-p2",
+      "kind": "coding",
+      "title": "Walk Commit Ancestors (`git log`)",
+      "prompt": "Write `git_log_chain(commits: dict[str, str | None], start_sha: str | None) -> list[str]` returning commit SHAs from `start_sha` backward to the root commit.",
+      "starterCode": "def git_log_chain(commits: dict[str, str | None], start_sha: str | None) -> list[str]:\n    # TODO: Follow parent pointers until None\n    pass\n",
+      "pythonTestHarness": "dag = {\"c1\": None, \"c2\": \"c1\", \"c3\": \"c2\", \"c4\": \"c1\"}\nassert git_log_chain(dag, \"c3\") == [\"c3\", \"c2\", \"c1\"]\nassert git_log_chain(dag, \"c4\") == [\"c4\", \"c1\"]\nassert git_log_chain(dag, None) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Loop `while cur is not None:` appending `cur` and setting `cur = commits.get(cur)`."
+      ],
+      "explanation": "`git log` walks parent pointers backward through the commit DAG starting from `HEAD`.",
+      "solutionCode": "def git_log_chain(commits: dict[str, str | None], start_sha: str | None) -> list[str]:\n    history: list[str] = []\n    cur = start_sha\n    while cur is not None and cur in commits:\n        history.append(cur)\n        cur = commits[cur]\n    return history"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Small atomic commits on feature branches make debugging (`git bisect`) and code review effortless.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Uses `git add -p` to stage only bug-fix lines while keeping unrelated debug edits out of the commit."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify staging vs remote tracking concepts and solve the common-ancestor finder.",
+    "questions": [
+      {
+        "id": "git01-a1",
+        "kind": "mcq",
+        "title": "What `git fetch` Does vs `git pull`",
+        "prompt": "How does `git fetch origin` differ from `git pull origin main`?",
+        "options": [
+          "`git fetch` downloads remote commits into `origin/main` without modifying your local branch or working files; `git pull` fetches AND merges/rebases.",
+          "`git fetch` uploads your local commits to GitHub.",
+          "They are identical aliases.",
+          "`git pull` deletes untracked files."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`fetch` is read-only toward your working directory."
+        ],
+        "explanation": "`git fetch` safely updates remote-tracking refs (`origin/*`) without touching your checked-out branch."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Find Merge Base (Common Ancestor)",
+      "prompt": "Write `find_merge_base(parents: dict[str, str | None], sha_a: str, sha_b: str) -> str | None` returning the most recent common ancestor commit reachable from both `sha_a` and `sha_b` (just like `git merge-base`).",
+      "starterCode": "def find_merge_base(parents: dict[str, str | None], sha_a: str, sha_b: str) -> str | None:\n    # TODO: Collect ancestors of sha_a, then walk sha_b backward until intersection\n    pass\n",
+      "pythonTestHarness": "dag = {\"c1\": None, \"c2\": \"c1\", \"c3\": \"c2\", \"c4\": \"c2\", \"c5\": \"c4\"}\nassert find_merge_base(dag, \"c3\", \"c5\") == \"c2\"\nassert find_merge_base(dag, \"c2\", \"c5\") == \"c2\"\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Walk `sha_a`’s parents into a `set`, then walk `sha_b` backward until a SHA is in that set."
+      ],
+      "explanation": "Git’s 3-way merge needs the merge base (`c2`) to compare both branches against what they originally diverged from.",
+      "solutionCode": "def find_merge_base(parents: dict[str, str | None], sha_a: str, sha_b: str) -> str | None:\n    ancestors_a: set[str] = set()\n    cur: str | None = sha_a\n    while cur is not None:\n        ancestors_a.add(cur)\n        cur = parents.get(cur)\n    cur = sha_b\n    while cur is not None:\n        if cur in ancestors_a:\n            return cur\n        cur = parents.get(cur)\n    return None"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

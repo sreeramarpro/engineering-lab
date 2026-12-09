@@ -1,0 +1,327 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-01-wsl2-ubuntu",
+  "slug": "install-ubuntu-wsl2",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 1,
+  "week": 1,
+  "title": "Install and Use Ubuntu through WSL2",
+  "shortDescription": "Run a genuine Ubuntu Linux kernel alongside Windows using WSL2, understand the Windows/Linux filesystem boundary, and connect VS Code cleanly.",
+  "estimatedMinutes": 30,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "WSL2"
+  ],
+  "relatedChapters": [
+    "linux-02-filesystem-navigation",
+    "cs-06-memory-cpu-storage"
+  ],
+  "keywords": [
+    "WSL2",
+    "Ubuntu",
+    "Windows",
+    "kernel",
+    "ext4",
+    "mnt/c",
+    "bash",
+    "VS Code"
+  ],
+  "commands": [
+    "wsl --install",
+    "wsl --list --verbose",
+    "wsl --shutdown",
+    "uname -a",
+    "code ."
+  ],
+  "objectives": [
+    "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+    "Explain how WSL2 differs from WSL1 and traditional heavy virtual machines.",
+    "Know where to store projects (`~/projects` inside Linux ext4 vs `/mnt/c/...`) for fast I/O and proper Linux permissions.",
+    "Open WSL2 folders directly inside Windows VS Code via `code .`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-01-wsl2-ubuntu-obj-1",
+      "statement": "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin01-p1"
+      ]
+    },
+    {
+      "id": "linux-01-wsl2-ubuntu-obj-2",
+      "statement": "Explain how WSL2 differs from WSL1 and traditional heavy virtual machines.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin01-p2"
+      ]
+    },
+    {
+      "id": "linux-01-wsl2-ubuntu-obj-3",
+      "statement": "Know where to store projects (`~/projects` inside Linux ext4 vs `/mnt/c/...`) for fast I/O and proper Linux permissions.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin01-a1"
+      ]
+    },
+    {
+      "id": "linux-01-wsl2-ubuntu-obj-4",
+      "statement": "Open WSL2 folders directly inside Windows VS Code via `code .`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Almost all cloud servers, containers, and CI/CD runners run Linux. Instead of dual-booting or fighting Windows-only quirks, WSL2 lets you run a real Linux kernel and full Ubuntu distribution directly inside Windows.",
+      "WSL2 runs a lightweight, Microsoft-maintained Linux kernel inside a thin Hyper-V utility VM with a real `ext4` virtual disk (`ext4.vhdx`), giving near-native system call compatibility.",
+      "When working in WSL2, always keep Linux codebases inside your Ubuntu home directory (`~/projects/...`), NOT under `/mnt/c/Users/...`. Crossing the 9P filesystem bridge into Windows NTFS slows down `git`, `pytest`, and `npm` dramatically and breaks POSIX file permissions."
+    ],
+    "whyItExists": "Windows developers need authentic POSIX tools (`bash`, `grep`, `systemd`, `ssh`, Docker, Linux permissions) without abandoning their Windows desktop.",
+    "problemItSolves": "Bridges Windows workstations and Linux production servers cleanly on one machine.",
+    "definitions": [
+      {
+        "term": "WSL2 (Windows Subsystem for Linux 2)",
+        "definition": "A real Linux kernel running in a lightweight managed VM with full ELF binary support and an `ext4` filesystem."
+      },
+      {
+        "term": "9P Bridge (`/mnt/c`)",
+        "definition": "The mount point exposing your Windows `C:\\` drive inside Ubuntu. Useful for copying files, bad for running heavy builds."
+      }
+    ],
+    "realWorldExamples": [
+      "Opening Ubuntu terminal, cloning a repository into `~/src/collector`, and typing `code .` launches Windows VS Code connected via Remote-WSL so integrated terminals, linters, and `pytest` run inside Ubuntu."
+    ],
+    "codeExamples": [
+      {
+        "title": "Setup and verification commands (PowerShell -> Ubuntu)",
+        "language": "bash",
+        "code": "# 1. Run in Windows PowerShell (Administrator)\nwsl --install -d Ubuntu\nwsl --list --verbose\n\n# 2. Inside Ubuntu terminal after creating your Linux username/password:\nuname -a\nlsb_release -a\nmkdir -p ~/projects && cd ~/projects\ncode ."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "wsl --list --verbose",
+        "summary": "Lists installed Linux distros, their current state (Running/Stopped), and WSL version (must be 2).",
+        "parts": [
+          {
+            "token": "wsl",
+            "meaning": "Windows Subsystem for Linux CLI host tool"
+          },
+          {
+            "token": "--list",
+            "meaning": "Enumerate installed distributions"
+          },
+          {
+            "token": "--verbose",
+            "meaning": "Show State and VERSION (1 or 2)"
+          }
+        ],
+        "sampleOutput": "  NAME      STATE           VERSION\n* Ubuntu    Running         2"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "WSL2 is just a Windows terminal skin like Git Bash.",
+        "reality": "Git Bash emulates a subset of POSIX tools on top of Win32. WSL2 runs a real Linux kernel (`uname -r` shows `microsoft-standard-WSL2`) and genuine Ubuntu ELF binaries."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Windows hosts a lightweight Hyper-V VM booting a Linux kernel and mounting an `ext4.vhdx` virtual disk, while sharing localhost ports and launching GUI/VS Code bridges seamlessly.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Hyper-V Lightweight VM",
+        "detail": "Boots a tuned Linux kernel in ~1 second using dynamic memory allocation."
+      },
+      {
+        "step": 2,
+        "title": "Native `ext4` Rootfs",
+        "detail": "Linux files live in `ext4.vhdx` inside `%LOCALAPPDATA%\\Packages\\...`, supporting real inodes and `chmod`."
+      },
+      {
+        "step": 3,
+        "title": "Localhost Forwarding & Interop",
+        "detail": "Listening on `127.0.0.1:8000` inside WSL2 is reachable from Windows Edge/Chrome automatically."
+      }
+    ],
+    "deepDiveNote": "If WSL2 ever consumes too much RAM or needs a clean restart, run `wsl --shutdown` in PowerShell; it shuts down the utility VM cleanly in seconds."
+  },
+  "assets": [
+    {
+      "id": "linux-overview-diagram",
+      "type": "diagram",
+      "title": "Linux Virtual Filesystem & POSIX Permission Boundaries",
+      "relativePath": "assets/linux-vfs-hierarchy.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram illustrating root /, /home, /etc, /var, inodes, and owner-group-other rwx bits"
+    }
+  ],
+  "visualization": {
+    "id": "linux-wsl-bridge",
+    "title": "Windows <-> WSL2 Architecture & Path Translator",
+    "description": "Compare storing projects on `/mnt/c/Users/...` (NTFS over 9P bridge) vs `~/projects/...` (native Linux `ext4`), and translate paths between Windows and WSL2.",
+    "whatYouAreSeeing": "System boundary between Win32/NTFS and the WSL2 Linux kernel + `ext4` disk."
+  },
+  "experiment": {
+    "title": "Simulate WSL2 Path Translation & Performance Diagnostics",
+    "instructions": "Note: Browser sandbox cannot access your real Windows/WSL2 OS. Use this simulation to practice converting Windows <-> WSL2 paths and verifying project placement rules, then run the real WSL2 commands in PowerShell.",
+    "runtime": "wsl-local",
+    "starterCode": "# SIMULATION (Browser Python): Practice Windows <-> WSL2 path mapping rules\ndef windows_to_wsl(win_path: str) -> str:\n    cleaned = win_path.strip().replace(\"\\\\\", \"/\")\n    if len(cleaned) >= 2 and cleaned[1] == \":\":\n        drive = cleaned[0].lower()\n        rest = cleaned[2:].lstrip(\"/\")\n        return f\"/mnt/{drive}/{rest}\"\n    return cleaned\n\nfor p in [r\"C:\\Users\\ayith\\Desktop\\learning\", r\"D:\\data\\events.csv\"]:\n    wsl_p = windows_to_wsl(p)\n    warning = \"SLOW 9P BRIDGE (/mnt) - prefer ~/projects for builds!\" if wsl_p.startswith(\"/mnt/\") else \"FAST ext4\"\n    print(f\"{p}  -->  {wsl_p}  [{warning}]\")\n",
+    "suggestedTweaks": [
+      "Add a `wsl_to_windows(wsl_path)` helper that converts `/mnt/c/foo` back to `C:\\foo`."
+    ],
+    "whyItHappens": "Windows drives are mounted under `/mnt/<drive_letter>/`, whereas native Linux directories like `/home/<user>` live directly on the virtual `ext4` disk.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell -> Ubuntu WSL2",
+      "filename": "wsl_check.sh",
+      "terminalCommands": [
+        "wsl -l -v",
+        "wsl -d Ubuntu",
+        "uname -a && df -h ~"
+      ],
+      "comparisonNote": "Execute `wsl -l -v` in your real Windows PowerShell to confirm Ubuntu is on VERSION 2."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin01-p1",
+      "kind": "mcq",
+      "title": "Optimal Project Location in WSL2",
+      "prompt": "Where should you clone a Python/Git project when working inside Ubuntu WSL2 for fastest `pytest` and `git` performance?",
+      "options": [
+        "/mnt/c/Users/you/Desktop/repo",
+        "~/projects/repo (inside Linux ext4)",
+        "C:\\Windows\\System32\\repo",
+        "/tmp/repo (wiped on reboot)"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`/mnt/c` crosses the 9P filesystem bridge to NTFS; `/tmp` is temporary."
+      ],
+      "explanation": "`~/projects/repo` stays on native Linux `ext4`, giving full speed and accurate POSIX permissions."
+    },
+    {
+      "id": "lin01-p2",
+      "kind": "coding",
+      "title": "Convert Windows Paths to WSL2 Mount Paths",
+      "prompt": "Write `to_wsl_path(win_path: str) -> str` converting Windows paths like `\"C:\\\\Users\\\\dev\\\\app.py\"` to `\"/mnt/c/Users/dev/app.py\"`. Handle lowercase/uppercase drive letters.",
+      "starterCode": "def to_wsl_path(win_path: str) -> str:\n    # TODO: Convert 'X:\\dir\\file' -> '/mnt/x/dir/file'\n    pass\n",
+      "pythonTestHarness": "assert to_wsl_path(\"C:\\\\Users\\\\dev\\\\app.py\") == \"/mnt/c/Users/dev/app.py\"\nassert to_wsl_path(\"D:\\\\Data\") == \"/mnt/d/Data\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Replace `\\` with `/`, extract `drive = path[0].lower()`, and format `/mnt/{drive}/{rest}`."
+      ],
+      "explanation": "Understanding `/mnt/<drive>` mapping avoids confusion when sharing files between Windows Explorer and Ubuntu.",
+      "solutionCode": "def to_wsl_path(win_path: str) -> str:\n    norm = win_path.replace(\"\\\\\", \"/\")\n    drive = norm[0].lower()\n    rest = norm[2:].lstrip(\"/\")\n    return f\"/mnt/{drive}/{rest}\""
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "WSL2 lets Windows engineers build and test software in the exact Linux environment used by cloud servers.",
+    "useCases": [
+      {
+        "role": "Cloud / Backend Engineer",
+        "scenario": "Runs `ubuntu` + `VS Code Remote - WSL` so local Python, bash scripts, and Docker behave identically to AWS/GCP Linux VMs."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify WSL2 fundamentals and complete the path audit helper.",
+    "questions": [
+      {
+        "id": "lin01-a1",
+        "kind": "mcq",
+        "title": "Checking WSL Version",
+        "prompt": "Which Windows PowerShell command displays installed Linux distributions along with whether they use WSL 1 or WSL 2?",
+        "options": [
+          "wsl --help",
+          "wsl --list --verbose",
+          "ubuntu --version",
+          "ls -la /mnt"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Use `--verbose` (`-v`) alongside `--list` (`-l`)."
+        ],
+        "explanation": "`wsl --list --verbose` (or `wsl -l -v`) prints Name, State, and Version."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: WSL2 Workspace Path Auditor",
+      "prompt": "Write `audit_wsl_paths(paths: list[str]) -> dict[str, list[str]]` classifying Linux paths into `\"native_ext4\"` (starts with `/home/` or `~/`) and `\"windows_bridge\"` (starts with `/mnt/`). Ignore any other paths.",
+      "starterCode": "def audit_wsl_paths(paths: list[str]) -> dict[str, list[str]]:\n    # TODO: Return {\"native_ext4\": [...], \"windows_bridge\": [...]}\n    pass\n",
+      "pythonTestHarness": "out = audit_wsl_paths([\"/home/alex/app\", \"~/notes\", \"/mnt/c/Users/alex\", \"/etc/hosts\"])\nassert out == {\"native_ext4\": [\"/home/alex/app\", \"~/notes\"], \"windows_bridge\": [\"/mnt/c/Users/alex\"]}, out\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check `p.startswith((\"/home/\", \"~/\"))` vs `p.startswith(\"/mnt/\")`."
+      ],
+      "explanation": "Auditing workspace locations catches slow `/mnt/c` paths early.",
+      "solutionCode": "def audit_wsl_paths(paths: list[str]) -> dict[str, list[str]]:\n    res: dict[str, list[str]] = {\"native_ext4\": [], \"windows_bridge\": []}\n    for p in paths:\n        if p.startswith((\"/home/\", \"~/\")):\n            res[\"native_ext4\"].append(p)\n        elif p.startswith(\"/mnt/\"):\n            res[\"windows_bridge\"].append(p)\n    return res"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,307 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-05-env-packages",
+  "slug": "environment-variables-package-management",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 5,
+  "week": 7,
+  "title": "Environment Variables and Package Management",
+  "shortDescription": "Configure runtime behavior cleanly with `export`, `PATH`, `.bashrc`, and `.env` patterns, and install OS packages safely with `apt`.",
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "linux-02-filesystem-navigation",
+    "py-11-venv-dependencies"
+  ],
+  "prerequisiteConcepts": [
+    "linux-02-filesystem-navigation",
+    "py-11-venv-dependencies"
+  ],
+  "relatedChapters": [
+    "py-11-venv-dependencies",
+    "git-04-gitignore-hygiene"
+  ],
+  "keywords": [
+    "env",
+    "export",
+    "PATH",
+    "which",
+    "apt",
+    "dpkg",
+    "PYTHONPATH",
+    ".bashrc"
+  ],
+  "commands": [
+    "env",
+    "echo $PATH",
+    "which python3",
+    "export API_ENV=prod",
+    "sudo apt update && sudo apt install -y jq"
+  ],
+  "objectives": [
+    "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
+    "Set temporary vs persistent environment variables (`export` vs `~/.bashrc`).",
+    "Distinguish OS package managers (`apt`) from language package managers (`pip`/`uv`)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-05-env-packages-obj-1",
+      "statement": "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin05-p1"
+      ]
+    },
+    {
+      "id": "linux-05-env-packages-obj-2",
+      "statement": "Set temporary vs persistent environment variables (`export` vs `~/.bashrc`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin05-p2"
+      ]
+    },
+    {
+      "id": "linux-05-env-packages-obj-3",
+      "statement": "Distinguish OS package managers (`apt`) from language package managers (`pip`/`uv`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin05-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Environment variables are key-value strings inherited by every child process spawned by your shell. Engineers use them to inject configuration (`PORT=8080`, `LOG_LEVEL=INFO`) and secrets (`API_KEY`) without hardcoding them in Git.",
+      "The single most important environment variable is `PATH`—a colon-separated list of directories (`/usr/local/bin:/usr/bin:/bin`). When you type `python3`, bash searches each directory in `PATH` left to right until it finds an executable named `python3`.",
+      "On Ubuntu, `apt` manages OS-level software and C libraries (`sudo apt update && sudo apt install -y git jq curl python3-venv`), while `pip` inside a `.venv` manages project-level Python packages."
+    ],
+    "whyItExists": "Hardcoding secrets or absolute paths breaks deployments across developer laptops and cloud containers.",
+    "problemItSolves": "Decouples code from environment-specific settings and standardizes software installation.",
+    "definitions": [
+      {
+        "term": "`export VAR=val`",
+        "definition": "Marks a shell variable for inheritance by child processes (`python`, `git`). Without `export`, `VAR=val` stays private to the current bash shell."
+      },
+      {
+        "term": "`apt update` vs `apt upgrade`",
+        "definition": "`apt update` refreshes the local index of available package versions; `apt upgrade` actually downloads and installs newer versions."
+      }
+    ],
+    "realWorldExamples": [
+      "Debugging \"command not found\" by inspecting `echo $PATH` and `which python3`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting PATH and updating Ubuntu packages",
+        "language": "bash",
+        "code": "echo \"$PATH\"\nwhich python3\nexport LOG_LEVEL=DEBUG\npython3 -c 'import os; print(os.environ.get(\"LOG_LEVEL\"))'\n\nsudo apt update && sudo apt install -y jq ripgrep python3-venv"
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "sudo apt update && sudo apt install -y jq",
+        "summary": "Refreshes Ubuntu package index and non-interactively installs `jq`.",
+        "parts": [
+          {
+            "token": "sudo apt update",
+            "meaning": "Fetch latest package metadata lists as root"
+          },
+          {
+            "token": "&&",
+            "meaning": "Run the second command ONLY if the first succeeded (exit code 0)"
+          },
+          {
+            "token": "-y",
+            "meaning": "Auto-confirm installation prompts"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Setting `FOO=bar` in bash automatically makes `os.environ[\"FOO\"]` visible inside Python.",
+        "reality": "Without `export FOO=bar` (or prefixing `FOO=bar python3 app.py`), `FOO` is only a local shell variable and is NOT exported to child processes!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Each process receives a copy of its parent’s `environ` array at `execve()`. Modifying an env var inside a child process never propagates backward to the parent shell.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Shell Export Table",
+        "detail": "`export` marks variables to be copied into `envp[]` on fork/exec."
+      },
+      {
+        "step": 2,
+        "title": "Left-to-Right `PATH` Scan",
+        "detail": "First directory in `PATH` containing a matching executable wins (that’s why `.venv/bin` is prepended!)."
+      }
+    ],
+    "deepDiveNote": "On Ubuntu 24.04+, running `pip install` globally triggers `error: externally-managed-environment` (PEP 668) specifically to stop you from colliding with `apt`-managed system Python packages. Use `.venv`!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "linux-env-packages",
+    "title": "Shell `PATH` Resolution & Env Inheritance Simulator",
+    "description": "Reorder `PATH` entries (e.g., `.venv/bin` vs `/usr/bin`) and toggle `export` to see which binary runs and which env vars child processes inherit.",
+    "whatYouAreSeeing": "Left-to-right `PATH` lookup order and parent-to-child `environ` copy."
+  },
+  "experiment": {
+    "title": "Simulate `which` Lookup Over `PATH` & Env Inheritance",
+    "instructions": "Run the `PATH` resolver simulation in Pyodide, then check `echo $PATH` and `which python3` in Ubuntu WSL2.",
+    "runtime": "wsl-local",
+    "starterCode": "# SIMULATION: Implement how bash 'which' resolves a command across PATH\nfs_bins = {\n    \"/home/student/app/.venv/bin\": {\"python3\", \"pytest\"},\n    \"/usr/local/bin\": {\"uv\"},\n    \"/usr/bin\": {\"python3\", \"git\", \"curl\", \"grep\"},\n}\npath_env = \"/home/student/app/.venv/bin:/usr/local/bin:/usr/bin\"\n\ndef sim_which(cmd: str, path_str: str) -> str | None:\n    for directory in path_str.split(\":\"):\n        if cmd in fs_bins.get(directory, set()):\n            return f\"{directory}/{cmd}\"\n    return None\n\nfor tool in [\"python3\", \"pytest\", \"git\", \"missing_tool\"]:\n    print(f\"which {tool:14} -> {sim_which(tool, path_env)}\")\n",
+    "suggestedTweaks": [
+      "Remove `/home/student/app/.venv/bin` from `path_env` and observe `which python3` switch to `/usr/bin/python3` and `pytest` become `None`."
+    ],
+    "whyItHappens": "Activating a `.venv` works simply by prepending `.venv/bin:` to the front of `PATH`.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "env_check.sh",
+      "terminalCommands": [
+        "echo \"$PATH\" | tr \":\" \"\\n\"",
+        "which python3 git curl",
+        "MY_VAR=hello python3 -c \"import os; print(os.getenv('MY_VAR'))\""
+      ],
+      "comparisonNote": "Execute in your real Ubuntu WSL2 shell to see your exact system `PATH` order."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin05-p1",
+      "kind": "mcq",
+      "title": "Child Process Environment Inheritance",
+      "prompt": "You run `API_KEY=secret` (without `export`) on one line, then `python3 app.py` on the next line. What does `os.environ.get(\"API_KEY\")` return?",
+      "options": [
+        "\"secret\"",
+        "None",
+        "Raises KeyError",
+        "\"API_KEY\""
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Shell variables without `export` stay local to bash."
+      ],
+      "explanation": "Without `export` (or putting `API_KEY=secret` directly in front of `python3 app.py`), child processes do not inherit it."
+    },
+    {
+      "id": "lin05-p2",
+      "kind": "coding",
+      "title": "Build a `PATH` Binary Resolver",
+      "prompt": "Write `resolve_executable(cmd: str, path_var: str, dir_contents: dict[str, set[str]]) -> str | None` returning the full path of the first directory in colon-separated `path_var` that contains `cmd`, or `None`.",
+      "starterCode": "def resolve_executable(cmd: str, path_var: str, dir_contents: dict[str, set[str]]) -> str | None:\n    # TODO: Scan path_var left-to-right\n    pass\n",
+      "pythonTestHarness": "dirs = {\"/venv/bin\": {\"python\"}, \"/usr/bin\": {\"python\", \"ls\"}}\nassert resolve_executable(\"python\", \"/venv/bin:/usr/bin\", dirs) == \"/venv/bin/python\"\nassert resolve_executable(\"ls\", \"/venv/bin:/usr/bin\", dirs) == \"/usr/bin/ls\"\nassert resolve_executable(\"nope\", \"/venv/bin:/usr/bin\", dirs) is None\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Split `path_var` on `\":\"` and check `cmd in dir_contents.get(d, set())`."
+      ],
+      "explanation": "First match wins—this is the exact mechanism behind `venv` activation and `PATH` shadowing bugs.",
+      "solutionCode": "def resolve_executable(cmd: str, path_var: str, dir_contents: dict[str, set[str]]) -> str | None:\n    for d in path_var.split(\":\"):\n        if cmd in dir_contents.get(d, set()):\n            return f\"{d}/{cmd}\"\n    return None"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Understanding `PATH` and `export` eliminates 90% of \"command not found\" and missing-config issues.",
+    "useCases": [
+      {
+        "role": "Backend / DevOps Engineer",
+        "scenario": "Injects `DATABASE_URL` via environment variables rather than committing passwords."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify `apt` + `PATH` mechanics and solve the `.env` parser.",
+    "questions": [
+      {
+        "id": "lin05-a1",
+        "kind": "mcq",
+        "title": "Two-Step apt Install",
+        "prompt": "Why should you run `sudo apt update` before `sudo apt install <pkg>`?",
+        "options": [
+          "It deletes old versions of Ubuntu.",
+          "It refreshes the local package index so `apt` fetches current package URLs and security patches.",
+          "It activates Python virtual environments.",
+          "It reboots systemd."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Without updating the index, `apt` may try downloading stale 404 URLs."
+        ],
+        "explanation": "`apt update` refreshes the local repository index cache."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin05-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Safe `.env` File Parser",
+      "prompt": "Write `parse_dotenv(text: str) -> dict[str, str]` parsing `.env` lines (`KEY=VALUE`), stripping optional matching single/double quotes around values, ignoring blank lines and `#` comments, and supporting `export KEY=VALUE` prefixes.",
+      "starterCode": "def parse_dotenv(text: str) -> dict[str, str]:\n    # TODO: Handle comments, optional 'export ', and quoted values\n    pass\n",
+      "pythonTestHarness": "sample = '''\n# local config\nexport PORT=8080\nAPI_URL=\"https://api.example.com\"\nTAG='dev'\n'''\nassert parse_dotenv(sample) == {\"PORT\": \"8080\", \"API_URL\": \"https://api.example.com\", \"TAG\": \"dev\"}\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Strip `export ` prefix if present, split on `=`, and strip matching surrounding quotes."
+      ],
+      "explanation": "`.env` files mirror shell `export` syntax cleanly for local development while staying ignored by `.gitignore`.",
+      "solutionCode": "def parse_dotenv(text: str) -> dict[str, str]:\n    env: dict[str, str] = {}\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        if line.startswith(\"export \"):\n            line = line[len(\"export \"):].strip()\n        if \"=\" not in line:\n            continue\n        k, v = line.split(\"=\", 1)\n        val = v.strip()\n        if len(val) >= 2 and val[0] == val[-1] and val[0] in (\"'\", '\"'):\n            val = val[1:-1]\n        env[k.strip()] = val\n    return env"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

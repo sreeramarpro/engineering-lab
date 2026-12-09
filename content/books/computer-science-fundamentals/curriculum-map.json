@@ -1,0 +1,319 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "cs",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "cs-outcome-1",
+      "statement": "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs01-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-2",
+      "statement": "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs02-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-3",
+      "statement": "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs03-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-4",
+      "statement": "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs04-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-5",
+      "statement": "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs05-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-6",
+      "statement": "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs06-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": [
+    "linux-04-processes-systemd",
+    "py-01-variables-types",
+    "py-02-control-flow-functions",
+    "py-03-collections"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "py-01-variables-types",
+      "toConcept": "cs-01-arrays-lists",
+      "relation": "prerequisite",
+      "chapterId": "cs-01-arrays-lists"
+    },
+    {
+      "fromConcept": "cs-06-memory-cpu-storage",
+      "toConcept": "cs-01-arrays-lists",
+      "relation": "prerequisite",
+      "chapterId": "cs-01-arrays-lists"
+    },
+    {
+      "fromConcept": "cs-01-arrays-lists",
+      "toConcept": "cs-02-hash-maps-sets",
+      "relation": "prerequisite",
+      "chapterId": "cs-02-hash-maps-sets"
+    },
+    {
+      "fromConcept": "py-03-collections",
+      "toConcept": "cs-02-hash-maps-sets",
+      "relation": "prerequisite",
+      "chapterId": "cs-02-hash-maps-sets"
+    },
+    {
+      "fromConcept": "cs-01-arrays-lists",
+      "toConcept": "cs-03-stacks-queues",
+      "relation": "prerequisite",
+      "chapterId": "cs-03-stacks-queues"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "cs-03-stacks-queues",
+      "relation": "prerequisite",
+      "chapterId": "cs-03-stacks-queues"
+    },
+    {
+      "fromConcept": "cs-01-arrays-lists",
+      "toConcept": "cs-04-algorithms-search-sort-recursion",
+      "relation": "prerequisite",
+      "chapterId": "cs-04-algorithms-search-sort-recursion"
+    },
+    {
+      "fromConcept": "cs-03-stacks-queues",
+      "toConcept": "cs-04-algorithms-search-sort-recursion",
+      "relation": "prerequisite",
+      "chapterId": "cs-04-algorithms-search-sort-recursion"
+    },
+    {
+      "fromConcept": "cs-01-arrays-lists",
+      "toConcept": "cs-05-big-o-complexity",
+      "relation": "prerequisite",
+      "chapterId": "cs-05-big-o-complexity"
+    },
+    {
+      "fromConcept": "cs-02-hash-maps-sets",
+      "toConcept": "cs-05-big-o-complexity",
+      "relation": "prerequisite",
+      "chapterId": "cs-05-big-o-complexity"
+    },
+    {
+      "fromConcept": "cs-06-memory-cpu-storage",
+      "toConcept": "cs-07-processes-threads-concurrency",
+      "relation": "prerequisite",
+      "chapterId": "cs-07-processes-threads-concurrency"
+    },
+    {
+      "fromConcept": "linux-04-processes-systemd",
+      "toConcept": "cs-07-processes-threads-concurrency",
+      "relation": "prerequisite",
+      "chapterId": "cs-07-processes-threads-concurrency"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "cs-01-arrays-lists",
+      "order": 1,
+      "objectiveIds": [
+        "cs-01-arrays-lists-obj-1",
+        "cs-01-arrays-lists-obj-2",
+        "cs-01-arrays-lists-obj-3"
+      ],
+      "prerequisites": [
+        "py-01-variables-types",
+        "cs-06-memory-cpu-storage"
+      ]
+    },
+    {
+      "chapterId": "cs-02-hash-maps-sets",
+      "order": 2,
+      "objectiveIds": [
+        "cs-02-hash-maps-sets-obj-1",
+        "cs-02-hash-maps-sets-obj-2",
+        "cs-02-hash-maps-sets-obj-3"
+      ],
+      "prerequisites": [
+        "cs-01-arrays-lists",
+        "py-03-collections"
+      ]
+    },
+    {
+      "chapterId": "cs-03-stacks-queues",
+      "order": 3,
+      "objectiveIds": [
+        "cs-03-stacks-queues-obj-1",
+        "cs-03-stacks-queues-obj-2",
+        "cs-03-stacks-queues-obj-3"
+      ],
+      "prerequisites": [
+        "cs-01-arrays-lists",
+        "py-02-control-flow-functions"
+      ]
+    },
+    {
+      "chapterId": "cs-04-algorithms-search-sort-recursion",
+      "order": 4,
+      "objectiveIds": [
+        "cs-04-algorithms-search-sort-recursion-obj-1",
+        "cs-04-algorithms-search-sort-recursion-obj-2",
+        "cs-04-algorithms-search-sort-recursion-obj-3"
+      ],
+      "prerequisites": [
+        "cs-01-arrays-lists",
+        "cs-03-stacks-queues"
+      ]
+    },
+    {
+      "chapterId": "cs-05-big-o-complexity",
+      "order": 5,
+      "objectiveIds": [
+        "cs-05-big-o-complexity-obj-1",
+        "cs-05-big-o-complexity-obj-2",
+        "cs-05-big-o-complexity-obj-3"
+      ],
+      "prerequisites": [
+        "cs-01-arrays-lists",
+        "cs-02-hash-maps-sets"
+      ]
+    },
+    {
+      "chapterId": "cs-06-memory-cpu-storage",
+      "order": 6,
+      "objectiveIds": [
+        "cs-06-memory-cpu-storage-obj-1",
+        "cs-06-memory-cpu-storage-obj-2",
+        "cs-06-memory-cpu-storage-obj-3"
+      ],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "cs-07-processes-threads-concurrency",
+      "order": 7,
+      "objectiveIds": [
+        "cs-07-processes-threads-concurrency-obj-1",
+        "cs-07-processes-threads-concurrency-obj-2",
+        "cs-07-processes-threads-concurrency-obj-3",
+        "cs-07-processes-threads-concurrency-obj-4"
+      ],
+      "prerequisites": [
+        "cs-06-memory-cpu-storage",
+        "linux-04-processes-systemd"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "cs-01-arrays-lists",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-01-arrays-lists-obj-1",
+        "cs-01-arrays-lists-obj-2",
+        "cs-01-arrays-lists-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-02-hash-maps-sets",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-02-hash-maps-sets-obj-1",
+        "cs-02-hash-maps-sets-obj-2",
+        "cs-02-hash-maps-sets-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-03-stacks-queues",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-03-stacks-queues-obj-1",
+        "cs-03-stacks-queues-obj-2",
+        "cs-03-stacks-queues-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-04-algorithms-search-sort-recursion",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-04-algorithms-search-sort-recursion-obj-1",
+        "cs-04-algorithms-search-sort-recursion-obj-2",
+        "cs-04-algorithms-search-sort-recursion-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-05-big-o-complexity",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-05-big-o-complexity-obj-1",
+        "cs-05-big-o-complexity-obj-2",
+        "cs-05-big-o-complexity-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-06-memory-cpu-storage",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-06-memory-cpu-storage-obj-1",
+        "cs-06-memory-cpu-storage-obj-2",
+        "cs-06-memory-cpu-storage-obj-3"
+      ]
+    },
+    {
+      "chapterId": "cs-07-processes-threads-concurrency",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "cs-07-processes-threads-concurrency-obj-1",
+        "cs-07-processes-threads-concurrency-obj-2",
+        "cs-07-processes-threads-concurrency-obj-3",
+        "cs-07-processes-threads-concurrency-obj-4"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Select arrays, hash tables, sets, stacks, and queues based on Big-O time and memory trade-offs.",
+    "Implement searching, sorting, and recursive solutions verified by automated Python test suites.",
+    "Reason clearly about CPU, RAM, storage latency, OS processes, threads, and concurrency."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Topic reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "git-outcome-1",
+      "statement": "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git01-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-2",
+      "statement": "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-3",
+      "statement": "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git03-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-4",
+      "statement": "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-5",
+      "statement": "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git05-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [
+    "linux"
+  ],
+  "externalPrerequisites": [
+    "linux-02-filesystem-navigation",
+    "py-12-typing-pytest"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "linux-02-filesystem-navigation",
+      "toConcept": "git-01-repos-commits-branches",
+      "relation": "prerequisite",
+      "chapterId": "git-01-repos-commits-branches"
+    },
+    {
+      "fromConcept": "git-01-repos-commits-branches",
+      "toConcept": "git-02-merge-rebase-conflicts",
+      "relation": "prerequisite",
+      "chapterId": "git-02-merge-rebase-conflicts"
+    },
+    {
+      "fromConcept": "git-02-merge-rebase-conflicts",
+      "toConcept": "git-03-pull-requests-reviews",
+      "relation": "prerequisite",
+      "chapterId": "git-03-pull-requests-reviews"
+    },
+    {
+      "fromConcept": "git-01-repos-commits-branches",
+      "toConcept": "git-04-gitignore-hygiene",
+      "relation": "prerequisite",
+      "chapterId": "git-04-gitignore-hygiene"
+    },
+    {
+      "fromConcept": "git-03-pull-requests-reviews",
+      "toConcept": "git-05-github-actions",
+      "relation": "prerequisite",
+      "chapterId": "git-05-github-actions"
+    },
+    {
+      "fromConcept": "py-12-typing-pytest",
+      "toConcept": "git-05-github-actions",
+      "relation": "prerequisite",
+      "chapterId": "git-05-github-actions"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "git-01-repos-commits-branches",
+      "order": 1,
+      "objectiveIds": [
+        "git-01-repos-commits-branches-obj-1",
+        "git-01-repos-commits-branches-obj-2",
+        "git-01-repos-commits-branches-obj-3",
+        "git-01-repos-commits-branches-obj-4"
+      ],
+      "prerequisites": [
+        "linux-02-filesystem-navigation"
+      ]
+    },
+    {
+      "chapterId": "git-02-merge-rebase-conflicts",
+      "order": 2,
+      "objectiveIds": [
+        "git-02-merge-rebase-conflicts-obj-1",
+        "git-02-merge-rebase-conflicts-obj-2",
+        "git-02-merge-rebase-conflicts-obj-3"
+      ],
+      "prerequisites": [
+        "git-01-repos-commits-branches"
+      ]
+    },
+    {
+      "chapterId": "git-03-pull-requests-reviews",
+      "order": 3,
+      "objectiveIds": [
+        "git-03-pull-requests-reviews-obj-1",
+        "git-03-pull-requests-reviews-obj-2",
+        "git-03-pull-requests-reviews-obj-3"
+      ],
+      "prerequisites": [
+        "git-02-merge-rebase-conflicts"
+      ]
+    },
+    {
+      "chapterId": "git-04-gitignore-hygiene",
+      "order": 4,
+      "objectiveIds": [
+        "git-04-gitignore-hygiene-obj-1",
+        "git-04-gitignore-hygiene-obj-2",
+        "git-04-gitignore-hygiene-obj-3"
+      ],
+      "prerequisites": [
+        "git-01-repos-commits-branches"
+      ]
+    },
+    {
+      "chapterId": "git-05-github-actions",
+      "order": 5,
+      "objectiveIds": [
+        "git-05-github-actions-obj-1",
+        "git-05-github-actions-obj-2",
+        "git-05-github-actions-obj-3"
+      ],
+      "prerequisites": [
+        "git-03-pull-requests-reviews",
+        "py-12-typing-pytest"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "git-01-repos-commits-branches",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "git-01-repos-commits-branches-obj-1",
+        "git-01-repos-commits-branches-obj-2",
+        "git-01-repos-commits-branches-obj-3",
+        "git-01-repos-commits-branches-obj-4"
+      ]
+    },
+    {
+      "chapterId": "git-02-merge-rebase-conflicts",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "git-02-merge-rebase-conflicts-obj-1",
+        "git-02-merge-rebase-conflicts-obj-2",
+        "git-02-merge-rebase-conflicts-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-03-pull-requests-reviews",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "git-03-pull-requests-reviews-obj-1",
+        "git-03-pull-requests-reviews-obj-2",
+        "git-03-pull-requests-reviews-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-04-gitignore-hygiene",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "git-04-gitignore-hygiene-obj-1",
+        "git-04-gitignore-hygiene-obj-2",
+        "git-04-gitignore-hygiene-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-05-github-actions",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "git-05-github-actions-obj-1",
+        "git-05-github-actions-obj-2",
+        "git-05-github-actions-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Inspect repository state, author clean commits, and switch branches safely.",
+    "Perform merges and rebases while resolving three-way conflicts deliberately.",
+    "Collaborate via pull requests, clean .gitignore hygiene, and GitHub Actions CI workflows."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Topic reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

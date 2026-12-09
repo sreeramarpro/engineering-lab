@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-06-firewalls-proxies-lb",
+  "slug": "firewalls-proxies-load-balancing",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 6,
+  "week": 7,
+  "title": "Firewalls, Proxies and Load Balancing",
+  "shortDescription": "Control traffic with stateful firewalls (`ufw`), contrast forward proxies vs reverse proxies (Nginx), and distribute traffic across backends with health-checked load balancers.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "net-01-ip-ports-subnetting",
+    "net-04-http-methods-status",
+    "net-05-https-tls-certs"
+  ],
+  "prerequisiteConcepts": [
+    "net-01-ip-ports-subnetting",
+    "net-04-http-methods-status",
+    "net-05-https-tls-certs"
+  ],
+  "relatedChapters": [
+    "linux-04-processes-systemd",
+    "git-05-github-actions"
+  ],
+  "keywords": [
+    "firewall",
+    "ufw",
+    "forward proxy",
+    "reverse proxy",
+    "load balancer",
+    "Nginx",
+    "TLS termination",
+    "health check"
+  ],
+  "commands": [
+    "sudo ufw status",
+    "sudo ufw allow 443/tcp"
+  ],
+  "objectives": [
+    "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
+    "Contrast a Forward Proxy (acts on behalf of clients) vs a Reverse Proxy (acts in front of backend servers).",
+    "Explain how Load Balancers perform TLS termination, health checks, and round-robin/least-connections routing."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-06-firewalls-proxies-lb-obj-1",
+      "statement": "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net06-p1"
+      ]
+    },
+    {
+      "id": "net-06-firewalls-proxies-lb-obj-2",
+      "statement": "Contrast a Forward Proxy (acts on behalf of clients) vs a Reverse Proxy (acts in front of backend servers).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net06-p2"
+      ]
+    },
+    {
+      "id": "net-06-firewalls-proxies-lb-obj-3",
+      "statement": "Explain how Load Balancers perform TLS termination, health checks, and round-robin/least-connections routing.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "In production, you almost never expose a Python process directly on port 443 to the public internet. Traffic passes through **firewalls**, **reverse proxies**, and **load balancers**.",
+      "A **firewall** (e.g., Ubuntu `ufw` or cloud Security Groups) filters packets by IP/CIDR, protocol, and port—defaulting to DENY inbound and explicitly allowing only SSH (`22` from trusted IPs) and HTTPS (`443`).",
+      "A **reverse proxy** (like Nginx or Caddy) sits in front of your backend: it terminates TLS, serves static files, adds `X-Forwarded-For`, and forwards clean HTTP to `127.0.0.1:8000`. A **load balancer** extends that across multiple backend instances, removing unhealthy nodes automatically via `/health` checks."
+    ],
+    "whyItExists": "Exposing databases directly to the internet invites immediate brute-force attacks, and a single Python process cannot survive a crash or traffic spike alone.",
+    "problemItSolves": "Protects internal ports, centralizes TLS certificates, and enables zero-downtime horizontal scaling.",
+    "definitions": [
+      {
+        "term": "Forward vs Reverse Proxy",
+        "definition": "Forward proxy hides/controls **clients** going out to the internet; Reverse proxy sits in front of **servers** accepting incoming requests."
+      },
+      {
+        "term": "TLS Termination",
+        "definition": "Decrypting HTTPS once at the reverse proxy/load balancer and forwarding plain HTTP over a private network to backend workers."
+      }
+    ],
+    "realWorldExamples": [
+      "Closing port `5432` (PostgreSQL) on the public internet and exposing only port `443` via Nginx reverse proxy."
+    ],
+    "codeExamples": [
+      {
+        "title": "Minimal Ubuntu UFW firewall + Nginx reverse proxy concept",
+        "language": "bash",
+        "code": "sudo ufw default deny incoming\nsudo ufw default allow outgoing\nsudo ufw allow 22/tcp\nsudo ufw allow 443/tcp\nsudo ufw enable\nsudo ufw status verbose"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "With a reverse proxy in front, backend logs automatically see the real user IP in `remote_addr`.",
+        "reality": "The TCP connection to your Python backend comes from the proxy’s IP (`127.0.0.1` or `10.0.x.x`)! Backends must inspect trusted `X-Forwarded-For` headers."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Stateful firewalls track active connection tuples `(src_ip, src_port, dst_ip, dst_port)` so replies to allowed outbound requests return without needing wide-open inbound ports.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Firewall Packet Filter",
+        "detail": "Drops disallowed inbound ports (e.g., `5432`) at kernel netfilter before any app sees them."
+      },
+      {
+        "step": 2,
+        "title": "Reverse Proxy / LB",
+        "detail": "Terminates TLS, checks backend `/health` status, routes via round-robin to healthy backends."
+      }
+    ],
+    "deepDiveNote": "Health checks allow zero-downtime deploys: remove instance A from LB -> upgrade & restart A -> wait for `/health` 200 -> rotate to instance B."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-firewall-lb",
+    "title": "Firewall Rule Evaluator & Health-Checked Load Balancer",
+    "description": "Send packets to different ports (`22`, `443`, `5432`) through stateful firewall rules, and toggle backend node health to watch the Load Balancer route around crashed servers.",
+    "whatYouAreSeeing": "Packet filter allow/drop decisions and dynamic round-robin distribution across healthy backends."
+  },
+  "experiment": {
+    "title": "Simulate Stateful Firewall & Round-Robin Load Balancer",
+    "instructions": "Run the simulation combining first-match firewall rules with a health-aware round-robin backend router.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION: Firewall rules + Health-checked Round-Robin LB\nrules = [\n    {\"action\": \"ALLOW\", \"port\": 443, \"cidr\": \"0.0.0.0/0\"},\n    {\"action\": \"ALLOW\", \"port\": 22, \"cidr\": \"10.0.0.0/8\"},\n    {\"action\": \"DENY\", \"port\": \"*\", \"cidr\": \"0.0.0.0/0\"},\n]\nbackends = [\n    {\"name\": \"app-1\", \"healthy\": True},\n    {\"name\": \"app-2\", \"healthy\": False},  # crashed!\n    {\"name\": \"app-3\", \"healthy\": True},\n]\n\nhealthy = [b[\"name\"] for b in backends if b[\"healthy\"]]\nfor req_i in range(4):\n    target = healthy[req_i % len(healthy)]\n    print(f\"Req #{req_i+1} on :443 -> routed to {target}\")\n",
+    "suggestedTweaks": [
+      "Set `app-2` back to `healthy: True` and observe traffic balance across all 3 nodes."
+    ],
+    "whyItHappens": "Health checks prune crashed instances from the rotation pool automatically.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu Server / WSL2",
+      "filename": "firewall_rules.sh",
+      "terminalCommands": [
+        "sudo ufw status numbered"
+      ],
+      "comparisonNote": "Simulated in browser; `ufw` controls real Linux iptables/nftables rules."
+    }
+  },
+  "practice": [
+    {
+      "id": "net06-p1",
+      "kind": "mcq",
+      "title": "Forward vs Reverse Proxy",
+      "prompt": "Which component sits in front of your Python web servers to terminate HTTPS, rate-limit, and route `/api` to backend port `8000`?",
+      "options": [
+        "Forward Proxy",
+        "Reverse Proxy",
+        "DNS Root Server",
+        "ARP Table"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "It acts on behalf of the origin servers, not client browsers."
+      ],
+      "explanation": "Nginx / Caddy acting in front of origin servers is a **Reverse Proxy**."
+    },
+    {
+      "id": "net06-p2",
+      "kind": "coding",
+      "title": "First-Match Firewall Rule Evaluator",
+      "prompt": "Write `evaluate_firewall(rules: list[tuple[str, int | None]], port: int) -> str` where `rules` are ordered `(action, target_port)` (`target_port=None` is wildcard `*`). Return the first matching `action` (`\"ALLOW\"` or `\"DENY\"`), defaulting to `\"DENY\"` if none match.",
+      "starterCode": "def evaluate_firewall(rules: list[tuple[str, int | None]], port: int) -> str:\n    # TODO: Return first matching rule action, default 'DENY'\n    pass\n",
+      "pythonTestHarness": "rules = [(\"ALLOW\", 443), (\"DENY\", 5432), (\"ALLOW\", 22), (\"DENY\", None)]\nassert evaluate_firewall(rules, 443) == \"ALLOW\"\nassert evaluate_firewall(rules, 5432) == \"DENY\"\nassert evaluate_firewall(rules, 8080) == \"DENY\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `rule_port is None or rule_port == port` in order."
+      ],
+      "explanation": "Firewall rules are order-dependent—putting `DENY *` first would block rules below it!",
+      "solutionCode": "def evaluate_firewall(rules: list[tuple[str, int | None]], port: int) -> str:\n    for action, rule_port in rules:\n        if rule_port is None or rule_port == port:\n            return action\n    return \"DENY\""
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Firewalls, reverse proxies, and load balancers turn local apps into secure, scalable cloud services.",
+    "useCases": [
+      {
+        "role": "Cloud / SRE Engineer",
+        "scenario": "Configures security groups, Nginx TLS termination, and health-checked target groups."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify reverse proxy IP headers and implement a health-checked load balancer.",
+    "questions": [
+      {
+        "id": "net06-a1",
+        "kind": "mcq",
+        "title": "Client IP Behind Reverse Proxy",
+        "prompt": "Which HTTP header does a reverse proxy typically add so the backend knows the original client IP?",
+        "options": [
+          "Content-Length",
+          "X-Forwarded-For",
+          "User-Agent",
+          "Cache-Control"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Starts with `X-Forwarded-...`."
+        ],
+        "explanation": "`X-Forwarded-For` carries the original client IP address across trusted proxies."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net06-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Health-Aware Round-Robin Balancer",
+      "prompt": "Implement `RoundRobinBalancer(backends: list[str])` with `.set_health(name: str, healthy: bool)` and `.next_backend() -> str | None` that cycles smoothly through ONLY currently healthy backends (returning `None` if all are unhealthy).",
+      "starterCode": "class RoundRobinBalancer:\n    def __init__(self, backends: list[str]) -> None:\n        # TODO: Track backends, health map, and round-robin index\n        pass\n\n    def set_health(self, name: str, healthy: bool) -> None:\n        pass\n\n    def next_backend(self) -> str | None:\n        pass\n",
+      "pythonTestHarness": "lb = RoundRobinBalancer([\"b1\", \"b2\", \"b3\"])\nassert [lb.next_backend() for _ in range(4)] == [\"b1\", \"b2\", \"b3\", \"b1\"]\nlb.set_health(\"b2\", False)\nassert [lb.next_backend() for _ in range(3)] == [\"b1\", \"b3\", \"b1\"]\nlb.set_health(\"b1\", False); lb.set_health(\"b3\", False)\nassert lb.next_backend() is None\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Filter `healthy_list = [b for b in self._backends if self._healthy.get(b, False)]` and advance `self._idx = (self._idx + 1) % len(healthy_list)`."
+      ],
+      "explanation": "Round-robin balancing spreads load evenly while health checks isolate crashed servers automatically.",
+      "solutionCode": "class RoundRobinBalancer:\n    def __init__(self, backends: list[str]) -> None:\n        self._backends = list(backends)\n        self._healthy = {b: True for b in backends}\n        self._idx = 0\n\n    def set_health(self, name: str, healthy: bool) -> None:\n        if name in self._healthy:\n            self._healthy[name] = healthy\n\n    def next_backend(self) -> str | None:\n        pool = [b for b in self._backends if self._healthy.get(b, False)]\n        if not pool:\n            return None\n        chosen = pool[self._idx % len(pool)]\n        self._idx += 1\n        return chosen"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

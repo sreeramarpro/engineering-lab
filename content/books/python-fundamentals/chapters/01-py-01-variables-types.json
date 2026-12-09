@@ -1,0 +1,370 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "py-01-variables-types",
+  "slug": "variables-data-types-operators",
+  "bookId": "python",
+  "moduleId": "python-fundamentals",
+  "moduleTitle": "Module 1: Python Fundamentals",
+  "order": 1,
+  "week": 1,
+  "title": "Variables, Data Types and Operators",
+  "shortDescription": "Understand Python names, objects, references, built-in types, mutability, and operator semantics.",
+  "estimatedMinutes": 35,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "variable"
+  ],
+  "relatedChapters": [
+    "cs-06-memory-cpu-storage",
+    "py-03-collections"
+  ],
+  "keywords": [
+    "variable",
+    "object",
+    "reference",
+    "int",
+    "float",
+    "str",
+    "bool",
+    "None",
+    "is",
+    "==",
+    "id()"
+  ],
+  "objectives": [
+    "Distinguish between a variable name (label) and the Python object living in memory.",
+    "Predict aliasing behavior when two names point to the same mutable vs immutable object.",
+    "Choose the right numeric, text, and boolean types and understand `/` vs `//` vs `%` and `==` vs `is`.",
+    "Inspect object identity and types at runtime using `id()`, `type()`, and `isinstance()`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-01-variables-types-obj-1",
+      "statement": "Distinguish between a variable name (label) and the Python object living in memory.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py01-p1"
+      ]
+    },
+    {
+      "id": "py-01-variables-types-obj-2",
+      "statement": "Predict aliasing behavior when two names point to the same mutable vs immutable object.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py01-p2"
+      ]
+    },
+    {
+      "id": "py-01-variables-types-obj-3",
+      "statement": "Choose the right numeric, text, and boolean types and understand `/` vs `//` vs `%` and `==` vs `is`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py01-p3"
+      ]
+    },
+    {
+      "id": "py-01-variables-types-obj-4",
+      "statement": "Inspect object identity and types at runtime using `id()`, `type()`, and `isinstance()`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py01-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "In many introductory tutorials, a variable is described as a \"box that holds a value.\" That mental model works in C, where a variable is a fixed-size slot in memory. In Python, it is misleading and causes real bugs.",
+      "In Python, everything is an object allocated on the heap. A variable is simply a name bound to a reference (a memory pointer) to that object. An object carries its own type tag, its value, and a reference count tracking how many names or containers currently point to it.",
+      "Python 3.14 comes with five core scalar/atomic primitives you use constantly: `int` (arbitrary-precision integers), `float` (IEEE-754 64-bit floating-point numbers), `str` (immutable Unicode text), `bool` (`True` or `False`, technically a subclass of `int`), and `None` (the singleton `NoneType` representing absence of a value)."
+    ],
+    "whyItExists": "Dynamic name-to-object binding lets Python handle integers of arbitrary size, heterogeneous containers, and rapid prototyping without forcing you to declare byte widths up front.",
+    "problemItSolves": "Separating names from objects eliminates manual memory-width guessing (like `int32` overflow) while giving every value a uniform runtime interface.",
+    "definitions": [
+      {
+        "term": "Name Binding",
+        "definition": "Associating an identifier in the current namespace dictionary with a reference to an existing or newly created object.",
+        "analogy": "Like attaching a sticky note with a name onto an object on a workbench rather than stuffing the object inside a labeled box."
+      },
+      {
+        "term": "Dynamic Typing",
+        "definition": "Types belong to objects at runtime, not to variable names. A name can be rebound to a different type of object later (though good engineering avoids gratuitously changing types)."
+      },
+      {
+        "term": "Value Equality (`==`) vs Identity (`is`)",
+        "definition": "`a == b` asks whether two objects represent the same value; `a is b` asks whether `a` and `b` point to the exact same object address in memory (`id(a) == id(b)`)."
+      }
+    ],
+    "realWorldExamples": [
+      "Financial or telemetry calculations avoid `float` for exact currency cents because `0.1 + 0.2 == 0.30000000000000004` in binary IEEE-754 floating point; engineers use integer cents (`int`) or `decimal.Decimal`.",
+      "Checking optional API fields always uses `if record is None:` rather than `if not record:`, because `0` or `\"\"` might be valid data rather than missing data."
+    ],
+    "codeExamples": [
+      {
+        "title": "Names, binding, and runtime inspection",
+        "language": "python",
+        "code": "port = 8080          # binds 'port' -> int object 8080\nservice = \"api\"      # binds 'service' -> str object \"api\"\ntimeout = 2.5        # binds 'timeout' -> float object 2.5\ntls_enabled = True   # binds 'tls_enabled' -> bool object True\nproxy = None         # binds 'proxy' -> the single None object\n\nprint(type(port), id(port))\nprint(\"True division:\", 7 / 2)    # 3.5 (always float)\nprint(\"Floor division:\", 7 // 2)  # 3   (integer quotient)\nprint(\"Modulo:\", 7 % 2)           # 1   (remainder)"
+      },
+      {
+        "title": "Reassignment rebinds the name; it does not mutate the int",
+        "language": "python",
+        "code": "x = 500\ny = x          # y points to the SAME int(500) object as x\nprint(x is y)  # True\n\nx = x + 1      # creates a NEW int(501) object and rebinds x\nprint(\"x:\", x, \"y:\", y)  # x is 501, y is still 500\nprint(x is y)  # False"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`x = y` copies the value into a separate box so changing `x` never affects `y`.",
+        "reality": "`x = y` copies the reference. For immutable objects (`int`, `str`, `tuple`), reassigning `x` creates a new object so `y` is untouched. For mutable objects (`list`, `dict`), mutating through `x` mutates the single shared object visible through `y`!"
+      },
+      {
+        "myth": "Use `is` to compare strings or numbers because it looks cleaner.",
+        "reality": "Only use `is` for `None`, `True`, `False`, or intentional identity checks. Small integers (`-5` to `256`) and some strings are interned by CPython, making `is` accidentally return `True` in small tests and fail on larger values."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "When Python executes `x = 500`, it evaluates the right-hand side first to obtain a `PyObject*` pointer, then stores `( \"x\" -> pointer )` in the current scope’s namespace mapping.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Object Allocation (Heap)",
+        "detail": "CPython allocates (or reuses an interned) `PyObject` struct containing a reference count (`ob_refcnt`), a pointer to its type (`ob_type`, e.g., `int`), and the value payload.",
+        "memoryOrStateNote": "PyObject(type=int, value=500, refcnt=1) at 0x7f01a0"
+      },
+      {
+        "step": 2,
+        "title": "Namespace Binding",
+        "detail": "The name `\"x\"` is recorded in the local frame’s fast locals array (inside functions) or module `__dict__` pointing to `0x7f01a0`.",
+        "memoryOrStateNote": "locals[\"x\"] -> 0x7f01a0"
+      },
+      {
+        "step": 3,
+        "title": "Reference Sharing & Rebinding",
+        "detail": "Executing `y = x` increments `ob_refcnt` to 2 and binds `\"y\"` -> `0x7f01a0`. Executing `x = 501` creates a new object at `0x7f01d0`, decrements `500`’s refcount to 1, and rebinds `\"x\"` -> `0x7f01d0`.",
+        "memoryOrStateNote": "y -> 0x7f01a0 (refcnt=1), x -> 0x7f01d0 (refcnt=1)"
+      },
+      {
+        "step": 4,
+        "title": "Garbage Collection via Refcounting",
+        "detail": "When an object’s reference count drops to 0 (e.g., after `del y` or function return), CPython immediately reclaims its memory."
+      }
+    ],
+    "deepDiveNote": "In Python 3.14, CPython also uses specialized adaptive bytecode (`LOAD_FAST`, `BINARY_OP`) that observes object types at runtime and caches fast paths for `int` and `float` arithmetic without changing reference semantics."
+  },
+  "assets": [
+    {
+      "id": "python-overview-diagram",
+      "type": "diagram",
+      "title": "Python Name-to-Object Reference Binding Model",
+      "relativePath": "assets/python-object-model.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Monochrome diagram showing variable labels pointing to heap objects with type tags and reference counts"
+    }
+  ],
+  "visualization": {
+    "id": "python-variables",
+    "title": "Names, References & Heap Objects Inspector",
+    "description": "Step through Python assignments and observe how variable names bind, share references, rebind, or mutate shared heap objects.",
+    "whatYouAreSeeing": "Left column shows variable names in the current frame; arrows represent pointers to distinct heap objects with type tags, values, and live reference counts."
+  },
+  "experiment": {
+    "title": "Probe Identity, Reference Counts & Float Precision",
+    "instructions": "Run the code, then modify `a = 1000` vs `a = 10`, test `0.1 + 0.2 == 0.3`, and mutate a shared list vs rebinding an integer.",
+    "runtime": "pyodide",
+    "starterCode": "import sys\n\na = 1000\nb = a\nprint(\"Before rebind -> a is b:\", a is b, \"| id(a):\", id(a), \"| id(b):\", id(b))\n\na = a + 1\nprint(\"After a = a + 1 -> a:\", a, \"b:\", b, \"| a is b:\", a is b)\n\n# Compare float precision vs integer cents\nprint(\"0.1 + 0.2 =\", 0.1 + 0.2)\nprint(\"0.1 + 0.2 == 0.3 ?\", 0.1 + 0.2 == 0.3)\n\n# Shared mutable object demo\nnums_1 = [1, 2]\nnums_2 = nums_1\nnums_1.append(3)\nprint(\"nums_1:\", nums_1, \"| nums_2:\", nums_2, \"| same object?\", nums_1 is nums_2)\nprint(\"refcount of nums_1 (includes getrefcount arg):\", sys.getrefcount(nums_1))\n",
+    "suggestedTweaks": [
+      "Change `nums_2 = nums_1` to `nums_2 = nums_1.copy()` and observe `nums_2` after `append(3)`.",
+      "Test `7 / 2`, `7 // 2`, and `-7 // 2` — notice floor division rounds toward negative infinity, not zero!",
+      "Check `isinstance(True, int)` to see why `True + True == 2` in Python."
+    ],
+    "whyItHappens": "Rebinding `a = a + 1` points `a` to a brand-new `int(1001)` object while `b` stays pointed at `1000`. By contrast, `nums_1.append(3)` mutates the single `list` object in place, so every name bound to that object sees `[1, 2, 3]`.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "exp_01_variables.py",
+      "terminalCommands": [
+        "python --version",
+        "python exp_01_variables.py"
+      ],
+      "comparisonNote": "Pyodide runs Python in WebAssembly; small-integer interning ranges and memory addresses (`id()`) will look slightly different from your 64-bit Windows CPython 3.14.7 process, while reference and mutability semantics are identical."
+    }
+  },
+  "practice": [
+    {
+      "id": "py01-p1",
+      "kind": "predict-output",
+      "title": "Predict Aliasing vs Rebinding",
+      "prompt": "What exact output will this Python snippet print?",
+      "codeSnippet": "x = [10, 20]\ny = x\nx = [30, 40]\nprint(y)",
+      "options": [
+        "[30, 40]",
+        "[10, 20]",
+        "Error: y is unbound",
+        "[10, 20, 30, 40]"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Ask yourself: does `x = [30, 40]` mutate the existing list, or rebind the name `x` to a brand-new list?",
+        "`=` is assignment (rebinding a name), whereas `.append()` or `x[0] = ...` mutates the object."
+      ],
+      "explanation": "`y = x` binds `y` to `[10, 20]`. The line `x = [30, 40]` creates a new list and rebinds `x`, leaving `y` pointing at `[10, 20]`."
+    },
+    {
+      "id": "py01-p2",
+      "kind": "mcq",
+      "title": "Floor Division & None Checks",
+      "prompt": "Which expression safely checks whether an optional timeout value `timeout` was omitted (`None`), without rejecting `0`?",
+      "options": [
+        "if not timeout:",
+        "if timeout == False:",
+        "if timeout is None:",
+        "if timeout != 0:"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "In Python, `0` is falsy! `if not 0:` evaluates to `True`.",
+        "`None` is a singleton object, so identity comparison is both safest and idiomatic."
+      ],
+      "explanation": "`if timeout is None:` matches only the `None` singleton. `if not timeout:` would wrongly treat `0` (meaning 0-second timeout) as missing."
+    },
+    {
+      "id": "py01-p3",
+      "kind": "coding",
+      "title": "Safe Unit Converter & Exact Billing",
+      "prompt": "Write a function `calculate_total_cents(unit_price_dollars: str, quantity: int) -> int` that avoids float rounding errors by parsing a price string like `\"19.99\"` into exact integer cents and multiplying by `quantity`. Also handle `\"5\"` (no decimal point) or `\"12.5\"` (1 decimal digit).",
+      "starterCode": "def calculate_total_cents(unit_price_dollars: str, quantity: int) -> int:\n    # Avoid float(unit_price_dollars) * 100 because floats lose precision!\n    # Parse dollars and cents using string splitting.\n    pass\n\nprint(calculate_total_cents(\"19.99\", 3))  # Expected: 5997\n",
+      "pythonTestHarness": "assert calculate_total_cents(\"19.99\", 3) == 5997\nassert calculate_total_cents(\"0.10\", 3) == 30\nassert calculate_total_cents(\"5\", 2) == 1000\nassert calculate_total_cents(\"12.5\", 2) == 2500\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Split `unit_price_dollars.strip()` on `\".\"`. If there is no `\".\"`, cents are `0`.",
+        "If there is a fractional part like `\"5\"`, pad it on the right with `\"0\"` to 2 digits (`frac.ljust(2, \"0\")[:2]`).",
+        "Return `(int(dollars) * 100 + int(cents)) * quantity`."
+      ],
+      "explanation": "Financial systems convert decimal strings directly into integer minor units (cents) instead of passing through binary `float`, preventing `0.1 + 0.2 != 0.3` bugs.",
+      "solutionCode": "def calculate_total_cents(unit_price_dollars: str, quantity: int) -> int:\n    parts = unit_price_dollars.strip().split(\".\")\n    dollars = int(parts[0])\n    cents_str = parts[1].ljust(2, \"0\")[:2] if len(parts) > 1 else \"00\"\n    return (dollars * 100 + int(cents_str)) * quantity"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Understanding Python’s reference model prevents subtle data-corruption bugs in configuration loaders, caching layers, and API payload builders.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Uses `is None` guards for optional database filter parameters where `0` or `\"\"` are valid filter values."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Copies nested dictionaries intentionally before transforming records so upstream caches aren’t mutated accidentally."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer both concept questions and complete the independent `classify_value` implementation challenge.",
+    "questions": [
+      {
+        "id": "py01-a1",
+        "kind": "mcq",
+        "title": "Identity vs Equality",
+        "prompt": "Which statement about `a == b` and `a is b` in Python is ALWAYS true?",
+        "options": [
+          "If `a == b`, then `a is b` must be True.",
+          "If `a is b`, then `a == b` is True for standard built-in types (like int, str, list).",
+          "`is` compares contents of two lists element by element.",
+          "`==` compares memory addresses."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "If two names point to the exact same object in memory, its value equals itself (except float `NaN`)."
+        ],
+        "explanation": "`is` tests pointer identity; `==` tests value equality."
+      },
+      {
+        "id": "py01-a2",
+        "kind": "predict-output",
+        "title": "Boolean Subclass & Division",
+        "prompt": "What does `print(10 // 3, 10 % 3, isinstance(True, int))` output?",
+        "options": [
+          "3.33 1 False",
+          "3 1 True",
+          "3 0 True",
+          "4 1 False"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`//` is floor division (integer), `%` is remainder, and `bool` inherits from `int`."
+        ],
+        "explanation": "`10 // 3` is `3`, `10 % 3` is `1`, and `bool` is a subclass of `int` in Python."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Type & Reference Diagnostics",
+      "prompt": "Implement `inspect_pair(a, b) -> dict` returning a dictionary with keys: `\"same_object\"` (`a is b`), `\"equal_value\"` (`a == b`), `\"type_a\"` (`type(a).__name__`), and `\"type_b\"` (`type(b).__name__`). Note: watch out that `bool` is a subclass of `int` — `type(x).__name__` gives exact class name `\"bool\"` vs `\"int\"`.",
+      "starterCode": "def inspect_pair(a, b) -> dict:\n    # TODO: Return {\"same_object\": ..., \"equal_value\": ..., \"type_a\": ..., \"type_b\": ...}\n    pass\n\nprint(inspect_pair(1, True))\n",
+      "pythonTestHarness": "r1 = inspect_pair([1, 2], [1, 2])\nassert r1 == {\"same_object\": False, \"equal_value\": True, \"type_a\": \"list\", \"type_b\": \"list\"}, r1\nshared = [9]\nr2 = inspect_pair(shared, shared)\nassert r2 == {\"same_object\": True, \"equal_value\": True, \"type_a\": \"list\", \"type_b\": \"list\"}, r2\nr3 = inspect_pair(1, True)\nassert r3 == {\"same_object\": False, \"equal_value\": True, \"type_a\": \"int\", \"type_b\": \"bool\"}, r3\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `a is b` for `\"same_object\"` and `a == b` for `\"equal_value\"`.",
+        "`type(a).__name__` returns strings like `\"list\"`, `\"int\"`, or `\"bool\"`."
+      ],
+      "explanation": "Notice how `[1, 2] == [1, 2]` is True while `[1, 2] is [1, 2]` is False, and `1 == True` is True even though their types are `\"int\"` and `\"bool\"`.",
+      "solutionCode": "def inspect_pair(a, b) -> dict:\n    return {\n        \"same_object\": a is b,\n        \"equal_value\": a == b,\n        \"type_a\": type(a).__name__,\n        \"type_b\": type(b).__name__,\n    }"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

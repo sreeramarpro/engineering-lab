@@ -1,0 +1,294 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "py-08-http-rest-apis",
+  "slug": "http-requests-rest-apis",
+  "bookId": "python",
+  "moduleId": "python-real-apps",
+  "moduleTitle": "Module 2: Python for Real Applications",
+  "order": 8,
+  "week": 5,
+  "title": "HTTP Requests and REST API Consumption",
+  "shortDescription": "Consume REST APIs cleanly with query parameters, headers, timeouts, status code handling, and pagination.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-07-file-handling",
+    "net-04-http-methods-status"
+  ],
+  "prerequisiteConcepts": [
+    "py-07-file-handling",
+    "net-04-http-methods-status"
+  ],
+  "relatedChapters": [
+    "net-04-http-methods-status",
+    "py-09-exceptions-validation"
+  ],
+  "keywords": [
+    "HTTP",
+    "REST",
+    "API",
+    "urllib",
+    "httpx",
+    "requests",
+    "timeout",
+    "headers",
+    "pagination"
+  ],
+  "objectives": [
+    "Construct safe URLs with encoded query parameters (`urllib.parse.urlencode`).",
+    "Always set explicit `timeout` values and descriptive `User-Agent` headers.",
+    "Handle HTTP 2xx, 4xx (client/auth/rate-limit), and 5xx (transient server) responses differently.",
+    "Implement cursor or page-based pagination loops without infinite loops."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-08-http-rest-apis-obj-1",
+      "statement": "Construct safe URLs with encoded query parameters (`urllib.parse.urlencode`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py08-p1"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis-obj-2",
+      "statement": "Always set explicit `timeout` values and descriptive `User-Agent` headers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py08-p2"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis-obj-3",
+      "statement": "Handle HTTP 2xx, 4xx (client/auth/rate-limit), and 5xx (transient server) responses differently.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py08-a1"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis-obj-4",
+      "statement": "Implement cursor or page-based pagination loops without infinite loops.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py08-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Most modern software communicates over HTTP APIs. In Python, the standard library ships `urllib.request` + `urllib.parse`, while real production codebases typically install `httpx` or `requests` inside a virtual environment.",
+      "Calling an external API across the internet is unreliable compared to calling a local function: packets drop, servers rate-limit (`429`), servers crash (`503`), and payloads change.",
+      "Every production HTTP client follows four rules: (1) always pass an explicit `timeout`, (2) encode query parameters with a library rather than string f-strings, (3) check status codes and `Content-Type` before parsing JSON, and (4) respect rate limits."
+    ],
+    "whyItExists": "Manual string URL building breaks on spaces or `&` characters, and calls without timeouts hang worker processes forever if a remote server stalls.",
+    "problemItSolves": "Gives Python applications a reliable, predictable way to pull live data from third-party services and internal microservices.",
+    "definitions": [
+      {
+        "term": "Query String Encoding",
+        "definition": "Converting key-value parameters (`{\"q\": \"c++ & python\"}`) into percent-encoded URL form (`?q=c%2B%2B+%26+python`) so reserved characters do not corrupt the URL."
+      },
+      {
+        "term": "Idempotency",
+        "definition": "An operation (`GET`, `PUT`, `DELETE`) that produces the same server state if executed once or retried multiple times—safe to retry on network timeout; `POST` usually is NOT idempotent."
+      }
+    ],
+    "realWorldExamples": [
+      "Fetching paginated GitHub issues (`?page=1&per_page=100`) until the returned list is empty or `Link: rel=\"next\"` disappears."
+    ],
+    "codeExamples": [
+      {
+        "title": "Stdlib urllib.request (works zero-dependency) vs httpx",
+        "language": "python",
+        "code": "import json\nfrom urllib.parse import urlencode\nfrom urllib.request import Request, urlopen\n\nparams = urlencode({\"latitude\": 51.5, \"longitude\": -0.12, \"current_weather\": \"true\"})\nurl = f\"https://api.open-meteo.com/v1/forecast?{params}\"\n\nreq = Request(url, headers={\"User-Agent\": \"EngineeringLab/1.0\", \"Accept\": \"application/json\"})\n# In local Python 3.14:\n# with urlopen(req, timeout=10.0) as resp:\n#     data = json.loads(resp.read().decode(\"utf-8\"))"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If `requests.get(url)` returns without throwing an exception, the API succeeded.",
+        "reality": "HTTP `404 Not Found` or `500 Internal Server Error` are valid HTTP responses, so `requests`/`httpx` do NOT raise an exception automatically unless you check `resp.status_code` or call `resp.raise_for_status()`!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "An HTTP client resolves the hostname via DNS, opens a TCP socket (plus TLS handshake for HTTPS), writes an ASCII HTTP request header block, and streams back status line + headers + body bytes.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "URL Parse & Encode",
+        "detail": "Splits scheme (`https`), host, path, and encodes query parameters."
+      },
+      {
+        "step": 2,
+        "title": "TCP + TLS Socket Connect",
+        "detail": "Connects to port 443 with a socket connect timeout."
+      },
+      {
+        "step": 3,
+        "title": "HTTP Frame Write & Read",
+        "detail": "Sends `GET /path?query HTTP/1.1` + `Host` + `User-Agent`, then parses status code and `Content-Type`."
+      }
+    ],
+    "deepDiveNote": "Why do browser Pyodide sandboxes block arbitrary `urllib.request.urlopen()` calls? WebAssembly inside a browser cannot open raw OS TCP sockets directly; network requests must go through the browser’s `fetch()` API subject to CORS headers. Always test live CLI HTTP fetching locally in Python 3.14.7!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-http-api",
+    "title": "Python API Client Request/Response Simulator",
+    "description": "Configure endpoint, query parameters, timeout, and simulated server response (200, 429 Rate Limit, 503, or timeout) to trace client handling.",
+    "whatYouAreSeeing": "Exact serialized HTTP request wire text, status code branching, and retry/backoff decisions."
+  },
+  "experiment": {
+    "title": "Test URL Building, Status Classification & Mocked API Pagination",
+    "instructions": "Run the simulated paginated API consumer in Pyodide (using a deterministic local mock transport so no external network/CORS blocks occur), then test live `curl` or `python` locally.",
+    "runtime": "pyodide",
+    "starterCode": "import json\nfrom urllib.parse import urlencode\n\ndef mock_api_server(url: str) -> tuple[int, dict[str, str], str]:\n    # Simulates a paginated 2-page REST API\n    if \"page=1\" in url:\n        return 200, {\"content-type\": \"application/json\"}, json.dumps({\n            \"items\": [{\"id\": 1, \"name\": \"alpha\"}, {\"id\": 2, \"name\": \"beta\"}],\n            \"next_page\": 2,\n        })\n    return 200, {\"content-type\": \"application/json\"}, json.dumps({\n        \"items\": [{\"id\": 3, \"name\": \"gamma\"}],\n        \"next_page\": None,\n    })\n\ndef fetch_all_pages(base_url: str, max_pages: int = 10) -> list[dict]:\n    all_items: list[dict] = []\n    page = 1\n    while page is not None and page <= max_pages:\n        url = f\"{base_url}?{urlencode({'page': page})}\"\n        status, headers, body = mock_api_server(url)\n        if status != 200:\n            raise RuntimeError(f\"HTTP {status}\")\n        payload = json.loads(body)\n        all_items.extend(payload[\"items\"])\n        page = payload.get(\"next_page\")\n    return all_items\n\nprint(\"Fetched items:\", fetch_all_pages(\"https://api.example.test/v1/items\"))\n",
+    "suggestedTweaks": [
+      "Change `max_pages = 1` and observe how the loop guard prevents runaway pagination.",
+      "Modify `mock_api_server` to return `429` and handle `Retry-After` logic."
+    ],
+    "whyItHappens": "Every pagination loop needs both a termination condition (`next_page is None`) and a safety cap (`max_pages`) in case a buggy API repeats the last cursor forever.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / WSL2 (Python 3.14.7)",
+      "filename": "exp_08_http_live.py",
+      "terminalCommands": [
+        "python -c \"import urllib.request, json; print(json.loads(urllib.request.urlopen('https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.12&current_weather=true', timeout=10).read())['current_weather'])\""
+      ],
+      "comparisonNote": "Live `urllib.request` / `httpx` runs natively on your local Python 3.14.7 machine, while Pyodide runs in-browser with mock transports."
+    }
+  },
+  "practice": [
+    {
+      "id": "py08-p1",
+      "kind": "mcq",
+      "title": "Handling HTTP 429 Rate Limits",
+      "prompt": "An API responds with status `429 Too Many Requests` and header `Retry-After: 5`. What should a well-behaved client do?",
+      "options": [
+        "Immediately loop 1,000 times per second until it succeeds.",
+        "Wait at least 5 seconds (respecting `Retry-After`) before retrying, up to a bounded retry limit.",
+        "Parse the error page as valid user records.",
+        "Switch from HTTPS to HTTP."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Hammering a 429 endpoint makes the rate limit ban longer."
+      ],
+      "explanation": "Respecting `Retry-After` and bounding retries prevents cascading outages and IP bans."
+    },
+    {
+      "id": "py08-p2",
+      "kind": "coding",
+      "title": "Classify HTTP Status Codes",
+      "prompt": "Write `classify_status(status: int) -> str` returning `\"ok\"` for `200 <= status < 300`, `\"retry\"` for `status == 429 or 500 <= status < 600`, `\"client_error\"` for other `400 <= status < 500`, and `\"other\"` otherwise.",
+      "starterCode": "def classify_status(status: int) -> str:\n    # TODO: Return 'ok', 'retry', 'client_error', or 'other'\n    pass\n",
+      "pythonTestHarness": "assert classify_status(200) == \"ok\"\nassert classify_status(201) == \"ok\"\nassert classify_status(404) == \"client_error\"\nassert classify_status(429) == \"retry\"\nassert classify_status(503) == \"retry\"\nassert classify_status(302) == \"other\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `429` before general `400 <= status < 500`!"
+      ],
+      "explanation": "429 is technically a 4xx status code, but unlike 400 or 404 it is transient and safe to retry after waiting.",
+      "solutionCode": "def classify_status(status: int) -> str:\n    if 200 <= status < 300:\n        return \"ok\"\n    if status == 429 or 500 <= status < 600:\n        return \"retry\"\n    if 400 <= status < 500:\n        return \"client_error\"\n    return \"other\""
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Reliable API clients decouple URL building, transport retries, and JSON schema extraction.",
+    "useCases": [
+      {
+        "role": "Integration Engineer",
+        "scenario": "Consumes third-party webhooks and REST APIs with strict timeouts and bounded retries."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify HTTP client practices and implement the paginated collector challenge.",
+    "questions": [
+      {
+        "id": "py08-a1",
+        "kind": "mcq",
+        "title": "Safe Query Parameter Encoding",
+        "prompt": "Why should you use `urllib.parse.urlencode(params)` (or `httpx` `params=...`) instead of `f\"{url}?q={user_input}\"`?",
+        "options": [
+          "It encrypts the URL with TLS.",
+          "It escapes special characters like `&`, `=`, and spaces so user input cannot inject extra parameters.",
+          "It compresses the HTTP body.",
+          "It caches the DNS lookup."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think what happens if `user_input` contains `&admin=true`."
+        ],
+        "explanation": "URL encoding escapes `&`, `=`, `?`, and spaces so parameter boundaries remain intact."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py08-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Resilient API Paginator",
+      "prompt": "Write `collect_pages(fetch_fn, start_url: str, max_pages: int = 5) -> list[dict]` where `fetch_fn(url)` returns `(status, json_dict)`. If `status == 200`, append `json_dict[\"results\"]` and follow `json_dict.get(\"next\")` until `None` or `max_pages` reached. If `status >= 400`, raise `RuntimeError(f\"Failed with {status}\")`.",
+      "starterCode": "def collect_pages(fetch_fn, start_url: str, max_pages: int = 5) -> list[dict]:\n    # TODO: Iterate pages up to max_pages, guard status >= 400\n    pass\n",
+      "pythonTestHarness": "pages = {\n    \"u1\": (200, {\"results\": [{\"id\": 1}], \"next\": \"u2\"}),\n    \"u2\": (200, {\"results\": [{\"id\": 2}], \"next\": \"u3\"}),\n    \"u3\": (200, {\"results\": [{\"id\": 3}], \"next\": None}),\n}\nassert collect_pages(lambda u: pages[u], \"u1\", max_pages=5) == [{\"id\": 1}, {\"id\": 2}, {\"id\": 3}]\nassert len(collect_pages(lambda u: pages[u], \"u1\", max_pages=2)) == 2\ntry:\n    collect_pages(lambda u: (500, {}), \"u1\")\n    assert False\nexcept RuntimeError:\n    pass\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Track `pages_fetched = 0` and loop `while url and pages_fetched < max_pages:`."
+      ],
+      "explanation": "Injecting `fetch_fn` lets you test pagination, error paths, and page caps deterministically without touching the internet.",
+      "solutionCode": "def collect_pages(fetch_fn, start_url: str, max_pages: int = 5) -> list[dict]:\n    items: list[dict] = []\n    url: str | None = start_url\n    fetched = 0\n    while url and fetched < max_pages:\n        status, payload = fetch_fn(url)\n        if status >= 400:\n            raise RuntimeError(f\"Failed with {status}\")\n        items.extend(payload.get(\"results\", []))\n        url = payload.get(\"next\")\n        fetched += 1\n    return items"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

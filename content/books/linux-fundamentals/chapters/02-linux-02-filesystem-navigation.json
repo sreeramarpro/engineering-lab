@@ -1,0 +1,334 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-02-filesystem-navigation",
+  "slug": "filesystem-navigation-manipulation",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 2,
+  "week": 2,
+  "title": "Filesystem Navigation and File Manipulation",
+  "shortDescription": "Navigate the unified Linux directory tree (`/`), distinguish absolute vs relative paths, inspect files (`ls`, `cat`, `head`, `tail`), and manage files safely (`mkdir`, `cp`, `mv`, `rm`).",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "linux-01-wsl2-ubuntu"
+  ],
+  "prerequisiteConcepts": [
+    "linux-01-wsl2-ubuntu"
+  ],
+  "relatedChapters": [
+    "py-07-file-handling",
+    "linux-03-users-permissions"
+  ],
+  "keywords": [
+    "pwd",
+    "ls",
+    "cd",
+    "mkdir",
+    "cp",
+    "mv",
+    "rm",
+    "cat",
+    "head",
+    "tail",
+    "inode",
+    "symlink"
+  ],
+  "commands": [
+    "pwd",
+    "ls -la",
+    "cd",
+    "mkdir -p",
+    "cp -r",
+    "mv",
+    "rm -i",
+    "ln -s",
+    "head -n 20",
+    "tail -f"
+  ],
+  "objectives": [
+    "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+    "Use `pwd`, `cd`, `ls -la`, `.`, `..`, and `~` fluently.",
+    "Create, copy, move, rename, and inspect files safely without accidental destructive `rm -rf` mistakes."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-02-filesystem-navigation-obj-1",
+      "statement": "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin02-p1"
+      ]
+    },
+    {
+      "id": "linux-02-filesystem-navigation-obj-2",
+      "statement": "Use `pwd`, `cd`, `ls -la`, `.`, `..`, and `~` fluently.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin02-p2"
+      ]
+    },
+    {
+      "id": "linux-02-filesystem-navigation-obj-3",
+      "statement": "Create, copy, move, rename, and inspect files safely without accidental destructive `rm -rf` mistakes.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin02-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Unlike Windows (`C:\\`, `D:\\`), Linux presents a **single unified directory tree** rooted at `/`. Everything—disks, USB drives, virtual filesystems, even hardware devices (`/dev/null`)—is mounted somewhere inside `/`.",
+      "Key standard directories (FHS): `/home/<user>` (your files), `/etc` (system config files), `/var/log` (application & system logs), `/tmp` (temporary scratch files), `/usr/bin` (user executables).",
+      "Master the core navigation & inspection loop: `pwd` (where am I?), `ls -la` (what is here, including dotfiles?), `cd <dir>` (move), `mkdir -p a/b/c` (create nested dirs), `cp`/`mv`/`rm`, and `head`/`tail`/`less` to read large files without dumping 100,000 lines to your terminal."
+    ],
+    "whyItExists": "Servers rarely have a GUI file explorer; SSH sessions give you only a terminal to inspect configs, logs, and deployments.",
+    "problemItSolves": "Enables fast, scriptable inspection and manipulation of thousands of files.",
+    "definitions": [
+      {
+        "term": "Absolute vs Relative Path",
+        "definition": "Absolute paths start at `/` (e.g. `/etc/nginx/nginx.conf`); relative paths resolve from your current working directory (`./data/out.csv` or `../shared`)."
+      },
+      {
+        "term": "Symbolic Link (`ln -s target link`)",
+        "definition": "A tiny shortcut file pointing by path string to another file or directory (used heavily by `.venv/bin/python` and nginx configs)."
+      }
+    ],
+    "realWorldExamples": [
+      "Tailing live logs during deployment with `tail -f /var/log/app.log`.",
+      "Creating nested output folders safely in automation scripts with `mkdir -p build/reports`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Essential filesystem navigation and file commands",
+        "language": "bash",
+        "code": "pwd                     # Print current working directory\nls -lhA                 # List all files (except . and ..) with human-readable sizes\nmkdir -p lab/raw lab/out\ncp lab/raw/data.csv lab/out/data_backup.csv\nmv lab/out/data_backup.csv lab/out/events.csv\nhead -n 5 lab/out/events.csv\ntail -n 10 /var/log/syslog"
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ls -la /var/log",
+        "summary": "Long-listing of `/var/log` showing permissions, link count, owner, group, byte size, timestamp, and hidden dotfiles.",
+        "parts": [
+          {
+            "token": "ls",
+            "meaning": "List directory contents"
+          },
+          {
+            "token": "-l",
+            "meaning": "Long format (permissions, owner, size, modified date)"
+          },
+          {
+            "token": "-a",
+            "meaning": "Include hidden entries starting with `.` (like `.gitignore`)"
+          },
+          {
+            "token": "/var/log",
+            "meaning": "Target absolute path"
+          }
+        ]
+      },
+      {
+        "command": "mkdir -p projects/collector/src",
+        "summary": "Creates nested directories in one shot without erroring if parent folders already exist.",
+        "parts": [
+          {
+            "token": "mkdir",
+            "meaning": "Make directory"
+          },
+          {
+            "token": "-p",
+            "meaning": "Create missing parent directories and succeed if already present"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`rm file.txt` moves the file to a Trash / Recycle Bin.",
+        "reality": "`rm` unlinks the directory entry immediately and permanently! Always double-check globs (`ls *.log` BEFORE `rm *.log`) and never run `rm -rf` carelessly."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Directories in Linux are special files mapping `filename -> inode number`. `mv` within the same filesystem simply updates the directory entry pointer without copying file data blocks!",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Directory Lookup",
+        "detail": "Kernel walks `/` -> `home` -> `user` -> `file.txt` using each directory’s name-to-inode table."
+      },
+      {
+        "step": 2,
+        "title": "Inode Metadata",
+        "detail": "The inode stores mode/permissions, UID/GID, size, timestamps, and pointers to disk blocks (NOT the filename)."
+      }
+    ],
+    "deepDiveNote": "Why are files starting with `.` (like `.env` or `.gitignore`) \"hidden\" in `ls`? It was originally an accidental convention to skip `.` and `..` in early Unix `ls`, which became the standard for config dotfiles."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "linux-filesystem",
+    "title": "Interactive Linux Filesystem Tree & Path Explorer",
+    "description": "Click directories in the simulated Linux tree (`/`, `/home/student`, `/etc`, `/var/log`) and run simulated `cd`, `ls -la`, `mkdir -p`, and `pwd` commands.",
+    "whatYouAreSeeing": "Simulated POSIX directory tree with inodes, dotfile visibility, and current working directory cursor."
+  },
+  "experiment": {
+    "title": "Simulated Shell Navigation & Real WSL2 Practice",
+    "instructions": "Note: This Python snippet simulates POSIX path resolution in the browser. After running it, execute the `localGuide` commands inside your real Ubuntu WSL2 terminal.",
+    "runtime": "wsl-local",
+    "starterCode": "# SIMULATION: POSIX path resolution (posixpath works identically on Windows/Browser)\nimport posixpath\n\ncwd = \"/home/student/projects\"\ntargets = [\"..\", \"../notes/linux.md\", \"/etc/hosts\", \"./collector/./main.py\"]\n\nfor t in targets:\n    resolved = posixpath.normpath(posixpath.join(cwd, t))\n    print(f\"cwd={cwd}  cd/open '{t}'  -->  {resolved}\")\n",
+    "suggestedTweaks": [
+      "Test resolving `../../../var/log` from `/home/student/projects`."
+    ],
+    "whyItHappens": "Relative paths join onto `cwd` and collapse `.` (current dir) and `..` (parent dir); leading `/` discards `cwd` and resolves from root `/`.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "filesystem_drill.sh",
+      "terminalCommands": [
+        "mkdir -p ~/lab-fs/raw ~/lab-fs/clean",
+        "cd ~/lab-fs && pwd",
+        "touch raw/.hidden raw/notes.txt",
+        "ls -la raw"
+      ],
+      "comparisonNote": "Run these commands in your real Ubuntu WSL2 terminal to create and inspect real ext4 files."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin02-p1",
+      "kind": "mcq",
+      "title": "Inspecting Large Log Files Safely",
+      "prompt": "You want to watch the last 20 lines of `/var/log/app.log` and keep watching new lines as they arrive. Which command should you run?",
+      "options": [
+        "cat /var/log/app.log",
+        "tail -n 20 -f /var/log/app.log",
+        "rm -rf /var/log/app.log",
+        "mkdir -p /var/log/app.log"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`-n 20` sets line count; `-f` follows appended lines."
+      ],
+      "explanation": "`tail -n 20 -f` prints the final 20 lines and streams new lines live."
+    },
+    {
+      "id": "lin02-p2",
+      "kind": "coding",
+      "title": "Resolve POSIX Relative Paths",
+      "prompt": "Write `resolve_cd(cwd: str, target: str) -> str` using `posixpath` so `resolve_cd(\"/home/user/app\", \"../data\")` returns `\"/home/user/data\"` and `resolve_cd(\"/home/user\", \"/etc\")` returns `\"/etc\"`.",
+      "starterCode": "import posixpath\n\ndef resolve_cd(cwd: str, target: str) -> str:\n    # TODO: Handle empty target -> cwd, else join + normpath\n    pass\n",
+      "pythonTestHarness": "assert resolve_cd(\"/home/user/app\", \"../data\") == \"/home/user/data\"\nassert resolve_cd(\"/home/user\", \"/etc/nginx\") == \"/etc/nginx\"\nassert resolve_cd(\"/home/user\", \".\") == \"/home/user\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "`posixpath.normpath(posixpath.join(cwd, target))` handles both absolute and relative targets."
+      ],
+      "explanation": "`posixpath.join` resets to root automatically whenever `target` begins with `/`.",
+      "solutionCode": "import posixpath\n\ndef resolve_cd(cwd: str, target: str) -> str:\n    if not target:\n        return cwd\n    return posixpath.normpath(posixpath.join(cwd, target))"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Navigating Linux servers fluently lets you debug deployments and inspect logs in seconds.",
+    "useCases": [
+      {
+        "role": "Backend / SRE Engineer",
+        "scenario": "Inspects `/etc/` configs and tails `/var/log/` files during production incidents."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify filesystem command knowledge and implement the hidden-file filter.",
+    "questions": [
+      {
+        "id": "lin02-a1",
+        "kind": "mcq",
+        "title": "Seeing Dotfiles",
+        "prompt": "Which flag makes `ls` include hidden files like `.gitignore` and `.env`?",
+        "options": [
+          "ls -l",
+          "ls -a",
+          "ls -h",
+          "ls -r"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`-a` stands for all."
+        ],
+        "explanation": "`ls -a` (or `ls -la`) shows dot-prefixed entries."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin02-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Simulated `ls` Formatter",
+      "prompt": "Write `sim_ls(entries: list[str], show_all: bool = False) -> list[str]` that takes filenames in a directory, excludes names starting with `\".\"` unless `show_all=True`, and returns them sorted alphabetically.",
+      "starterCode": "def sim_ls(entries: list[str], show_all: bool = False) -> list[str]:\n    # TODO: Filter dotfiles when show_all is False, then return sorted list\n    pass\n",
+      "pythonTestHarness": "files = [\".env\", \"README.md\", \".gitignore\", \"app.py\"]\nassert sim_ls(files) == [\"README.md\", \"app.py\"]\nassert sim_ls(files, show_all=True) == [\".env\", \".gitignore\", \"README.md\", \"app.py\"]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Filter `[e for e in entries if show_all or not e.startswith(\".\")]` and pass to `sorted(...)`."
+      ],
+      "explanation": "Understanding dotfile filtering clarifies why `.env` or `.git` stay hidden from plain `ls` output.",
+      "solutionCode": "def sim_ls(entries: list[str], show_all: bool = False) -> list[str]:\n    visible = [e for e in entries if show_all or not e.startswith(\".\")]\n    return sorted(visible)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

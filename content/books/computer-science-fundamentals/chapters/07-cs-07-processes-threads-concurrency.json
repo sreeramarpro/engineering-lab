@@ -1,0 +1,288 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-07-processes-threads-concurrency",
+  "slug": "processes-threads-concurrency-parallelism",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 7,
+  "week": 6,
+  "title": "Processes, Threads, Concurrency and Parallelism",
+  "shortDescription": "Contrast OS processes (isolated memory) vs threads (shared memory), concurrency vs parallelism, race conditions, and I/O-bound vs CPU-bound execution in Python 3.14.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "cs-06-memory-cpu-storage",
+    "linux-04-processes-systemd"
+  ],
+  "prerequisiteConcepts": [
+    "cs-06-memory-cpu-storage",
+    "linux-04-processes-systemd"
+  ],
+  "relatedChapters": [
+    "linux-04-processes-systemd",
+    "py-08-http-rest-apis"
+  ],
+  "keywords": [
+    "process",
+    "thread",
+    "concurrency",
+    "parallelism",
+    "GIL",
+    "async",
+    "race condition",
+    "mutex",
+    "lock"
+  ],
+  "objectives": [
+    "Explain the memory difference between two OS processes (isolated address spaces) vs two threads in one process (shared heap).",
+    "Distinguish **Concurrency** (interleaving tasks on 1+ cores) from **Parallelism** (running simultaneously on multiple CPU cores).",
+    "Choose the right Python strategy: `asyncio` / threads for I/O-bound network waiting vs `multiprocessing` for CPU-bound crunching.",
+    "Spot race conditions on shared state and understand why locks/atomics exist."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-07-processes-threads-concurrency-obj-1",
+      "statement": "Explain the memory difference between two OS processes (isolated address spaces) vs two threads in one process (shared heap).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs07-p1"
+      ]
+    },
+    {
+      "id": "cs-07-processes-threads-concurrency-obj-2",
+      "statement": "Distinguish **Concurrency** (interleaving tasks on 1+ cores) from **Parallelism** (running simultaneously on multiple CPU cores).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs07-p2"
+      ]
+    },
+    {
+      "id": "cs-07-processes-threads-concurrency-obj-3",
+      "statement": "Choose the right Python strategy: `asyncio` / threads for I/O-bound network waiting vs `multiprocessing` for CPU-bound crunching.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs07-a1"
+      ]
+    },
+    {
+      "id": "cs-07-processes-threads-concurrency-obj-4",
+      "statement": "Spot race conditions on shared state and understand why locks/atomics exist.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "An OS **Process** is an independent program instance with its own virtual memory space, file descriptors, and at least one thread. Crashing one process does not corrupt another process’s memory.",
+      "A **Thread** is an execution path *inside* a process. Threads share the process’s heap memory (making communication fast, yet dangerous without locks if two threads mutate the same counter simultaneously — a **race condition**!).",
+      "**Concurrency** is dealing with multiple things at once (e.g., an async event loop or thread pool overlapping 50 slow HTTP network waits on 1 core). **Parallelism** is doing multiple things at the exact same instant across multiple CPU cores."
+    ],
+    "whyItExists": "Fetching 100 APIs sequentially takes `100 * 200ms = 20s`; fetching concurrently overlaps the network wait so all 100 finish in ~0.3s!",
+    "problemItSolves": "Keeps applications responsive and utilizes multi-core CPUs and network bandwidth efficiently.",
+    "definitions": [
+      {
+        "term": "I/O-Bound vs CPU-Bound",
+        "definition": "I/O-bound tasks spend most time waiting on network/disk (helped by `asyncio` or threads); CPU-bound tasks saturate CPU math (need multi-core parallelism)."
+      },
+      {
+        "term": "Race Condition",
+        "definition": "Bug where outcome depends on unpredictable thread scheduling order when mutating shared state without a lock."
+      }
+    ],
+    "realWorldExamples": [
+      "Even in this app, Python runs inside a **Web Worker** (separate OS thread from the browser UI thread) so executing a `while` loop doesn’t freeze button clicks!"
+    ],
+    "codeExamples": [
+      {
+        "title": "I/O concurrency speedup calculation",
+        "language": "python",
+        "code": "requests = 20\nper_req_ms = 250\nsequential_ms = requests * per_req_ms\nconcurrent_ms = per_req_ms  # overlapped I/O wait\nprint(f\"Sequential: {sequential_ms}ms vs Concurrent: ~{concurrent_ms}ms\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Adding 16 threads always makes Python math loops 16x faster.",
+        "reality": "In standard CPython, the Global Interpreter Lock (GIL) historically serializes bytecode execution across threads in one process (though Python 3.13/3.14 adds experimental free-threaded builds!). For CPU-bound math, use `ProcessPoolExecutor` / `multiprocessing`, while threads & `asyncio` excel at I/O-bound work because the GIL is released during network/disk waits."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "The OS scheduler context-switches CPU cores between runnable threads/processes; switching threads within the same process reuses virtual memory page tables, whereas switching processes swaps address spaces.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Read-Modify-Write Hazard",
+        "detail": "`counter += 1` is 3 steps (LOAD, ADD, STORE); two threads interleaving can lose an increment!"
+      },
+      {
+        "step": 2,
+        "title": "Mutual Exclusion (`Lock`)",
+        "detail": "`with lock:` ensures only one thread enters the critical section at a time."
+      }
+    ],
+    "deepDiveNote": "Browser Web Workers use message passing (`postMessage`) between isolated threads specifically to eliminate shared-memory race conditions."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-concurrency",
+    "title": "Concurrency vs Parallelism & Race Condition Simulator",
+    "description": "Compare Sequential, Concurrent (1-core interleaved), and Parallel (2-core simultaneous) timelines for I/O-bound vs CPU-bound tasks, and trigger an unlocked vs locked counter race.",
+    "whatYouAreSeeing": "CPU core lanes, I/O wait bars, and interleaved load/add/store steps."
+  },
+  "experiment": {
+    "title": "Simulate Unlocked Race Condition vs Locked Atomic Update",
+    "instructions": "Run the deterministic step-interleaving simulator to see how two threads executing `counter += 1` concurrently lose an update without a lock.",
+    "runtime": "pyodide",
+    "starterCode": "# SIMULATION: Why counter += 1 without a Lock loses updates!\ncounter = 0\n\n# Interleaving two threads doing counter += 1 simultaneously:\nt1_reg = counter       # Thread 1 loads 0\nt2_reg = counter       # Thread 2 loads 0 BEFORE Thread 1 stores!\nt1_reg += 1\ncounter = t1_reg       # Thread 1 stores 1\nt2_reg += 1\ncounter = t2_reg       # Thread 2 overwrites with 1!\n\nprint(\"Expected 2 after two increments, got:\", counter)\n",
+    "suggestedTweaks": [
+      "Add a simulated `lock_held` guard so Thread 2 waits until Thread 1 completes STORE."
+    ],
+    "whyItHappens": "`counter += 1` is NOT atomic at the bytecode/CPU level—it separates LOAD, ADD, and STORE.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_07_concurrency.py",
+      "terminalCommands": [
+        "python cs_07_concurrency.py"
+      ],
+      "comparisonNote": "In local Python 3.14.7, `concurrent.futures.ThreadPoolExecutor` and `ProcessPoolExecutor` spawn real OS threads/processes."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs07-p1",
+      "kind": "mcq",
+      "title": "Choosing Concurrency Strategy",
+      "prompt": "You need to download 200 JSON files from 200 URLs (mostly waiting on network responses). Which approach gives the biggest speedup cleanly?",
+      "options": [
+        "Single-threaded sequential loop",
+        "Concurrency (`asyncio` or `ThreadPoolExecutor`) overlapping network I/O waits",
+        "Using a `tuple` instead of a `list`",
+        "Disabling TLS"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Network downloads are I/O-bound, not CPU-bound."
+      ],
+      "explanation": "I/O-bound tasks overlap network wait times cleanly via `asyncio` or threads."
+    },
+    {
+      "id": "cs07-p2",
+      "kind": "coding",
+      "title": "Compute I/O Concurrency vs Sequential Wall Time",
+      "prompt": "Write `estimate_batch_time(durations_ms: list[int], max_workers: int) -> int` simulating a greedy worker pool of size `max_workers`: assign each next task in `durations_ms` to whichever worker becomes free earliest, and return total completion time (when the last worker finishes).",
+      "starterCode": "import heapq\n\ndef estimate_batch_time(durations_ms: list[int], max_workers: int) -> int:\n    # TODO: Use a min-heap of worker finish times initialized to [0] * max_workers\n    pass\n",
+      "pythonTestHarness": "assert estimate_batch_time([100, 100, 100], 1) == 300\nassert estimate_batch_time([100, 100, 100], 3) == 100\nassert estimate_batch_time([300, 100, 150, 200], 2) == 450\nassert estimate_batch_time([], 4) == 0\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Pop earliest worker `t = heapq.heappop(workers)`, push `t + dur`, and at the end return `max(workers)`."
+      ],
+      "explanation": "A worker pool bounds concurrency (`max_workers`) so you don’t overwhelm target APIs while still cutting total wait time dramatically.",
+      "solutionCode": "import heapq\n\ndef estimate_batch_time(durations_ms: list[int], max_workers: int) -> int:\n    if not durations_ms:\n        return 0\n    workers = [0] * max(1, max_workers)\n    heapq.heapify(workers)\n    for dur in durations_ms:\n        earliest = heapq.heappop(workers)\n        heapq.heappush(workers, earliest + dur)\n    return max(workers)"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Matching I/O concurrency vs CPU parallelism and protecting shared state prevents deadlocks and slow services.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Uses bounded `ThreadPoolExecutor` / `asyncio.Semaphore` when fetching multiple external REST APIs."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify process vs thread isolation and implement a race-condition detector.",
+    "questions": [
+      {
+        "id": "cs07-a1",
+        "kind": "mcq",
+        "title": "Memory Isolation",
+        "prompt": "Which statement accurately contrasts OS processes and threads?",
+        "options": [
+          "Threads have completely isolated memory; processes share one heap.",
+          "Processes have isolated virtual memory spaces; threads inside one process share the same heap memory.",
+          "Processes cannot run in parallel on multi-core CPUs.",
+          "Threads never need locks."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Remember why a browser tab crash in one process doesn’t crash your whole OS."
+        ],
+        "explanation": "Processes isolate memory; threads share memory inside one process."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs07-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Detect Unlocked Shared-Variable Races",
+      "prompt": "Write `detect_data_races(events: list[tuple[str, str, str, bool]]) -> list[str]` where each event is `(thread_id, op, var_name, lock_held)` with `op` in `{\"READ\", \"WRITE\"}`. Flag a variable name in sorted output if at least two DIFFERENT threads touch `var_name`, at least one access is `\"WRITE\"`, AND at least one access to `var_name` has `lock_held == False`.",
+      "starterCode": "def detect_data_races(events: list[tuple[str, str, str, bool]]) -> list[str]:\n    # TODO: Return sorted variable names exhibiting potential data races\n    pass\n",
+      "pythonTestHarness": "ev = [\n    (\"t1\", \"WRITE\", \"count\", False),\n    (\"t2\", \"READ\", \"count\", True),\n    (\"t1\", \"WRITE\", \"safe\", True),\n    (\"t2\", \"WRITE\", \"safe\", True),\n    (\"t1\", \"READ\", \"const\", False),\n    (\"t2\", \"READ\", \"const\", False),\n]\nassert detect_data_races(ev) == [\"count\"], detect_data_races(ev)\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Group per `var_name`: track `threads: set`, `has_write: bool`, and `has_unlocked: bool`."
+      ],
+      "explanation": "A classic data race occurs whenever 2+ threads access the same memory, at least one writes, and synchronization (lock) is missing.",
+      "solutionCode": "def detect_data_races(events: list[tuple[str, str, str, bool]]) -> list[str]:\n    info: dict[str, dict] = {}\n    for tid, op, var, locked in events:\n        entry = info.setdefault(var, {\"threads\": set(), \"write\": False, \"unlocked\": False})\n        entry[\"threads\"].add(tid)\n        if op == \"WRITE\":\n            entry[\"write\"] = True\n        if not locked:\n            entry[\"unlocked\"] = True\n    return sorted(\n        var for var, d in info.items()\n        if len(d[\"threads\"]) >= 2 and d[\"write\"] and d[\"unlocked\"]\n    )"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

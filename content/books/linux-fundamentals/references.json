@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-wsl-docs",
+      "title": "Microsoft WSL2 Documentation",
+      "url": "https://learn.microsoft.com/en-us/windows/wsl/",
+      "kind": "official-docs",
+      "notes": "Authoritative guide for installing and integrating Ubuntu with WSL2.",
+      "chapterIds": [
+        "linux-01-wsl2-ubuntu"
+      ]
+    },
+    {
+      "id": "ref-linux-man",
+      "title": "Linux man-pages Project",
+      "url": "https://www.kernel.org/doc/man-pages/",
+      "kind": "specification",
+      "notes": "System calls, filesystem hierarchy, and core POSIX utilities reference."
+    }
+  ]
+}

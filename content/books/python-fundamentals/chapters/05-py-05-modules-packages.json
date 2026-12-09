@@ -1,0 +1,295 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "py-05-modules-packages",
+  "slug": "modules-packages-imports",
+  "bookId": "python",
+  "moduleId": "python-fundamentals",
+  "moduleTitle": "Module 1: Python Fundamentals",
+  "order": 5,
+  "week": 3,
+  "title": "Modules, Packages and Imports",
+  "shortDescription": "Organize multi-file Python projects, understand `sys.path`, `sys.modules` caching, `__name__ == \"__main__\"`, and relative vs absolute imports.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-02-control-flow-functions"
+  ],
+  "prerequisiteConcepts": [
+    "py-02-control-flow-functions"
+  ],
+  "relatedChapters": [
+    "py-11-venv-dependencies",
+    "linux-02-filesystem-navigation"
+  ],
+  "keywords": [
+    "import",
+    "module",
+    "package",
+    "__init__.py",
+    "sys.path",
+    "sys.modules",
+    "__name__"
+  ],
+  "objectives": [
+    "Explain the difference between a module (`.py` file) and a package (directory of modules).",
+    "Trace how Python searches `sys.path` and caches imported modules in `sys.modules`.",
+    "Use `if __name__ == \"__main__\":` so modules can be both imported safely and run as scripts.",
+    "Diagnose `ModuleNotFoundError` and circular import issues."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-05-modules-packages-obj-1",
+      "statement": "Explain the difference between a module (`.py` file) and a package (directory of modules).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py05-p1"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages-obj-2",
+      "statement": "Trace how Python searches `sys.path` and caches imported modules in `sys.modules`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py05-p2"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages-obj-3",
+      "statement": "Use `if __name__ == \"__main__\":` so modules can be both imported safely and run as scripts.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py05-a1"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages-obj-4",
+      "statement": "Diagnose `ModuleNotFoundError` and circular import issues.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Real software does not live in a single 2,000-line script. In Python, every `.py` file is a **module**, and a directory containing modules (usually with an `__init__.py` file) is a **package**.",
+      "When you run `import json` or `from collector.parser import parse_rows`, Python locates the file, executes its top-level statements once, stores the resulting module object in `sys.modules`, and binds a local name in your file.",
+      "Because importing executes top-level code, running functions or network calls unconditionally at top level causes chaos when another file imports your module for testing. Wrapping CLI entrypoints inside `if __name__ == \"__main__\":` solves this."
+    ],
+    "whyItExists": "Modularization isolates responsibilities (HTTP fetching, parsing, CSV export, tests) into focused files with explicit interfaces.",
+    "problemItSolves": "Prevents name collisions across large codebases and enables unit testing individual functions without executing the whole application.",
+    "definitions": [
+      {
+        "term": "`sys.modules`",
+        "definition": "A dictionary caching already-loaded modules by name. Subsequent imports of the same module reuse the cached object instead of re-executing the file."
+      },
+      {
+        "term": "`__name__`",
+        "definition": "A built-in string attribute set to `\"__main__\"` for the script you executed directly, or to the module’s dotted import path (e.g. `\"collector.parser\"`) when imported."
+      }
+    ],
+    "realWorldExamples": [
+      "In your Personal Data Collector capstone, `pytest` imports `collector/cleaner.py`. Because the CLI runner sits inside `if __name__ == \"__main__\":`, `pytest` can test `clean_records()` without triggering live HTTP calls."
+    ],
+    "codeExamples": [
+      {
+        "title": "Clean package layout and __main__ guard",
+        "language": "python",
+        "code": "# collector/cleaner.py\ndef normalize_city(name: str) -> str:\n    return name.strip().title()\n\ndef main() -> None:\n    print(normalize_city(\"  berlin \"))\n\nif __name__ == \"__main__\":\n    # Runs ONLY when executed directly: python -m collector.cleaner\n    main()"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Importing the same module in 5 different files runs that module’s top-level code 5 times.",
+        "reality": "Python caches the module in `sys.modules` on the first import. All subsequent imports just grab a reference to that cached module."
+      },
+      {
+        "myth": "Avoid `from x import *` only because it looks messy.",
+        "reality": "`import *` pollutes your namespace, breaks static type/linter analysis, and can silently overwrite local names or functions if two modules define the same name."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Python’s import system (`importlib`) resolves module specs through `sys.meta_path` finders, checks `sys.modules` first, executes the module code object once, and binds names in the importer’s scope.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Cache Lookup (`sys.modules`)",
+        "detail": "If `\"math\"` is already a key in `sys.modules`, Python skips disk I/O and binds `math` immediately."
+      },
+      {
+        "step": 2,
+        "title": "Search `sys.path`",
+        "detail": "If not cached, Python searches the script’s directory (or CWD for `-m`), `PYTHONPATH`, standard library, and `.venv/Lib/site-packages`."
+      },
+      {
+        "step": 3,
+        "title": "Create & Execute Module Object",
+        "detail": "Python inserts an empty module object into `sys.modules` BEFORE executing the file (which explains why circular imports see partially initialized modules!)."
+      }
+    ],
+    "deepDiveNote": "On Windows + VS Code, running `python src/app.py` sets `sys.path[0]` to `src/`, whereas `python -m src.app` sets `sys.path[0]` to the project root. Always prefer `python -m package.module` for package-structured projects."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-modules",
+    "title": "Import Resolver & `sys.modules` Simulator",
+    "description": "Trace how `import` checks `sys.modules`, scans `sys.path` entries in order, sets `__name__`, and resolves circular vs clean dependency graphs.",
+    "whatYouAreSeeing": "The search path pipeline and live `sys.modules` cache table during script execution vs module import."
+  },
+  "experiment": {
+    "title": "Inspect `sys.modules`, `sys.path`, and Dynamic Module Creation",
+    "instructions": "Run the script to inspect `sys.path`, `sys.modules`, and create an in-memory module with `types.ModuleType` to see how `sys.modules` caching behaves.",
+    "runtime": "pyodide",
+    "starterCode": "import sys\nimport types\nimport math\n\nprint(\"__name__ in this runner:\", __name__)\nprint(\"First 3 sys.path entries:\", sys.path[:3])\nprint(\"Is 'math' cached in sys.modules?\", \"math\" in sys.modules)\n\n# Demonstrate how sys.modules caching works\ndemo_mod = types.ModuleType(\"demo_config\")\ndemo_mod.ENV = \"staging\"\nsys.modules[\"demo_config\"] = demo_mod\n\nimport demo_config as cfg1\nimport demo_config as cfg2\nprint(\"cfg1 is cfg2:\", cfg1 is cfg2, \"| ENV:\", cfg1.ENV)\n",
+    "suggestedTweaks": [
+      "Mutate `cfg1.ENV = \"prod\"` and print `cfg2.ENV` — because modules are singleton objects in `sys.modules`, both see `\"prod\"`.",
+      "Print `len(sys.modules)` to see how many modules Python loads just at startup."
+    ],
+    "whyItHappens": "`import demo_config` finds `\"demo_config\"` already present in `sys.modules` and returns the exact same module object reference to both `cfg1` and `cfg2`.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "exp_05_modules.py",
+      "terminalCommands": [
+        "python exp_05_modules.py"
+      ],
+      "comparisonNote": "In local Python 3.14.7, `sys.path` will contain your Windows folder paths and `.venv\\Lib\\site-packages` when activated."
+    }
+  },
+  "practice": [
+    {
+      "id": "py05-p1",
+      "kind": "mcq",
+      "title": "Understanding __name__",
+      "prompt": "Suppose `helper.py` is imported by `main.py` via `import helper`. Inside `helper.py`, what is `__name__`?",
+      "options": [
+        "\"__main__\"",
+        "\"helper\"",
+        "\"main.py\"",
+        "None"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Only the directly executed entry file gets `\"__main__\"`."
+      ],
+      "explanation": "When imported, `__name__` equals the module’s name (`\"helper\"`), so `if __name__ == \"__main__\":` is skipped."
+    },
+    {
+      "id": "py05-p2",
+      "kind": "coding",
+      "title": "Safe Module Cache Lookup Helper",
+      "prompt": "Write `loaded_stdlib_subset(names: list[str]) -> dict[str, bool]` that checks `sys.modules` (without importing anything new) and returns `{name: (name in sys.modules) for name in names}`.",
+      "starterCode": "import sys\n\ndef loaded_stdlib_subset(names: list[str]) -> dict[str, bool]:\n    # TODO: Return a dict mapping each name to whether it is currently in sys.modules\n    pass\n",
+      "pythonTestHarness": "import json\nres = loaded_stdlib_subset([\"sys\", \"json\", \"definitely_not_loaded_xyz\"])\nassert res == {\"sys\": True, \"json\": True, \"definitely_not_loaded_xyz\": False}, res\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check membership directly with `name in sys.modules`."
+      ],
+      "explanation": "Checking `sys.modules` lets diagnostic tools inspect loaded dependencies without side effects.",
+      "solutionCode": "import sys\n\ndef loaded_stdlib_subset(names: list[str]) -> dict[str, bool]:\n    return {name: (name in sys.modules) for name in names}"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Clean package boundaries keep projects maintainable as they grow from one script to a full CLI + test suite.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Uses `python -m my_pkg.cli` and `src/` layout so `pytest` imports the exact same package structure as production."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify import mechanics and solve the module dependency cycle check.",
+    "questions": [
+      {
+        "id": "py05-a1",
+        "kind": "mcq",
+        "title": "Fixing ModuleNotFoundError in Packages",
+        "prompt": "You have `project/collector/cli.py` which imports `from collector.parser import parse`. Running `python collector/cli.py` fails with `ModuleNotFoundError: No module named 'collector'`. What is the cleanest fix?",
+        "options": [
+          "Copy `parser.py` into `collector/collector/parser.py`.",
+          "Run from `project/` using `python -m collector.cli`.",
+          "Delete `__init__.py` and put everything in one file.",
+          "Hardcode `C:\\Users\\...` into `sys.path` inside `cli.py`."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`python -m` puts the current working directory (`project/`) on `sys.path[0]`."
+        ],
+        "explanation": "Running `python -m collector.cli` from the project root resolves top-level package `collector` cleanly."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py05-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Detect Circular Import Dependencies",
+      "prompt": "Write `has_circular_import(deps: dict[str, list[str]]) -> bool` where `deps` maps each module name to the list of modules it imports. Return `True` if any import cycle exists (e.g., `a -> b -> a`), else `False`.",
+      "starterCode": "def has_circular_import(deps: dict[str, list[str]]) -> bool:\n    # TODO: Use DFS with visiting/visited sets to detect a cycle\n    pass\n",
+      "pythonTestHarness": "assert has_circular_import({\"a\": [\"b\"], \"b\": [\"c\"], \"c\": []}) is False\nassert has_circular_import({\"a\": [\"b\"], \"b\": [\"a\"]}) is True\nassert has_circular_import({\"main\": [\"auth\", \"db\"], \"auth\": [\"db\"], \"db\": []}) is False\nassert has_circular_import({\"x\": [\"y\"], \"y\": [\"z\"], \"z\": [\"x\"]}) is True\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Track two sets: `visiting` (currently on the recursion stack) and `visited` (completely explored and safe).",
+        "If DFS encounters a neighbor already in `visiting`, there is a cycle -> return `True`."
+      ],
+      "explanation": "Dependency graphs in packages must form a DAG (directed acyclic graph). Detecting cycles with 3-state DFS prevents circular `ImportError` bugs.",
+      "solutionCode": "def has_circular_import(deps: dict[str, list[str]]) -> bool:\n    visiting: set[str] = set()\n    visited: set[str] = set()\n\n    def dfs(node: str) -> bool:\n        if node in visiting:\n            return True\n        if node in visited:\n            return False\n        visiting.add(node)\n        for nxt in deps.get(node, []):\n            if dfs(nxt):\n                return True\n        visiting.remove(node)\n        visited.add(node)\n        return False\n\n    return any(dfs(mod) for mod in deps)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

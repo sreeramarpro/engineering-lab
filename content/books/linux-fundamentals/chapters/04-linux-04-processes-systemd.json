@@ -1,0 +1,309 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-04-processes-systemd",
+  "slug": "processes-services-systemd",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 4,
+  "week": 6,
+  "title": "Processes, Services and systemd",
+  "shortDescription": "Inspect running processes (`ps`, `top`, `pgrep`), send POSIX signals (`SIGTERM` vs `SIGKILL`), and manage background daemons with `systemd` and `journalctl`.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "linux-02-filesystem-navigation",
+    "linux-03-users-permissions"
+  ],
+  "prerequisiteConcepts": [
+    "linux-02-filesystem-navigation",
+    "linux-03-users-permissions"
+  ],
+  "relatedChapters": [
+    "cs-07-processes-threads-concurrency",
+    "py-10-logging-debugging"
+  ],
+  "keywords": [
+    "process",
+    "PID",
+    "PPID",
+    "ps",
+    "kill",
+    "SIGTERM",
+    "SIGKILL",
+    "systemd",
+    "systemctl",
+    "journalctl"
+  ],
+  "commands": [
+    "ps aux",
+    "pgrep -a python",
+    "kill -15 <pid>",
+    "kill -9 <pid>",
+    "systemctl status",
+    "journalctl -u"
+  ],
+  "objectives": [
+    "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
+    "Distinguish graceful shutdown (`SIGTERM` / `-15`) from forced termination (`SIGKILL` / `-9`).",
+    "Start, stop, enable, and check logs of background services using `systemctl` and `journalctl`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-04-processes-systemd-obj-1",
+      "statement": "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin04-p1"
+      ]
+    },
+    {
+      "id": "linux-04-processes-systemd-obj-2",
+      "statement": "Distinguish graceful shutdown (`SIGTERM` / `-15`) from forced termination (`SIGKILL` / `-9`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin04-p2"
+      ]
+    },
+    {
+      "id": "linux-04-processes-systemd-obj-3",
+      "statement": "Start, stop, enable, and check logs of background services using `systemctl` and `journalctl`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Every running program in Linux is a **process** identified by a unique Process ID (**PID**) and spawned by a parent process (**PPID**). At boot, the kernel starts PID 1 (`systemd` on Ubuntu), which spawns and supervises every other service.",
+      "When a process hangs or needs stopping, `kill <PID>` sends `SIGTERM` (signal 15), politely asking the program to flush buffers, close DB connections, and exit cleanly. Only if it ignores `SIGTERM` do you escalate to `kill -9 <PID>` (`SIGKILL`), which the kernel enforces immediately without cleanup.",
+      "Long-running backends (APIs, PostgreSQL, Nginx) are managed by **systemd unit files** (`/etc/systemd/system/collector.service`), letting you restart crashed services automatically and query logs via `journalctl`."
+    ],
+    "whyItExists": "Production scripts and web servers must run headless after you close your SSH session and restart automatically if they crash.",
+    "problemItSolves": "Gives operators lifecycle control, crash recovery, and centralized log inspection.",
+    "definitions": [
+      {
+        "term": "`SIGTERM` (15) vs `SIGKILL` (9)",
+        "definition": "`SIGTERM` can be caught by the application to run cleanup handlers; `SIGKILL` cannot be caught or ignored and terminates the process instantly."
+      },
+      {
+        "term": "`systemd` Unit File",
+        "definition": "Declarative `.service` INI file telling PID 1 what command (`ExecStart`), user (`User`), working directory, and restart policy (`Restart=on-failure`) to enforce."
+      }
+    ],
+    "realWorldExamples": [
+      "When a Python worker freezes, checking `ps aux | grep python`, trying `kill <PID>`, and inspecting `journalctl -u collector -n 50` for the crash reason."
+    ],
+    "codeExamples": [
+      {
+        "title": "Minimal systemd service unit (/etc/systemd/system/collector.service)",
+        "language": "ini",
+        "code": "[Unit]\nDescription=Personal Data Collector\nAfter=network-online.target\n\n[Service]\nUser=collector\nWorkingDirectory=/opt/collector\nExecStart=/opt/collector/.venv/bin/python -m collector\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=multi-user.target"
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "systemctl status nginx",
+        "summary": "Shows whether the `nginx` service is active/running, its main PID, memory usage, and latest log lines.",
+        "parts": [
+          {
+            "token": "systemctl",
+            "meaning": "CLI controller for systemd services"
+          },
+          {
+            "token": "status",
+            "meaning": "Inspect live runtime state and recent journal lines"
+          },
+          {
+            "token": "nginx",
+            "meaning": "Service unit name (`nginx.service`)"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Always use `kill -9` first because it’s faster.",
+        "reality": "`kill -9` prevents Python/databases from flushing buffered writes or releasing locks, risking corrupted files. Always try `kill <PID>` (`SIGTERM`) first."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "New Linux processes are created via `fork()`/`clone()` + `execve()`, forming a tree rooted at PID 1 (`systemd`).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "PID 1 (`systemd`)",
+        "detail": "Reaps orphaned child processes and supervises declared `.service` units."
+      },
+      {
+        "step": 2,
+        "title": "Signal Delivery",
+        "detail": "Kernel sets a pending signal bit on the target process; `SIGTERM` runs the process’s signal handler, whereas `SIGKILL` tears down the process immediately in kernel space."
+      }
+    ],
+    "deepDiveNote": "Note for Windows 11 WSL2: enable systemd inside `/etc/wsl.conf` (`[boot]\\nsystemd=true`) and run `wsl --shutdown` if you want `systemctl` active inside Ubuntu."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "linux-processes",
+    "title": "Process Tree (PID/PPID) & Signal Lifecycle Explorer",
+    "description": "Inspect a simulated Linux process tree rooted at `systemd` (PID 1), send `SIGTERM` vs `SIGKILL`, and watch graceful shutdown vs crash auto-restart.",
+    "whatYouAreSeeing": "Parent-child PID hierarchy, service status, and signal handling state transitions."
+  },
+  "experiment": {
+    "title": "Inspect `ps` Output & Parse Process Memory Usage",
+    "instructions": "Run the Python parser on simulated `ps aux` output, then run real `ps aux` inside Ubuntu WSL2.",
+    "runtime": "wsl-local",
+    "starterCode": "# SIMULATION: Parse sample 'ps aux' rows to find high-memory processes\nps_lines = [\n    \"root         1  0.0  0.1  systemd\",\n    \"student    412  1.4  2.8  python3 -m collector\",\n    \"postgres   518  0.5  6.2  postgres: main\",\n    \"student    890  0.0  0.2  bash\",\n]\n\nfor line in ps_lines:\n    parts = line.split(maxsplit=4)\n    user, pid, cpu, mem, cmd = parts[0], int(parts[1]), float(parts[2]), float(parts[3]), parts[4]\n    if mem >= 2.0:\n        print(f\"HIGH MEM PID={pid} user={user} mem={mem}% cmd={cmd}\")\n",
+    "suggestedTweaks": [
+      "Filter processes with `user == \"student\"` and sort by `%CPU` descending."
+    ],
+    "whyItHappens": "Every line in `ps aux` exposes user, PID, CPU%, MEM%, and the exact command line (`ExecStart`), making CLI diagnostics scriptable.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "proc_check.sh",
+      "terminalCommands": [
+        "ps -ef | head -n 15",
+        "ps aux --sort=-%mem | head -n 6"
+      ],
+      "comparisonNote": "In WSL2 with systemd disabled, PID 1 is `/init`; with `systemd=true` in `/etc/wsl.conf`, PID 1 is `/sbin/init` (systemd)."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin04-p1",
+      "kind": "mcq",
+      "title": "Graceful Shutdown Signal",
+      "prompt": "Which signal should you send first to let a Python worker finish its current record and close files before exiting?",
+      "options": [
+        "SIGKILL (9)",
+        "SIGTERM (15)",
+        "SIGSEGV (11)",
+        "SIGSTOP (19)"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Default `kill <pid>` sends signal 15."
+      ],
+      "explanation": "`SIGTERM` (15) lets applications run shutdown cleanup; `SIGKILL` (9) kills without cleanup."
+    },
+    {
+      "id": "lin04-p2",
+      "kind": "coding",
+      "title": "Build a Process Tree Ancestor Finder",
+      "prompt": "Write `trace_ancestors(procs: dict[int, int], pid: int) -> list[int]` where `procs` maps `{pid: ppid}`. Return the chain from `pid` up to root PID `1` (stop if `pid == 1` or parent missing).",
+      "starterCode": "def trace_ancestors(procs: dict[int, int], pid: int) -> list[int]:\n    # TODO: Walk up ppid links from pid to 1\n    pass\n",
+      "pythonTestHarness": "tree = {1: 0, 100: 1, 205: 100, 310: 205}\nassert trace_ancestors(tree, 310) == [310, 205, 100, 1]\nassert trace_ancestors(tree, 1) == [1]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Loop `while cur in procs and cur != 0:` appending `cur` and updating `cur = procs[cur]`, stopping after `1` (or break on cycle)."
+      ],
+      "explanation": "Tracing PPID chains shows which supervisor (like `systemd`, `sshd`, or `bash`) spawned any process.",
+      "solutionCode": "def trace_ancestors(procs: dict[int, int], pid: int) -> list[int]:\n    chain: list[int] = []\n    seen: set[int] = set()\n    cur = pid\n    while cur in procs and cur != 0 and cur not in seen:\n        seen.add(cur)\n        chain.append(cur)\n        if cur == 1:\n            break\n        cur = procs[cur]\n    return chain"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Process management and systemd units turn one-off scripts into reliable background services.",
+    "useCases": [
+      {
+        "role": "Platform / Backend Engineer",
+        "scenario": "Runs APIs under `systemd` with `Restart=on-failure` and inspects crashes via `journalctl`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify systemd unit behavior and implement the unit parser.",
+    "questions": [
+      {
+        "id": "lin04-a1",
+        "kind": "mcq",
+        "title": "Inspecting Service Logs",
+        "prompt": "Which command displays logs specifically for the `collector.service` systemd unit?",
+        "options": [
+          "cat /etc/systemd/collector.log",
+          "journalctl -u collector.service",
+          "ps aux collector",
+          "chmod +r collector"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`journalctl` queries systemd’s structured binary journal; `-u` filters by unit."
+        ],
+        "explanation": "`journalctl -u collector.service` retrieves logs scoped to that service."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin04-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Validate systemd Service Unit",
+      "prompt": "Write `validate_service_unit(lines: list[str]) -> list[str]` that parses INI lines (`[Section]` and `Key=Value`) and returns a list of missing required fields from `{\"Description\", \"ExecStart\", \"Restart\"}`. Return `[]` if all 3 are present with non-empty values.",
+      "starterCode": "def validate_service_unit(lines: list[str]) -> list[str]:\n    # TODO: Parse Key=Value lines and return sorted missing keys from ['Description', 'ExecStart', 'Restart']\n    pass\n",
+      "pythonTestHarness": "good = [\"[Unit]\", \"Description=Worker\", \"[Service]\", \"ExecStart=/usr/bin/python3 app.py\", \"Restart=always\"]\nassert validate_service_unit(good) == []\nbad = [\"[Unit]\", \"Description=\", \"[Service]\", \"ExecStart=/bin/true\"]\nassert validate_service_unit(bad) == [\"Description\", \"Restart\"]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Ignore `[...]` headers and `#` comments; split on `\"=\"`, check non-empty values."
+      ],
+      "explanation": "Validating unit files before `systemctl daemon-reload` catches missing `ExecStart` or `Restart` directives early.",
+      "solutionCode": "def validate_service_unit(lines: list[str]) -> list[str]:\n    present: set[str] = set()\n    for raw in lines:\n        s = raw.strip()\n        if not s or s.startswith((\"#\", \"[\")) or \"=\" not in s:\n            continue\n        k, v = s.split(\"=\", 1)\n        if v.strip():\n            present.add(k.strip())\n    required = [\"Description\", \"ExecStart\", \"Restart\"]\n    return sorted(req for req in required if req not in present)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,320 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-03-users-permissions",
+  "slug": "users-groups-permissions-ownership",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 3,
+  "week": 3,
+  "title": "Users, Groups, Permissions and Ownership",
+  "shortDescription": "Decode `drwxr-xr-x`, read/write/execute bits for files vs directories, `chmod` octal/symbolic modes, `chown`, and `sudo` least privilege.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "linux-02-filesystem-navigation"
+  ],
+  "prerequisiteConcepts": [
+    "linux-02-filesystem-navigation"
+  ],
+  "relatedChapters": [
+    "linux-04-processes-systemd",
+    "git-04-gitignore-hygiene"
+  ],
+  "keywords": [
+    "chmod",
+    "chown",
+    "sudo",
+    "rwx",
+    "octal",
+    "755",
+    "644",
+    "600",
+    "UID",
+    "GID"
+  ],
+  "commands": [
+    "id",
+    "whoami",
+    "chmod 755",
+    "chmod +x",
+    "chown user:group",
+    "sudo"
+  ],
+  "objectives": [
+    "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
+    "Convert between symbolic (`rwxr-xr--`) and octal (`754`) permission modes.",
+    "Explain why execute (`x`) means \"run as program\" on a file, but \"enter/traverse (`cd`)\" on a directory.",
+    "Apply least privilege (e.g., `chmod 600 ~/.ssh/id_ed25519` rather than `chmod 777`)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-03-users-permissions-obj-1",
+      "statement": "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin03-p1"
+      ]
+    },
+    {
+      "id": "linux-03-users-permissions-obj-2",
+      "statement": "Convert between symbolic (`rwxr-xr--`) and octal (`754`) permission modes.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin03-p2"
+      ]
+    },
+    {
+      "id": "linux-03-users-permissions-obj-3",
+      "statement": "Explain why execute (`x`) means \"run as program\" on a file, but \"enter/traverse (`cd`)\" on a directory.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin03-a1"
+      ]
+    },
+    {
+      "id": "linux-03-users-permissions-obj-4",
+      "statement": "Apply least privilege (e.g., `chmod 600 ~/.ssh/id_ed25519` rather than `chmod 777`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin03-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Linux is a multi-user operating system from the ground up. Every file has an **owner user** and an **owner group**, and every process runs as a user ID (UID).",
+      "Permissions are split into three triads: **User/Owner (u)**, **Group (g)**, and **Others (o)**. Each triad has three bits: **Read (r=4)**, **Write (w=2)**, and **Execute (x=1)**.",
+      "Summing those weights produces familiar octal numbers: `7` (`4+2+1 = rwx`), `6` (`4+2 = rw-`), `5` (`4+1 = r-x`), `4` (`r--`), `0` (`---`). Thus `chmod 755 script.sh` gives owner `rwx`, group `r-x`, others `r-x`."
+    ],
+    "whyItExists": "Isolates users, web servers (`www-data`), and databases (`postgres`) so compromising one service cannot read SSH keys or overwrite system binaries.",
+    "problemItSolves": "Prevents accidental privilege escalation and unauthorized file modification.",
+    "definitions": [
+      {
+        "term": "`chmod 600` (Owner Read/Write Only)",
+        "definition": "Mandatory permission for private SSH keys and `.env` secret files (`-rw-------`). SSH literally refuses to use a key if Group or Others can read it!"
+      },
+      {
+        "term": "`sudo`",
+        "definition": "Temporarily executes a single command as `root` (UID 0) after authentication, avoiding staying logged in as `root` permanently."
+      }
+    ],
+    "realWorldExamples": [
+      "Writing a bash automation script and getting `Permission denied` until you add execute permission with `chmod +x deploy.sh`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Common permission commands in Linux",
+        "language": "bash",
+        "code": "id                         # Show current uid, gid, and groups\nchmod +x run_collector.sh  # Allow executing the script\nchmod 600 ~/.ssh/id_ed25519 # Protect private SSH key\nsudo chown www-data:www-data /var/www/app"
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "chmod 750 deploy.sh",
+        "summary": "Sets `rwxr-x---`: owner can read/write/run, group can read/run, others have zero access.",
+        "parts": [
+          {
+            "token": "chmod",
+            "meaning": "Change mode bits"
+          },
+          {
+            "token": "7",
+            "meaning": "Owner: 4(r)+2(w)+1(x) = rwx"
+          },
+          {
+            "token": "5",
+            "meaning": "Group: 4(r)+0(w)+1(x) = r-x"
+          },
+          {
+            "token": "0",
+            "meaning": "Others: 0 = ---"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Whenever you get `Permission denied`, run `chmod 777` to fix it.",
+        "reality": "`chmod 777` lets every user and compromised daemon on the machine modify or execute the file. Always grant the minimum required permissions (`644` for data, `755` for scripts, `600` for secrets)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "The kernel stores permissions as a 12-bit mode field inside the inode (`st_mode`). On `open()` or `execve()`, the kernel compares process EUID/EGID against the inode’s UID, GID, and matching triad.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Root Bypass",
+        "detail": "UID 0 (`root`) bypasses standard `rwx` checks (except `x` requires at least one execute bit)."
+      },
+      {
+        "step": 2,
+        "title": "Owner -> Group -> Other Match",
+        "detail": "If process UID == file UID, ONLY the Owner triad applies (even if Group has more rights!)."
+      }
+    ],
+    "deepDiveNote": "If a file is owned by `alice` with permissions `070` (`----rwx---`) and `alice` belongs to that group, `alice` is STILL denied access because Owner triad (`---`) takes precedence over Group triad!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "linux-permissions",
+    "title": "Interactive `rwx` & Octal Permission Calculator",
+    "description": "Toggle Read/Write/Execute checkboxes for Owner, Group, and Others to compute exact octal (`755`), symbolic (`-rwxr-xr-x`), and `chmod` commands live.",
+    "whatYouAreSeeing": "Live binary bitmask (`4-2-1`), octal digits, and real-world security warnings (e.g., flagging `777` or exposed SSH keys)."
+  },
+  "experiment": {
+    "title": "Decode Symbolic Modes to Octal & Audit Security",
+    "instructions": "Run the Python permission parser simulation, then create a dummy file in WSL2 and test `chmod 644` vs `chmod +x`.",
+    "runtime": "wsl-local",
+    "starterCode": "# SIMULATION: Parse 'rwxr-xr--' -> '754'\ndef symbolic_to_octal(perm_9: str) -> str:\n    weights = {\"r\": 4, \"w\": 2, \"x\": 1, \"-\": 0}\n    digits = []\n    for i in range(0, 9, 3):\n        triad = perm_9[i:i+3]\n        digits.append(str(sum(weights[ch] for ch in triad)))\n    return \"\".join(digits)\n\nfor sample in [\"rwxr-xr-x\", \"rw-r--r--\", \"rw-------\", \"rwxrwxrwx\"]:\n    octal = symbolic_to_octal(sample)\n    print(f\"-{sample}  ==  chmod {octal}\")\n",
+    "suggestedTweaks": [
+      "Write the reverse function `octal_to_symbolic(\"750\")` -> `\"rwxr-x---\"`."
+    ],
+    "whyItHappens": "Each 3-character triad encodes a single base-8 digit from 0 (`---`) to 7 (`rwx`).",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "perm_test.sh",
+      "terminalCommands": [
+        "touch ~/secret.key && chmod 600 ~/secret.key && ls -l ~/secret.key",
+        "echo \"#!/usr/bin/env bash\necho ok\" > ~/hello.sh && chmod +x ~/hello.sh && ~/hello.sh"
+      ],
+      "comparisonNote": "Notice that `chmod +x` only works reliably on native Linux `ext4` (`~/`), not on `/mnt/c`!"
+    }
+  },
+  "practice": [
+    {
+      "id": "lin03-p1",
+      "kind": "mcq",
+      "title": "Decoding Octal 640",
+      "prompt": "What permissions does `chmod 640 config.env` grant?",
+      "options": [
+        "-rw-r----- (Owner read/write, Group read, Others none)",
+        "-rwxr----- (Owner all, Group read, Others none)",
+        "-rw-rw-r-- (Owner & Group rw, Others read)",
+        "-r--r----- (Read-only for everyone)"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "6 = 4+2 (`rw-`), 4 = 4 (`r--`), 0 = `---`."
+      ],
+      "explanation": "6 is `rw-`, 4 is `r--`, and 0 is `---`."
+    },
+    {
+      "id": "lin03-p2",
+      "kind": "coding",
+      "title": "Convert Octal Mode to Symbolic `rwx`",
+      "prompt": "Write `octal_to_rwx(mode: str) -> str` converting a 3-digit octal string like `\"750\"` into `\"rwxr-x---\"`.",
+      "starterCode": "def octal_to_rwx(mode: str) -> str:\n    # TODO: Convert 3 octal digits ('0'-'7') to 9-char rwx string\n    pass\n",
+      "pythonTestHarness": "assert octal_to_rwx(\"755\") == \"rwxr-xr-x\"\nassert octal_to_rwx(\"600\") == \"rw-------\"\nassert octal_to_rwx(\"640\") == \"rw-r-----\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "For each digit `d = int(ch)`, check `d & 4`, `d & 2`, `d & 1`."
+      ],
+      "explanation": "Bitmask checks (`& 4`, `& 2`, `& 1`) map directly to kernel inode bit flags.",
+      "solutionCode": "def octal_to_rwx(mode: str) -> str:\n    out = []\n    for ch in mode.strip():\n        val = int(ch)\n        out.append(\"r\" if val & 4 else \"-\")\n        out.append(\"w\" if val & 2 else \"-\")\n        out.append(\"x\" if val & 1 else \"-\")\n    return \"\".join(out)"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Least-privilege permissions protect credentials, SSH keys, and production scripts.",
+    "useCases": [
+      {
+        "role": "Security / DevOps Engineer",
+        "scenario": "Locks down `.ssh/id_ed25519` to `600` and API service accounts to read-only config access."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify directory execute semantics and complete the permission auditor.",
+    "questions": [
+      {
+        "id": "lin03-a1",
+        "kind": "mcq",
+        "title": "Directory Execute Bit",
+        "prompt": "What does removing the execute (`x`) permission from a directory (`chmod -x mydir`) prevent?",
+        "options": [
+          "Listing filenames with plain `ls`",
+          "Entering the directory (`cd mydir`) or accessing files inside it by path",
+          "Deleting the directory as root",
+          "Nothing; `x` only applies to scripts"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "On directories, `r` allows reading filenames, while `x` allows traversing/entering."
+        ],
+        "explanation": "Directory `x` (search/traverse bit) is required to `cd` into or access inodes inside that folder."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin03-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Private Key Permission Auditor",
+      "prompt": "Write `flag_insecure_keys(files: dict[str, str]) -> list[str]` taking `{filepath: 3_digit_octal_mode}` and returning a sorted list of files whose Group or Others digit is non-zero (i.e. anything looser than `600`/`400`/`700`).",
+      "starterCode": "def flag_insecure_keys(files: dict[str, str]) -> list[str]:\n    # TODO: Return sorted filepaths where group or others permission != '0'\n    pass\n",
+      "pythonTestHarness": "res = flag_insecure_keys({\n    \"/home/a/.ssh/id_ed25519\": \"600\",\n    \"/home/b/.ssh/id_rsa\": \"644\",\n    \"/home/c/.ssh/backup\": \"400\",\n    \"/home/d/.ssh/shared\": \"660\",\n})\nassert res == [\"/home/b/.ssh/id_rsa\", \"/home/d/.ssh/shared\"], res\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check `mode[1] != \"0\" or mode[2] != \"0\"`."
+      ],
+      "explanation": "SSH clients reject private keys whenever Group or Others bits are non-zero.",
+      "solutionCode": "def flag_insecure_keys(files: dict[str, str]) -> list[str]:\n    return sorted(\n        path for path, mode in files.items()\n        if len(mode) == 3 and (mode[1] != \"0\" or mode[2] != \"0\")\n    )"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

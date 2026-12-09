@@ -1,0 +1,289 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "networking-outcome-1",
+      "statement": "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-2",
+      "statement": "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-3",
+      "statement": "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net03-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-4",
+      "statement": "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-5",
+      "statement": "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-6",
+      "statement": "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [
+    "cs"
+  ],
+  "externalPrerequisites": [
+    "cs-06-memory-cpu-storage"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "cs-06-memory-cpu-storage",
+      "toConcept": "net-01-ip-ports-subnetting",
+      "relation": "prerequisite",
+      "chapterId": "net-01-ip-ports-subnetting"
+    },
+    {
+      "fromConcept": "net-01-ip-ports-subnetting",
+      "toConcept": "net-02-tcp-vs-udp",
+      "relation": "prerequisite",
+      "chapterId": "net-02-tcp-vs-udp"
+    },
+    {
+      "fromConcept": "net-01-ip-ports-subnetting",
+      "toConcept": "net-03-dns-resolution",
+      "relation": "prerequisite",
+      "chapterId": "net-03-dns-resolution"
+    },
+    {
+      "fromConcept": "net-02-tcp-vs-udp",
+      "toConcept": "net-03-dns-resolution",
+      "relation": "prerequisite",
+      "chapterId": "net-03-dns-resolution"
+    },
+    {
+      "fromConcept": "net-02-tcp-vs-udp",
+      "toConcept": "net-04-http-methods-status",
+      "relation": "prerequisite",
+      "chapterId": "net-04-http-methods-status"
+    },
+    {
+      "fromConcept": "net-03-dns-resolution",
+      "toConcept": "net-04-http-methods-status",
+      "relation": "prerequisite",
+      "chapterId": "net-04-http-methods-status"
+    },
+    {
+      "fromConcept": "net-03-dns-resolution",
+      "toConcept": "net-05-https-tls-certs",
+      "relation": "prerequisite",
+      "chapterId": "net-05-https-tls-certs"
+    },
+    {
+      "fromConcept": "net-04-http-methods-status",
+      "toConcept": "net-05-https-tls-certs",
+      "relation": "prerequisite",
+      "chapterId": "net-05-https-tls-certs"
+    },
+    {
+      "fromConcept": "net-01-ip-ports-subnetting",
+      "toConcept": "net-06-firewalls-proxies-lb",
+      "relation": "prerequisite",
+      "chapterId": "net-06-firewalls-proxies-lb"
+    },
+    {
+      "fromConcept": "net-04-http-methods-status",
+      "toConcept": "net-06-firewalls-proxies-lb",
+      "relation": "prerequisite",
+      "chapterId": "net-06-firewalls-proxies-lb"
+    },
+    {
+      "fromConcept": "net-05-https-tls-certs",
+      "toConcept": "net-06-firewalls-proxies-lb",
+      "relation": "prerequisite",
+      "chapterId": "net-06-firewalls-proxies-lb"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "net-01-ip-ports-subnetting",
+      "order": 1,
+      "objectiveIds": [
+        "net-01-ip-ports-subnetting-obj-1",
+        "net-01-ip-ports-subnetting-obj-2",
+        "net-01-ip-ports-subnetting-obj-3",
+        "net-01-ip-ports-subnetting-obj-4"
+      ],
+      "prerequisites": [
+        "cs-06-memory-cpu-storage"
+      ]
+    },
+    {
+      "chapterId": "net-02-tcp-vs-udp",
+      "order": 2,
+      "objectiveIds": [
+        "net-02-tcp-vs-udp-obj-1",
+        "net-02-tcp-vs-udp-obj-2",
+        "net-02-tcp-vs-udp-obj-3"
+      ],
+      "prerequisites": [
+        "net-01-ip-ports-subnetting"
+      ]
+    },
+    {
+      "chapterId": "net-03-dns-resolution",
+      "order": 3,
+      "objectiveIds": [
+        "net-03-dns-resolution-obj-1",
+        "net-03-dns-resolution-obj-2",
+        "net-03-dns-resolution-obj-3"
+      ],
+      "prerequisites": [
+        "net-01-ip-ports-subnetting",
+        "net-02-tcp-vs-udp"
+      ]
+    },
+    {
+      "chapterId": "net-04-http-methods-status",
+      "order": 4,
+      "objectiveIds": [
+        "net-04-http-methods-status-obj-1",
+        "net-04-http-methods-status-obj-2",
+        "net-04-http-methods-status-obj-3"
+      ],
+      "prerequisites": [
+        "net-02-tcp-vs-udp",
+        "net-03-dns-resolution"
+      ]
+    },
+    {
+      "chapterId": "net-05-https-tls-certs",
+      "order": 5,
+      "objectiveIds": [
+        "net-05-https-tls-certs-obj-1",
+        "net-05-https-tls-certs-obj-2",
+        "net-05-https-tls-certs-obj-3"
+      ],
+      "prerequisites": [
+        "net-03-dns-resolution",
+        "net-04-http-methods-status"
+      ]
+    },
+    {
+      "chapterId": "net-06-firewalls-proxies-lb",
+      "order": 6,
+      "objectiveIds": [
+        "net-06-firewalls-proxies-lb-obj-1",
+        "net-06-firewalls-proxies-lb-obj-2",
+        "net-06-firewalls-proxies-lb-obj-3"
+      ],
+      "prerequisites": [
+        "net-01-ip-ports-subnetting",
+        "net-04-http-methods-status",
+        "net-05-https-tls-certs"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "net-01-ip-ports-subnetting",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-01-ip-ports-subnetting-obj-1",
+        "net-01-ip-ports-subnetting-obj-2",
+        "net-01-ip-ports-subnetting-obj-3",
+        "net-01-ip-ports-subnetting-obj-4"
+      ]
+    },
+    {
+      "chapterId": "net-02-tcp-vs-udp",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-02-tcp-vs-udp-obj-1",
+        "net-02-tcp-vs-udp-obj-2",
+        "net-02-tcp-vs-udp-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-03-dns-resolution",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-03-dns-resolution-obj-1",
+        "net-03-dns-resolution-obj-2",
+        "net-03-dns-resolution-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-04-http-methods-status",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-04-http-methods-status-obj-1",
+        "net-04-http-methods-status-obj-2",
+        "net-04-http-methods-status-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-05-https-tls-certs",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-05-https-tls-certs-obj-1",
+        "net-05-https-tls-certs-obj-2",
+        "net-05-https-tls-certs-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-06-firewalls-proxies-lb",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net-06-firewalls-proxies-lb-obj-1",
+        "net-06-firewalls-proxies-lb-obj-2",
+        "net-06-firewalls-proxies-lb-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Calculate IPv4 CIDR subnets and map traffic to transport ports.",
+    "Explain TCP vs UDP trade-offs, DNS resolution paths, HTTP semantics, TLS certificates, and reverse proxies."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Topic reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

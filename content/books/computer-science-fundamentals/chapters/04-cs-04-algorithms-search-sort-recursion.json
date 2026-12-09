@@ -1,0 +1,273 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-04-algorithms-search-sort-recursion",
+  "slug": "algorithms-searching-sorting-recursion",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 4,
+  "week": 4,
+  "title": "Algorithms: Searching, Sorting and Recursion",
+  "shortDescription": "Compare linear vs binary search (O(n) vs O(log n)), trace sorting algorithms (Insertion, Merge, Timsort), and understand recursion base cases & call stacks.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "cs-01-arrays-lists",
+    "cs-03-stacks-queues"
+  ],
+  "prerequisiteConcepts": [
+    "cs-01-arrays-lists",
+    "cs-03-stacks-queues"
+  ],
+  "relatedChapters": [
+    "cs-05-big-o-complexity",
+    "py-02-control-flow-functions"
+  ],
+  "keywords": [
+    "binary search",
+    "linear search",
+    "sorting",
+    "merge sort",
+    "recursion",
+    "base case",
+    "Timsort"
+  ],
+  "objectives": [
+    "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
+    "Compare O(n²) insertion/selection sorts against O(n log n) divide-and-conquer Merge Sort.",
+    "Write recursive functions with clear base cases and trace the resulting call stack."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-04-algorithms-search-sort-recursion-obj-1",
+      "statement": "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs04-p1"
+      ]
+    },
+    {
+      "id": "cs-04-algorithms-search-sort-recursion-obj-2",
+      "statement": "Compare O(n²) insertion/selection sorts against O(n log n) divide-and-conquer Merge Sort.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs04-p2"
+      ]
+    },
+    {
+      "id": "cs-04-algorithms-search-sort-recursion-obj-3",
+      "statement": "Write recursive functions with clear base cases and trace the resulting call stack.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs04-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "**Linear search** checks items one by one (O(n)). If data is sorted, **Binary Search** cuts the search space in half every step: checking 1 billion items takes at most ~30 comparisons (O(log n))!",
+      "**Sorting** orders data so binary search, grouping, and deduplication become fast. Simple quadratic sorts (Insertion Sort) run in O(n²); **Merge Sort** recursively splits the array in half and merges sorted halves in O(n log n). Python’s built-in `sorted()` uses **Timsort**, an adaptive hybrid of Merge Sort + Insertion Sort.",
+      "**Recursion** solves a problem by reducing it to smaller instances of itself until reaching a **base case** that stops recursion."
+    ],
+    "whyItExists": "Choosing O(n log n) / O(log n) algorithms over O(n²) / O(n) turns 10-minute batch jobs into 10-millisecond operations.",
+    "problemItSolves": "Enables fast lookup in sorted indexes, hierarchical tree/directory traversal, and divide-and-conquer problem decomposition.",
+    "definitions": [
+      {
+        "term": "Base Case",
+        "definition": "The smallest input in a recursive function that returns immediately without recursing further—preventing infinite recursion (`RecursionError`)."
+      }
+    ],
+    "realWorldExamples": [
+      "Git uses binary search (`git bisect`) across commit history to pinpoint the exact commit that broke a test in ~10 steps across 1,000 commits!"
+    ],
+    "codeExamples": [
+      {
+        "title": "Binary search (O(log n))",
+        "language": "python",
+        "code": "def binary_search(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Binary search works on any list.",
+        "reality": "Binary search ONLY works on **sorted** sequences! Running binary search on unsorted data produces wrong answers silently."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Each recursive call pushes a frame onto the call stack with its own local parameters until hitting the base case, then unwinds upward combining return values.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Divide",
+        "detail": "Split problem size (e.g., `[lo..hi]` -> half, or tree node -> children)."
+      },
+      {
+        "step": 2,
+        "title": "Base Case & Unwind",
+        "detail": "Leaf call returns directly; parent frames combine results as stack pops."
+      }
+    ],
+    "deepDiveNote": "Python’s `bisect` module in the standard library implements C-accelerated binary search (`bisect_left`, `bisect_right`)."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-algorithms",
+    "title": "Interactive Sorting & Binary Search + Recursion Visualizer",
+    "description": "Watch Insertion Sort vs Merge Sort step through comparisons/swaps, or run Binary Search on a sorted array to watch `lo`, `mid`, `hi` converge.",
+    "whatYouAreSeeing": "Array bars comparing elements, `lo/mid/hi` pointers, and operation counters."
+  },
+  "experiment": {
+    "title": "Compare Binary Search vs Linear Search Step Counts & Trace Recursion",
+    "instructions": "Run the search step counter and recursive directory-size calculator in Pyodide.",
+    "runtime": "pyodide",
+    "starterCode": "def count_binary_steps(n: int, target: int) -> int:\n    lo, hi = 0, n - 1\n    steps = 0\n    while lo <= hi:\n        steps += 1\n        mid = (lo + hi) // 2\n        if mid == target:\n            return steps\n        if mid < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return steps\n\nprint(\"Steps in 1,000,000 items (worst case):\", count_binary_steps(1_000_000, 999_998))\n\n# Recursive nested folder byte sum\ntree = {\"src\": {\"main.py\": 1200, \"utils\": {\"clean.py\": 800}}, \"README.md\": 400}\n\ndef total_bytes(node: dict | int, depth: int = 0) -> int:\n    if isinstance(node, int):\n        return node\n    return sum(total_bytes(child, depth + 1) for child in node.values())\n\nprint(\"Total tree bytes:\", total_bytes(tree))\n",
+    "suggestedTweaks": [
+      "Try `n = 1_000_000_000` (1 billion!) and notice binary search still needs <= 30 steps!"
+    ],
+    "whyItHappens": "Halving a billion 30 times reaches 1 (`2^30 = 1,073,741,824`).",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_04_algorithms.py",
+      "terminalCommands": [
+        "python cs_04_algorithms.py"
+      ],
+      "comparisonNote": "Identical in Pyodide and Python 3.14.7."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs04-p1",
+      "kind": "mcq",
+      "title": "Binary Search Precondition",
+      "prompt": "What precondition MUST hold for Binary Search to work correctly?",
+      "options": [
+        "The list must have even length.",
+        "The input sequence must be sorted.",
+        "All elements must be unique.",
+        "The target must be positive."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Binary search discards half the array assuming monotonic order."
+      ],
+      "explanation": "Sorted order is mandatory so comparing `nums[mid]` tells you which half can safely be discarded."
+    },
+    {
+      "id": "cs04-p2",
+      "kind": "coding",
+      "title": "Binary Search First Occurrence (`lower_bound`)",
+      "prompt": "Write `first_index(nums: list[int], target: int) -> int` on a sorted list that may contain duplicates, returning the SMALLEST index where `nums[i] == target`, or `-1` if absent.",
+      "starterCode": "def first_index(nums: list[int], target: int) -> int:\n    # TODO: Binary search finding leftmost match in O(log n)\n    pass\n",
+      "pythonTestHarness": "assert first_index([1, 2, 2, 2, 5], 2) == 1\nassert first_index([1, 2, 3], 4) == -1\nassert first_index([], 1) == -1\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "When `nums[mid] == target`, record `ans = mid` and keep searching left (`hi = mid - 1`)!"
+      ],
+      "explanation": "Standard binary search stops on any duplicate; continuing left finds the exact lower bound in O(log n).",
+      "solutionCode": "def first_index(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    ans = -1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            ans = mid\n            hi = mid - 1\n        elif nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return ans"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Binary search and recursion power database B-tree lookups, file tree walkers, and `git bisect`.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Recursively walks nested JSON payloads or directory trees and sorts records cleanly."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify recursion base-case mechanics and implement Merge Sort.",
+    "questions": [
+      {
+        "id": "cs04-a1",
+        "kind": "mcq",
+        "title": "Missing Base Case Consequence",
+        "prompt": "What happens when a recursive Python function forgets or skips its base case?",
+        "options": [
+          "It returns `None` immediately.",
+          "It keeps pushing stack frames until raising `RecursionError`.",
+          "Python converts it into a `while` loop.",
+          "It finishes in O(1)."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Each call consumes a stack frame until `sys.getrecursionlimit()` is exceeded."
+        ],
+        "explanation": "Unbounded recursion exhausts the call stack and raises `RecursionError`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs04-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Implement Recursive Merge Sort",
+      "prompt": "Write `merge_sort(nums: list[int]) -> list[int]` using recursive divide-and-conquer (do NOT call `.sort()` or `sorted()`). Return a new sorted list in O(n log n) time.",
+      "starterCode": "def merge_sort(nums: list[int]) -> list[int]:\n    # TODO: Base case len <= 1; split in half, recurse, merge sorted halves\n    pass\n",
+      "pythonTestHarness": "assert merge_sort([5, 1, 4, 2, 8, 5]) == [1, 2, 4, 5, 5, 8]\nassert merge_sort([]) == []\nassert merge_sort([42]) == [42]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Base case: `if len(nums) <= 1: return list(nums)`. Split at `mid = len(nums) // 2`."
+      ],
+      "explanation": "Merge Sort splits `log2(n)` levels deep and merges `n` elements per level, guaranteeing O(n log n) worst-case time.",
+      "solutionCode": "def merge_sort(nums: list[int]) -> list[int]:\n    if len(nums) <= 1:\n        return list(nums)\n    mid = len(nums) // 2\n    left = merge_sort(nums[:mid])\n    right = merge_sort(nums[mid:])\n    merged: list[int] = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            merged.append(left[i]); i += 1\n        else:\n            merged.append(right[j]); j += 1\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n    return merged"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

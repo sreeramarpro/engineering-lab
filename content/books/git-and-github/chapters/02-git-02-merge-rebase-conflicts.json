@@ -1,0 +1,290 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-02-merge-rebase-conflicts",
+  "slug": "merge-rebase-resolving-conflicts",
+  "bookId": "git",
+  "moduleId": "git-core",
+  "moduleTitle": "Version Control & Collaboration",
+  "order": 2,
+  "week": 4,
+  "title": "Merge, Rebase and Resolving Conflicts",
+  "shortDescription": "Compare fast-forward merge, 3-way merge, and rebase; read `<<<<<<< HEAD` conflict markers calmly; and follow the golden rule of rebasing.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "git-01-repos-commits-branches"
+  ],
+  "prerequisiteConcepts": [
+    "git-01-repos-commits-branches"
+  ],
+  "relatedChapters": [
+    "git-03-pull-requests-reviews"
+  ],
+  "keywords": [
+    "merge",
+    "fast-forward",
+    "3-way merge",
+    "rebase",
+    "conflict",
+    "<<<<<<<",
+    "=======",
+    ">>>>>>>",
+    "abort"
+  ],
+  "commands": [
+    "git merge main",
+    "git rebase main",
+    "git merge --abort",
+    "git rebase --continue",
+    "git status"
+  ],
+  "objectives": [
+    "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+    "Resolve `<<<<<<<` / `=======` / `>>>>>>>` conflict markers accurately and stage the resolution.",
+    "Apply the Golden Rule: NEVER rebase commits already pushed to a shared branch."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git-02-merge-rebase-conflicts-obj-1",
+      "statement": "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git02-p1"
+      ]
+    },
+    {
+      "id": "git-02-merge-rebase-conflicts-obj-2",
+      "statement": "Resolve `<<<<<<<` / `=======` / `>>>>>>>` conflict markers accurately and stage the resolution.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git02-p2"
+      ]
+    },
+    {
+      "id": "git-02-merge-rebase-conflicts-obj-3",
+      "statement": "Apply the Golden Rule: NEVER rebase commits already pushed to a shared branch.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "When your feature branch diverges from `main` (someone else merged commits to `main` while you worked), Git offers two ways to reconcile history: **merge** and **rebase**.",
+      "**Merge** (`git merge main`) creates a new merge commit with two parents, preserving the exact branching history. If `main` did not diverge, Git performs a **fast-forward** by simply sliding the pointer forward.",
+      "**Rebase** (`git rebase main`) replays your branch’s commits one by one on top of the latest `main`, producing a clean linear history—with brand-new commit SHAs.",
+      "Conflicts happen whenever both branches edited the exact same lines differently (or one deleted a file the other modified). Git pauses and inserts conflict markers (`<<<<<<< HEAD`, `=======`, `>>>>>>>`) so YOU decide the correct combined code."
+    ],
+    "whyItExists": "Automated tools cannot safely guess human intent when two engineers edit the same function simultaneously.",
+    "problemItSolves": "Preserves code correctness across parallel team work without silently overwriting teammates’ edits.",
+    "definitions": [
+      {
+        "term": "3-Way Merge",
+        "definition": "Compares three snapshots: the common ancestor (merge base), `HEAD` (ours), and incoming branch (theirs) to auto-merge non-overlapping edits and flag overlaps."
+      },
+      {
+        "term": "Golden Rule of Rebasing",
+        "definition": "Never rebase commits on a public/shared branch (like `main`) that teammates already pulled, because rewriting SHAs forces history divergence."
+      }
+    ],
+    "realWorldExamples": [
+      "Updating your private feature branch with `git fetch origin && git rebase origin/main` before opening a Pull Request, keeping PR diffs crisp."
+    ],
+    "codeExamples": [
+      {
+        "title": "Anatomy of a Git merge conflict",
+        "language": "python",
+        "code": "<<<<<<< HEAD (Your current branch)\nTIMEOUT_SECONDS = 10\n=======\nTIMEOUT_SECONDS = 15\n>>>>>>> origin/main (Incoming changes)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Merge conflicts mean you broke Git or lost your work.",
+        "reality": "Conflicts are normal and safe—Git has paused and preserved both versions in the file. And you can always cancel completely with `git merge --abort` or `git rebase --abort`!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Git compares `(base, ours, theirs)` line-by-line per file. If `ours == base` and `theirs` changed, Git takes `theirs` cleanly; if both changed differently, Git writes conflict markers and marks the path \"unmerged\" in `.git/index`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Find Merge Base",
+        "detail": "Computes common ancestor commit."
+      },
+      {
+        "step": 2,
+        "title": "3-Way Diff & Apply",
+        "detail": "Non-overlapping hunks merge automatically; overlapping hunks pause with conflict markers."
+      },
+      {
+        "step": 3,
+        "title": "Stage & Complete",
+        "detail": "Edit file to remove ALL markers, `git add <file>`, then `git commit` (merge) or `git rebase --continue`."
+      }
+    ],
+    "deepDiveNote": "During `git rebase`, `HEAD` points to the target branch (`main`) while your commits are replayed—so `ours` (`HEAD`) and `theirs` feel flipped compared to `git merge`! Always read the code inside the markers carefully rather than blindly clicking \"Accept Current\"."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-merge-rebase",
+    "title": "Merge vs Rebase & Conflict Resolution Simulator",
+    "description": "Toggle between `git merge main` and `git rebase main` on a diverged graph, then resolve a simulated conflict interactively.",
+    "whatYouAreSeeing": "Commit DAG before/after merge commit vs linear rebased commits, plus interactive 3-way conflict resolution."
+  },
+  "experiment": {
+    "title": "Simulate a 3-Way Merge Engine in Python",
+    "instructions": "Run the 3-way line merger simulation to see exactly when Git auto-merges vs emits `<<<<<<<` conflict markers.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: 3-way merge logic for a single config value\ndef three_way_merge(base: str, ours: str, theirs: str) -> str:\n    if ours == theirs:\n        return ours\n    if ours == base:\n        return theirs  # only theirs changed\n    if theirs == base:\n        return ours    # only ours changed\n    return f\"<<<<<<< HEAD\\n{ours}\\n=======\\n{theirs}\\n>>>>>>> incoming\"\n\nprint(\"Case 1 (only theirs changed):\", three_way_merge(\"v1\", \"v1\", \"v2\"))\nprint(\"Case 2 (both changed identically):\", three_way_merge(\"v1\", \"v2\", \"v2\"))\nprint(\"Case 3 (CONFLICT):\\n\" + three_way_merge(\"timeout=5\", \"timeout=10\", \"timeout=30\"))\n",
+    "suggestedTweaks": [
+      "Test when `theirs == base` and `ours` changed."
+    ],
+    "whyItHappens": "A 3-way merge needs the common `base`! Without `base`, seeing `\"v1\"` vs `\"v2\"` wouldn’t tell you which branch actually made the edit.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 / PowerShell (inside ~/git-practice)",
+      "filename": "git_conflict_drill.sh",
+      "terminalCommands": [
+        "git status",
+        "git merge --abort   # safe escape hatch during any paused merge"
+      ],
+      "comparisonNote": "Simulated only in browser; practice real conflict markers in `~/git-practice`."
+    }
+  },
+  "practice": [
+    {
+      "id": "git02-p1",
+      "kind": "mcq",
+      "title": "Safe Escape Hatch During a Messy Merge",
+      "prompt": "You started `git merge main`, ran into 12 unexpected conflicts, and want to return cleanly to your state right before running the merge. Which command do you run?",
+      "options": [
+        "git reset --hard origin/main",
+        "git merge --abort",
+        "rm -rf .git",
+        "git push --force"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Git provides a built-in `--abort` flag for paused merges and rebases."
+      ],
+      "explanation": "`git merge --abort` (or `git rebase --abort`) safely restores your branch to its pre-operation state."
+    },
+    {
+      "id": "git02-p2",
+      "kind": "coding",
+      "title": "Detect Unresolved Conflict Markers",
+      "prompt": "Write `has_conflict_markers(lines: list[str]) -> bool` returning `True` if any line starts with `\"<<<<<<<\"`, `\"=======\"`, or `\">>>>>>>\"`.",
+      "starterCode": "def has_conflict_markers(lines: list[str]) -> bool:\n    # TODO: Return True if any Git conflict marker prefix exists\n    pass\n",
+      "pythonTestHarness": "assert has_conflict_markers([\"x = 1\", \"<<<<<<< HEAD\", \"x = 2\", \"=======\", \"x = 3\", \">>>>>>> main\"]) is True\nassert has_conflict_markers([\"x = 2\", \"print('clean')\"]) is False\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `line.startswith((\"<<<<<<<\", \"=======\", \">>>>>>>\"))`."
+      ],
+      "explanation": "CI pre-commit hooks run checks like this so accidental conflict markers never get committed.",
+      "solutionCode": "def has_conflict_markers(lines: list[str]) -> bool:\n    return any(line.startswith((\"<<<<<<<\", \"=======\", \">>>>>>>\")) for line in lines)"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Calmly resolving merge conflicts without dropping teammate changes is an essential daily skill.",
+    "useCases": [
+      {
+        "role": "Team Developer",
+        "scenario": "Updates feature branch against `main`, resolves conflicts carefully, and re-runs `pytest` before pushing."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify rebase safety rules and implement a 3-way dict merger.",
+    "questions": [
+      {
+        "id": "git02-a1",
+        "kind": "mcq",
+        "title": "Golden Rule of Rebasing",
+        "prompt": "Why should you NEVER run `git rebase` on commits already pushed to a shared `main` branch?",
+        "options": [
+          "Git deletes the `main` branch automatically.",
+          "Rebase creates new commit SHAs, rewriting history and forcing teammates’ local branches out of sync.",
+          "Rebase only works on Python files.",
+          "Merge commits are prohibited on GitHub."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Replaying commits changes their parent SHAs and timestamps, producing new commit hashes."
+        ],
+        "explanation": "Rewriting shared history forces `--force` pushes and breaks teammates’ branches."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git02-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: 3-Way Key-Value Merger",
+      "prompt": "Write `merge_configs(base: dict[str, str], ours: dict[str, str], theirs: dict[str, str]) -> tuple[dict[str, str], list[str]]` returning `(merged, conflict_keys)`. For every key in `base | ours | theirs`: if `ours.get(k) == theirs.get(k)` take it; if `ours.get(k) == base.get(k)` take `theirs`; if `theirs.get(k) == base.get(k)` take `ours`; else record `k` in sorted `conflict_keys` (and omit from `merged`). Skip keys whose resolved value is `None` (deleted cleanly).",
+      "starterCode": "def merge_configs(base: dict[str, str], ours: dict[str, str], theirs: dict[str, str]) -> tuple[dict[str, str], list[str]]:\n    # TODO: Implement 3-way merge across all keys\n    pass\n",
+      "pythonTestHarness": "m, c = merge_configs(\n    {\"a\": \"1\", \"b\": \"2\", \"c\": \"3\"},\n    {\"a\": \"1\", \"b\": \"20\", \"c\": \"30\"},\n    {\"a\": \"10\", \"b\": \"2\", \"c\": \"31\"},\n)\nassert m == {\"a\": \"10\", \"b\": \"20\"} and c == [\"c\"], (m, c)\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `.get(k)` on all three dicts so missing/deleted keys compare uniformly as `None`."
+      ],
+      "explanation": "This models Git’s exact 3-way merge algorithm across files or config dictionaries.",
+      "solutionCode": "def merge_configs(base: dict[str, str], ours: dict[str, str], theirs: dict[str, str]) -> tuple[dict[str, str], list[str]]:\n    merged: dict[str, str] = {}\n    conflicts: list[str] = []\n    all_keys = sorted(set(base) | set(ours) | set(theirs))\n    for k in all_keys:\n        b, o, t = base.get(k), ours.get(k), theirs.get(k)\n        if o == t:\n            val = o\n        elif o == b:\n            val = t\n        elif t == b:\n            val = o\n        else:\n            conflicts.append(k)\n            continue\n        if val is not None:\n            merged[k] = val\n    return merged, conflicts"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

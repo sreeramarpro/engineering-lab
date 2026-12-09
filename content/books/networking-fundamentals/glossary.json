@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-cidr",
+      "term": "CIDR Subnet Mask",
+      "courseId": "networking",
+      "shortDef": "Classless Inter-Domain Routing notation (`192.168.1.0/24`) specifying how many leading bits form the network prefix.",
+      "engineeringContext": "A `/24` network reserves 24 bits for the network and 8 bits for hosts (256 total addresses, 254 usable host IPs).",
+      "relatedLessonId": "net-01-ip-ports-subnetting"
+    },
+    {
+      "id": "g-tcp-handshake",
+      "term": "TCP Three-Way Handshake",
+      "courseId": "networking",
+      "shortDef": "The SYN -> SYN-ACK -> ACK packet exchange establishing sequence numbers before reliable byte streaming begins.",
+      "engineeringContext": "Adds 1 round-trip time (RTT) of latency before the first application byte can even be sent (plus TLS RTT if HTTPS).",
+      "relatedLessonId": "net-02-tcp-vs-udp"
+    },
+    {
+      "id": "g-dns",
+      "term": "DNS Resolution",
+      "courseId": "networking",
+      "shortDef": "Hierarchical translation from human domain names (`api.github.com`) to IP addresses via recursive and authoritative servers.",
+      "engineeringContext": "TTL (Time To Live) controls caching duration; stale DNS or NXDOMAIN failures are among the most common production outages.",
+      "relatedLessonId": "net-03-dns-resolution"
+    },
+    {
+      "id": "g-tls",
+      "term": "TLS (Transport Layer Security)",
+      "courseId": "networking",
+      "shortDef": "Cryptographic protocol layered over TCP providing confidentiality, integrity, and server identity verification via X.509 certificates.",
+      "engineeringContext": "Uses asymmetric cryptography during handshake to agree on a fast symmetric session key for payload encryption.",
+      "relatedLessonId": "net-05-https-tls-certs"
+    }
+  ]
+}

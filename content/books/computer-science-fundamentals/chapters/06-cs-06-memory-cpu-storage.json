@@ -1,0 +1,275 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-06-memory-cpu-storage",
+  "slug": "memory-cpu-and-storage",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 6,
+  "week": 1,
+  "title": "Memory, CPU and Storage",
+  "shortDescription": "Build a real hardware mental model: CPU registers & L1/L2/L3 cache vs RAM vs NVMe SSD, stack vs heap memory, and why sequential I/O crushes random disk seeks.",
+  "estimatedMinutes": 35,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "CPU"
+  ],
+  "relatedChapters": [
+    "py-01-variables-types",
+    "linux-01-wsl2-ubuntu",
+    "cs-01-arrays-lists"
+  ],
+  "keywords": [
+    "CPU",
+    "cache",
+    "RAM",
+    "SSD",
+    "stack",
+    "heap",
+    "latency",
+    "virtual memory"
+  ],
+  "objectives": [
+    "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
+    "Distinguish Stack memory (automatic frame push/pop) from Heap memory (dynamic objects like Python `dict`/`list`).",
+    "Explain why cache-friendly contiguous data (`list`/arrays) outperforms pointer-chasing and why buffered file I/O beats 1-byte reads."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-06-memory-cpu-storage-obj-1",
+      "statement": "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs06-p1"
+      ]
+    },
+    {
+      "id": "cs-06-memory-cpu-storage-obj-2",
+      "statement": "Distinguish Stack memory (automatic frame push/pop) from Heap memory (dynamic objects like Python `dict`/`list`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs06-p2"
+      ]
+    },
+    {
+      "id": "cs-06-memory-cpu-storage-obj-3",
+      "statement": "Explain why cache-friendly contiguous data (`list`/arrays) outperforms pointer-chasing and why buffered file I/O beats 1-byte reads.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs06-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Software performance is governed by physical hardware hierarchy. Closest to the CPU are tiny **registers** and **L1/L2/L3 SRAM caches** (nanoseconds). Next sits **RAM** (~100 nanoseconds, volatile—wiped on power loss). Beyond RAM sits persistent **NVMe SSDs** (microseconds, ~500x slower than RAM) and **network** (milliseconds, millions of times slower than L1 cache!).",
+      "Every running process uses two main RAM regions: the **Call Stack** (fast, fixed LIFO frames holding local pointers/return addresses) and the **Heap** (large pool for dynamically sized objects whose lifetimes outlive one function call)."
+    ],
+    "whyItExists": "A single fast SRAM memory big enough for 64GB would cost a fortune and run slowly due to wire length; tiered caches give the illusion of huge, fast memory.",
+    "problemItSolves": "Guides engineers to buffer disk writes, batch network requests, and store hot data contiguously.",
+    "definitions": [
+      {
+        "term": "Cache Locality",
+        "definition": "Reading `arr[0]` pulls an entire 64-byte cache line into L1, making `arr[1..7]` essentially free."
+      },
+      {
+        "term": "Volatile vs Persistent Storage",
+        "definition": "RAM loses contents on power-off/crash; SSD/disk persists bytes via filesystem inodes."
+      }
+    ],
+    "realWorldExamples": [
+      "Why Python’s `open()` buffers writes in 8KB RAM chunks before calling the OS disk syscall: writing 1 byte at a time to disk would be 1000x slower."
+    ],
+    "codeExamples": [
+      {
+        "title": "Relative latency scale in Python",
+        "language": "python",
+        "code": "LATENCY_NS = {\n    \"L1_cache\": 1,\n    \"RAM\": 100,\n    \"NVMe_SSD\": 50_000,\n    \"Network_RTT\": 50_000_000,\n}\nprint(\"Network vs RAM ratio:\", LATENCY_NS[\"Network_RTT\"] // LATENCY_NS[\"RAM\"], \"x slower\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "RAM and SSD are basically the same thing, just RAM is \"smaller\".",
+        "reality": "RAM is byte-addressable volatile electronics ~500x–1,000x faster than SSD block storage—and SSDs wear out differently and survive reboots."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Virtual memory gives every process its own isolated address space mapped by the OS kernel + CPU MMU page tables onto physical RAM frames.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Fetch-Decode-Execute",
+        "detail": "CPU pulls instruction + data from L1 cache (fetching from RAM on cache miss)."
+      },
+      {
+        "step": 2,
+        "title": "Page Tables & Syscalls",
+        "detail": "Disk/network reads switch to kernel mode via syscalls and DMA data into RAM pages."
+      }
+    ],
+    "deepDiveNote": "If 1ns (L1 cache) scaled to 1 second, RAM (~100ns) would be ~1.6 minutes, an SSD read (~50µs) would be ~14 hours, and a cross-country internet packet (~50ms) would be **1.6 years**!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-memory-cpu",
+    "title": "Hardware Latency Scale & Stack vs Heap Explorer",
+    "description": "Compare CPU L1 Cache, RAM, NVMe SSD, and Network RTT on an interactive scale, and trace Stack frame allocation vs Heap objects.",
+    "whatYouAreSeeing": "Memory hierarchy tiers, latency multipliers, and process Stack/Heap layout."
+  },
+  "experiment": {
+    "title": "Measure Buffered vs Unbuffered Writing & Latency Ratios",
+    "instructions": "Run the latency ratio calculator and observe how batching writes reduces syscall overhead.",
+    "runtime": "pyodide",
+    "starterCode": "import io\n\n# Compare 1-char writes vs single joined write into StringIO buffer\nparts = [\"row_data_12345\\n\"] * 5000\n\nbuf1 = io.StringIO()\nfor p in parts:\n    buf1.write(p)\n\nbuf2 = io.StringIO()\nbuf2.write(\"\".join(parts))\n\nprint(\"Lengths match:\", len(buf1.getvalue()) == len(buf2.getvalue()))\nprint(\"Batched 5000 lines into 1 write syscall vs 5000 separate writes!\")\n",
+    "suggestedTweaks": [
+      "Compute how many L1 cache reads fit inside one 40ms HTTP call (`40_000_000 / 1`)."
+    ],
+    "whyItHappens": "Crossing OS/IO boundaries once with a batch buffer amortizes syscall overhead across thousands of records.",
+    "localGuide": {
+      "environmentLabel": "Windows / Ubuntu WSL2",
+      "filename": "hw_info.sh",
+      "terminalCommands": [
+        "free -h   # inspect Linux RAM usage and buffers/cache",
+        "lscpu | head -n 15"
+      ],
+      "comparisonNote": "`free -h` and `lscpu` inspect your real CPU caches and RAM inside WSL2."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs06-p1",
+      "kind": "mcq",
+      "title": "Storage Hierarchy Speed",
+      "prompt": "Order these from FASTEST to SLOWEST access latency:",
+      "options": [
+        "RAM -> L1 Cache -> NVMe SSD -> Network RTT",
+        "L1 Cache -> RAM -> NVMe SSD -> Network RTT",
+        "NVMe SSD -> RAM -> L1 Cache -> Network RTT",
+        "L1 Cache -> NVMe SSD -> RAM -> Network RTT"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Closest to CPU registers is fastest; crossing internet cables is slowest."
+      ],
+      "explanation": "L1 Cache (~1ns) < RAM (~100ns) < NVMe SSD (~50µs) < Network (~ms)."
+    },
+    {
+      "id": "cs06-p2",
+      "kind": "coding",
+      "title": "Calculate Buffered I/O Syscall Reduction",
+      "prompt": "Write `estimate_syscalls(total_bytes: int, buffer_size: int) -> int` returning `ceil(total_bytes / buffer_size)` (0 if `total_bytes <= 0`, raise `ValueError` if `buffer_size <= 0`).",
+      "starterCode": "def estimate_syscalls(total_bytes: int, buffer_size: int) -> int:\n    # TODO: Return number of buffered flush syscalls needed\n    pass\n",
+      "pythonTestHarness": "assert estimate_syscalls(0, 8192) == 0\nassert estimate_syscalls(8192, 8192) == 1\nassert estimate_syscalls(8193, 8192) == 2\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Integer ceiling division: `(total_bytes + buffer_size - 1) // buffer_size`."
+      ],
+      "explanation": "An 8KB buffer turns 100,000 byte writes into just 13 OS disk syscalls.",
+      "solutionCode": "def estimate_syscalls(total_bytes: int, buffer_size: int) -> int:\n    if buffer_size <= 0:\n        raise ValueError(\"buffer_size must be positive\")\n    if total_bytes <= 0:\n        return 0\n    return (total_bytes + buffer_size - 1) // buffer_size"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Hardware-aware engineering caches hot lookups in RAM, batches disk I/O, and pools network connections.",
+    "useCases": [
+      {
+        "role": "Systems / Backend Engineer",
+        "scenario": "Tunes batch sizes and in-memory caches to keep hot working sets off slow disk/network paths."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify Stack vs Heap lifetime and implement a simple LRU/size-bounded memory cache.",
+    "questions": [
+      {
+        "id": "cs06-a1",
+        "kind": "mcq",
+        "title": "Stack vs Heap",
+        "prompt": "Which statement accurately describes Stack vs Heap memory?",
+        "options": [
+          "Heap memory is wiped automatically when a single function returns.",
+          "Stack frames hold call-scoped locals/return addresses automatically popped on return; Heap holds dynamically allocated objects shared across scopes.",
+          "Stack is stored on SSD; Heap is stored in CPU.",
+          "Python stores integers on the Stack and never on the Heap."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Python objects live on the Heap while frame references live on the call stack."
+        ],
+        "explanation": "The call stack manages function call frames; the heap holds dynamic objects."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs06-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Memory-Bounded FIFO Cache",
+      "prompt": "Implement `BoundedCache(max_bytes: int)` storing `key -> bytes_val` (where each entry’s cost is `len(bytes_val)`). `.put(key, val: str)` encodes `val` as UTF-8 bytes; if `size > max_bytes`, raise `ValueError`. Otherwise evict oldest keys FIFO until `used_bytes + size <= max_bytes`, then store `(key, val)`. Provide `.get(key) -> str | None` and `.used_bytes() -> int`.",
+      "starterCode": "from collections import deque\n\nclass BoundedCache:\n    def __init__(self, max_bytes: int) -> None:\n        # TODO: Track max_bytes, order deque, and stored entries\n        pass\n\n    def put(self, key: str, val: str) -> None:\n        pass\n\n    def get(self, key: str) -> str | None:\n        pass\n\n    def used_bytes(self) -> int:\n        pass\n",
+      "pythonTestHarness": "cache = BoundedCache(10)\ncache.put(\"a\", \"12345\")  # 5B\ncache.put(\"b\", \"67890\")  # 5B -> total 10B\nassert cache.used_bytes() == 10\ncache.put(\"c\", \"hi\")     # 2B -> must evict \"a\" (now 7B)\nassert cache.get(\"a\") is None and cache.get(\"b\") == \"67890\" and cache.get(\"c\") == \"hi\"\nassert cache.used_bytes() == 7\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Keep `self._data: dict[str, tuple[str, int]] = {}` and `self._order: deque[str] = deque()`. Remember to handle updating an existing key too!"
+      ],
+      "explanation": "Memory-bounded caches prevent services from running out of RAM (`OOMKilled`) under heavy load.",
+      "solutionCode": "from collections import deque\n\nclass BoundedCache:\n    def __init__(self, max_bytes: int) -> None:\n        self.max_bytes = max_bytes\n        self._data: dict[str, tuple[str, int]] = {}\n        self._order: deque[str] = deque()\n        self._used = 0\n\n    def put(self, key: str, val: str) -> None:\n        size = len(val.encode(\"utf-8\"))\n        if size > self.max_bytes:\n            raise ValueError(\"Item exceeds max_bytes\")\n        if key in self._data:\n            self._used -= self._data[key][1]\n            self._order.remove(key)\n            del self._data[key]\n        while self._used + size > self.max_bytes and self._order:\n            old = self._order.popleft()\n            if old in self._data:\n                self._used -= self._data[old][1]\n                del self._data[old]\n        self._data[key] = (val, size)\n        self._order.append(key)\n        self._used += size\n\n    def get(self, key: str) -> str | None:\n        entry = self._data.get(key)\n        return entry[0] if entry else None\n\n    def used_bytes(self) -> int:\n        return self._used"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

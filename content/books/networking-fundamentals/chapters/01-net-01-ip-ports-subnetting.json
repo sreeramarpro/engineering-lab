@@ -1,0 +1,301 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-01-ip-ports-subnetting",
+  "slug": "ip-addresses-ports-subnetting",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 1,
+  "week": 5,
+  "title": "IP Addresses, Ports and Subnetting",
+  "shortDescription": "Understand IPv4 32-bit addresses, private vs public ranges, loopback (`127.0.0.1`), TCP/UDP ports (`0–65535`), and CIDR subnet masks.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "cs-06-memory-cpu-storage"
+  ],
+  "prerequisiteConcepts": [
+    "cs-06-memory-cpu-storage"
+  ],
+  "relatedChapters": [
+    "net-02-tcp-vs-udp",
+    "net-06-firewalls-proxies-lb"
+  ],
+  "keywords": [
+    "IPv4",
+    "CIDR",
+    "subnet",
+    "port",
+    "127.0.0.1",
+    "localhost",
+    "0.0.0.0",
+    "NAT",
+    "RFC1918"
+  ],
+  "commands": [
+    "ip addr",
+    "ss -tulnp",
+    "ipcalc"
+  ],
+  "objectives": [
+    "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+    "Calculate network address, broadcast address, and usable host count from CIDR notation (`/24`, `/26`, `/16`).",
+    "Explain why an IP identifies a machine/interface while a port (`:8000`, `:443`) identifies a specific listening process.",
+    "Distinguish `127.0.0.1` (loopback only) from `0.0.0.0` (bind all interfaces)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-01-ip-ports-subnetting-obj-1",
+      "statement": "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net01-p1"
+      ]
+    },
+    {
+      "id": "net-01-ip-ports-subnetting-obj-2",
+      "statement": "Calculate network address, broadcast address, and usable host count from CIDR notation (`/24`, `/26`, `/16`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net01-p2"
+      ]
+    },
+    {
+      "id": "net-01-ip-ports-subnetting-obj-3",
+      "statement": "Explain why an IP identifies a machine/interface while a port (`:8000`, `:443`) identifies a specific listening process.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net01-a1"
+      ]
+    },
+    {
+      "id": "net-01-ip-ports-subnetting-obj-4",
+      "statement": "Distinguish `127.0.0.1` (loopback only) from `0.0.0.0` (bind all interfaces).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Every packet crossing a network needs two addressing layers: an **IP address** (which host on the network should receive this packet) and a **port number** (`0–65535`, which process/socket on that host should receive the bytes).",
+      "An IPv4 address is a 32-bit integer written as four 8-bit octets (`0–255`), like `192.168.1.10`. **CIDR notation** (`192.168.1.0/24`) splits those 32 bits into two halves: the first `24` bits identify the **network (subnet)**, and the remaining `32 - 24 = 8` bits identify **hosts** inside that subnet.",
+      "Well-known ports standardize services: `22` (SSH), `53` (DNS), `80` (HTTP), `443` (HTTPS), `5432` (PostgreSQL)."
+    ],
+    "whyItExists": "Without subnet prefixes, internet routers would have to store 4 billion individual host routes; CIDR lets routers forward packets by network prefix.",
+    "problemItSolves": "Enables hierarchical packet routing across LANs/VPCs and lets multiple server programs share one IP via distinct ports.",
+    "definitions": [
+      {
+        "term": "CIDR Prefix (`/N`)",
+        "definition": "The number of leading network bits (`0–32`). Usable host addresses in an IPv4 subnet equal `2^(32 - N) - 2` (reserving network address and broadcast address)."
+      },
+      {
+        "term": "`127.0.0.1` vs `0.0.0.0`",
+        "definition": "Binding a server to `127.0.0.1:8000` accepts connections ONLY from the same machine; binding to `0.0.0.0:8000` listens on all network interfaces (required inside Docker containers or remote servers)."
+      }
+    ],
+    "realWorldExamples": [
+      "Checking why a web app inside WSL2 or Docker isn’t reachable from another device: it bound to `127.0.0.1` instead of `0.0.0.0`, or port `8000` is blocked by a firewall."
+    ],
+    "codeExamples": [
+      {
+        "title": "Python stdlib ipaddress module (included in Python 3.14)",
+        "language": "python",
+        "code": "import ipaddress\n\nnet = ipaddress.ip_network(\"10.20.4.0/26\")\nprint(\"Network:\", net.network_address)\nprint(\"Broadcast:\", net.broadcast_address)\nprint(\"Total IPs:\", net.num_addresses, \"| Usable hosts:\", net.num_addresses - 2)\nprint(\"Is 10.20.4.42 inside?\", ipaddress.ip_address(\"10.20.4.42\") in net)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Changing `/24` to `/25` doubles the number of IP addresses.",
+        "reality": "Increasing the prefix from `/24` to `/25` leaves FEWER host bits (`32 - 25 = 7`), cutting the subnet size in HALF (128 total IPs instead of 256)!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Routers perform longest-prefix bitmask matching (`ip & mask == network`) in hardware to forward packets toward the next hop.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Bitwise Subnet Check",
+        "detail": "Sender checks `(dest_ip & netmask) == (my_ip & netmask)`."
+      },
+      {
+        "step": 2,
+        "title": "Local ARP vs Default Gateway",
+        "detail": "If same subnet -> deliver directly on LAN; if different subnet -> forward packet to default gateway router."
+      }
+    ],
+    "deepDiveNote": "RFC 1918 private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are never routed on the public internet; home routers and cloud VPCs use NAT to translate private IPs to a public IP."
+  },
+  "assets": [
+    {
+      "id": "networking-overview-diagram",
+      "type": "diagram",
+      "title": "End-to-End Request Lifecycle (DNS, TCP, TLS, HTTP)",
+      "relativePath": "assets/network-request-lifecycle.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Sequence diagram tracing DNS lookup, TCP 3-way handshake, TLS negotiation, and HTTP exchange"
+    }
+  ],
+  "visualization": {
+    "id": "net-ip-subnet",
+    "title": "Interactive IPv4 Binary & CIDR Subnet Explorer",
+    "description": "Adjust an IPv4 address and CIDR prefix slider (`/16` to `/30`) to see the 32-bit network vs host bit split, netmask, broadcast address, and usable host range.",
+    "whatYouAreSeeing": "Live 32-bit binary bitmask highlighting network bits (cyan) vs host bits (amber)."
+  },
+  "experiment": {
+    "title": "Calculate Subnets & Check IP Membership with `ipaddress`",
+    "instructions": "Run Python’s `ipaddress` module in Pyodide to inspect `/24`, `/26`, and private RFC1918 checks.",
+    "runtime": "pyodide",
+    "starterCode": "import ipaddress\n\nfor cidr in [\"192.168.1.0/24\", \"10.0.0.0/26\", \"172.16.4.0/28\"]:\n    net = ipaddress.ip_network(cidr)\n    print(f\"{cidr:18} netmask={net.netmask}  total={net.num_addresses:4}  usable={max(0, net.num_addresses - 2)}\")\n\nip = ipaddress.ip_address(\"10.0.0.45\")\nprint(\"Is private?\", ip.is_private, \"| In 10.0.0.0/26?\", ip in ipaddress.ip_network(\"10.0.0.0/26\"))\n",
+    "suggestedTweaks": [
+      "Try splitting `192.168.1.0/24` into `/26` subnets using `list(ipaddress.ip_network(\"192.168.1.0/24\").subnets(new_prefix=26))`."
+    ],
+    "whyItHappens": "Each additional prefix bit halves the host space: `/24` -> 256, `/25` -> 128, `/26` -> 64, `/28` -> 16.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 / Windows PowerShell",
+      "filename": "inspect_ports.sh",
+      "terminalCommands": [
+        "ip addr show",
+        "ss -tulnp   # list listening TCP/UDP ports on Linux"
+      ],
+      "comparisonNote": "Python `ipaddress` works identically in Pyodide and local Python 3.14.7; `ip addr` / `ss` inspect real local interfaces."
+    }
+  },
+  "practice": [
+    {
+      "id": "net01-p1",
+      "kind": "mcq",
+      "title": "CIDR Usable Hosts",
+      "prompt": "How many total IP addresses and usable host IP addresses are in a `/26` IPv4 subnet?",
+      "options": [
+        "26 total, 24 usable",
+        "64 total, 62 usable",
+        "128 total, 126 usable",
+        "32 total, 30 usable"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Host bits = `32 - 26 = 6`. Compute `2^6`."
+      ],
+      "explanation": "`2^6 = 64` total addresses; subtracting network and broadcast leaves `62` usable hosts."
+    },
+    {
+      "id": "net01-p2",
+      "kind": "coding",
+      "title": "Check Same-Subnet Routing",
+      "prompt": "Write `same_subnet(ip_a: str, ip_b: str, cidr_prefix: int) -> bool` using `ipaddress.ip_network(f\"{ip_a}/{cidr_prefix}\", strict=False)` to test whether two hosts sit on the same LAN subnet.",
+      "starterCode": "import ipaddress\n\ndef same_subnet(ip_a: str, ip_b: str, cidr_prefix: int) -> bool:\n    # TODO: Return True if ip_b belongs to ip_a's /cidr_prefix subnet\n    pass\n",
+      "pythonTestHarness": "assert same_subnet(\"192.168.1.10\", \"192.168.1.200\", 24) is True\nassert same_subnet(\"192.168.1.10\", \"192.168.1.200\", 25) is False\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Create `net = ipaddress.ip_network(f\"{ip_a}/{cidr_prefix}\", strict=False)` and check `ipaddress.ip_address(ip_b) in net`."
+      ],
+      "explanation": "Notice how `.10` and `.200` share a `/24` subnet, yet fall into separate halves under `/25`!",
+      "solutionCode": "import ipaddress\n\ndef same_subnet(ip_a: str, ip_b: str, cidr_prefix: int) -> bool:\n    net = ipaddress.ip_network(f\"{ip_a}/{cidr_prefix}\", strict=False)\n    return ipaddress.ip_address(ip_b) in net"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "IPs, ports, and CIDR blocks show up everywhere: Docker networks, AWS VPCs, firewalls, and local server debugging.",
+    "useCases": [
+      {
+        "role": "Cloud / Backend Engineer",
+        "scenario": "Designs `/24` VPC subnets and binds containers to `0.0.0.0:8000` behind reverse proxies."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify binding semantics (`127.0.0.1` vs `0.0.0.0`) and implement a CIDR allocator helper.",
+    "questions": [
+      {
+        "id": "net01-a1",
+        "kind": "mcq",
+        "title": "Loopback vs All Interfaces",
+        "prompt": "You run a Python web server inside a container bound to `127.0.0.1:8000`, and port-forward host `8000` -> container `8000`, yet connections fail. Why?",
+        "options": [
+          "Port 8000 is reserved for SSH.",
+          "`127.0.0.1` only accepts connections originating inside the same container loopback interface; bind to `0.0.0.0:8000`.",
+          "IPv4 does not support port 8000.",
+          "Python requires HTTPS on port 8000."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "External/forwarded traffic arrives on `eth0`, not `lo` (`127.0.0.1`)."
+        ],
+        "explanation": "Binding to `0.0.0.0` listens on all interfaces (`lo` and `eth0`)."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Port & Endpoint Validator",
+      "prompt": "Write `parse_host_port(endpoint: str) -> tuple[str, int]` parsing `\"host:port\"` (like `\"10.0.0.5:8080\"` or `\"api.local:443\"`), validating non-empty host and integer port in `1..65535`, raising `ValueError` otherwise.",
+      "starterCode": "def parse_host_port(endpoint: str) -> tuple[str, int]:\n    # TODO: Split, validate non-empty host and port in [1, 65535]\n    pass\n",
+      "pythonTestHarness": "assert parse_host_port(\"127.0.0.1:8000\") == (\"127.0.0.1\", 8000)\nfor bad in [\"localhost\", \":8080\", \"host:0\", \"host:70000\", \"host:abc\"]:\n    try:\n        parse_host_port(bad)\n        assert False, bad\n    except ValueError:\n        pass\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `rsplit(\":\", 1)`, verify both sides non-empty, parse `int(port_str)`, check `1 <= port <= 65535`."
+      ],
+      "explanation": "Validating `host:port` endpoints cleanly catches misconfigured service URLs early.",
+      "solutionCode": "def parse_host_port(endpoint: str) -> tuple[str, int]:\n    if \":\" not in endpoint:\n        raise ValueError(\"Missing port separator\")\n    host, port_str = endpoint.rsplit(\":\", 1)\n    host = host.strip()\n    if not host:\n        raise ValueError(\"Empty host\")\n    port = int(port_str.strip())\n    if not (1 <= port <= 65535):\n        raise ValueError(\"Port out of range\")\n    return host, port"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

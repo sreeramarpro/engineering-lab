@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs-05-big-o-complexity",
+  "slug": "big-o-time-space-complexity",
+  "bookId": "cs",
+  "moduleId": "cs-core",
+  "moduleTitle": "Data Structures, Algorithms & Systems",
+  "order": 5,
+  "week": 4,
+  "title": "Big-O Notation, Time and Space Complexity",
+  "shortDescription": "Analyze how time and memory scale as `n` grows across O(1), O(log n), O(n), O(n log n), O(n²), and O(2^n), dropping constants and tracking space trade-offs.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "cs-01-arrays-lists",
+    "cs-02-hash-maps-sets"
+  ],
+  "prerequisiteConcepts": [
+    "cs-01-arrays-lists",
+    "cs-02-hash-maps-sets"
+  ],
+  "relatedChapters": [
+    "cs-04-algorithms-search-sort-recursion",
+    "py-03-collections"
+  ],
+  "keywords": [
+    "Big-O",
+    "time complexity",
+    "space complexity",
+    "O(1)",
+    "O(log n)",
+    "O(n)",
+    "O(n log n)",
+    "O(n^2)"
+  ],
+  "objectives": [
+    "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
+    "Explain why Big-O ignores constant factors (`2n + 5` -> `O(n)`) and keeps the dominant term (`n^2 + n` -> `O(n^2)`).",
+    "Identify hidden quadratic traps in Python (`x in list` inside a `for` loop, repeated `str +=`, `list.pop(0)`)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "cs-05-big-o-complexity-obj-1",
+      "statement": "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs05-p1"
+      ]
+    },
+    {
+      "id": "cs-05-big-o-complexity-obj-2",
+      "statement": "Explain why Big-O ignores constant factors (`2n + 5` -> `O(n)`) and keeps the dominant term (`n^2 + n` -> `O(n^2)`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "cs05-p2"
+      ]
+    },
+    {
+      "id": "cs-05-big-o-complexity-obj-3",
+      "statement": "Identify hidden quadratic traps in Python (`x in list` inside a `for` loop, repeated `str +=`, `list.pop(0)`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs05-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Wall-clock milliseconds depend on your CPU model, language, and background load. **Big-O notation** measures how the number of operations (or memory bytes) grows as input size `n` becomes huge.",
+      "At `n = 100,000`: **O(1)** takes 1 step, **O(log n)** takes ~17 steps, **O(n)** takes 100,000 steps (~5ms), **O(n log n)** takes ~1.7M steps (~40ms), while **O(n²)** takes **10,000,000,000** steps (minutes or timeout!).",
+      "Space complexity tracks extra memory allocated beyond the input (e.g., building a `seen` `set` trades O(n) extra space to drop time from O(n²) down to O(n))."
+    ],
+    "whyItExists": "Code that passes tests on 20 sample items often crashes production servers when given 200,000 real records.",
+    "problemItSolves": "Lets engineers predict scaling limits on paper before writing slow pipelines.",
+    "definitions": [
+      {
+        "term": "Time-Space Trade-off",
+        "definition": "Investing O(n) RAM (like a `dict`/`set` index) to eliminate nested O(n²) loops."
+      }
+    ],
+    "realWorldExamples": [
+      "Fixing a slow ETL script that checked `if user_id not in processed_list:` (O(n²)) by switching `processed_list` to a `set` (O(n))."
+    ],
+    "codeExamples": [
+      {
+        "title": "Spotting hidden O(n^2) vs O(n) in Python",
+        "language": "python",
+        "code": "# O(n^2) TRAP: 'in list' is O(n) inside an O(n) loop!\ndef common_slow(a: list[int], b: list[int]) -> list[int]:\n    return [x for x in a if x in b]\n\n# O(n + m) FAST: convert b to a set first!\ndef common_fast(a: list[int], b: list[int]) -> list[int]:\n    b_set = set(b)\n    return [x for x in a if x in b_set]"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "O(1) means \"takes 1 microsecond\" and is always faster than O(n) for small inputs.",
+        "reality": "Big-O describes growth **slope** as `n -> infinity`, not absolute time for `n = 5`. A simple linear scan over 8 items in L1 cache beats computing a complex hash!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Count loop nesting and built-in method costs (`sorted()` is O(n log n); `x in list` is O(n); `x in set` is O(1); `list[i:j]` copies `j-i` pointers taking O(k) time & space).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Count Per-Iteration Work",
+        "detail": "Never treat `if x in container:` as O(1) until you know whether `container` is a `list` (O(n)) or `set`/`dict` (O(1))!"
+      },
+      {
+        "step": 2,
+        "title": "Multiply Nested Loops",
+        "detail": "Independent sequential loops add (`O(n + m)`); nested loops over `n` multiply (`O(n^2)`)."
+      }
+    ],
+    "deepDiveNote": "Remember: two inputs of different sizes `n` and `m` (e.g., 10 users and 1,000,000 events) stay `O(n + m)` or `O(n * m)`—don’t conflate them into `O(n)`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "cs-big-o",
+    "title": "Interactive Big-O Growth Curve & Step Counter",
+    "description": "Drag the input size slider `n` (`10` to `10,000`) to compare operation counts for O(1), O(log n), O(n), O(n log n), and O(n²) visually.",
+    "whatYouAreSeeing": "Live growth curves and exact operation counts at the selected `n`."
+  },
+  "experiment": {
+    "title": "Benchmark Hidden O(n²) vs O(n) Intersection",
+    "instructions": "Run the timing comparison between `common_slow` (`in list`) and `common_fast` (`in set`) at `N = 8,000`.",
+    "runtime": "pyodide",
+    "starterCode": "import time\n\nN = 8_000\na = list(range(N))\nb = list(range(N // 2, N + N // 2))\n\nt0 = time.perf_counter()\nslow = [x for x in a if x in b]\nt1 = time.perf_counter()\n\nb_set = set(b)\nfast = [x for x in a if x in b_set]\nt2 = time.perf_counter()\n\nprint(f\"O(n^2) list scan: {(t1-t0)*1000:.2f} ms | matches={len(slow)}\")\nprint(f\"O(n)   set index: {(t2-t1)*1000:.2f} ms | matches={len(fast)}\")\n",
+    "suggestedTweaks": [
+      "Double `N` to `16_000`: observe slow time jump ~4x while fast time only ~2x!"
+    ],
+    "whyItHappens": "2² = 4: doubling input size quadruples O(n²) work.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "cs_05_bigo.py",
+      "terminalCommands": [
+        "python cs_05_bigo.py"
+      ],
+      "comparisonNote": "Same quadratic vs linear scaling behavior locally and in Pyodide."
+    }
+  },
+  "practice": [
+    {
+      "id": "cs05-p1",
+      "kind": "mcq",
+      "title": "Complexity of Sorting + Binary Search Loop",
+      "prompt": "An algorithm sorts a list of `n` items (`sorted(items)`) and then runs binary search `k` times. What is its time complexity?",
+      "options": [
+        "O(n + k)",
+        "O(n log n + k log n)",
+        "O(n^2)",
+        "O(1)"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Sorting is `O(n log n)` once; each of the `k` binary searches is `O(log n)`."
+      ],
+      "explanation": "Sequential phases add: `O(n log n + k log n)`."
+    },
+    {
+      "id": "cs05-p2",
+      "kind": "coding",
+      "title": "Refactor O(n²) Duplicate Detector to O(n)",
+      "prompt": "Write `first_duplicate(nums: list[int]) -> int | None` returning the first value whose second occurrence appears earliest, in O(n) time and O(n) space.",
+      "starterCode": "def first_duplicate(nums: list[int]) -> int | None:\n    # TODO: Return first repeated value in O(n) using a set\n    pass\n",
+      "pythonTestHarness": "assert first_duplicate([2, 5, 1, 2, 3, 5]) == 2\nassert first_duplicate([1, 2, 3]) is None\nassert first_duplicate([4, 3, 3, 4]) == 3\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Track `seen = set()`; the first `x` already in `seen` is the answer!"
+      ],
+      "explanation": "Using a `set` turns a nested-loop check into a single linear pass.",
+      "solutionCode": "def first_duplicate(nums: list[int]) -> int | None:\n    seen: set[int] = set()\n    for x in nums:\n        if x in seen:\n            return x\n        seen.add(x)\n    return None"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Big-O fluency catches scaling disasters during code review before hitting production traffic.",
+    "useCases": [
+      {
+        "role": "Software / Data Engineer",
+        "scenario": "Replaces O(n²) list membership and nested loops with hash maps/sets."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify space-time analysis and solve the O(n) streak finder.",
+    "questions": [
+      {
+        "id": "cs05-a1",
+        "kind": "mcq",
+        "title": "Dominant Term Simplification",
+        "prompt": "Which Big-O class simplifies `3n^2 + 50n + 1000`?",
+        "options": [
+          "O(n)",
+          "O(n log n)",
+          "O(n^2)",
+          "O(1000)"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Drop lower-order terms and constant multipliers."
+        ],
+        "explanation": "As `n` grows large, `n^2` dominates `50n` and `1000`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "cs05-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Longest Consecutive Sequence in O(n)",
+      "prompt": "Write `longest_consecutive(nums: list[int]) -> int` finding the length of the longest consecutive integer run (e.g. `[100, 4, 200, 1, 3, 2]` -> `4` because `1, 2, 3, 4`) in **O(n)** time (do NOT sort!).",
+      "starterCode": "def longest_consecutive(nums: list[int]) -> int:\n    # TODO: Use a set and only start counting upward when (x - 1) is NOT in the set\n    pass\n",
+      "pythonTestHarness": "assert longest_consecutive([100, 4, 200, 1, 3, 2]) == 4\nassert longest_consecutive([]) == 0\nassert longest_consecutive([9, 1, 4, 7, 3, -1, 0, 5, 8, -1, 6]) == 7\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Convert `nums` to `num_set = set(nums)`. Only start a `while cur + 1 in num_set:` loop if `x - 1 not in num_set`, so each number is visited at most twice -> O(n)!"
+      ],
+      "explanation": "Starting sequences strictly at sequence heads (`x - 1 not in set`) achieves O(n) without sorting.",
+      "solutionCode": "def longest_consecutive(nums: list[int]) -> int:\n    num_set = set(nums)\n    best = 0\n    for x in num_set:\n        if x - 1 not in num_set:\n            cur = x\n            while cur + 1 in num_set:\n                cur += 1\n            best = max(best, cur - x + 1)\n    return best"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

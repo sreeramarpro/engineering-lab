@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "cs",
+  "contentVersion": "1.0.0",
+  "problems": [
+    {
+      "id": "w1-p1",
+      "week": 1,
+      "difficulty": "Beginner",
+      "title": "Temperature Converter & Classifier",
+      "conceptTag": "Variables, Arithmetic & Conditionals",
+      "prompt": "Write `classify_celsius(c: float) -> tuple[float, str]` returning `(fahrenheit, label)` where `fahrenheit = round(c * 9/5 + 32, 1)` and `label` is `\"freezing\"` (`c <= 0`), `\"mild\"` (`0 < c < 25`), or `\"hot\"` (`c >= 25`).",
+      "starterCode": "def classify_celsius(c: float) -> tuple[float, str]:\n    pass\n",
+      "pythonTestHarness": "assert classify_celsius(0) == (32.0, \"freezing\")\nassert classify_celsius(20) == (68.0, \"mild\")\nassert classify_celsius(30) == (86.0, \"hot\")\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `c <= 0` first, then `c < 25`, else `\"hot\"`."
+      ],
+      "solutionCode": "def classify_celsius(c: float) -> tuple[float, str]:\n    f = round(c * 9 / 5 + 32, 1)\n    if c <= 0:\n        return f, \"freezing\"\n    if c < 25:\n        return f, \"mild\"\n    return f, \"hot\"",
+      "explanation": "Combines floating-point arithmetic, rounding, and ordered branch conditions."
+    },
+    {
+      "id": "w1-p2",
+      "week": 1,
+      "difficulty": "Beginner",
+      "title": "Sum of Multiples",
+      "conceptTag": "Loops & Modulo Operator",
+      "prompt": "Write `sum_multiples(limit: int) -> int` returning the sum of all integers `1 <= x < limit` divisible by `3` or `5`.",
+      "starterCode": "def sum_multiples(limit: int) -> int:\n    pass\n",
+      "pythonTestHarness": "assert sum_multiples(10) == 23\nassert sum_multiples(1) == 0\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `range(1, limit)` and `x % 3 == 0 or x % 5 == 0`."
+      ],
+      "solutionCode": "def sum_multiples(limit: int) -> int:\n    return sum(x for x in range(1, limit) if x % 3 == 0 or x % 5 == 0)",
+      "explanation": "Using `or` avoids double-counting numbers like `15` divisible by both 3 and 5."
+    },
+    {
+      "id": "w2-p1",
+      "week": 2,
+      "difficulty": "Beginner",
+      "title": "Character Frequency Map",
+      "conceptTag": "Hash Maps & Strings",
+      "prompt": "Write `char_counts(text: str) -> dict[str, int]` counting lowercase letter frequencies (ignore spaces and non-alphabetic characters).",
+      "starterCode": "def char_counts(text: str) -> dict[str, int]:\n    pass\n",
+      "pythonTestHarness": "assert char_counts(\"Lab A1!\") == {\"l\": 1, \"a\": 2, \"b\": 1}\nassert char_counts(\"\") == {}\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `ch.isalpha()` and increment `counts[ch.lower()]`."
+      ],
+      "solutionCode": "def char_counts(text: str) -> dict[str, int]:\n    counts: dict[str, int] = {}\n    for ch in text.lower():\n        if ch.isalpha():\n            counts[ch] = counts.get(ch, 0) + 1\n    return counts",
+      "explanation": "Dictionary `.get(k, 0) + 1` builds histograms in O(n) time."
+    },
+    {
+      "id": "w2-p2",
+      "week": 2,
+      "difficulty": "Beginner",
+      "title": "Missing Number in 0..n",
+      "conceptTag": "Sets / Arithmetic Invariant",
+      "prompt": "Write `find_missing(nums: list[int]) -> int` where `nums` contains `n` distinct integers chosen from `0..n`. Return the missing number in O(n) time.",
+      "starterCode": "def find_missing(nums: list[int]) -> int:\n    pass\n",
+      "pythonTestHarness": "assert find_missing([3, 0, 1]) == 2\nassert find_missing([0, 1]) == 2\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Expected sum of `0..n` is `n * (n + 1) // 2` (or use set difference)."
+      ],
+      "solutionCode": "def find_missing(nums: list[int]) -> int:\n    n = len(nums)\n    return n * (n + 1) // 2 - sum(nums)",
+      "explanation": "Using the Gauss sum formula runs in O(n) time and O(1) extra space."
+    },
+    {
+      "id": "w3-p1",
+      "week": 3,
+      "difficulty": "Beginner",
+      "title": "Reverse Polish Notation (RPN) Calculator",
+      "conceptTag": "Stacks",
+      "prompt": "Write `eval_rpn(tokens: list[str]) -> int` evaluating postfix arithmetic (`+`, `-`, `*`) with a stack, e.g. `[\"2\", \"3\", \"+\", \"4\", \"*\"]` -> `20`.",
+      "starterCode": "def eval_rpn(tokens: list[str]) -> int:\n    pass\n",
+      "pythonTestHarness": "assert eval_rpn([\"2\", \"3\", \"+\", \"4\", \"*\"]) == 20\nassert eval_rpn([\"5\", \"2\", \"-\"]) == 3\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Pop `b = stack.pop()`, then `a = stack.pop()`, so subtraction computes `a - b`!"
+      ],
+      "solutionCode": "def eval_rpn(tokens: list[str]) -> int:\n    stack: list[int] = []\n    for tok in tokens:\n        if tok in {\"+\", \"-\", \"*\"}:\n            b, a = stack.pop(), stack.pop()\n            if tok == \"+\": stack.append(a + b)\n            elif tok == \"-\": stack.append(a - b)\n            else: stack.append(a * b)\n        else:\n            stack.append(int(tok))\n    return stack[0]",
+      "explanation": "Postfix evaluation needs zero parentheses because stack ordering resolves precedence."
+    },
+    {
+      "id": "w3-p2",
+      "week": 3,
+      "difficulty": "Developing",
+      "title": "Min-Stack in O(1)",
+      "conceptTag": "Stack Invariants",
+      "prompt": "Implement `MinStack` supporting `.push(val: int)`, `.pop() -> int`, and `.get_min() -> int` all in O(1) time.",
+      "starterCode": "class MinStack:\n    def __init__(self) -> None:\n        pass\n    def push(self, val: int) -> None:\n        pass\n    def pop(self) -> int:\n        pass\n    def get_min(self) -> int:\n        pass\n",
+      "pythonTestHarness": "ms = MinStack()\nms.push(5); ms.push(2); ms.push(7)\nassert ms.get_min() == 2\nassert ms.pop() == 7 and ms.get_min() == 2\nassert ms.pop() == 2 and ms.get_min() == 5\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Store `(val, running_min)` tuples on the stack."
+      ],
+      "solutionCode": "class MinStack:\n    def __init__(self) -> None:\n        self._s: list[tuple[int, int]] = []\n    def push(self, val: int) -> None:\n        cur_min = val if not self._s else min(val, self._s[-1][1])\n        self._s.append((val, cur_min))\n    def pop(self) -> int:\n        return self._s.pop()[0]\n    def get_min(self) -> int:\n        return self._s[-1][1]",
+      "explanation": "Tracking the running minimum per stack frame keeps `get_min()` O(1) even after pops."
+    },
+    {
+      "id": "w4-p1",
+      "week": 4,
+      "difficulty": "Developing",
+      "title": "Recursive Nested List Flattener",
+      "conceptTag": "Recursion",
+      "prompt": "Write `flatten(nested: list) -> list[int]` flattening arbitrarily nested integer lists, e.g., `[1, [2, [3, 4]], 5]` -> `[1, 2, 3, 4, 5]`.",
+      "starterCode": "def flatten(nested: list) -> list[int]:\n    pass\n",
+      "pythonTestHarness": "assert flatten([1, [2, [3, 4]], 5]) == [1, 2, 3, 4, 5]\nassert flatten([]) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `isinstance(item, list)`: recurse and `.extend()`, else `.append(item)`."
+      ],
+      "solutionCode": "def flatten(nested: list) -> list[int]:\n    out: list[int] = []\n    for item in nested:\n        if isinstance(item, list):\n            out.extend(flatten(item))\n        else:\n            out.append(item)\n    return out",
+      "explanation": "Structural recursion handles arbitrary nesting depth cleanly."
+    },
+    {
+      "id": "w4-p2",
+      "week": 4,
+      "difficulty": "Developing",
+      "title": "Rotated Array Binary Search Pivot",
+      "conceptTag": "Binary Search / Big-O",
+      "prompt": "Write `find_min_rotated(nums: list[int]) -> int` finding the minimum element in a sorted-then-rotated array of distinct ints (e.g. `[4, 5, 6, 1, 2, 3]` -> `1`) in O(log n) time.",
+      "starterCode": "def find_min_rotated(nums: list[int]) -> int:\n    pass\n",
+      "pythonTestHarness": "assert find_min_rotated([4, 5, 6, 1, 2, 3]) == 1\nassert find_min_rotated([1, 2, 3]) == 1\nassert find_min_rotated([2, 1]) == 1\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Compare `nums[mid]` with `nums[hi]`: if `nums[mid] > nums[hi]`, minimum must be strictly right (`lo = mid + 1`), else `hi = mid`."
+      ],
+      "solutionCode": "def find_min_rotated(nums: list[int]) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if nums[mid] > nums[hi]:\n            lo = mid + 1\n        else:\n            hi = mid\n    return nums[lo]",
+      "explanation": "Binary search halves the range even on rotated sorted data."
+    },
+    {
+      "id": "w5-p1",
+      "week": 5,
+      "difficulty": "Developing",
+      "title": "Merge Overlapping Intervals",
+      "conceptTag": "Sorting + Linear Scan",
+      "prompt": "Write `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` merging overlapping `[start, end]` ranges and returning them sorted.",
+      "starterCode": "def merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:\n    pass\n",
+      "pythonTestHarness": "assert merge_intervals([(1, 3), (8, 10), (2, 6)]) == [(1, 6), (8, 10)]\nassert merge_intervals([]) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Sort intervals by start time first, then merge if `cur_start <= last_end`."
+      ],
+      "solutionCode": "def merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:\n    if not intervals:\n        return []\n    ordered = sorted(intervals)\n    merged = [ordered[0]]\n    for s, e in ordered[1:]:\n        ps, pe = merged[-1]\n        if s <= pe:\n            merged[-1] = (ps, max(pe, e))\n        else:\n            merged.append((s, e))\n    return merged",
+      "explanation": "Sorting first turns an O(n²) interval overlap problem into an O(n log n) single pass."
+    },
+    {
+      "id": "w5-p2",
+      "week": 5,
+      "difficulty": "Developing",
+      "title": "Top-K Frequent Status Codes",
+      "conceptTag": "Hash Map + Sorting",
+      "prompt": "Write `top_k_codes(codes: list[int], k: int) -> list[int]` returning the `k` most frequent HTTP codes sorted by frequency descending (tie-break smaller code first).",
+      "starterCode": "def top_k_codes(codes: list[int], k: int) -> list[int]:\n    pass\n",
+      "pythonTestHarness": "assert top_k_codes([200, 404, 200, 500, 404, 200], 2) == [200, 404]\nassert top_k_codes([503, 500], 2) == [500, 503]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Sort `counts.items()` with key `lambda kv: (-kv[1], kv[0])`."
+      ],
+      "solutionCode": "def top_k_codes(codes: list[int], k: int) -> list[int]:\n    counts: dict[int, int] = {}\n    for c in codes:\n        counts[c] = counts.get(c, 0) + 1\n    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))\n    return [code for code, _ in ranked[:k]]",
+      "explanation": "Negative count tuple keys let `sorted()` rank frequency descending and code ascending cleanly."
+    },
+    {
+      "id": "w6-p1",
+      "week": 6,
+      "difficulty": "Intermediate",
+      "title": "Breadth-First Shortest Hop Count",
+      "conceptTag": "Queues (BFS) & Graphs",
+      "prompt": "Write `shortest_hops(graph: dict[str, list[str]], start: str, goal: str) -> int` returning minimum hops from `start` to `goal` using a `deque` BFS, or `-1` if unreachable.",
+      "starterCode": "from collections import deque\n\ndef shortest_hops(graph: dict[str, list[str]], start: str, goal: str) -> int:\n    pass\n",
+      "pythonTestHarness": "g = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"D\", \"E\"], \"D\": [\"F\"], \"E\": [], \"F\": []}\nassert shortest_hops(g, \"A\", \"F\") == 3\nassert shortest_hops(g, \"E\", \"A\") == -1\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Enqueue `(start, 0)` and mark `visited` upon enqueuing, not upon popping!"
+      ],
+      "solutionCode": "from collections import deque\n\ndef shortest_hops(graph: dict[str, list[str]], start: str, goal: str) -> int:\n    if start == goal:\n        return 0\n    q = deque([(start, 0)])\n    visited = {start}\n    while q:\n        node, dist = q.popleft()\n        for nxt in graph.get(node, []):\n            if nxt == goal:\n                return dist + 1\n            if nxt not in visited:\n                visited.add(nxt)\n                q.append((nxt, dist + 1))\n    return -1",
+      "explanation": "BFS guarantees shortest unweighted hop count (like network router hop paths)."
+    },
+    {
+      "id": "w6-p2",
+      "week": 6,
+      "difficulty": "Intermediate",
+      "title": "LRU Cache (Hash Map + OrderedDict)",
+      "conceptTag": "Hash Maps & Doubly-Linked Order",
+      "prompt": "Implement `LRUCache(capacity: int)` with O(1) `.get(key: str) -> int | None` and `.put(key: str, val: int)` evicting the least-recently-used key when full.",
+      "starterCode": "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int) -> None:\n        pass\n    def get(self, key: str) -> int | None:\n        pass\n    def put(self, key: str, val: int) -> None:\n        pass\n",
+      "pythonTestHarness": "c = LRUCache(2)\nc.put(\"a\", 1); c.put(\"b\", 2)\nassert c.get(\"a\") == 1\nc.put(\"c\", 3)  # evicts 'b', NOT 'a'!\nassert c.get(\"b\") is None and c.get(\"a\") == 1 and c.get(\"c\") == 3\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "`OrderedDict` provides `.move_to_end(key)` and `.popitem(last=False)` in O(1)!"
+      ],
+      "solutionCode": "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int) -> None:\n        self.capacity = capacity\n        self._od: OrderedDict[str, int] = OrderedDict()\n\n    def get(self, key: str) -> int | None:\n        if key not in self._od:\n            return None\n        self._od.move_to_end(key)\n        return self._od[key]\n\n    def put(self, key: str, val: int) -> None:\n        if key in self._od:\n            self._od.move_to_end(key)\n        self._od[key] = val\n        if len(self._od) > self.capacity:\n            self._od.popitem(last=False)",
+      "explanation": "LRU caches pair hash lookup with O(1) recency tracking."
+    },
+    {
+      "id": "w7-p1",
+      "week": 7,
+      "difficulty": "Intermediate",
+      "title": "Topological Build Order (Dependency Scheduler)",
+      "conceptTag": "Graphs, Queues & DAGs",
+      "prompt": "Write `build_order(deps: dict[str, list[str]]) -> list[str] | None` where `deps[task]` lists prerequisite tasks that must run BEFORE `task`. Return any valid execution order (use lexicographical tie-break for determinism), or `None` if a cycle exists.",
+      "starterCode": "import heapq\n\ndef build_order(deps: dict[str, list[str]]) -> list[str] | None:\n    pass\n",
+      "pythonTestHarness": "assert build_order({\"test\": [\"build\"], \"build\": [\"lint\"], \"lint\": []}) == [\"lint\", \"build\", \"test\"]\nassert build_order({\"a\": [\"b\"], \"b\": [\"a\"]}) is None\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Kahn’s algorithm: track `in_degree[task] = len(prereqs)` and reverse edges `prereq -> dependents`, popping 0-indegree tasks from a min-heap!"
+      ],
+      "solutionCode": "import heapq\n\ndef build_order(deps: dict[str, list[str]]) -> list[str] | None:\n    in_deg = {t: len(prereqs) for t, prereqs in deps.items()}\n    rev: dict[str, list[str]] = {t: [] for t in deps}\n    for task, prereqs in deps.items():\n        for p in prereqs:\n            rev.setdefault(p, []).append(task)\n    heap = [t for t, deg in in_deg.items() if deg == 0]\n    heapq.heapify(heap)\n    order: list[str] = []\n    while heap:\n        cur = heapq.heappop(heap)\n        order.append(cur)\n        for nxt in rev.get(cur, []):\n            in_deg[nxt] -= 1\n            if in_deg[nxt] == 0:\n                heapq.heappush(heap, nxt)\n    return order if len(order) == len(deps) else None",
+      "explanation": "CI pipelines, package managers (`pip`/`uv`), and build tools schedule DAG steps via topological sort."
+    },
+    {
+      "id": "w7-p2",
+      "week": 7,
+      "difficulty": "Intermediate",
+      "title": "Log Deduplication Within Sliding Window",
+      "conceptTag": "Hash Maps & Streaming",
+      "prompt": "Write `filter_noisy_logs(events: list[tuple[int, str]], cooldown_s: int) -> list[tuple[int, str]]` keeping an event `(ts, msg)` only if `msg` has NOT been emitted within the last `cooldown_s` seconds (`ts - last_ts >= cooldown_s`).",
+      "starterCode": "def filter_noisy_logs(events: list[tuple[int, str]], cooldown_s: int) -> list[tuple[int, str]]:\n    pass\n",
+      "pythonTestHarness": "res = filter_noisy_logs([(1, \"err\"), (3, \"err\"), (11, \"err\"), (12, \"warn\")], 10)\nassert res == [(1, \"err\"), (11, \"err\"), (12, \"warn\")], res\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Keep `last_seen: dict[str, int] = {}` and update only when emitted!"
+      ],
+      "solutionCode": "def filter_noisy_logs(events: list[tuple[int, str]], cooldown_s: int) -> list[tuple[int, str]]:\n    last_seen: dict[str, int] = {}\n    out: list[tuple[int, str]] = []\n    for ts, msg in events:\n        if msg not in last_seen or ts - last_seen[msg] >= cooldown_s:\n            last_seen[msg] = ts\n            out.append((ts, msg))\n    return out",
+      "explanation": "Alerting systems use cooldown hash maps to prevent pager floods during outages."
+    },
+    {
+      "id": "w8-p1",
+      "week": 8,
+      "difficulty": "Intermediate",
+      "title": "Schema Validator & Quarantiner",
+      "conceptTag": "Capstone Data Pipeline Integration",
+      "prompt": "Write `partition_records(rows: list[dict]) -> tuple[list[dict], list[str]]` accepting rows with non-empty string `\"id\"` and numeric `\"value\" >= 0`. Return `(cleaned_rows, error_reasons)`.",
+      "starterCode": "def partition_records(rows: list[dict]) -> tuple[list[dict], list[str]]:\n    pass\n",
+      "pythonTestHarness": "v, errs = partition_records([{\"id\": \" a \", \"value\": \"12.5\"}, {\"id\": \"\", \"value\": 1}, {\"id\": \"b\", \"value\": -2}])\nassert v == [{\"id\": \"a\", \"value\": 12.5}] and len(errs) == 2\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Validate `\"id\"` first, then coerce `\"value\"` to float checking `not isinstance(val, bool)` and `>= 0`."
+      ],
+      "solutionCode": "def partition_records(rows: list[dict]) -> tuple[list[dict], list[str]]:\n    valid: list[dict] = []\n    errors: list[str] = []\n    for i, r in enumerate(rows):\n        rid = r.get(\"id\")\n        if not isinstance(rid, str) or not rid.strip():\n            errors.append(f\"row {i}: missing id\")\n            continue\n        raw_v = r.get(\"value\")\n        if isinstance(raw_v, bool) or raw_v is None:\n            errors.append(f\"row {i}: bad value\")\n            continue\n        try:\n            v = float(raw_v)\n        except (TypeError, ValueError):\n            errors.append(f\"row {i}: non-numeric\")\n            continue\n        if v < 0:\n            errors.append(f\"row {i}: negative value\")\n            continue\n        valid.append({\"id\": rid.strip(), \"value\": v})\n    return valid, errors",
+      "explanation": "Directly mirrors Milestone 4 of your Personal Data Collector capstone."
+    },
+    {
+      "id": "w8-p2",
+      "week": 8,
+      "difficulty": "Intermediate",
+      "title": "Deterministic Retry Backoff Schedule",
+      "conceptTag": "Capstone Error Resilience",
+      "prompt": "Write `backoff_delays(attempts: int, base_s: float = 0.5, cap_s: float = 8.0) -> list[float]` returning exponential delays `min(cap_s, base_s * (2 ** i))` for `i in range(attempts)`.",
+      "starterCode": "def backoff_delays(attempts: int, base_s: float = 0.5, cap_s: float = 8.0) -> list[float]:\n    pass\n",
+      "pythonTestHarness": "assert backoff_delays(6, 0.5, 8.0) == [0.5, 1.0, 2.0, 4.0, 8.0, 8.0]\nassert backoff_delays(0) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `[min(cap_s, base_s * (2 ** i)) for i in range(attempts)]`."
+      ],
+      "solutionCode": "def backoff_delays(attempts: int, base_s: float = 0.5, cap_s: float = 8.0) -> list[float]:\n    return [min(cap_s, base_s * (2 ** i)) for i in range(attempts)]",
+      "explanation": "Capped exponential backoff protects overloaded upstream APIs while bounding max wait time."
+    }
+  ]
+}

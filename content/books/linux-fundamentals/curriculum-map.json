@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "linux-outcome-1",
+      "statement": "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin01-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-2",
+      "statement": "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin02-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-3",
+      "statement": "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin03-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-4",
+      "statement": "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-5",
+      "statement": "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin05-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-6",
+      "statement": "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin06-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": [
+    "py-11-venv-dependencies"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "linux-01-wsl2-ubuntu",
+      "toConcept": "linux-02-filesystem-navigation",
+      "relation": "prerequisite",
+      "chapterId": "linux-02-filesystem-navigation"
+    },
+    {
+      "fromConcept": "linux-02-filesystem-navigation",
+      "toConcept": "linux-03-users-permissions",
+      "relation": "prerequisite",
+      "chapterId": "linux-03-users-permissions"
+    },
+    {
+      "fromConcept": "linux-02-filesystem-navigation",
+      "toConcept": "linux-04-processes-systemd",
+      "relation": "prerequisite",
+      "chapterId": "linux-04-processes-systemd"
+    },
+    {
+      "fromConcept": "linux-03-users-permissions",
+      "toConcept": "linux-04-processes-systemd",
+      "relation": "prerequisite",
+      "chapterId": "linux-04-processes-systemd"
+    },
+    {
+      "fromConcept": "linux-02-filesystem-navigation",
+      "toConcept": "linux-05-env-packages",
+      "relation": "prerequisite",
+      "chapterId": "linux-05-env-packages"
+    },
+    {
+      "fromConcept": "py-11-venv-dependencies",
+      "toConcept": "linux-05-env-packages",
+      "relation": "prerequisite",
+      "chapterId": "linux-05-env-packages"
+    },
+    {
+      "fromConcept": "linux-02-filesystem-navigation",
+      "toConcept": "linux-06-cli-tools-ssh",
+      "relation": "prerequisite",
+      "chapterId": "linux-06-cli-tools-ssh"
+    },
+    {
+      "fromConcept": "linux-03-users-permissions",
+      "toConcept": "linux-06-cli-tools-ssh",
+      "relation": "prerequisite",
+      "chapterId": "linux-06-cli-tools-ssh"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "linux-01-wsl2-ubuntu",
+      "order": 1,
+      "objectiveIds": [
+        "linux-01-wsl2-ubuntu-obj-1",
+        "linux-01-wsl2-ubuntu-obj-2",
+        "linux-01-wsl2-ubuntu-obj-3",
+        "linux-01-wsl2-ubuntu-obj-4"
+      ],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "linux-02-filesystem-navigation",
+      "order": 2,
+      "objectiveIds": [
+        "linux-02-filesystem-navigation-obj-1",
+        "linux-02-filesystem-navigation-obj-2",
+        "linux-02-filesystem-navigation-obj-3"
+      ],
+      "prerequisites": [
+        "linux-01-wsl2-ubuntu"
+      ]
+    },
+    {
+      "chapterId": "linux-03-users-permissions",
+      "order": 3,
+      "objectiveIds": [
+        "linux-03-users-permissions-obj-1",
+        "linux-03-users-permissions-obj-2",
+        "linux-03-users-permissions-obj-3",
+        "linux-03-users-permissions-obj-4"
+      ],
+      "prerequisites": [
+        "linux-02-filesystem-navigation"
+      ]
+    },
+    {
+      "chapterId": "linux-04-processes-systemd",
+      "order": 4,
+      "objectiveIds": [
+        "linux-04-processes-systemd-obj-1",
+        "linux-04-processes-systemd-obj-2",
+        "linux-04-processes-systemd-obj-3"
+      ],
+      "prerequisites": [
+        "linux-02-filesystem-navigation",
+        "linux-03-users-permissions"
+      ]
+    },
+    {
+      "chapterId": "linux-05-env-packages",
+      "order": 5,
+      "objectiveIds": [
+        "linux-05-env-packages-obj-1",
+        "linux-05-env-packages-obj-2",
+        "linux-05-env-packages-obj-3"
+      ],
+      "prerequisites": [
+        "linux-02-filesystem-navigation",
+        "py-11-venv-dependencies"
+      ]
+    },
+    {
+      "chapterId": "linux-06-cli-tools-ssh",
+      "order": 6,
+      "objectiveIds": [
+        "linux-06-cli-tools-ssh-obj-1",
+        "linux-06-cli-tools-ssh-obj-2",
+        "linux-06-cli-tools-ssh-obj-3",
+        "linux-06-cli-tools-ssh-obj-4"
+      ],
+      "prerequisites": [
+        "linux-02-filesystem-navigation",
+        "linux-03-users-permissions"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "linux-01-wsl2-ubuntu",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-01-wsl2-ubuntu-obj-1",
+        "linux-01-wsl2-ubuntu-obj-2",
+        "linux-01-wsl2-ubuntu-obj-3",
+        "linux-01-wsl2-ubuntu-obj-4"
+      ]
+    },
+    {
+      "chapterId": "linux-02-filesystem-navigation",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-02-filesystem-navigation-obj-1",
+        "linux-02-filesystem-navigation-obj-2",
+        "linux-02-filesystem-navigation-obj-3"
+      ]
+    },
+    {
+      "chapterId": "linux-03-users-permissions",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-03-users-permissions-obj-1",
+        "linux-03-users-permissions-obj-2",
+        "linux-03-users-permissions-obj-3",
+        "linux-03-users-permissions-obj-4"
+      ]
+    },
+    {
+      "chapterId": "linux-04-processes-systemd",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-04-processes-systemd-obj-1",
+        "linux-04-processes-systemd-obj-2",
+        "linux-04-processes-systemd-obj-3"
+      ]
+    },
+    {
+      "chapterId": "linux-05-env-packages",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-05-env-packages-obj-1",
+        "linux-05-env-packages-obj-2",
+        "linux-05-env-packages-obj-3"
+      ]
+    },
+    {
+      "chapterId": "linux-06-cli-tools-ssh",
+      "practiceCount": 2,
+      "assessmentQuestionCount": 1,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "linux-06-cli-tools-ssh-obj-1",
+        "linux-06-cli-tools-ssh-obj-2",
+        "linux-06-cli-tools-ssh-obj-3",
+        "linux-06-cli-tools-ssh-obj-4"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Operate Ubuntu confidently inside WSL2 alongside VS Code.",
+    "Inspect processes, manage systemd units, configure permissions, and compose CLI pipelines (grep, find, curl, jq, ssh)."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Topic reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-06-cli-tools-ssh",
+  "slug": "grep-find-curl-jq-ssh",
+  "bookId": "linux",
+  "moduleId": "linux-core",
+  "moduleTitle": "Linux & Shell Engineering",
+  "order": 6,
+  "week": 7,
+  "title": "grep, find, curl, jq and SSH",
+  "shortDescription": "Compose Unix pipelines with `stdin`/`stdout`/pipes (`|`), search files & text (`find`, `grep`), inspect REST APIs (`curl`, `jq`), and connect securely with SSH keys.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "linux-02-filesystem-navigation",
+    "linux-03-users-permissions"
+  ],
+  "prerequisiteConcepts": [
+    "linux-02-filesystem-navigation",
+    "linux-03-users-permissions"
+  ],
+  "relatedChapters": [
+    "py-08-http-rest-apis",
+    "net-05-https-tls-certs"
+  ],
+  "keywords": [
+    "grep",
+    "find",
+    "curl",
+    "jq",
+    "ssh",
+    "pipe",
+    "stdin",
+    "stdout",
+    "stderr",
+    "Ed25519"
+  ],
+  "commands": [
+    "grep -rn",
+    "find . -name \"*.py\"",
+    "curl -sS",
+    "jq .",
+    "ssh-keygen -t ed25519",
+    "ssh user@host"
+  ],
+  "objectives": [
+    "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
+    "Locate files by name/type/mtime with `find` and search log contents with `grep`.",
+    "Inspect live HTTP headers and JSON APIs directly from terminal using `curl` + `jq`.",
+    "Generate Ed25519 SSH keypairs (`~/.ssh/id_ed25519`) for passwordless GitHub and server authentication."
+  ],
+  "learningObjectives": [
+    {
+      "id": "linux-06-cli-tools-ssh-obj-1",
+      "statement": "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin06-p1"
+      ]
+    },
+    {
+      "id": "linux-06-cli-tools-ssh-obj-2",
+      "statement": "Locate files by name/type/mtime with `find` and search log contents with `grep`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin06-p2"
+      ]
+    },
+    {
+      "id": "linux-06-cli-tools-ssh-obj-3",
+      "statement": "Inspect live HTTP headers and JSON APIs directly from terminal using `curl` + `jq`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin06-a1"
+      ]
+    },
+    {
+      "id": "linux-06-cli-tools-ssh-obj-4",
+      "statement": "Generate Ed25519 SSH keypairs (`~/.ssh/id_ed25519`) for passwordless GitHub and server authentication.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "The Unix philosophy builds small, sharp tools that read text from `stdin` and write text to `stdout`, letting you snap them together with pipes (`|`).",
+      "`find` locates files in directory trees; `grep` searches inside text streams; `curl` makes HTTP requests; `jq` filters and formats JSON streams; and `ssh` opens encrypted remote shell sessions (and secures Git pushes!)."
+    ],
+    "whyItExists": "Writing a 40-line Python script just to count `502` errors in a 500MB log or inspect one JSON field wastes time when a 1-line pipeline answers it in 0.2 seconds.",
+    "problemItSolves": "Turns everyday log triage, API inspection, and remote server administration into fast, composable one-liners.",
+    "definitions": [
+      {
+        "term": "Pipe (`cmd1 | cmd2`)",
+        "definition": "Connects `cmd1`’s standard output (FD 1) directly into `cmd2`’s standard input (FD 0) in memory without creating temporary files."
+      },
+      {
+        "term": "SSH Public-Key Authentication",
+        "definition": "You keep the private key (`id_ed25519`, permissions `600`) secret on your machine and copy the public key (`id_ed25519.pub`) to servers or GitHub."
+      }
+    ],
+    "realWorldExamples": [
+      "Fetching an API and extracting only error fields: `curl -sS https://api.example.com/status | jq '.services[] | select(.ok == false)'`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Composable CLI pipeline & SSH setup",
+        "language": "bash",
+        "code": "# Find Python files and search for TODO comments with line numbers\nfind ./src -type f -name \"*.py\" -exec grep -n \"TODO\" {} +\n\n# Fetch JSON and extract city + temperature cleanly with jq\ncurl -sS \"https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.12&current_weather=true\" \\\n  | jq '{temp: .current_weather.temperature, wind: .current_weather.windspeed}'\n\n# Generate modern Ed25519 SSH key for GitHub / Linux servers\nssh-keygen -t ed25519 -C \"engineer@example.com\""
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "grep -rnE \"ERROR|CRITICAL\" /var/log/app",
+        "summary": "Recursively searches `/var/log/app` printing matching lines and line numbers for regex `ERROR|CRITICAL`.",
+        "parts": [
+          {
+            "token": "-r",
+            "meaning": "Recursive directory search"
+          },
+          {
+            "token": "-n",
+            "meaning": "Print 1-based line number"
+          },
+          {
+            "token": "-E",
+            "meaning": "Extended regular expressions (`|` alternation)"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "In `cmd1 | cmd2`, `cmd1` must completely finish before `cmd2` starts.",
+        "reality": "Unix pipes stream concurrently via kernel ring buffers—`cmd2` processes lines as `cmd1` writes them!"
+      }
+    ]
+  },
+  "internals": {
+    "summary": "The shell sets up an OS `pipe()` buffer, forks `cmd1` and `cmd2`, maps `cmd1`’s FD 1 (`stdout`) to the pipe write end and `cmd2`’s FD 0 (`stdin`) to the pipe read end, while leaving FD 2 (`stderr`) connected to the terminal.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "FD 0 / 1 / 2 Wiring",
+        "detail": "`stdin` (0), `stdout` (1), `stderr` (2) allow errors to stay visible even when `stdout` is piped."
+      },
+      {
+        "step": 2,
+        "title": "SSH Challenge-Response",
+        "detail": "Server signs a challenge that only your private key proves ownership of—private key never leaves your laptop!"
+      }
+    ],
+    "deepDiveNote": "Always use `curl -sS` instead of bare `curl -s`: `-s` hides the progress meter, while `-S` keeps error messages visible on `stderr` if DNS or TLS fails!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "linux-cli-pipeline",
+    "title": "Interactive Unix Pipe (`curl | grep | jq`) Simulator",
+    "description": "Toggle `grep` patterns and `jq` selectors on sample JSON/log streams to observe each pipeline stage filtering data between `stdin` and `stdout`.",
+    "whatYouAreSeeing": "Step-by-step data flow through simulated `curl`, `grep`, and `jq` stages."
+  },
+  "experiment": {
+    "title": "Simulate `grep` + `jq` Pipeline Filtering on JSON Events",
+    "instructions": "Run the Python pipeline simulation in-browser, then run real `curl | jq` and `grep` commands in Ubuntu WSL2.",
+    "runtime": "wsl-local",
+    "starterCode": "import json\n\nraw_stream = [\n    '{\"service\": \"auth\", \"status\": 200, \"msg\": \"ok\"}',\n    '{\"service\": \"billing\", \"status\": 503, \"msg\": \"ERROR: db timeout\"}',\n    '{\"service\": \"ingest\", \"status\": 500, \"msg\": \"ERROR: bad json\"}',\n]\n\n# Equivalent of: grep \"ERROR\" | jq -r '.service + \": \" + .msg'\ngrep_out = [line for line in raw_stream if \"ERROR\" in line]\njq_out = [f\"{obj['service']}: {obj['msg']}\" for obj in map(json.loads, grep_out)]\n\nfor row in jq_out:\n    print(row)\n",
+    "suggestedTweaks": [
+      "Filter only lines where `status >= 500` and extract `service`."
+    ],
+    "whyItHappens": "Each stage in a Unix pipeline narrows or reshapes the stream without mutating source files.",
+    "localGuide": {
+      "environmentLabel": "Ubuntu WSL2 Terminal",
+      "filename": "cli_pipeline.sh",
+      "terminalCommands": [
+        "curl -sS \"https://api.github.com/repos/python/cpython\" | jq \"{stars: .stargazers_count, branch: .default_branch}\"",
+        "ls -la ~/.ssh"
+      ],
+      "comparisonNote": "Install `jq` in Ubuntu if missing via `sudo apt update && sudo apt install -y jq`."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin06-p1",
+      "kind": "mcq",
+      "title": "SSH Key Safety",
+      "prompt": "When setting up SSH authentication with GitHub or a remote Linux server, which file do you upload to GitHub?",
+      "options": [
+        "~/.ssh/id_ed25519 (private key)",
+        "~/.ssh/id_ed25519.pub (public key)",
+        "/etc/passwd",
+        "Both private and public keys"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Never share your private key with anyone—not even GitHub!"
+      ],
+      "explanation": "Only the `.pub` public key is uploaded; your private key never leaves your machine."
+    },
+    {
+      "id": "lin06-p2",
+      "kind": "coding",
+      "title": "Implement Mini `grep -n` Filter",
+      "prompt": "Write `mini_grep(lines: list[str], pattern: str, ignore_case: bool = False) -> list[tuple[int, str]]` returning 1-based `(line_num, line)` pairs containing `pattern`.",
+      "starterCode": "def mini_grep(lines: list[str], pattern: str, ignore_case: bool = False) -> list[tuple[int, str]]:\n    # TODO: Return [(line_no, line), ...] matching pattern\n    pass\n",
+      "pythonTestHarness": "logs = [\"INFO ok\", \"error: disk\", \"WARN slow\", \"ERROR: net\"]\nassert mini_grep(logs, \"ERROR\") == [(4, \"ERROR: net\")]\nassert mini_grep(logs, \"error\", ignore_case=True) == [(2, \"error: disk\"), (4, \"ERROR: net\")]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `enumerate(lines, start=1)` and compare `.lower()` when `ignore_case` is `True`."
+      ],
+      "explanation": "Re-implementing `grep -n` / `grep -in` builds exact intuition for line-oriented text filtering.",
+      "solutionCode": "def mini_grep(lines: list[str], pattern: str, ignore_case: bool = False) -> list[tuple[int, str]]:\n    needle = pattern.lower() if ignore_case else pattern\n    out: list[tuple[int, str]] = []\n    for idx, line in enumerate(lines, start=1):\n        haystack = line.lower() if ignore_case else line\n        if needle in haystack:\n            out.append((idx, line))\n    return out"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "CLI fluency lets you diagnose APIs, logs, and remote servers directly from any SSH terminal.",
+    "useCases": [
+      {
+        "role": "Every Engineer",
+        "scenario": "Uses `curl | jq` to verify live API schemas before writing Python ingestion code."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify `curl`/pipe semantics and build a JSON stream extractor.",
+    "questions": [
+      {
+        "id": "lin06-a1",
+        "kind": "mcq",
+        "title": "Why `curl -sS` Beats `curl -s`",
+        "prompt": "What does adding `-S` to `curl -s` do?",
+        "options": [
+          "Saves output to disk",
+          "Suppresses the progress bar (`-s`) while still showing errors (`-S`) on stderr",
+          "Skips TLS verification (unsafe!)",
+          "Follows HTTP redirects"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Silent progress, Show errors."
+        ],
+        "explanation": "`curl -sS` keeps stdout clean for `jq` pipes while surfacing network/TLS failures."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin06-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Simulated `find` + `grep` Searcher",
+      "prompt": "Write `find_and_grep(files: dict[str, list[str]], suffix: str, needle: str) -> list[str]` where `files` maps `{filepath: lines}`. For every file ending with `suffix`, collect `\"filepath:line_no:line\"` for lines containing `needle`, sorted by filepath then line_no.",
+      "starterCode": "def find_and_grep(files: dict[str, list[str]], suffix: str, needle: str) -> list[str]:\n    # TODO: Filter filenames by suffix, search lines for needle, format 'path:lineno:text'\n    pass\n",
+      "pythonTestHarness": "repo = {\n    \"src/b.py\": [\"x = 1\", \"# TODO fix\"],\n    \"src/a.py\": [\"# TODO start\", \"y = 2\"],\n    \"README.md\": [\"# TODO docs\"],\n}\nassert find_and_grep(repo, \".py\", \"TODO\") == [\n    \"src/a.py:1:# TODO start\",\n    \"src/b.py:2:# TODO fix\",\n]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Iterate `for path in sorted(files):` when `path.endswith(suffix)`."
+      ],
+      "explanation": "This mirrors `find . -name \"*.py\" -exec grep -n \"TODO\" {} +`.",
+      "solutionCode": "def find_and_grep(files: dict[str, list[str]], suffix: str, needle: str) -> list[str]:\n    matches: list[str] = []\n    for path in sorted(files):\n        if not path.endswith(suffix):\n            continue\n        for idx, line in enumerate(files[path], start=1):\n            if needle in line:\n                matches.append(f\"{path}:{idx}:{line}\")\n    return matches"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

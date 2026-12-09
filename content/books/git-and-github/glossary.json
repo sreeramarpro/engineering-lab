@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-dag",
+      "term": "Commit DAG",
+      "courseId": "git",
+      "shortDef": "Directed Acyclic Graph where each Git commit points backward to one or more parent commit SHA hashes.",
+      "engineeringContext": "Branches are merely 41-byte mutable text files containing a commit hash; moving or deleting a branch never destroys reachable history.",
+      "relatedLessonId": "git-01-repos-commits-branches"
+    },
+    {
+      "id": "g-rebase",
+      "term": "Rebase vs Merge",
+      "courseId": "git",
+      "shortDef": "Merge creates a two-parent commit preserving branch topology; rebase replays commits onto a new base commit.",
+      "engineeringContext": "Never rebase commits already pushed to a shared branch because rewriting commit hashes forces history divergence for teammates.",
+      "relatedLessonId": "git-02-merge-rebase-conflicts"
+    }
+  ]
+}

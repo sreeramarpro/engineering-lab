@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "cs",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-big-o",
+      "term": "Big-O Notation",
+      "courseId": "cs",
+      "shortDef": "Asymptotic upper bound describing how runtime or memory grows as input size `n` increases.",
+      "engineeringContext": "Distinguishes algorithms that stay fast at 10 million records (`O(n log n)` or `O(1)`) from ones that collapse (`O(n^2)`).",
+      "relatedLessonId": "cs-05-big-o-complexity"
+    },
+    {
+      "id": "g-hash-collision",
+      "term": "Hash Collision",
+      "courseId": "cs",
+      "shortDef": "When two distinct keys map to the same bucket index in a hash table array.",
+      "engineeringContext": "Resolved via open addressing (Python `dict`) or chaining; good hash functions keep average lookup at `O(1)`.",
+      "relatedLessonId": "cs-02-hash-maps-sets"
+    },
+    {
+      "id": "g-concurrency",
+      "term": "Concurrency vs Parallelism",
+      "courseId": "cs",
+      "shortDef": "Concurrency is structuring tasks to make interleaved progress; parallelism is executing multiple instructions simultaneously on separate CPU cores.",
+      "engineeringContext": "I/O-bound workloads benefit from concurrency (async/threads), while CPU-bound workloads require true parallelism (multiprocessing).",
+      "relatedLessonId": "cs-07-processes-threads-concurrency"
+    }
+  ]
+}

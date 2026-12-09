@@ -1,0 +1,281 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-04-gitignore-hygiene",
+  "slug": "gitignore-rules-repository-hygiene",
+  "bookId": "git",
+  "moduleId": "git-core",
+  "moduleTitle": "Version Control & Collaboration",
+  "order": 4,
+  "week": 7,
+  "title": "Git Ignore Rules and Repository Hygiene",
+  "shortDescription": "Write accurate `.gitignore` patterns, keep secrets (`.env`), build artifacts, and `.venv/` out of history, and untrack accidentally staged files.",
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "git-01-repos-commits-branches"
+  ],
+  "prerequisiteConcepts": [
+    "git-01-repos-commits-branches"
+  ],
+  "relatedChapters": [
+    "py-11-venv-dependencies",
+    "linux-05-env-packages"
+  ],
+  "keywords": [
+    ".gitignore",
+    "git rm --cached",
+    ".env",
+    "__pycache__",
+    ".venv",
+    "secrets",
+    "hygiene"
+  ],
+  "commands": [
+    "git rm --cached",
+    "git check-ignore -v",
+    "git status --ignored"
+  ],
+  "objectives": [
+    "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
+    "Explain why `.gitignore` only prevents UNTRACKED files from being staged (and how `git rm --cached` fixes tracked files).",
+    "Keep API keys, tokens, and large binary outputs out of Git history."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git-04-gitignore-hygiene-obj-1",
+      "statement": "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git04-p1"
+      ]
+    },
+    {
+      "id": "git-04-gitignore-hygiene-obj-2",
+      "statement": "Explain why `.gitignore` only prevents UNTRACKED files from being staged (and how `git rm --cached` fixes tracked files).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git04-p2"
+      ]
+    },
+    {
+      "id": "git-04-gitignore-hygiene-obj-3",
+      "statement": "Keep API keys, tokens, and large binary outputs out of Git history.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Repository hygiene separates clean professional projects from cluttered repos full of `.venv/`, `__pycache__/`, `Thumbs.db`, and leaked `.env` API keys.",
+      "`.gitignore` tells Git which untracked paths to ignore during `git status` and `git add .`. Common patterns: `*.pyc` (extension glob), `__pycache__/` (directory anywhere), `/.venv/` (root-only folder), `!.env.example` (negation exception!).",
+      "Crucial gotcha: `.gitignore` does NOT automatically untrack a file that was ALREADY committed! To stop tracking a committed file while keeping it on disk, run `git rm --cached <file>`."
+    ],
+    "whyItExists": "Committed secrets stay in `.git` history forever (even if deleted in a later commit!), and build artifacts cause endless binary merge conflicts.",
+    "problemItSolves": "Keeps repos lightweight, cross-platform, and free of leaked credentials.",
+    "definitions": [
+      {
+        "term": "`git rm --cached <file>`",
+        "definition": "Removes `<file>` from Git’s staging index (so the next commit stops tracking it) WITHOUT deleting the actual file from your disk."
+      },
+      {
+        "term": "`git check-ignore -v <path>`",
+        "definition": "Diagnoses exactly which `.gitignore` file and line number caused `<path>` to be ignored."
+      }
+    ],
+    "realWorldExamples": [
+      "Committing `.env.example` (with placeholder `API_KEY=your_key_here`) while keeping `.env` listed in `.gitignore`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Standard Python .gitignore",
+        "language": "ini",
+        "code": "# Environments & secrets\n.venv/\n.env\n*.pem\n\n# Python bytecode & caches\n__pycache__/\n*.py[cod]\n.pytest_cache/\n\n# OS & editor clutter\n.DS_Store\nThumbs.db"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Adding `.env` to `.gitignore` removes an already-committed `.env` from GitHub.",
+        "reality": "It stays tracked AND stays in past commits! You must run `git rm --cached .env`, commit, and **rotate/revoke the leaked secret** immediately."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Git evaluates `.gitignore` patterns bottom-up (last matching rule wins, allowing `!` negation overrides) only against untracked paths not present in `.git/index`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Index Check First",
+        "detail": "If a path is already in `.git/index`, `.gitignore` rules are skipped for it."
+      },
+      {
+        "step": 2,
+        "title": "Pattern Globbing",
+        "detail": "Matches basename or slash-anchored patterns, with `!pattern` re-including matches."
+      }
+    ],
+    "deepDiveNote": "Never use `git add -A` blindly without running `git status` first—five seconds of inspection prevents committing gigabytes of data files or secrets."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-hygiene",
+    "title": "`.gitignore` Pattern Matcher & Tracked-Index Tester",
+    "description": "Test file paths (`.venv/bin/python`, `.env`, `.env.example`, `src/__pycache__/a.pyc`) against `.gitignore` rules and toggle whether a file is already tracked in `.git/index`.",
+    "whatYouAreSeeing": "Matching rule line, negation (`!`) overrides, and why already-tracked files bypass `.gitignore`."
+  },
+  "experiment": {
+    "title": "Simulate `.gitignore` Rule Evaluation & Secret Scanner",
+    "instructions": "Run the Python `.gitignore` matcher simulation to test wildcard rules and `!` exceptions.",
+    "runtime": "git-sim",
+    "starterCode": "import fnmatch\n\ndef is_ignored(path: str, rules: list[str], already_tracked: bool = False) -> bool:\n    if already_tracked:\n        return False  # .gitignore never ignores already-tracked files!\n    ignored = False\n    name = path.rsplit(\"/\", 1)[-1]\n    for raw in rules:\n        rule = raw.strip()\n        if not rule or rule.startswith(\"#\"):\n            continue\n        negate = rule.startswith(\"!\")\n        pat = rule[1:] if negate else rule\n        dir_only = pat.endswith(\"/\")\n        clean_pat = pat.rstrip(\"/\")\n        matched = (\n            any(part == clean_pat for part in path.split(\"/\")[:-1]) if dir_only\n            else (fnmatch.fnmatch(path, clean_pat) or fnmatch.fnmatch(name, clean_pat))\n        )\n        if matched:\n            ignored = not negate\n    return ignored\n\nrules = [\".env*\", \"!.env.example\", \"*.pyc\", \"__pycache__/\"]\nfor p in [\".env\", \".env.example\", \"src/__pycache__/x.pyc\", \"src/main.py\"]:\n    print(f\"{p:26} ignored={is_ignored(p, rules)}\")\nprint(\".env if already tracked -> ignored=\", is_ignored(\".env\", rules, already_tracked=True))\n",
+    "suggestedTweaks": [
+      "Add `data/*.csv` and `!data/sample.csv` and test both paths."
+    ],
+    "whyItHappens": "Last matching rule wins (`!` overrides earlier ignores), while `already_tracked=True` bypasses ignore rules completely.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or Ubuntu WSL2",
+      "filename": "hygiene_check.sh",
+      "terminalCommands": [
+        "git check-ignore -v .env __pycache__/main.cpython-314.pyc",
+        "git status --ignored"
+      ],
+      "comparisonNote": "Simulated locally in Python; run `git check-ignore -v` in a real repo to verify."
+    }
+  },
+  "practice": [
+    {
+      "id": "git04-p1",
+      "kind": "mcq",
+      "title": "Untracking an Accidentally Committed File",
+      "prompt": "You accidentally ran `git add .env && git commit -m \"wip\"`. You want `.env` removed from Git tracking while keeping the file on your disk. What command should you run?",
+      "options": [
+        "rm .env",
+        "git rm --cached .env",
+        "Just add `.env` to `.gitignore` and nothing else",
+        "git init --force"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`--cached` removes from `.git/index` without deleting the working tree file."
+      ],
+      "explanation": "`git rm --cached .env` untracks it without deleting your local `.env` file (and remember to rotate any exposed secret!)."
+    },
+    {
+      "id": "git04-p2",
+      "kind": "coding",
+      "title": "Build a Pre-Commit Secret & Artifact Blocker",
+      "prompt": "Write `audit_staged_paths(paths: list[str]) -> list[str]` returning sorted paths that should NEVER be committed: anything matching `.env`, `.venv/`, `__pycache__/`, or ending with `.pem` or `.pyc` (allow `.env.example`).",
+      "starterCode": "def audit_staged_paths(paths: list[str]) -> list[str]:\n    # TODO: Flag dangerous staged paths while allowing .env.example\n    pass\n",
+      "pythonTestHarness": "staged = [\"src/app.py\", \".env\", \".env.example\", \".venv/lib/site.py\", \"keys/prod.pem\", \"src/__pycache__/a.pyc\"]\nassert audit_staged_paths(staged) == [\".env\", \".venv/lib/site.py\", \"keys/prod.pem\", \"src/__pycache__/a.pyc\"]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Skip `.env.example`, then check segment/suffix membership."
+      ],
+      "explanation": "Pre-commit hygiene checks stop accidental `.venv` or `.env` commits before they reach GitHub.",
+      "solutionCode": "def audit_staged_paths(paths: list[str]) -> list[str]:\n    bad: list[str] = []\n    for p in paths:\n        name = p.rsplit(\"/\", 1)[-1]\n        if name == \".env.example\":\n            continue\n        if (\n            name == \".env\"\n            or \".venv/\" in p\n            or \"__pycache__/\" in p\n            or p.endswith((\".pem\", \".pyc\"))\n        ):\n            bad.append(p)\n    return sorted(bad)"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Clean repositories clone fast, protect credentials, and stay portable across Windows and Linux.",
+    "useCases": [
+      {
+        "role": "Every Engineer",
+        "scenario": "Sets up `.gitignore` as the very first commit in every new repository."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify `.gitignore` precedence rules and implement a pattern validator.",
+    "questions": [
+      {
+        "id": "git04-a1",
+        "kind": "mcq",
+        "title": "Negation Pattern in `.gitignore`",
+        "prompt": "How do you ignore all `.csv` files in `data/` EXCEPT `data/sample.csv`?",
+        "options": [
+          "`data/*.csv` followed by `!data/sample.csv`",
+          "`!data/sample.csv` followed by `data/*.csv`",
+          "Only `data/*.csv`",
+          "Delete `data/sample.csv`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Remember: last matching pattern wins!"
+        ],
+        "explanation": "Ignore broadly first (`data/*.csv`), then add the negation exception (`!data/sample.csv`) afterward."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git04-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Repository Hygiene Checker",
+      "prompt": "Write `check_gitignore_completeness(gitignore_text: str) -> list[str]` checking that a Python repo’s `.gitignore` contains all 4 essentials: `\".venv/\"`, `\"__pycache__/\"`, `\".env\"`, and `\".pytest_cache/\"` (ignoring `#` comment lines). Return sorted list of missing rules.",
+      "starterCode": "def check_gitignore_completeness(gitignore_text: str) -> list[str]:\n    # TODO: Return sorted list of missing essential Python .gitignore entries\n    pass\n",
+      "pythonTestHarness": "assert check_gitignore_completeness(\".venv/\\n__pycache__/\\n.env\\n.pytest_cache/\\n\") == []\nassert check_gitignore_completeness(\"# .venv/\\n.env\\n\") == [\".pytest_cache/\", \".venv/\", \"__pycache__/\"]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Collect non-empty, non-comment stripped lines into a `set`."
+      ],
+      "explanation": "Validating `.gitignore` templates ensures every new project starts with clean defaults.",
+      "solutionCode": "def check_gitignore_completeness(gitignore_text: str) -> list[str]:\n    entries = {\n        line.strip()\n        for line in gitignore_text.splitlines()\n        if line.strip() and not line.strip().startswith(\"#\")\n    }\n    required = [\".venv/\", \"__pycache__/\", \".env\", \".pytest_cache/\"]\n    return sorted(req for req in required if req not in entries)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

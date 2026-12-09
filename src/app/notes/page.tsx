@@ -1,0 +1,374 @@
+'use client';
+
+import React, { Suspense, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Bookmark, BookOpen, Flag, HelpCircle, Plus, Search, Trash2 } from 'lucide-react';
+import { AppShell } from '@/components/shell/AppShell';
+import { useLearner } from '@/context/LearnerContext';
+import { GLOSSARY_TERMS, getLessonById } from '@/data/curriculum';
+
+function NotesContent() {
+  const searchParams = useSearchParams();
+  const { state, addNote, saveNoteDraft, deleteNote, toggleBookmark, toggleDifficultTopic } =
+    useLearner();
+  const paramTab = searchParams.get('tab');
+  const paramQ = searchParams.get('q');
+  const [tab, setTab] = useState<'notes' | 'bookmarks' | 'glossary'>(() =>
+    paramTab === 'glossary' || paramTab === 'bookmarks' || paramTab === 'notes' ? paramTab : 'notes'
+  );
+  const [glossaryQuery, setGlossaryQuery] = useState(() => paramQ ?? '');
+
+  const generalDraft = state.noteDraft && !state.noteDraft.lessonId ? state.noteDraft : null;
+  const [noteTitle, setNoteTitle] = useState(() => generalDraft?.title ?? '');
+  const [noteContent, setNoteContent] = useState(() => generalDraft?.content ?? '');
+  const [isQuestion, setIsQuestion] = useState(() => generalDraft?.isQuestion ?? false);
+
+  const handleDraftChange = (title: string, content: string, q: boolean) => {
+    setNoteTitle(title);
+    setNoteContent(content);
+    setIsQuestion(q);
+    if (!title.trim() && !content.trim()) {
+      saveNoteDraft(null);
+    } else {
+      saveNoteDraft({
+        title,
+        content,
+        isQuestion: q,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  };
+
+  const filteredGlossary = useMemo(() => {
+    const q = glossaryQuery.trim().toLowerCase();
+    if (!q) return GLOSSARY_TERMS;
+    return GLOSSARY_TERMS.filter(
+      (g) =>
+        g.term.toLowerCase().includes(q) ||
+        g.shortDef.toLowerCase().includes(q) ||
+        g.engineeringContext.toLowerCase().includes(q)
+    );
+  }, [glossaryQuery]);
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noteContent.trim()) return;
+    addNote({
+      title: noteTitle.trim() || 'General Engineering Note',
+      content: noteContent.trim(),
+      isQuestion,
+      isDifficult: false,
+    });
+    setNoteTitle('');
+    setNoteContent('');
+    setIsQuestion(false);
+  };
+
+  return (
+    <AppShell currentCourseLabel="NOTES & KNOWLEDGE BASE">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header className="space-y-2 border-b pb-5" style={{ borderColor: 'var(--border-subtle)' }}>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Notes, Bookmarks &amp; Technical Glossary
+          </h1>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            Track open questions, difficult topics to revisit, bookmarked lessons, and precise engineering definitions persisted locally.
+          </p>
+        </header>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'notes', label: `Notes & Questions (${state.notes.length})` },
+              {
+                id: 'bookmarks',
+                label: `Bookmarks & Difficult (${state.bookmarks.length + state.difficultTopics.length})`,
+              },
+              { id: 'glossary', label: `Technical Glossary (${GLOSSARY_TERMS.length})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className="rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors"
+              style={{
+                borderColor: tab === t.id ? 'var(--text-primary)' : 'var(--border-subtle)',
+                backgroundColor: tab === t.id ? 'var(--btn-primary-bg)' : 'var(--bg-surface)',
+                color: tab === t.id ? 'var(--btn-primary-fg)' : 'var(--text-secondary)',
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'notes' && (
+          <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+            <form
+              onSubmit={handleCreate}
+              className="h-fit space-y-3 rounded-lg border p-4"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              <h2 className="text-sm font-semibold">Add Note or Question</h2>
+              <input
+                type="text"
+                value={noteTitle}
+                onChange={(e) => handleDraftChange(e.target.value, noteContent, isQuestion)}
+                placeholder="Title"
+                aria-label="Note title"
+                className="w-full rounded border px-3 py-2 text-xs"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-elevated)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <textarea
+                value={noteContent}
+                onChange={(e) => handleDraftChange(noteTitle, e.target.value, isQuestion)}
+                rows={4}
+                placeholder="Write down an insight, mental model, or open question (drafts autosave)…"
+                aria-label="Note content"
+                className="w-full rounded border px-3 py-2 text-xs"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-elevated)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <label
+                className="flex items-center gap-2 text-xs"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isQuestion}
+                  onChange={(e) => handleDraftChange(noteTitle, noteContent, e.target.checked)}
+                />
+                <span>Mark as open question to investigate</span>
+              </label>
+              <button
+                type="submit"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Save Note
+              </button>
+            </form>
+
+            <div className="space-y-3">
+              {state.notes.length === 0 ? (
+                <div
+                  className="rounded-lg border p-6 text-center text-sm"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  No notes yet. Add one here or directly inside any lesson&apos;s right-hand panel.
+                </div>
+              ) : (
+                state.notes.map((note) => {
+                  const linkedLesson = note.lessonId ? getLessonById(note.lessonId) : null;
+                  return (
+                    <div
+                      key={note.id}
+                      className="rounded-lg border p-4"
+                      style={{
+                        borderColor: 'var(--border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {note.isQuestion && (
+                            <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <h3 className="text-sm font-semibold">{note.title}</h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteNote(note.id)}
+                          aria-label={`Delete note ${note.title}`}
+                          className="rounded p-1 hover:bg-[var(--bg-elevated)]"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <p
+                        className="mt-2 whitespace-pre-wrap text-sm"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {note.content}
+                      </p>
+                      {linkedLesson && (
+                        <Link
+                          href={`/lessons/${linkedLesson.id}`}
+                          className="mt-2 inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          <BookOpen className="h-3 w-3" aria-hidden="true" />
+                          {linkedLesson.title}
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'bookmarks' && (
+          <div className="grid gap-6 md:grid-cols-2">
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <Bookmark className="h-4 w-4" aria-hidden="true" />
+                Bookmarked Lessons
+              </h2>
+              {state.bookmarks.length === 0 ? (
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No bookmarks yet. Click &quot;Bookmark Concept&quot; inside any lesson.
+                </p>
+              ) : (
+                state.bookmarks.map((bm) => (
+                  <div
+                    key={bm.id}
+                    className="flex items-center justify-between rounded-lg border p-3.5"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface)',
+                    }}
+                  >
+                    <Link
+                      href={`/lessons/${bm.lessonId}`}
+                      className="text-sm font-medium underline-offset-4 hover:underline"
+                    >
+                      {bm.label}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark(bm.lessonId, bm.label)}
+                      className="text-xs"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <Flag className="h-4 w-4" aria-hidden="true" />
+                Difficult Topics to Review
+              </h2>
+              {state.difficultTopics.length === 0 ? (
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No topics flagged as difficult.
+                </p>
+              ) : (
+                state.difficultTopics.map((lid) => {
+                  const l = getLessonById(lid);
+                  if (!l) return null;
+                  return (
+                    <div
+                      key={lid}
+                      className="flex items-center justify-between rounded-lg border p-3.5"
+                      style={{
+                        borderColor: 'var(--border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                      }}
+                    >
+                      <Link
+                        href={`/lessons/${lid}`}
+                        className="text-sm font-medium underline-offset-4 hover:underline"
+                      >
+                        {l.title}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => toggleDifficultTopic(lid)}
+                        className="text-xs"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Clear flag
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === 'glossary' && (
+          <div className="space-y-4">
+            <div
+              className="flex items-center gap-2 rounded-md border px-3 py-2"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <Search className="h-4 w-4" style={{ color: 'var(--text-secondary)' }} aria-hidden="true" />
+              <input
+                type="search"
+                value={glossaryQuery}
+                onChange={(e) => setGlossaryQuery(e.target.value)}
+                placeholder="Filter glossary terms (e.g., CIDR, inode, DAG, TLS, Big-O)…"
+                aria-label="Filter glossary terms"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+            </div>
+
+            <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+              {filteredGlossary.map((g) => (
+                <div key={g.id} className="space-y-1.5 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-mono text-sm font-semibold">{g.term}</h3>
+                    <span
+                      className="rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    >
+                      {g.courseId}
+                    </span>
+                  </div>
+                  <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
+                    {g.shortDef}
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Engineering context: </strong>
+                    {g.engineeringContext}
+                  </p>
+                  {g.relatedLessonId && (
+                    <Link
+                      href={`/lessons/${g.relatedLessonId}`}
+                      className="inline-block pt-1 font-mono text-xs underline-offset-4 hover:underline"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      Open related lesson →
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}
+
+export default function NotesPage() {
+  return (
+    <Suspense fallback={<div className="p-8 font-mono text-xs">Loading knowledge base…</div>}>
+      <NotesContent />
+    </Suspense>
+  );
+}

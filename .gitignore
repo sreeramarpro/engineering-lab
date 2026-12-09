@@ -1,27 +1,27 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-.pytest_cache/
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
 
-# Environments & secrets
-.env
-.env.*
-*.pem
-*.key
+# next.js
+/.next/
+/out/
+/build
 
-# Data & artifacts
-*.db
-*.sqlite
-*.parquet
-*.log
-tmp/
-01-programming-linux-git/git-katas/sandbox/
-
-# OS & Editors
+# misc
 .DS_Store
-Thumbs.db
-.vscode/
-.idea/
+*.pem
+__pycache__/
+*.pyc
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# env
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

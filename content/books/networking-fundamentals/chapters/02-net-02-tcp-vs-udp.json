@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-02-tcp-vs-udp",
+  "slug": "tcp-versus-udp",
+  "bookId": "networking",
+  "moduleId": "networking-core",
+  "moduleTitle": "Network Protocols & Infrastructure",
+  "order": 2,
+  "week": 5,
+  "title": "TCP versus UDP",
+  "shortDescription": "Contrast TCP’s reliable, ordered byte stream (3-way handshake, ACKs, retransmissions, flow control) with UDP’s low-latency datagrams.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "net-01-ip-ports-subnetting"
+  ],
+  "prerequisiteConcepts": [
+    "net-01-ip-ports-subnetting"
+  ],
+  "relatedChapters": [
+    "net-03-dns-resolution",
+    "net-04-http-methods-status"
+  ],
+  "keywords": [
+    "TCP",
+    "UDP",
+    "SYN",
+    "SYN-ACK",
+    "ACK",
+    "handshake",
+    "RTT",
+    "packet loss",
+    "retransmission"
+  ],
+  "objectives": [
+    "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+    "Explain how sequence numbers, ACKs, and retransmission turn an unreliable IP network into an ordered stream.",
+    "Identify when engineers choose UDP (DNS queries, live video/audio, gaming) vs TCP (HTTP, databases, SSH)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net-02-tcp-vs-udp-obj-1",
+      "statement": "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net02-p1"
+      ]
+    },
+    {
+      "id": "net-02-tcp-vs-udp-obj-2",
+      "statement": "Explain how sequence numbers, ACKs, and retransmission turn an unreliable IP network into an ordered stream.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net02-p2"
+      ]
+    },
+    {
+      "id": "net-02-tcp-vs-udp-obj-3",
+      "statement": "Identify when engineers choose UDP (DNS queries, live video/audio, gaming) vs TCP (HTTP, databases, SSH).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-a1"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "IP packets are \"best-effort\": routers can drop them, duplicate them, or deliver them out of order. **TCP** and **UDP** sit directly above IP to serve two very different engineering needs.",
+      "**TCP** creates a reliable, ordered, congestion-controlled byte stream between two endpoints. Before data flows, client and server synchronize sequence numbers via the **3-way handshake** (`SYN`, `SYN-ACK`, `ACK`). Every segment is acknowledged (`ACK`) and lost segments are retransmitted.",
+      "**UDP** sends individual connectionless datagrams with almost zero overhead (8-byte header). If a packet drops, UDP does NOT pause or retransmit—making it ideal for real-time audio/video or tiny 1-packet DNS lookups."
+    ],
+    "whyItExists": "Different workloads value reliability vs real-time latency differently.",
+    "problemItSolves": "TCP guarantees file downloads and API JSON arrive intact without corruption; UDP avoids head-of-line blocking stalls for live streams.",
+    "definitions": [
+      {
+        "term": "Head-of-Line Blocking",
+        "definition": "In TCP, if packet #2 drops while packets #3 and #4 arrive, the receiver holds #3 and #4 until #2 is retransmitted—preserving byte order at the cost of latency."
+      },
+      {
+        "term": "RTT (Round-Trip Time)",
+        "definition": "Time for a packet to travel from client to server and back (~2ms on LAN, ~80ms transcontinental)."
+      }
+    ],
+    "realWorldExamples": [
+      "HTTP/1.1 & HTTP/2 run over TCP; HTTP/3 (QUIC) runs over UDP and implements smarter per-stream reliability in user space."
+    ],
+    "codeExamples": [
+      {
+        "title": "Estimating connection setup latency (TCP vs TCP+TLS)",
+        "language": "python",
+        "code": "rtt_ms = 40\ntcp_setup_ms = 1 * rtt_ms        # SYN -> SYN-ACK (data can ride with final ACK)\ntls_13_setup_ms = 1 * rtt_ms     # +1 RTT for TLS 1.3 handshake\nfirst_http_byte_ms = tcp_setup_ms + tls_13_setup_ms\nprint(f\"First byte latency at {rtt_ms}ms RTT: {first_http_byte_ms}ms\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "TCP sends discrete \"messages\" so one `send()` on the server equals one `recv()` on the client.",
+        "reality": "TCP is an unstructured **byte stream**, not a message queue! One `send(1000 bytes)` may arrive as two `recv()` chunks of 600 and 400 bytes—which is why HTTP uses headers like `Content-Length` to frame messages."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "The OS kernel’s TCP state machine tracks `SYN_SENT`, `ESTABLISHED`, sliding congestion windows (`cwnd`), and `TIME_WAIT` sockets.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "SYN (Client -> Server)",
+        "detail": "Client chooses random Initial Sequence Number (ISN) `seq=x`."
+      },
+      {
+        "step": 2,
+        "title": "SYN-ACK (Server -> Client)",
+        "detail": "Server replies with `seq=y, ack=x+1`."
+      },
+      {
+        "step": 3,
+        "title": "ACK + Stream (Client -> Server)",
+        "detail": "Client confirms `ack=y+1`; bidirectional byte stream is now `ESTABLISHED`."
+      }
+    ],
+    "deepDiveNote": "Connection pooling (`httpx.Client`) reuses already-`ESTABLISHED` TCP connections across hundreds of API requests, saving 1–2 RTTs on every call!"
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-tcp-udp",
+    "title": "TCP 3-Way Handshake & Packet Loss vs UDP Animator",
+    "description": "Step through TCP `SYN -> SYN-ACK -> ACK -> DATA` with simulated packet loss & retransmission, and compare side-by-side with connectionless UDP.",
+    "whatYouAreSeeing": "Client/server sequence timeline showing RTT cost, sequence numbers, and ACK retransmission."
+  },
+  "experiment": {
+    "title": "Simulate TCP Reordering & Retransmission Buffer",
+    "instructions": "Run the simulation to see how a TCP receiver reorders out-of-order segments and detects a missing packet gap before delivering bytes in order.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION: TCP ordered reassembly buffer vs UDP immediate delivery\nincoming_packets = [(1, \"GET \"), (3, \"HTTP/1.1\"), (2, \"/api \")]  # packet 2 arrived late!\n\nprint(\"UDP delivers immediately in arrival order:\")\nprint(\" \", \"\".join(data for _, data in incoming_packets))\n\n# TCP buffers out-of-order segments until gap is filled\nbuffer = {seq: data for seq, data in incoming_packets}\nexpected = 1\nstream = []\nwhile expected in buffer:\n    stream.append(buffer[expected])\n    expected += 1\nprint(\"TCP reassembles in exact sequence:\")\nprint(\" \", \"\".join(stream))\n",
+    "suggestedTweaks": [
+      "Remove `(2, \"/api \")` to observe TCP stalling at `expected=2` (head-of-line blocking)."
+    ],
+    "whyItHappens": "TCP guarantees applications never see out-of-order bytes, holding packet 3 until packet 2 arrives.",
+    "localGuide": {
+      "environmentLabel": "Windows / Ubuntu WSL2",
+      "filename": "tcp_check.sh",
+      "terminalCommands": [
+        "ss -tan | head -n 15   # inspect TCP states like LISTEN, ESTABLISHED, TIME-WAIT"
+      ],
+      "comparisonNote": "Simulated in browser; `ss -tan` shows real OS kernel TCP socket states."
+    }
+  },
+  "practice": [
+    {
+      "id": "net02-p1",
+      "kind": "mcq",
+      "title": "TCP vs UDP Trade-off",
+      "prompt": "Why does standard DNS (over port 53) default to UDP for small queries instead of TCP?",
+      "options": [
+        "UDP encrypts DNS traffic automatically.",
+        "A single request + response fits in 1 round trip without paying TCP’s 3-way handshake overhead.",
+        "TCP cannot carry text.",
+        "UDP guarantees zero packet loss."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Count the RTTs for a tiny 60-byte lookup."
+      ],
+      "explanation": "UDP avoids the extra handshake RTT for small stateless lookups (and falls back to TCP if the response exceeds UDP size limits)."
+    },
+    {
+      "id": "net02-p2",
+      "kind": "coding",
+      "title": "Detect Missing TCP Sequence Numbers",
+      "prompt": "Write `missing_sequences(received: list[int], total_expected: int) -> list[int]` returning a sorted list of missing sequence IDs from `1..total_expected` that need retransmission.",
+      "starterCode": "def missing_sequences(received: list[int], total_expected: int) -> list[int]:\n    # TODO: Return sorted missing packet IDs in range 1..total_expected\n    pass\n",
+      "pythonTestHarness": "assert missing_sequences([1, 3, 5, 3], 5) == [2, 4]\nassert missing_sequences([1, 2, 3], 3) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Convert `received` to a `set` for O(1) lookups across `range(1, total_expected + 1)`."
+      ],
+      "explanation": "Selective Acknowledgments (SACK) report exactly which missing sequence chunks the sender must retransmit.",
+      "solutionCode": "def missing_sequences(received: list[int], total_expected: int) -> list[int]:\n    got = set(received)\n    return [seq for seq in range(1, total_expected + 1) if seq not in got]"
+    }
+  ],
+  "troubleshooting": [],
+  "practicalApplication": {
+    "summary": "Explains connection timeouts, socket exhaustion, and why connection pooling speeds up APIs.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Reuses one `httpx.Client` session across 500 API calls to avoid 500 fresh TCP+TLS handshakes."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Verify TCP handshake mechanics and implement a RTT latency calculator.",
+    "questions": [
+      {
+        "id": "net02-a1",
+        "kind": "mcq",
+        "title": "TCP Handshake Sequence",
+        "prompt": "What is the exact packet order of the TCP three-way handshake?",
+        "options": [
+          "ACK -> SYN -> SYN-ACK",
+          "SYN -> SYN-ACK -> ACK",
+          "FIN -> ACK -> SYN",
+          "HELLO -> TLS -> GET"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Synchronize, Synchronize-Acknowledge, Acknowledge."
+        ],
+        "explanation": "Client sends `SYN`, server replies `SYN-ACK`, client confirms `ACK`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net02-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Sliding Window Delivery Simulator",
+      "prompt": "Write `deliver_in_order(chunks: list[tuple[int, str]]) -> tuple[str, list[int]]` taking `(seq_id, text)` starting at `seq_id = 1`. Assemble the contiguous prefix starting from `1` into a string, and return `(assembled_text, buffered_out_of_order_seqs)` where the second element lists sorted sequence IDs that arrived ahead of a gap and remain stuck waiting.",
+      "starterCode": "def deliver_in_order(chunks: list[tuple[int, str]]) -> tuple[str, list[int]]:\n    # TODO: Assemble contiguous prefix from 1 and return remaining waiting seq IDs\n    pass\n",
+      "pythonTestHarness": "text, waiting = deliver_in_order([(1, \"A\"), (2, \"B\"), (4, \"D\"), (5, \"E\")])\nassert text == \"AB\" and waiting == [4, 5], (text, waiting)\nassert deliver_in_order([(2, \"B\")]) == (\"\", [2])\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Store chunks in `buf = dict(chunks)`, advance `seq = 1` while `seq in buf`, then collect sorted remaining keys `> seq`."
+      ],
+      "explanation": "Models TCP’s exact receive buffer behavior during head-of-line blocking.",
+      "solutionCode": "def deliver_in_order(chunks: list[tuple[int, str]]) -> tuple[str, list[int]]:\n    buf = dict(chunks)\n    seq = 1\n    out: list[str] = []\n    while seq in buf:\n        out.append(buf.pop(seq))\n        seq += 1\n    waiting = sorted(k for k in buf if k > seq)\n    return \"\".join(out), waiting"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

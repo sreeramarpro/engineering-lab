@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "python",
+  "contentVersion": "1.0.0",
+  "milestones": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "Milestone 1: Understand APIs and HTTP",
+      "summary": "Inspect a live public REST endpoint, document its schema, headers, rate limits, and status codes.",
+      "instructions": [
+        "Choose a public, no-auth JSON REST API (for example: Open-Meteo weather API `https://api.open-meteo.com/v1/forecast` or GitHub Public Repos API `https://api.github.com/repos/python/cpython`).",
+        "Inspect the response headers (`content-type`, `cache-control`, rate-limit headers) and raw JSON payload using `curl -i` in WSL2 or PowerShell.",
+        "Document the exact fields you plan to extract and their expected types in a schema note."
+      ],
+      "acceptanceCriteria": [
+        "Chosen a deterministic public REST API returning JSON over HTTPS.",
+        "Identified required query parameters, response status codes (200, 4xx, 5xx), and rate-limit behavior.",
+        "Written a field-level target schema (field name, source path, Python type)."
+      ],
+      "practicalTask": {
+        "prompt": "Define a Python schema specification dictionary `TARGET_SCHEMA` describing 4 fields from an API response (name, expected_type, required) and write a function `describe_endpoint(url, params)` that builds the full query string cleanly.",
+        "runtime": "pyodide",
+        "filename": "m1_api_spec.py",
+        "starterCode": "from urllib.parse import urlencode\n\nTARGET_SCHEMA = {\n    \"city\": {\"type\": \"str\", \"required\": True},\n    \"temperature_c\": {\"type\": \"float\", \"required\": True},\n    \"windspeed_kmh\": {\"type\": \"float\", \"required\": False},\n    \"observed_at\": {\"type\": \"str\", \"required\": True},\n}\n\ndef build_request_url(base_url: str, params: dict[str, object]) -> str:\n    # TODO: Return base_url + '?' + urlencoded params sorted by key for deterministic URLs\n    pass\n\nurl = build_request_url(\n    \"https://api.open-meteo.com/v1/forecast\",\n    {\"latitude\": 51.5, \"longitude\": -0.12, \"current_weather\": \"true\"},\n)\nprint(url)\n",
+        "testHarness": "res = build_request_url(\"https://api.example.com/v1/items\", {\"b\": 2, \"a\": \"hello world\"})\nassert res == \"https://api.example.com/v1/items?a=hello+world&b=2\" or res == \"https://api.example.com/v1/items?a=hello%20world&b=2\", f\"Unexpected URL: {res}\"\nassert len(TARGET_SCHEMA) >= 4\nprint(\"MILESTONE_1_PASSED\")",
+        "localCommands": [
+          "curl -i \"https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.12&current_weather=true\"",
+          "python -m venv .venv && source .venv/bin/activate  # (or .venv\\Scripts\\Activate.ps1 on Windows)",
+          "python m1_api_spec.py"
+        ]
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "Milestone 2: Fetch Data",
+      "summary": "Implement an HTTP client function with explicit timeouts, User-Agent header, and status checking.",
+      "instructions": [
+        "Never call HTTP endpoints without a `timeout` — hung TCP connections freeze pipelines indefinitely.",
+        "Use `urllib.request` (stdlib) or `httpx` / `requests` in your local environment with explicit `timeout=10` and a descriptive `User-Agent`.",
+        "Verify status code `200` and `Content-Type` header contains `application/json`."
+      ],
+      "acceptanceCriteria": [
+        "HTTP request specifies an explicit timeout (never infinite).",
+        "Custom User-Agent header is attached to outgoing requests.",
+        "Non-2xx HTTP status codes raise a clear exception rather than silently returning HTML error pages."
+      ],
+      "practicalTask": {
+        "prompt": "Implement `fetch_with_guard(fetcher, url, timeout=10)` using dependency injection (`fetcher` simulates `urllib.request` in browser sandbox) so it checks `timeout > 0`, verifies status 200, and validates `application/json`.",
+        "runtime": "pyodide",
+        "filename": "m2_fetcher.py",
+        "starterCode": "class FetchError(Exception):\n    pass\n\ndef fetch_with_guard(fetcher, url: str, timeout: float = 10.0) -> str:\n    if timeout <= 0:\n        raise ValueError(\"timeout must be positive\")\n    status, headers, body = fetcher(url, timeout=timeout, headers={\"User-Agent\": \"EngineeringLabCollector/1.0\"})\n    if status != 200:\n        raise FetchError(f\"HTTP {status} for {url}\")\n    content_type = headers.get(\"content-type\", \"\").lower()\n    if \"application/json\" not in content_type:\n        raise FetchError(f\"Expected JSON, got {content_type!r}\")\n    return body\n\n# Simulated transport check in browser sandbox\ndef mock_ok(url, timeout, headers):\n    return (200, {\"content-type\": \"application/json; charset=utf-8\"}, '{\"ok\": true}')\n\nprint(fetch_with_guard(mock_ok, \"https://api.example.com/data\"))\n",
+        "testHarness": "assert fetch_with_guard(lambda u, timeout, headers: (200, {\"content-type\": \"application/json\"}, \"{}\"), \"https://x.test\") == \"{}\"\ntry:\n    fetch_with_guard(lambda u, timeout, headers: (503, {\"content-type\": \"text/html\"}, \"down\"), \"https://x.test\")\n    assert False, \"Should reject 503\"\nexcept FetchError:\n    pass\nprint(\"MILESTONE_2_PASSED\")",
+        "localCommands": [
+          "pip install httpx",
+          "python m2_fetcher.py"
+        ]
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "Milestone 3: Parse JSON",
+      "summary": "Safely decode JSON text into Python dictionaries and extract nested fields without KeyError crashes.",
+      "instructions": [
+        "Decode raw response text using `json.loads()` inside a `try/except json.JSONDecodeError` block.",
+        "Navigate nested structures defensively using `.get()` and type checks (`isinstance(payload, dict)`).",
+        "Normalize the extracted structure into a flat list of raw record dicts."
+      ],
+      "acceptanceCriteria": [
+        "Malformed JSON triggers a controlled error message rather than an unhandled traceback.",
+        "Nested API fields are flattened into consistent Python dictionaries.",
+        "Missing optional keys fall back to `None` cleanly."
+      ],
+      "practicalTask": {
+        "prompt": "Write `parse_weather_payload(raw_json: str) -> list[dict]` that parses a JSON string containing `\"observations\": [...]`, handles invalid JSON by raising `ValueError`, and extracts `city`, `temp_c`, and optional `humidity`.",
+        "runtime": "pyodide",
+        "filename": "m3_parse_json.py",
+        "starterCode": "import json\n\ndef parse_weather_payload(raw_json: str) -> list[dict]:\n    # TODO: Parse raw_json, validate dict & 'observations' list, extract normalized dicts\n    pass\n\nsample = '{\"observations\": [{\"location\": {\"city\": \"Berlin\"}, \"metrics\": {\"temp_c\": 14.2, \"humidity\": 68}}]}'\nprint(parse_weather_payload(sample))\n",
+        "testHarness": "out = parse_weather_payload('{\"observations\": [{\"location\": {\"city\": \"Tokyo\"}, \"metrics\": {\"temp_c\": 21.5}}]}')\nassert isinstance(out, list) and len(out) == 1\nassert out[0][\"city\"] == \"Tokyo\" and out[0][\"temp_c\"] == 21.5 and out[0].get(\"humidity\") is None\ntry:\n    parse_weather_payload(\"{bad json\")\n    assert False, \"Expected ValueError on invalid JSON\"\nexcept ValueError:\n    pass\nprint(\"MILESTONE_3_PASSED\")",
+        "localCommands": [
+          "python m3_parse_json.py"
+        ]
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "Milestone 4: Clean and Validate Records",
+      "summary": "Filter out corrupted rows, coerce types, trim whitespace, and enforce domain invariants.",
+      "instructions": [
+        "Real APIs occasionally return empty strings, `null`, out-of-range numbers, or inconsistent whitespace.",
+        "Separate valid records from rejected records, keeping a count and reason for every rejected record.",
+        "Enforce explicit rules (e.g., non-empty string IDs, numeric bounds like `-90 <= temp_c <= 60`)."
+      ],
+      "acceptanceCriteria": [
+        "Type coercion handles string-encoded numbers (e.g. `\"18.5\"` -> `18.5`) safely.",
+        "Invalid records are quarantined with reasons rather than crashing the batch.",
+        "Whitespace around string fields is stripped and normalized."
+      ],
+      "practicalTask": {
+        "prompt": "Implement `clean_records(rows: list[dict]) -> tuple[list[dict], list[dict]]` returning `(valid, rejected)`. Valid rows must have non-empty stripped `city` and float `temp_c` between `-90.0` and `60.0`.",
+        "runtime": "pyodide",
+        "filename": "m4_validate.py",
+        "starterCode": "def clean_records(rows: list[dict]) -> tuple[list[dict], list[dict]]:\n    valid: list[dict] = []\n    rejected: list[dict] = []\n    # TODO: Validate and normalize each row\n    return valid, rejected\n\nraw = [\n    {\"city\": \"  London \", \"temp_c\": \"12.5\"},\n    {\"city\": \"\", \"temp_c\": 15.0},\n    {\"city\": \"Mars\", \"temp_c\": 999},\n]\nprint(clean_records(raw))\n",
+        "testHarness": "v, r = clean_records([\n    {\"city\": \"  Osaka \", \"temp_c\": \"19.5\"},\n    {\"city\": \"   \", \"temp_c\": 10},\n    {\"city\": \"BadTemp\", \"temp_c\": \"not-a-number\"},\n    {\"city\": \"TooHot\", \"temp_c\": 120},\n])\nassert len(v) == 1 and v[0][\"city\"] == \"Osaka\" and v[0][\"temp_c\"] == 19.5\nassert len(r) == 3\nprint(\"MILESTONE_4_PASSED\")",
+        "localCommands": [
+          "python m4_validate.py"
+        ]
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "Milestone 5: Save CSV and JSON",
+      "summary": "Persist cleaned datasets reproducibly to UTF-8 CSV (with `newline=\"\"`) and indented JSON.",
+      "instructions": [
+        "Always pass `encoding=\"utf-8\"` when opening text files on Windows (Windows defaults to `cp1252` otherwise!).",
+        "Always pass `newline=\"\"` to `open()` when using `csv.DictWriter` on Windows to avoid blank rows between records.",
+        "Write JSON with `indent=2` and `ensure_ascii=False` for human-inspectable outputs."
+      ],
+      "acceptanceCriteria": [
+        "CSV output includes a deterministic header row and properly escaped fields.",
+        "JSON output is valid UTF-8 with readable indentation.",
+        "Both writers handle empty record lists gracefully without crashing."
+      ],
+      "practicalTask": {
+        "prompt": "Write `serialize_to_csv(records, fieldnames)` and `serialize_to_json(records)` using `io.StringIO` + `csv.DictWriter` and `json.dumps` so you can verify exact CSV/JSON formatting in-browser.",
+        "runtime": "pyodide",
+        "filename": "m5_export.py",
+        "starterCode": "import csv\nimport io\nimport json\n\ndef serialize_to_csv(records: list[dict], fieldnames: list[str]) -> str:\n    buf = io.StringIO()\n    # TODO: Use csv.DictWriter with lineterminator='\\n'\n    return buf.getvalue()\n\ndef serialize_to_json(records: list[dict]) -> str:\n    # TODO: Return indented JSON string\n    return \"\"\n\nsample = [{\"city\": \"Seoul\", \"temp_c\": 16.4}]\nprint(serialize_to_csv(sample, [\"city\", \"temp_c\"]))\nprint(serialize_to_json(sample))\n",
+        "testHarness": "csv_out = serialize_to_csv([{\"city\": \"Paris\", \"temp_c\": 18.0}], [\"city\", \"temp_c\"])\nassert \"city,temp_c\" in csv_out and \"Paris,18.0\" in csv_out\njson_out = serialize_to_json([{\"city\": \"Paris\", \"temp_c\": 18.0}])\nassert json.loads(json_out) == [{\"city\": \"Paris\", \"temp_c\": 18.0}]\nprint(\"MILESTONE_5_PASSED\")",
+        "localCommands": [
+          "python m5_export.py"
+        ]
+      }
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "title": "Milestone 6: Handle Errors",
+      "summary": "Build resilient retry/backoff and graceful failure handling for network timeouts, 429/5xx, and malformed payloads.",
+      "instructions": [
+        "Distinguish transient failures (network timeout, HTTP 429, HTTP 503) from permanent failures (HTTP 400, HTTP 404).",
+        "Retry transient failures with bounded attempts and exponential backoff; never retry forever.",
+        "Exit with a non-zero exit code (`sys.exit(1)`) in CLI scripts when a fatal unrecoverable error occurs."
+      ],
+      "acceptanceCriteria": [
+        "Transient errors retry up to `max_attempts` before raising.",
+        "Permanent 4xx errors (except 429) fail fast without wasting retries.",
+        "Pipeline logs a clear summary of fetched, valid, and rejected counts even on partial errors."
+      ],
+      "practicalTask": {
+        "prompt": "Implement `fetch_with_retries(fn, max_attempts=3)` that retries on `TransientError` and immediately re-raises `PermanentError`.",
+        "runtime": "pyodide",
+        "filename": "m6_retries.py",
+        "starterCode": "class TransientError(Exception):\n    pass\n\nclass PermanentError(Exception):\n    pass\n\ndef fetch_with_retries(fn, max_attempts: int = 3):\n    # TODO: Attempt fn() up to max_attempts times on TransientError\n    pass\n\ncalls = 0\ndef flaky():\n    global calls\n    calls += 1\n    if calls < 3:\n        raise TransientError(\"503 Service Unavailable\")\n    return \"OK\"\n\nprint(fetch_with_retries(flaky, max_attempts=3), \"in\", calls, \"calls\")\n",
+        "testHarness": "n = 0\ndef succeeds_on_second():\n    global n\n    n += 1\n    if n == 1:\n        raise TransientError(\"timeout\")\n    return \"done\"\nassert fetch_with_retries(succeeds_on_second, 3) == \"done\" and n == 2\n\np_calls = 0\ndef always_404():\n    global p_calls\n    p_calls += 1\n    raise PermanentError(\"404\")\ntry:\n    fetch_with_retries(always_404, 3)\n    assert False\nexcept PermanentError:\n    assert p_calls == 1, \"PermanentError must not retry\"\nprint(\"MILESTONE_6_PASSED\")",
+        "localCommands": [
+          "python m6_retries.py"
+        ]
+      }
+    },
+    {
+      "id": "m7",
+      "number": 7,
+      "title": "Milestone 7: Add Logging and Tests",
+      "summary": "Replace ad-hoc print() calls with Python structured `logging` and write automated `pytest` unit tests.",
+      "instructions": [
+        "Configure `logging.basicConfig(level=logging.INFO, format=\"%(asctime)s %(levelname)s %(name)s: %(message)s\")`.",
+        "Use `INFO` for milestone progress, `WARNING` for quarantined/malformed records, and `ERROR` for failed requests.",
+        "Write unit tests under `tests/` verifying parser, cleaner, and serializer functions without hitting the live network."
+      ],
+      "acceptanceCriteria": [
+        "Zero raw debug `print()` statements in library modules; `logging.getLogger(__name__)` used throughout.",
+        "At least 5 `pytest` tests covering happy path, malformed JSON, out-of-range records, and empty datasets.",
+        "`pytest -v` passes locally with 0 failures."
+      ],
+      "practicalTask": {
+        "prompt": "Configure a logger that writes to a `StringIO` stream handler and verify that cleaning invalid records emits a `WARNING` log message while valid processing emits `INFO`.",
+        "runtime": "pyodide",
+        "filename": "m7_logging_tests.py",
+        "starterCode": "import io\nimport logging\n\ndef run_with_logging(records: list[dict]) -> tuple[int, str]:\n    stream = io.StringIO()\n    logger = logging.getLogger(\"collector.test\")\n    logger.handlers.clear()\n    logger.setLevel(logging.INFO)\n    handler = logging.StreamHandler(stream)\n    handler.setFormatter(logging.Formatter(\"%(levelname)s:%(message)s\"))\n    logger.addHandler(handler)\n    logger.propagate = False\n\n    valid_count = 0\n    for rec in records:\n        if not rec.get(\"city\"):\n            logger.warning(\"Skipping record with missing city\")\n        else:\n            valid_count += 1\n    logger.info(\"Processed %d valid records\", valid_count)\n    return valid_count, stream.getvalue()\n\ncount, logs = run_with_logging([{\"city\": \"Austin\"}, {\"city\": \"\"}])\nprint(\"Valid:\", count)\nprint(logs)\n",
+        "testHarness": "c, log_text = run_with_logging([{\"city\": \"NYC\"}, {\"city\": \"\"}])\nassert c == 1\nassert \"WARNING:\" in log_text and \"INFO:\" in log_text\nprint(\"MILESTONE_7_PASSED\")",
+        "localCommands": [
+          "pip install pytest",
+          "pytest -v"
+        ]
+      }
+    },
+    {
+      "id": "m8",
+      "number": 8,
+      "title": "Milestone 8: Publish on GitHub",
+      "summary": "Add `.gitignore`, `requirements.txt`/`pyproject.toml`, a clear `README.md`, GitHub Actions CI, and push to GitHub.",
+      "instructions": [
+        "Ensure `.venv/`, `__pycache__/`, `.pytest_cache/`, and any `.env` or secret files are ignored in `.gitignore`.",
+        "Write a `README.md` documenting: problem statement, architecture, local setup (`python -m venv .venv`), how to run tests (`pytest`), and sample output.",
+        "Add `.github/workflows/ci.yml` to run `pytest` automatically on every push and pull request.",
+        "Commit cleanly on a feature branch, open a Pull Request on GitHub, verify CI passes, and merge to `main`."
+      ],
+      "acceptanceCriteria": [
+        "`.gitignore` excludes `.venv/`, `__pycache__/`, and local output artifacts.",
+        "`README.md` lets another engineer clone and run the project in under 3 minutes.",
+        "GitHub Actions workflow runs `pytest` cleanly on push/PR.",
+        "Repository is pushed to GitHub with clean commit history."
+      ],
+      "practicalTask": {
+        "prompt": "Check off your local Git & GitHub publishing steps below and generate a clean `README.md` + `.gitignore` template in the workspace.",
+        "runtime": "local-cli",
+        "filename": "README.md",
+        "starterCode": "# Personal Data Collector\n\nA resilient Python 3.14 CLI pipeline that fetches public REST API records, validates schemas, quarantines malformed entries, logs structured telemetry, and exports clean CSV + JSON datasets.\n\n## Setup (Windows PowerShell / Ubuntu WSL2)\n\n```bash\npython -m venv .venv\n# Windows: .venv\\Scripts\\Activate.ps1\n# Linux/WSL2: source .venv/bin/activate\npip install -r requirements.txt\n```\n\n## Run Collector & Tests\n\n```bash\npython -m collector --output-dir ./data\npytest -v\n```\n",
+        "localCommands": [
+          "git init",
+          "git checkout -b feat/initial-collector",
+          "git add .gitignore README.md pyproject.toml src/ tests/",
+          "git status",
+          "git commit -m \"feat: add personal data collector pipeline with tests and CI\"",
+          "git remote add origin https://github.com/<your-username>/personal-data-collector.git",
+          "git push -u origin feat/initial-collector"
+        ]
+      }
+    }
+  ]
+}
