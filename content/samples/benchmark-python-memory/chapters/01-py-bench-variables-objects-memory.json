@@ -1,0 +1,726 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-bench-variables-objects-memory",
+  "slug": "variables-objects-and-memory-in-python",
+  "bookId": "benchmark-python-memory",
+  "moduleId": "bench-py-mod-1",
+  "moduleTitle": "Benchmark Module: Memory, Names & References",
+  "order": 1,
+  "week": 1,
+  "title": "Variables, Objects, and Memory in Python",
+  "shortDescription": "Build an accurate mental model of CPython namespaces, heap objects, pointer references, assignment vs mutation, equality vs identity, and shallow vs deep copying.",
+  "estimatedMinutes": 55,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "Basic Python syntax",
+    "Function definitions"
+  ],
+  "relatedChapters": [
+    "py-01-variables-types"
+  ],
+  "keywords": [
+    "variable",
+    "object",
+    "reference",
+    "id()",
+    "is",
+    "==",
+    "mutability",
+    "aliasing",
+    "shallow copy",
+    "deepcopy"
+  ],
+  "objectives": [
+    "Explain why Python variables act as named pointer references in a namespace frame rather than fixed memory boxes.",
+    "Trace reference counts, rebinding (=), and in-place mutation (.append, +=) across heap objects.",
+    "Distinguish structural equality (==) from object identity (is) without relying on accidental CPython integer/string interning.",
+    "Eliminate aliasing bugs in nested lists and dictionaries using intentional copying."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-bench-obj-1",
+      "statement": "Explain Python variable binding as frame-to-heap pointer assignment rather than C-style memory containers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyb-p1",
+        "pyb-p3",
+        "pyb-a1"
+      ]
+    },
+    {
+      "id": "py-bench-obj-2",
+      "statement": "Analyze assignment vs in-place mutation, is vs ==, and tuple-with-mutable-element behavior.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyb-p2",
+        "pyb-p4",
+        "pyb-a2"
+      ]
+    },
+    {
+      "id": "py-bench-obj-3",
+      "statement": "Diagnose aliasing defects in shallow-copied nested structures and implement defensive deep copying.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyb-p5",
+        "pyb-p6",
+        "pyb-a3",
+        "pyb-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "id": "blk-h1",
+      "section": "B",
+      "type": "heading",
+      "level": 2,
+      "text": "1. The Production Bug That Exposes Every Copying Myth"
+    },
+    {
+      "id": "blk-p1",
+      "section": "B",
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Imagine building a multi-tenant API configuration loader. Each service starts from a default profile dictionary and calls " },
+        { "type": "code", "text": "tenant_cfg = base_cfg.copy()" },
+        { "type": "text", "text": " so adding Tenant B's feature flags will never leak into Tenant A. Ten minutes later in staging, Tenant A unexpectedly acquires Tenant B's admin permissions." }
+      ]
+    },
+    {
+      "id": "blk-p2",
+      "section": "B",
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "That bug happens because " },
+        { "type": "bold", "text": "Python variables are not containers that hold values." },
+        { "type": "text", "text": " In C or Rust, declaring a variable reserves a typed region of stack bytes owned by that name. In Python, every value lives as an independent " },
+        { "type": "code", "text": "PyObject" },
+        { "type": "text", "text": " structure on the heap, and a variable name is simply a label bound to a memory address pointing at that object." }
+      ]
+    },
+    {
+      "id": "blk-callout-core",
+      "section": "B",
+      "type": "callout",
+      "variant": "important-concept",
+      "title": "Mental Model Rule: Labels Bound to Objects, Never Boxes",
+      "runs": [
+        { "type": "text", "text": "Executing " },
+        { "type": "code", "text": "b = a" },
+        { "type": "text", "text": " never allocates or duplicates bytes on the heap. It binds the identifier " },
+        { "type": "code", "text": "b" },
+        { "type": "text", "text": " in the current frame namespace to the exact same heap pointer currently bound to " },
+        { "type": "code", "text": "a" },
+        { "type": "text", "text": " in " },
+        { "type": "math", "tex": "O(1)" },
+        { "type": "text", "text": " constant time regardless of whether the object holds 1 integer or 10 million list items." }
+      ]
+    },
+    {
+      "id": "blk-h2",
+      "section": "B",
+      "type": "heading",
+      "level": 2,
+      "text": "2. Objects, Reference Counts, Assignment & Rebinding"
+    },
+    {
+      "id": "blk-list-props",
+      "section": "B",
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          { "type": "bold", "text": "Identity (" },
+          { "type": "code", "text": "id(obj)" },
+          { "type": "bold", "text": "): " },
+          { "type": "text", "text": "An integer guaranteed unique for an object during its lifetime (in CPython, the object's virtual memory address). Checked explicitly with " },
+          { "type": "code", "text": "a is b" },
+          { "type": "text", "text": "." }
+        ],
+        [
+          { "type": "bold", "text": "Type Tag (" },
+          { "type": "code", "text": "type(obj)" },
+          { "type": "bold", "text": "): " },
+          { "type": "text", "text": "Determines legal operations and whether the payload is immutable (like " },
+          { "type": "code", "text": "int" },
+          { "type": "text", "text": ", " },
+          { "type": "code", "text": "str" },
+          { "type": "text", "text": ", " },
+          { "type": "code", "text": "tuple" },
+          { "type": "text", "text": ") or mutable in place (like " },
+          { "type": "code", "text": "list" },
+          { "type": "text", "text": ", " },
+          { "type": "code", "text": "dict" },
+          { "type": "text", "text": ", " },
+          { "type": "code", "text": "set" },
+          { "type": "text", "text": ")." }
+        ],
+        [
+          { "type": "bold", "text": "Reference Count (" },
+          { "type": "code", "text": "ob_refcnt" },
+          { "type": "bold", "text": "): " },
+          { "type": "text", "text": "Tracks how many active names, container slots, or stack frames point to the object so CPython reclaims memory immediately when " },
+          { "type": "math", "tex": "ob\\_refcnt = 0" },
+          { "type": "text", "text": "." }
+        ]
+      ]
+    },
+    {
+      "id": "blk-diag-rebinding",
+      "section": "B",
+      "type": "diagram",
+      "assetId": "bench-diag-rebinding",
+      "relativePath": "assets/names-objects-rebinding.svg",
+      "title": "Figure 1 — Frame Pointers vs Heap Objects During Assignment & Rebinding",
+      "altText": "Diagram showing frame names a and b pointing to PyObject 500, then name a rebinding to new PyObject 501 while b remains pointing to 500.",
+      "caption": "Assignment (`=`) changes which heap object a label points to; it never overwrites bytes inside the integer object 500."
+    },
+    {
+      "id": "blk-code-rebinding",
+      "section": "B",
+      "type": "code",
+      "title": "Demonstration 1: Rebinding an Immutable int vs Mutating a Shared list",
+      "language": "python",
+      "code": "a = 500\nb = a\nprint(\"Before -> a is b:\", a is b)\n\na = a + 1\nprint(\"After a = a + 1 -> a:\", a, \"b:\", b, \"| a is b:\", a is b)\n\nitems_a = [\"read\", \"metrics\"]\nitems_b = items_a\nitems_a.append(\"write\")\nprint(\"Shared list -> items_a:\", items_a, \"| same object:\", items_a is items_b)",
+      "highlightLines": [5, 9],
+      "expectedOutput": "Before -> a is b: True\nAfter a = a + 1 -> a: 501 b: 500 | a is b: False\nShared list -> items_a: ['read', 'metrics', 'write'] | same object: True",
+      "caption": "Notice `a = a + 1` creates a new `int(501)` object and rebinds `a`, whereas `.append()` mutates the single shared list object at its original address."
+    },
+    {
+      "id": "blk-h3",
+      "section": "B",
+      "type": "heading",
+      "level": 2,
+      "text": "3. Identity (is) vs Structural Equality (==) and Interning Traps"
+    },
+    {
+      "id": "blk-table-mutability",
+      "section": "B",
+      "type": "table",
+      "caption": "Python Built-In Type Mutability & Equality Semantics",
+      "headers": [
+        "Type",
+        "Mutable In Place?",
+        "x += delta Behavior",
+        "Recommended Equality / Identity Check"
+      ],
+      "rows": [
+        [
+          [{ "type": "code", "text": "int / float / bool" }],
+          [{ "type": "text", "text": "No (immutable)" }],
+          [{ "type": "text", "text": "Rebinds name to a new numeric object" }],
+          [{ "type": "code", "text": "==" }, { "type": "text", "text": " for values (" }, { "type": "code", "text": "is" }, { "type": "text", "text": " only for singletons)" }]
+        ],
+        [
+          [{ "type": "code", "text": "str / bytes" }],
+          [{ "type": "text", "text": "No (immutable)" }],
+          [{ "type": "text", "text": "Allocates concatenated string and rebinds" }],
+          [{ "type": "code", "text": "s1 == s2" }]
+        ],
+        [
+          [{ "type": "code", "text": "tuple" }],
+          [{ "type": "text", "text": "Outer fixed, inner elements may be mutable!" }],
+          [{ "type": "text", "text": "Creates new tuple and rebinds name" }],
+          [{ "type": "code", "text": "t1 == t2" }]
+        ],
+        [
+          [{ "type": "code", "text": "list / dict / set" }],
+          [{ "type": "text", "text": "Yes (mutable)" }],
+          [{ "type": "code", "text": "Mutates existing heap object via __iadd__ / |=!" }],
+          [{ "type": "text", "text": "Use " }, { "type": "code", "text": "==" }, { "type": "text", "text": " for contents, " }, { "type": "code", "text": "is" }, { "type": "text", "text": " to test aliasing" }]
+        ],
+        [
+          [{ "type": "code", "text": "None" }],
+          [{ "type": "text", "text": "No (process singleton)" }],
+          [{ "type": "text", "text": "Not supported (raises TypeError)" }],
+          [{ "type": "text", "text": "Always " }, { "type": "code", "text": "x is None" }, { "type": "text", "text": " / " }, { "type": "code", "text": "x is not None" }]
+        ]
+      ]
+    },
+    {
+      "id": "blk-warn-interning",
+      "section": "B",
+      "type": "callout",
+      "variant": "warning",
+      "title": "Never Rely on CPython Small-Integer Interning With `is`",
+      "runs": [
+        { "type": "text", "text": "CPython pre-caches integers typically in " },
+        { "type": "math", "tex": "[-5, 256]" },
+        { "type": "text", "text": " and short compile-time identifiers, so " },
+        { "type": "code", "text": "10 is 10" },
+        { "type": "text", "text": " often evaluates to " },
+        { "type": "code", "text": "True" },
+        { "type": "text", "text": " while " },
+        { "type": "code", "text": "int('1000') is int('1000')" },
+        { "type": "text", "text": " can evaluate to " },
+        { "type": "code", "text": "False" },
+        { "type": "text", "text": ". This optimization is implementation-defined; always compare numbers and strings with " },
+        { "type": "code", "text": "==" },
+        { "type": "text", "text": " and reserve " },
+        { "type": "code", "text": "is" },
+        { "type": "text", "text": " strictly for " },
+        { "type": "code", "text": "None" },
+        { "type": "text", "text": ", sentinels, or deliberate alias checks." }
+      ]
+    },
+    {
+      "id": "blk-h4",
+      "section": "B",
+      "type": "heading",
+      "level": 2,
+      "text": "4. Aliasing, Shallow Copying & Deep Copying"
+    },
+    {
+      "id": "blk-diag-shallow",
+      "section": "B",
+      "type": "diagram",
+      "assetId": "bench-diag-shallow",
+      "relativePath": "assets/shallow-vs-deep-aliasing.svg",
+      "title": "Figure 2 — Why `.copy()` Leaks Mutations Across Nested Containers",
+      "altText": "Diagram comparing list a and shallow copy list b sharing a single nested dictionary @ 0x900.",
+      "caption": "Shallow copying allocates a new outer list (`0x200 != 0x100`), but its slots hold the exact same pointers (`0x900`) to nested mutable dictionaries."
+    },
+    {
+      "id": "blk-code-copy",
+      "section": "B",
+      "type": "code",
+      "title": "Demonstration 2: Shallow Copy Leak vs copy.deepcopy()",
+      "language": "python",
+      "code": "import copy\n\nbase_cfg = {\"permissions\": [\"read\"], \"retries\": 3}\nshallow_cfg = base_cfg.copy()\ndeep_cfg = copy.deepcopy(base_cfg)\n\nshallow_cfg[\"permissions\"].append(\"admin\")  # Mutates shared inner list!\ndeep_cfg[\"permissions\"].append(\"audit\")\n\nprint(\"base_cfg   :\", base_cfg)\nprint(\"shallow_cfg:\", shallow_cfg)\nprint(\"deep_cfg   :\", deep_cfg)",
+      "highlightLines": [4, 7],
+      "expectedOutput": "base_cfg   : {'permissions': ['read', 'admin'], 'retries': 3}\nshallow_cfg: {'permissions': ['read', 'admin'], 'retries': 3}\ndeep_cfg   : {'permissions': ['read', 'audit'], 'retries': 3}",
+      "caption": "Shallow copy isolated the outer dict key space, yet `base_cfg['permissions'] is shallow_cfg['permissions']` remained True."
+    },
+    {
+      "id": "blk-math-cost",
+      "section": "C",
+      "type": "math",
+      "tex": "\\text{shallow\\_copy}(N) = O(N_{\\text{top}}), \\quad \\text{deepcopy}(V, E) = O(|V| + |E|)",
+      "display": true,
+      "caption": "Shallow copy scales only with top-level slots N, whereas copy.deepcopy traverses all reachable objects V and references E while using a memo table to handle cycles."
+    },
+    {
+      "id": "blk-callout-callbysharing",
+      "section": "C",
+      "type": "callout",
+      "variant": "note",
+      "title": "Function Arguments: Call by Sharing (Neither Pure C Pass-By-Value Nor C++ Reference)",
+      "runs": [
+        { "type": "text", "text": "When calling " },
+        { "type": "code", "text": "fn(arg)" },
+        { "type": "text", "text": ", the parameter inside " },
+        { "type": "code", "text": "fn" },
+        { "type": "text", "text": " becomes an alias pointing to the caller's object. Rebinding the parameter inside " },
+        { "type": "code", "text": "fn" },
+        { "type": "text", "text": " (" },
+        { "type": "code", "text": "arg = []" },
+        { "type": "text", "text": ") has zero effect on the caller's variable, while mutating through that parameter (" },
+        { "type": "code", "text": "arg.append(1)" },
+        { "type": "text", "text": ") modifies the caller's shared object." }
+      ]
+    },
+    {
+      "id": "blk-app-list",
+      "section": "G",
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          { "type": "bold", "text": "Configuration & Caching Guards: " },
+          { "type": "text", "text": "Return defensive copies or immutable " },
+          { "type": "code", "text": "MappingProxyType" },
+          { "type": "text", "text": " / " },
+          { "type": "code", "text": "tuple" },
+          { "type": "text", "text": " views from cache getters so callers cannot mutate shared application state." }
+        ],
+        [
+          { "type": "bold", "text": "Avoid Mutable Default Parameters: " },
+          { "type": "text", "text": "Always write " },
+          { "type": "code", "text": "def add(item, items=None):" },
+          { "type": "text", "text": " instead of " },
+          { "type": "code", "text": "items=[]" },
+          { "type": "text", "text": ", because default values are evaluated once at function definition time and persist across calls." }
+        ]
+      ]
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "In Python, names live in namespaces as pointer bindings to heap PyObject structures carrying identity, type tag, reference count, and value payload."
+    ],
+    "whyItExists": "Separating uniform name references from heap-allocated objects lets Python support dynamic typing, heterogeneous collections, and automatic reference-counted reclamation without copying large objects on assignment.",
+    "problemItSolves": "Eliminates hidden double-copy overhead during variable binding and function calls while requiring engineers to choose intentionally between aliasing, shallow copying, and deep copying.",
+    "definitions": [
+      {
+        "term": "PyObject Reference",
+        "definition": "A pointer stored in a stack frame, module globals dict, or container slot pointing to an object in heap memory."
+      },
+      {
+        "term": "Shallow Copy vs Deep Copy",
+        "definition": "Shallow copy duplicates only the outermost container; deep copy recursively duplicates all nested reachable mutable objects."
+      }
+    ],
+    "realWorldExamples": [
+      "Shared mutable default arguments causing user permissions or shopping cart items to bleed across HTTP requests in backend services."
+    ],
+    "codeExamples": [],
+    "misconceptions": [
+      {
+        "myth": "y = x copies the value of x into a separate variable y.",
+        "reality": "y = x binds name y to the exact same object reference as x; mutating the shared object through x affects y immediately."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython represents every runtime value as a heap PyObject header (`ob_refcnt`, `ob_type`) while local variables inside functions compile to fast fixed-slot pointer arrays (`LOAD_FAST` / `STORE_FAST`).",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Heap Allocation & Header Construction",
+        "detail": "Creating `[10, 20]` allocates a list `PyListObject` whose payload stores pointers to two `int` PyObjects rather than inline 64-bit integers.",
+        "memoryOrStateNote": "PyListObject -> [ptr(int 10), ptr(int 20)]"
+      },
+      {
+        "step": 2,
+        "title": "Name Binding & Reference Count Increment",
+        "detail": "Executing `b = a` copies only the 8-byte pointer inside the frame array and increments `ob_refcnt` on the target PyObject.",
+        "memoryOrStateNote": "frame.b = frame.a; obj->ob_refcnt += 1"
+      },
+      {
+        "step": 3,
+        "title": "Rebinding Decrements Old Target, Mutating Keeps Same Pointer",
+        "detail": "Rebinding `a = []` decrements the previous list's refcount and assigns a new pointer to `frame.a`, whereas `a.append(30)` leaves pointers untouched and mutates heap storage in place.",
+        "memoryOrStateNote": "Rebind changes ptr; Mutate changes heap payload"
+      }
+    ],
+    "deepDiveNote": "Calling `sys.getrefcount(x)` prints a number 1 higher than active variable references because passing `x` into `getrefcount` creates a temporary frame reference during the call."
+  },
+  "assets": [
+    {
+      "id": "bench-diag-rebinding",
+      "type": "diagram",
+      "title": "Frame Pointers vs Heap Objects During Rebinding",
+      "relativePath": "assets/names-objects-rebinding.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram comparing name pointers against PyObject structures"
+    },
+    {
+      "id": "bench-diag-shallow",
+      "type": "diagram",
+      "title": "Shallow Copy Shared Inner Mutable Reference",
+      "relativePath": "assets/shallow-vs-deep-aliasing.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing list.copy() sharing an inner dictionary"
+    }
+  ],
+  "visualization": {
+    "id": "python-variables",
+    "title": "Interactive Name-to-Object Reference Inspector",
+    "description": "Step through Python variable binding, aliasing, rebinding, and list mutation interactively.",
+    "whatYouAreSeeing": "Names sit in the frame namespace on the left; arrows point directly to heap objects displaying type tags and live reference counts."
+  },
+  "experiment": {
+    "title": "Probe Reference Counts, Tuple-With-List Mutation & Copy Boundaries",
+    "instructions": "Run this experiment in browser Pyodide, then modify the shallow copy into `copy.deepcopy`, test `x = [1, 2]; y = x; x += [3]`, and compare against local Python 3.14.",
+    "runtime": "pyodide",
+    "starterCode": "import copy\nimport sys\n\n# 1. Inspect refcount changes as aliases bind and rebind\nobj = [100, 200]\nprint(\"1 ref (+1 arg):\", sys.getrefcount(obj))\nalias = obj\nprint(\"2 refs (+1 arg):\", sys.getrefcount(obj))\n\n# 2. Tuple immutability applies ONLY to the tuple's slots, not nested lists!\nt = ([1, 2], \"locked\")\nt[0].append(3)\nprint(\"Tuple after t[0].append(3):\", t)\n\n# 3. Shallow copy vs Deep copy\nnested = [{\"tags\": [\"core\"]}]\nshallow = nested.copy()\ndeep = copy.deepcopy(nested)\nshallow[0][\"tags\"].append(\"leaked\")\nprint(\"Original nested:\", nested)\nprint(\"Deep copy safe :\", deep)\n",
+    "suggestedTweaks": [
+      "Replace `nested.copy()` with `nested[:]` and confirm slice syntax is ALSO shallow.",
+      "Wrap `t[0] += [4]` inside `try ... except TypeError` — understand why list mutation succeeds yet slot assignment fails!"
+    ],
+    "whyItHappens": "Tuple `t` cannot swap which object `t[0]` points to, so rebinding fails, yet `t[0]` still points to a mutable `list` object whose internal buffer `.append()` can expand freely.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "bench_py_memory.py",
+      "terminalCommands": [
+        "python --version",
+        "python bench_py_memory.py"
+      ],
+      "comparisonNote": "Pyodide executes WebAssembly CPython where `id()` addresses are 32-bit offsets rather than 64-bit Windows addresses, while `is`, aliasing, and refcount behavior match CPython 3.14."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyb-p1",
+      "kind": "multiple-choice",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "What Assignment `=` Actually Does",
+      "prompt": "When Python executes `b = a` where `a` points to a 10,000-element list, what occurs in memory?",
+      "options": [
+        "Python copies all 10,000 pointers into a brand-new list object on the heap.",
+        "Python binds the name `b` to the existing list object pointer and increments its reference count.",
+        "Python marks `a` as uninitialized and moves ownership exclusively to `b`.",
+        "Python deep-copies nested dictionaries inside the list automatically."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about the time complexity of `b = a` in Python regardless of container size.",
+        "Does assignment ever allocate a new list unless you explicitly call `.copy()` or slicing?"
+      ],
+      "explanation": "Assignment binds a new name pointer in the namespace to the existing heap PyObject and increments `ob_refcnt` in O(1) time."
+    },
+    {
+      "id": "pyb-p2",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Predict Output: Aliasing With `+=` vs `+`",
+      "prompt": "What exact two lines will this snippet print?",
+      "codeSnippet": "a = [1, 2]\nb = a\na = a + [3]\nb += [4]\nprint(a)\nprint(b)",
+      "options": [
+        "[1, 2, 3] and [1, 2, 4]",
+        "[1, 2, 3, 4] and [1, 2, 3, 4]",
+        "[1, 2, 3] and [1, 2, 3, 4]",
+        "TypeError on line 4"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "`a = a + [3]` allocates a NEW list and rebinds `a`, breaking the alias with `b`.",
+        "Once separated, `b += [4]` mutates only the original `[1, 2]` list."
+      ],
+      "explanation": "`a + [3]` creates `[1, 2, 3]` at a new address and rebinds `a`. Meanwhile `b` stays pointed at `[1, 2]`, and `b += [4]` mutates it to `[1, 2, 4]`."
+    },
+    {
+      "id": "pyb-p3",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Sequence CPython Allocation & Rebinding Steps",
+      "prompt": "Order the runtime steps CPython executes during: `x = [10]; y = x; x = [20]`.",
+      "orderingItems": [
+        { "id": "step-rebind", "text": "Allocate list [20], decrement [10]'s ob_refcnt to 1, and bind name x to [20]" },
+        { "id": "step-alloc1", "text": "Allocate heap PyListObject [10] (ob_refcnt = 1) and bind name x to its address" },
+        { "id": "step-alias", "text": "Bind name y to the same heap pointer as x and increment [10]'s ob_refcnt to 2" }
+      ],
+      "correctOrder": [
+        "step-alloc1",
+        "step-alias",
+        "step-rebind"
+      ],
+      "hints": [
+        "Statements execute top-to-bottom: allocate `[10]` first, alias `y`, then rebind `x`."
+      ],
+      "explanation": "First `[10]` is allocated (refcnt 1); aliasing `y = x` increments refcnt to 2; finally `x = [20]` allocates `[20]` and drops `[10]`'s refcnt back to 1."
+    },
+    {
+      "id": "pyb-p4",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Match Operations to Memory Effects",
+      "prompt": "Match each Python statement pattern on the left to its exact memory consequence on the right.",
+      "matchingPairs": [
+        { "id": "m-alias", "left": "b = a", "right": "Both names share the exact same heap object (a is b is True)" },
+        { "id": "m-shallow", "left": "b = a.copy()", "right": "Allocates a new outer container sharing nested mutable elements" },
+        { "id": "m-deep", "left": "b = copy.deepcopy(a)", "right": "Recursively clones outer and nested mutable objects independently" },
+        { "id": "m-iadd", "left": "a += [9] (for list a)", "right": "Calls __iadd__ to mutate the existing list object in place" }
+      ],
+      "hints": [
+        "Check whether nested dictionaries stay linked under `.copy()` vs `copy.deepcopy()`."
+      ],
+      "explanation": "Each copy depth creates different isolation guarantees: simple assignment creates an alias, `.copy()` copies 1 container level, `deepcopy()` isolates the full graph, and `+=` on lists mutates in place."
+    },
+    {
+      "id": "pyb-p5",
+      "kind": "fill-code",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Fill the Defensive Copying & Identity Guards",
+      "prompt": "Complete the two blanks so nested config cloning never shares inner lists, and optional overrides safely test for `None`.",
+      "codeTemplate": "import copy\n\ndef build_profile(base: dict, override: int | None = None) -> dict:\n    cloned = copy.___(base)\n    if override ___ None:\n        cloned[\"limit\"] = override\n    return cloned",
+      "blanks": [
+        { "id": "b1", "label": "Deep copy function name", "acceptedAnswers": ["deepcopy"], "caseSensitive": true },
+        { "id": "b2", "label": "None negation identity check", "acceptedAnswers": ["is not"], "caseSensitive": true }
+      ],
+      "hints": [
+        "Which `copy` module function duplicates nested lists/dicts recursively?",
+        "Compare against the `None` singleton by identity (`is not`), not truthiness."
+      ],
+      "explanation": "`copy.deepcopy(base)` prevents nested collections inside `base` from mutating, and `override is not None` allows valid `0` limits."
+    },
+    {
+      "id": "pyb-p6",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Debug Shared Nested Template Mutation",
+      "prompt": "The function `clone_with_tag` below intends to add `tag` to a specific user's copy of `template` without modifying `template` or sharing tag lists between users. Fix the bug so all tests pass.",
+      "starterCode": "import copy\n\ndef clone_with_tag(template: dict, tag: str) -> dict:\n    user_cfg = template.copy()  # BUG: nested 'tags' list is still aliased!\n    user_cfg[\"tags\"].append(tag)\n    return user_cfg\n",
+      "pythonTestHarness": "tpl = {\"role\": \"member\", \"tags\": [\"base\"]}\nu1 = clone_with_tag(tpl, \"beta\")\nu2 = clone_with_tag(tpl, \"ops\")\nassert tpl[\"tags\"] == [\"base\"], f\"Template mutated! {tpl}\"\nassert u1[\"tags\"] == [\"base\", \"beta\"], u1\nassert u2[\"tags\"] == [\"base\", \"ops\"], u2\nassert u1[\"tags\"] is not u2[\"tags\"]\nprint(\"DEBUG_FIXED\")",
+      "hints": [
+        "`template.copy()` copies only top-level dictionary keys, leaving `user_cfg['tags']` aliased to `template['tags']`.",
+        "Use `copy.deepcopy(template)` so `user_cfg['tags']` receives its own list object."
+      ],
+      "explanation": "Replacing shallow `.copy()` with `copy.deepcopy(template)` duplicates nested mutable structures so appending tags for one user never leaks into `template` or other users.",
+      "solutionCode": "import copy\n\ndef clone_with_tag(template: dict, tag: str) -> dict:\n    user_cfg = copy.deepcopy(template)\n    user_cfg[\"tags\"].append(tag)\n    return user_cfg"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Appending to a newly created object inside a loop ends up placing the same identical items inside every row.",
+      "cause": "Using `[[]] * 3` or `dict.fromkeys(keys, [])` creates multiple references pointing to the single shared inner list object.",
+      "fix": "Use comprehensions like `[[] for _ in range(3)]` or `{k: [] for k in keys}` so Python evaluates and allocates a distinct container per iteration."
+    },
+    {
+      "symptom": "`a is b` passes in local tests with numbers like `42` and fails intermittently in production with `1024`.",
+      "cause": "CPython small-integer caching handles small constants inconsistently across runtime contexts.",
+      "fix": "Replace `is` with `==` whenever checking numerical or string equality."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Mastering Python's pointer-and-object model eliminates subtle multi-tenant state leaks, caching bugs, and default-argument bugs in backend services and data pipelines.",
+    "useCases": [
+      {
+        "role": "Backend API Engineer",
+        "scenario": "Guards shared configuration templates with `copy.deepcopy()` or immutable tuples so per-request customization never mutates global state."
+      },
+      {
+        "role": "Data / ML Engineer",
+        "scenario": "Uses explicit in-place vs rebind operations intentionally when transforming large lists without accidental memory spikes or shared row corruption."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all three assessment checks (multiple-select, numerical refcount calculation, and rubric self-assessed explanation) plus the independent defensive-copying code challenge.",
+    "questions": [
+      {
+        "id": "pyb-a1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Verify Core Object Model Invariants",
+        "prompt": "Select ALL statements that are ALWAYS true in Python 3.14.",
+        "options": [
+          "Executing `y = x` creates an alias to the same object (`x is y` is True immediately afterward).",
+          "Comparing arbitrary runtime integers with `is` is guaranteed identical to comparing with `==`.",
+          "`list.copy()` creates a distinct outer list (`new_list is not old_list`) whose nested mutable elements remain shared.",
+          "An object whose `ob_refcnt` falls to 0 is eligible for immediate reclamation by CPython."
+        ],
+        "correctIndices": [0, 2, 3],
+        "hints": [
+          "Three statements are true invariants; one is the integer interning trap."
+        ],
+        "explanation": "`y = x`, shallow copy behavior, and refcount reclamation are true invariants. Integer equality must use `==`, never `is`."
+      },
+      {
+        "id": "pyb-a2",
+        "kind": "numerical",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Count Live Object References",
+        "prompt": "Given `base = [1, 2]; alias_1 = base; alias_2 = base; backup = base.copy(); alias_2 = None`, how many active references now point directly to the original `[1, 2]` list object (not counting temporary arguments inside `sys.getrefcount`)?",
+        "correctNumber": 2,
+        "tolerance": 0,
+        "unit": "references",
+        "hints": [
+          "Track only names bound to the original list: `base` (1), `alias_1` (2), `alias_2` (rebound to None!), and `backup` (points to a new outer list copy)."
+        ],
+        "explanation": "`base` and `alias_1` still point to the original `[1, 2]` object (2 references). `backup = base.copy()` created a brand-new list object, and `alias_2 = None` dropped its reference."
+      },
+      {
+        "id": "pyb-a3",
+        "kind": "short-answer",
+        "questionVersion": "1.0.0",
+        "gradingMode": "rubric-self",
+        "title": "Explain Call-by-Sharing Behavior in Your Own Words",
+        "prompt": "In 2–4 concise sentences, explain why `def reset(xs): xs = []` does NOT empty a caller's list, whereas `def clear_in_place(xs): xs.clear()` DOES mutate the caller's list.",
+        "minLength": 40,
+        "rubricCriteria": [
+          { "id": "r1", "label": "Explains that the parameter `xs` starts bound to the caller's heap list object (aliasing)." },
+          { "id": "r2", "label": "Clarifies that `xs = []` only rebinds the local parameter pointer inside `reset`'s frame without touching the caller's pointer." },
+          { "id": "r3", "label": "Explains that `xs.clear()` mutates the shared heap object through that pointer, making changes visible to the caller." }
+        ],
+        "sampleResponse": "When a function is called, local parameter `xs` receives a copy of the pointer to the caller's list object. Writing `xs = []` only rebinds local variable `xs` to a new empty list inside the function frame, leaving the caller's pointer untouched. By contrast, `xs.clear()` mutates the shared list object itself on the heap, so every outside alias pointing to it immediately sees an empty list.",
+        "hints": [
+          "Mention frame-local name rebinding vs heap object mutation in place."
+        ],
+        "explanation": "Rebinding a local name alters only the frame's pointer; calling a mutating method operates directly on the shared heap object."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyb-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Mastery Challenge: Alias-Safe Snapshot & Identity Auditor",
+      "prompt": "Write `update_record_safely(records: list[dict], target_id: str, new_tag: str) -> tuple[list[dict], bool]` that returns `(updated_records, found)` by deep-copying `records`, appending `new_tag` ONLY to the copy's matching record (`rec['id'] == target_id` if `'tags'` list does not already include `new_tag`), and NEVER mutating the input `records` or leaving shared nested dict/list aliases with `records`.",
+      "starterCode": "import copy\n\ndef update_record_safely(records: list[dict], target_id: str, new_tag: str) -> tuple[list[dict], bool]:\n    # TODO: Deep-copy records cleanly so caller structures stay isolated.\n    # Append new_tag to rec['tags'] if matching target_id and tag not present.\n    # Return (updated_records, found_boolean).\n    pass\n",
+      "pythonTestHarness": "orig = [\n    {\"id\": \"svc-a\", \"tags\": [\"prod\"]},\n    {\"id\": \"svc-b\", \"tags\": [\"staging\"]},\n]\nupdated, found = update_record_safely(orig, \"svc-a\", \"monitored\")\nassert found is True\nassert orig[0][\"tags\"] == [\"prod\"], f\"Input mutated! {orig}\"\nassert updated[0][\"tags\"] == [\"prod\", \"monitored\"]\nassert updated[0] is not orig[0] and updated[0][\"tags\"] is not orig[0][\"tags\"]\nassert updated[1] is not orig[1] and updated[1][\"tags\"] is not orig[1][\"tags\"]\n\nupdated2, found2 = update_record_safely(orig, \"missing\", \"x\")\nassert found2 is False\nassert updated2 == orig and updated2[0][\"tags\"] is not orig[0][\"tags\"]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Call `cloned = copy.deepcopy(records)` so both outer and nested dicts/lists have distinct identities from `records`.",
+        "Loop through `cloned`, match `rec.get('id') == target_id`, append `new_tag` if `new_tag not in rec['tags']`, and return `(cloned, found)`."
+      ],
+      "explanation": "Deep copying isolates every record and nested tag list up front, preventing subtle aliasing bugs while preserving pure input arguments.",
+      "solutionCode": "import copy\n\ndef update_record_safely(records: list[dict], target_id: str, new_tag: str) -> tuple[list[dict], bool]:\n    cloned = copy.deepcopy(records)\n    found = False\n    for rec in cloned:\n        if rec.get(\"id\") == target_id:\n            found = True\n            tags = rec.setdefault(\"tags\", [])\n            if new_tag not in tags:\n                tags.append(new_tag)\n    return cloned, found"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -13,6 +13,8 @@ import {
   ThemePreference,
   TopicStatus,
 } from '@/types/curriculum';
+import type { GradingMode } from '@/types/assessment';
+import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
 
 export const CURRENT_SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'engineering-lab-learner-state-v1';
@@ -57,6 +59,18 @@ function sanitizeExerciseResults(raw: unknown): Record<string, ExerciseAttemptRe
       solved: Boolean(entry.solved),
       hintsUsed: typeof entry.hintsUsed === 'number' && entry.hintsUsed >= 0 ? entry.hintsUsed : 0,
       lastAnswer: typeof entry.lastAnswer === 'string' ? entry.lastAnswer : undefined,
+      recordedQuestionVersion:
+        typeof entry.recordedQuestionVersion === 'string'
+          ? entry.recordedQuestionVersion
+          : undefined,
+      gradingMode:
+        entry.gradingMode === 'auto' ||
+        entry.gradingMode === 'rubric-self' ||
+        entry.gradingMode === 'human-review'
+          ? entry.gradingMode
+          : undefined,
+      pendingHumanReview:
+        typeof entry.pendingHumanReview === 'boolean' ? entry.pendingHumanReview : undefined,
       lastUpdatedAt:
         typeof entry.lastUpdatedAt === 'string' ? entry.lastUpdatedAt : new Date().toISOString(),
     };
@@ -535,27 +549,45 @@ export function computeTopicStatus(lesson: Lesson, record?: LessonProgressRecord
   if (!record) return 'not_started';
 
   const practiceCount = lesson.practice.length;
-  const solvedPracticeCount = lesson.practice.filter(
-    (ex) => record.practiceResults[ex.id]?.solved
-  ).length;
+  const solvedPracticeCount = lesson.practice.filter((ex) => {
+    const rec = record.practiceResults[ex.id];
+    return Boolean(rec?.solved) && isAttemptCurrentForVersion(rec, ex);
+  }).length;
 
   const assessmentQuestions = lesson.assessment.questions;
-  const solvedAssessmentQs = assessmentQuestions.filter(
-    (q) => record.assessmentResults[q.id]?.solved
-  ).length;
+  const solvedAssessmentQs = assessmentQuestions.filter((q) => {
+    const rec = record.assessmentResults[q.id];
+    return Boolean(rec?.solved) && isAttemptCurrentForVersion(rec, q);
+  }).length;
+
+  const masteryChallenge = lesson.assessment.masteryChallenge;
+  const masteryRec = record.assessmentResults[masteryChallenge.id];
+  const masteryCurrentValid = masteryRec
+    ? Boolean(masteryRec.solved) && isAttemptCurrentForVersion(masteryRec, masteryChallenge)
+    : record.masteryChallengePassed && isAttemptCurrentForVersion({
+        attempts: 1,
+        solved: record.masteryChallengePassed,
+        hintsUsed: 0,
+        lastUpdatedAt: record.lastVisitedAt,
+      }, masteryChallenge);
 
   const allAssessmentQuestionsPassed = solvedAssessmentQs >= assessmentQuestions.length;
-  const masteryPassed = record.masteryChallengePassed;
+  const masteryPassed = masteryCurrentValid;
 
   if (allAssessmentQuestionsPassed && masteryPassed) {
     return 'mastered';
   }
 
+  const anyPendingHumanReview =
+    Object.values(record.practiceResults).some((r) => r.pendingHumanReview) ||
+    Object.values(record.assessmentResults).some((r) => r.pendingHumanReview);
+
   if (
     solvedPracticeCount >= Math.max(1, Math.ceil(practiceCount / 2)) ||
     record.experimentRun ||
     solvedAssessmentQs > 0 ||
-    masteryPassed
+    masteryPassed ||
+    anyPendingHumanReview
   ) {
     return 'practiced';
   }
@@ -618,26 +650,50 @@ export function upsertExerciseAttempt(
   exerciseId: string,
   solved: boolean,
   hintsUsed: number,
-  lastAnswer?: string
+  lastAnswer?: string,
+  meta?: {
+    questionVersion?: string;
+    gradingMode?: GradingMode;
+    pendingHumanReview?: boolean;
+  }
 ): Record<string, ExerciseAttemptRecord> {
   const prev = existing[exerciseId];
   const nowMs = Date.now();
   const prevMs = prev?.lastUpdatedAt ? Date.parse(prev.lastUpdatedAt) : 0;
 
+  const targetVersion = meta?.questionVersion?.trim() || '1.0.0';
+  const prevVersionCompatible = prev
+    ? !prev.recordedQuestionVersion
+      ? targetVersion === '1.0.0'
+      : prev.recordedQuestionVersion === targetVersion
+    : true;
+
+  // When a question version changes, do not carry forward old solved=true silently!
+  const effectiveSolved = prevVersionCompatible
+    ? Boolean(prev?.solved || solved)
+    : Boolean(solved);
+
+  const nextPendingReview = effectiveSolved ? false : Boolean(meta?.pendingHumanReview);
+
   // Guard against duplicate rapid-fire events (e.g. double click / strict-mode duplicate dispatch within 400ms)
   const isDuplicateEvent =
     Boolean(prev) &&
+    prevVersionCompatible &&
     nowMs - prevMs < 400 &&
     prev.lastAnswer === lastAnswer &&
-    prev.solved === Boolean(prev.solved || solved);
+    prev.solved === effectiveSolved &&
+    Boolean(prev.pendingHumanReview) === nextPendingReview;
 
   return {
     ...existing,
     [exerciseId]: {
       attempts: isDuplicateEvent ? prev.attempts : (prev?.attempts ?? 0) + 1,
-      solved: Boolean(prev?.solved || solved),
-      hintsUsed: Math.max(prev?.hintsUsed ?? 0, hintsUsed),
+      solved: effectiveSolved,
+      hintsUsed: prevVersionCompatible ? Math.max(prev?.hintsUsed ?? 0, hintsUsed) : hintsUsed,
       lastAnswer: lastAnswer ?? prev?.lastAnswer,
+      recordedQuestionVersion: meta?.questionVersion ?? prev?.recordedQuestionVersion ?? '1.0.0',
+      gradingMode: meta?.gradingMode ?? prev?.gradingMode,
+      pendingHumanReview: nextPendingReview,
       lastUpdatedAt: new Date().toISOString(),
     },
   };

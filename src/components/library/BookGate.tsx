@@ -6,6 +6,7 @@ import { ArrowRight, BookOpen, Download, Library, Loader2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
 import { AppShell } from '@/components/shell/AppShell';
+import { LessonSkeleton } from '@/components/ui/LoadingFeedback';
 
 interface BookGateProps {
   bookId?: string;
@@ -34,10 +35,7 @@ export function BookNotInstalledGate({
   if (!libraryHydrated) {
     return (
       <AppShell currentCourseLabel="LIBRARY">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 py-16 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>Loading your local bookshelf from browser storage…</span>
-        </div>
+        <LessonSkeleton />
       </AppShell>
     );
   }
@@ -147,7 +145,7 @@ export function BookNotInstalledGate({
                 ) : (
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                Install Book to My Bookshelf
+                {isBusy ? 'Installing to Bookshelf…' : 'Install Book to My Bookshelf'}
               </button>
             )}
 

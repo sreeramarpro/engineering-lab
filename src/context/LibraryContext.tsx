@@ -6,6 +6,7 @@ import {
   createLocalLibraryService,
   InstallPackOutcome,
   LocalLibraryService,
+  PackInstallProgress,
   ZipImportCommitOutcome,
   ZipImportInspectOutcome,
 } from '@/lib/library/libraryService';
@@ -24,6 +25,8 @@ import {
 } from '@/types/library';
 import type { LearnerState } from '@/types/curriculum';
 
+export type BookOperationKind = 'installing' | 'reinstalling' | 'uninstalling';
+
 interface LibraryContextValue {
   libraryHydrated: boolean;
   storageAvailable: boolean;
@@ -34,7 +37,9 @@ interface LibraryContextValue {
   catalogPacks: CatalogPackEntry[];
   installedEngine: CurriculumEngine;
   busyBookIds: string[];
+  bookOpStatus: Record<string, BookOperationKind>;
   busyPackIds: string[];
+  packInstallProgress: PackInstallProgress | null;
   libraryError: LibraryErrorInfo | null;
   interruptedNotice: string | null;
   actionNotice: { ok: boolean; message: string } | null;
@@ -80,7 +85,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [installedBooks, setInstalledBooks] = useState<InstalledLibraryBook[]>([]);
   const [installedPacks, setInstalledPacks] = useState<InstalledPackRecord[]>([]);
   const [busyBookIds, setBusyBookIds] = useState<string[]>([]);
+  const [bookOpStatus, setBookOpStatus] = useState<Record<string, BookOperationKind>>({});
   const [busyPackIds, setBusyPackIds] = useState<string[]>([]);
+  const [packInstallProgress, setPackInstallProgress] = useState<PackInstallProgress | null>(null);
   const [libraryError, setLibraryError] = useState<LibraryErrorInfo | null>(null);
   const [interruptedNotice, setInterruptedNotice] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<{ ok: boolean; message: string } | null>(null);
@@ -178,12 +185,22 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, []);
 
+  const setBookOp = useCallback((bookId: string, op: BookOperationKind | null) => {
+    setBookOpStatus((prev) => {
+      const next = { ...prev };
+      if (op === null) delete next[bookId];
+      else next[bookId] = op;
+      return next;
+    });
+  }, []);
+
   const installBook = useCallback(
     (
       bookId: string,
       options?: { allowReinstall?: boolean }
     ): Promise<LibraryActionResult<InstalledLibraryBook>> => {
       setBusyBookIds((prev) => (prev.includes(bookId) ? prev : [...prev, bookId]));
+      setBookOp(bookId, options?.allowReinstall ? 'reinstalling' : 'installing');
       return enqueueOp(async () => {
         try {
           const currentRecords = installedRef.current.map((b) => b.record);
@@ -201,10 +218,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           return res;
         } finally {
           setBusyBookIds((prev) => prev.filter((id) => id !== bookId));
+          setBookOp(bookId, null);
         }
       });
     },
-    [applySnapshot, enqueueOp, service]
+    [applySnapshot, enqueueOp, service, setBookOp]
   );
 
   const installPack = useCallback(
@@ -213,7 +231,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       return enqueueOp(async () => {
         try {
           const currentRecords = installedRef.current.map((b) => b.record);
-          const res = await service.installPack(packId, currentRecords);
+          const res = await service.installPack(packId, currentRecords, {
+            onProgress: (p) => setPackInstallProgress(p),
+          });
           if (!res.ok) {
             setLibraryError(res.error);
             setActionNotice({ ok: false, message: res.error.message });
@@ -239,6 +259,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           return res;
         } finally {
           setBusyPackIds((prev) => prev.filter((id) => id !== packId));
+          setPackInstallProgress(null);
         }
       });
     },
@@ -315,6 +336,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const uninstallBook = useCallback(
     (bookId: string): Promise<LibraryActionResult<{ bookId: string }>> => {
       setBusyBookIds((prev) => (prev.includes(bookId) ? prev : [...prev, bookId]));
+      setBookOp(bookId, 'uninstalling');
       return enqueueOp(async () => {
         try {
           const currentRecords = installedRef.current.map((b) => b.record);
@@ -334,10 +356,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
           return res;
         } finally {
           setBusyBookIds((prev) => prev.filter((id) => id !== bookId));
+          setBookOp(bookId, null);
         }
       });
     },
-    [applySnapshot, enqueueOp, service]
+    [applySnapshot, enqueueOp, service, setBookOp]
   );
 
   const removePack = useCallback(
@@ -402,7 +425,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         catalogPacks,
         installedEngine,
         busyBookIds,
+        bookOpStatus,
         busyPackIds,
+        packInstallProgress,
         libraryError,
         interruptedNotice,
         actionNotice,

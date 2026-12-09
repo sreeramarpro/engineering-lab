@@ -12,10 +12,11 @@ import {
 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
+import { OperationStatusPill } from '@/components/ui/LoadingFeedback';
 import { StagedImportPackage } from '@/lib/packages/zipPackageLoader';
 import { BookImportAction, ImportPreviewPlan, PlannedBookImport } from '@/types/library';
 
-type ImportStage = 'idle' | 'reading' | 'validating' | 'preview' | 'installing';
+export type ZipImportStage = 'idle' | 'reading' | 'validating' | 'preview' | 'installing' | 'completed';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -45,26 +46,46 @@ export function PackImportPanel() {
   const { state: learnerState } = useLearner();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const opTokenRef = useRef(0);
   const [dragOver, setDragOver] = useState(false);
-  const [stage, setStage] = useState<ImportStage>('idle');
+  const [stage, setStage] = useState<ZipImportStage>('idle');
+  const [activeFileName, setActiveFileName] = useState<string | null>(null);
   const [staged, setStaged] = useState<StagedImportPackage | null>(null);
   const [plan, setPlan] = useState<ImportPreviewPlan | null>(null);
   const [decisions, setDecisions] = useState<Record<string, BookImportAction>>({});
   const [overrideIncompatible, setOverrideIncompatible] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [completedSummary, setCompletedSummary] = useState<string | null>(null);
 
   const resetImporter = () => {
+    opTokenRef.current += 1;
+    setStaged(null);
+    setPlan(null);
+    setActiveFileName(null);
+    setDecisions({});
+    setOverrideIncompatible(false);
+    setStage('idle');
+    setImportError(null);
+    setCompletedSummary(null);
+  };
+
+  const cancelOngoingImport = () => {
+    opTokenRef.current += 1;
     setStaged(null);
     setPlan(null);
     setDecisions({});
     setOverrideIncompatible(false);
     setStage('idle');
-    setImportError(null);
+    setImportError(`Cancelled import of ${activeFileName ?? 'package'}. No changes were written.`);
+    setActiveFileName(null);
   };
 
   const handleZipFile = async (file: File) => {
+    const token = ++opTokenRef.current;
     setImportError(null);
+    setCompletedSummary(null);
     setOverrideIncompatible(false);
+    setActiveFileName(file.name);
 
     if (!file.name.toLowerCase().endsWith('.zip')) {
       setStage('idle');
@@ -75,14 +96,21 @@ export function PackImportPanel() {
     try {
       setStage('reading');
       const buffer = await file.arrayBuffer();
+      if (opTokenRef.current !== token) return;
       const bytes = new Uint8Array(buffer);
 
       setStage('validating');
+      // Yield once so validating UI feedback renders smoothly before synchronous archive scan
+      await new Promise<void>((r) => setTimeout(r, 0));
+      if (opTokenRef.current !== token) return;
+
       const inspected = inspectZipImport({
         fileName: file.name,
         zipBytes: bytes,
         learnerState,
       });
+
+      if (opTokenRef.current !== token) return;
 
       if (!inspected.ok) {
         setStage('idle');
@@ -102,6 +130,7 @@ export function PackImportPanel() {
       setDecisions(initialDecisions);
       setStage('preview');
     } catch (err) {
+      if (opTokenRef.current !== token) return;
       setStage('idle');
       setImportError(
         `Failed reading ZIP file: ${err instanceof Error ? err.message : String(err)}`
@@ -144,8 +173,23 @@ export function PackImportPanel() {
       return;
     }
 
-    // Release staged archive buffers after successful commit
-    resetImporter();
+    const { installedBookIds, updatedBookIds, attachedSharedBookIds, skippedBookIds } = res.data;
+    const summaryParts: string[] = [];
+    if (installedBookIds.length > 0) summaryParts.push(`${installedBookIds.length} installed`);
+    if (updatedBookIds.length > 0) summaryParts.push(`${updatedBookIds.length} updated`);
+    if (attachedSharedBookIds.length > 0) {
+      summaryParts.push(`${attachedSharedBookIds.length} shared book(s) linked`);
+    }
+    if (skippedBookIds.length > 0) summaryParts.push(`${skippedBookIds.length} skipped`);
+
+    setStaged(null);
+    setPlan(null);
+    setDecisions({});
+    setOverrideIncompatible(false);
+    setStage('completed');
+    setCompletedSummary(
+      `Imported "${activeFileName ?? plan.fileName}": ${summaryParts.join(', ') || 'completed'}. Existing learner progress preserved.`
+    );
   };
 
   const activeNonSkipCount = plan
@@ -200,6 +244,67 @@ export function PackImportPanel() {
         </div>
       </div>
 
+      {/* Import Stage Bar when Active */}
+      {stage !== 'idle' && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-[11px] font-mono"
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-canvas)' }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'reading', label: '1. Read' },
+                { id: 'validating', label: '2. Validate' },
+                { id: 'preview', label: '3. Preview' },
+                { id: 'installing', label: '4. Install' },
+                { id: 'completed', label: '5. Done' },
+              ] as const
+            ).map((s) => {
+              const order = ['reading', 'validating', 'preview', 'installing', 'completed'];
+              const curIdx = order.indexOf(stage);
+              const myIdx = order.indexOf(s.id);
+              const active = stage === s.id;
+              const done = myIdx < curIdx || stage === 'completed';
+              return (
+                <span
+                  key={s.id}
+                  style={{
+                    color: active
+                      ? 'var(--text-primary)'
+                      : done
+                        ? 'var(--status-success)'
+                        : 'var(--text-secondary)',
+                    fontWeight: active ? 700 : 500,
+                  }}
+                >
+                  {s.label}
+                </span>
+              );
+            })}
+          </div>
+          <OperationStatusPill
+            status={
+              stage === 'reading'
+                ? 'loading'
+                : stage === 'validating'
+                  ? 'validating'
+                  : stage === 'installing'
+                    ? 'installing'
+                    : stage === 'completed'
+                      ? 'completed'
+                      : 'idle'
+            }
+            label={
+              stage === 'preview'
+                ? 'Awaiting confirmation'
+                : stage === 'completed'
+                  ? 'Import Completed'
+                  : undefined
+            }
+          />
+        </div>
+      )}
+
       {/* Drag & Drop Zone (hidden while reviewing preview) */}
       {stage !== 'preview' && (
         <div
@@ -218,15 +323,25 @@ export function PackImportPanel() {
           }}
         >
           {stage === 'reading' || stage === 'validating' || stage === 'installing' ? (
-            <div className="flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+            <div className="flex flex-wrap items-center justify-center gap-3 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>
                 {stage === 'reading'
-                  ? 'Reading ZIP archive bytes locally…'
+                  ? `Reading ${activeFileName ?? 'ZIP archive'} bytes locally…`
                   : stage === 'validating'
-                    ? 'Scanning archive paths, limits, and Zod manifests…'
+                    ? `Validating archive paths, limits, and Zod manifests (${activeFileName ?? 'ZIP'})…`
                     : 'Committing package atomically to IndexedDB…'}
               </span>
+              {(stage === 'reading' || stage === 'validating') && (
+                <button
+                  type="button"
+                  onClick={cancelOngoingImport}
+                  className="rounded border px-2 py-0.5 text-[11px] hover:bg-[var(--bg-elevated)]"
+                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -238,6 +353,32 @@ export function PackImportPanel() {
               </p>
             </>
           )}
+        </div>
+      )}
+
+      {/* Completed Confirmation Banner */}
+      {completedSummary && stage === 'completed' && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs"
+          style={{
+            borderColor: 'var(--status-success)',
+            backgroundColor: 'var(--status-success-bg)',
+            color: 'var(--status-success)',
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{completedSummary}</span>
+          </div>
+          <button
+            type="button"
+            onClick={resetImporter}
+            className="rounded border px-2.5 py-0.5 font-mono text-[11px]"
+            style={{ borderColor: 'var(--status-success)' }}
+          >
+            Dismiss
+          </button>
         </div>
       )}
 

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sample-resilient-http-clients",
+  "slug": "sample-resilient-http-clients",
+  "title": "[Illustrative Sample] Resilient HTTP Clients & Failure Handling",
+  "shortTitle": "Sample HTTP",
+  "description": "ILLUSTRATIVE AUTHORING SAMPLE (not approved production curriculum): demonstrates the full Engineering Lab schema and pedagogical standard for designing timeout-safe, idempotent HTTP clients in Python 3.14.",
+  "accentLabel": "SAMPLE",
+  "iconKey": "globe",
+  "contentVersion": "1.0.0",
+  "subject": "Systems Integration (Sample Fixture)",
+  "difficulty": "intermediate",
+  "estimatedHours": 0.75,
+  "prerequisites": [
+    "python",
+    "networking"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "sample-http-outcome-1",
+      "statement": "Explain why unbounded socket reads and naive immediate retries amplify partial outages into cascading failures.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "shp01-a1"
+      ]
+    },
+    {
+      "id": "sample-http-outcome-2",
+      "statement": "Implement truncated exponential backoff with bounded jitter and classify HTTP methods/status codes for safe retryability.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "shp01-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "sample-http-mod-1",
+      "title": "Sample Module: Resilient Client Design",
+      "description": "Demonstrates a single schema-valid authored module and chapter fixture.",
+      "chapterIds": [
+        "sample-http-01-timeouts-retries"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-sample-http-01-timeouts-retries.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

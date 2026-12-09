@@ -43,6 +43,14 @@ export interface InstallPackOutcome {
   failedBooks: { bookId: string; error: LibraryErrorInfo }[];
 }
 
+export interface PackInstallProgress {
+  packId: string;
+  currentBookId: string;
+  currentBookTitle: string;
+  currentIndex: number;
+  total: number;
+}
+
 export interface ZipImportInspectOutcome {
   staged: StagedImportPackage;
   plan: ImportPreviewPlan;
@@ -92,7 +100,10 @@ export interface LocalLibraryService {
   ) => Promise<LibraryActionResult<InstalledLibraryBook>>;
   installPack: (
     packId: string,
-    currentInstalled: InstalledBookRecord[]
+    currentInstalled: InstalledBookRecord[],
+    options?: {
+      onProgress?: (progress: PackInstallProgress) => void;
+    }
   ) => Promise<LibraryActionResult<InstallPackOutcome>>;
   inspectZipPackage: (params: {
     fileName: string;
@@ -362,7 +373,10 @@ export function createLocalLibraryService(deps?: {
 
   const installPack = async (
     packId: string,
-    currentInstalled: InstalledBookRecord[]
+    currentInstalled: InstalledBookRecord[],
+    options?: {
+      onProgress?: (progress: PackInstallProgress) => void;
+    }
   ): Promise<LibraryActionResult<InstallPackOutcome>> => {
     const pack = catalog.getPack(packId);
     if (!pack) {
@@ -380,7 +394,18 @@ export function createLocalLibraryService(deps?: {
     const alreadyInstalledBookIds: string[] = [];
     const failedBooks: { bookId: string; error: LibraryErrorInfo }[] = [];
 
-    for (const ref of [...pack.books].sort((a, b) => a.order - b.order)) {
+    const sortedRefs = [...pack.books].sort((a, b) => a.order - b.order);
+    for (let idx = 0; idx < sortedRefs.length; idx++) {
+      const ref = sortedRefs[idx];
+      const bookSrc = catalog.getBookPackage(ref.bookId);
+      options?.onProgress?.({
+        packId,
+        currentBookId: ref.bookId,
+        currentBookTitle: bookSrc?.packageData.manifest.shortTitle ?? ref.bookId,
+        currentIndex: idx + 1,
+        total: sortedRefs.length,
+      });
+
       if (isBookInstalled(ref.bookId, workingInstalled)) {
         alreadyInstalledBookIds.push(ref.bookId);
         continue;

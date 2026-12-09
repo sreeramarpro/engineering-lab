@@ -1,3 +1,10 @@
+export type PyodideRuntimeStatus =
+  | 'idle'
+  | 'initializing'
+  | 'executing'
+  | 'ready'
+  | 'error';
+
 export interface PythonRunResult {
   stdout: string;
   stderr: string;
@@ -5,6 +12,15 @@ export interface PythonRunResult {
   testError: string | null;
   durationMs: number;
   timedOut?: boolean;
+  cancelled?: boolean;
+  initFailed?: boolean;
+}
+
+export interface WorkerLike {
+  postMessage: (msg: unknown) => void;
+  terminate: () => void;
+  onmessage: ((event: { data: Record<string, unknown> }) => void) | null;
+  onerror: ((event: { message?: string }) => void) | null;
 }
 
 type PendingRequest = {
@@ -13,23 +29,40 @@ type PendingRequest = {
   timeoutId: ReturnType<typeof setTimeout>;
 };
 
-class PyodideRunner {
-  private worker: Worker | null = null;
+export class PyodideRunner {
+  private worker: WorkerLike | null = null;
   private reqCounter = 0;
   private pending = new Map<number, PendingRequest>();
-  private status: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
-  private statusListeners = new Set<(status: 'idle' | 'loading' | 'ready' | 'error') => void>();
+  private status: PyodideRuntimeStatus = 'idle';
+  private lastError: string | null = null;
+  private statusListeners = new Set<(status: PyodideRuntimeStatus) => void>();
+  private createWorkerFn: () => WorkerLike;
 
-  private setStatus(next: 'idle' | 'loading' | 'ready' | 'error') {
+  constructor(createWorkerFn?: () => WorkerLike) {
+    this.createWorkerFn =
+      createWorkerFn ??
+      (() => {
+        if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+          throw new Error('Pyodide can only run in a browser environment.');
+        }
+        return new Worker('/workers/pyodide-worker.js') as unknown as WorkerLike;
+      });
+  }
+
+  private setStatus(next: PyodideRuntimeStatus) {
     this.status = next;
     this.statusListeners.forEach((cb) => cb(next));
   }
 
-  public getStatus() {
+  public getStatus(): PyodideRuntimeStatus {
     return this.status;
   }
 
-  public subscribeStatus(cb: (status: 'idle' | 'loading' | 'ready' | 'error') => void) {
+  public getLastError(): string | null {
+    return this.lastError;
+  }
+
+  public subscribeStatus(cb: (status: PyodideRuntimeStatus) => void) {
     this.statusListeners.add(cb);
     cb(this.status);
     return () => {
@@ -37,21 +70,30 @@ class PyodideRunner {
     };
   }
 
-  private ensureWorker(): Worker {
-    if (typeof window === 'undefined') {
-      throw new Error('Pyodide can only run in a browser environment.');
-    }
+  private ensureWorker(): WorkerLike {
     if (!this.worker) {
-      this.setStatus('loading');
-      this.worker = new Worker('/workers/pyodide-worker.js');
-      this.worker.onmessage = (event) => {
+      this.lastError = null;
+      this.setStatus('initializing');
+      const w = this.createWorkerFn();
+      this.worker = w;
+
+      w.onmessage = (event) => {
+        if (this.worker !== w) return;
         const data = event.data;
+
+        if (data.type === 'status') {
+          if (data.phase === 'initializing') this.setStatus('initializing');
+          else if (data.phase === 'executing') this.setStatus('executing');
+          return;
+        }
+
         if (data.type === 'ready') {
+          this.lastError = null;
           this.setStatus('ready');
-          const req = this.pending.get(data.id);
+          const req = this.pending.get(Number(data.id));
           if (req) {
             clearTimeout(req.timeoutId);
-            this.pending.delete(data.id);
+            this.pending.delete(Number(data.id));
             req.resolve({
               stdout: '',
               stderr: '',
@@ -62,37 +104,62 @@ class PyodideRunner {
           }
           return;
         }
+
         if (data.type === 'error') {
+          const msg =
+            typeof data.error === 'string' && data.error
+              ? data.error
+              : 'Pyodide runtime initialization failed.';
+          this.lastError = msg;
           this.setStatus('error');
-          const req = this.pending.get(data.id);
+          const req = this.pending.get(Number(data.id));
           if (req) {
             clearTimeout(req.timeoutId);
-            this.pending.delete(data.id);
-            req.reject(new Error(data.error || 'Pyodide initialization failed'));
+            this.pending.delete(Number(data.id));
+            req.reject(new Error(msg));
           }
           return;
         }
+
         if (data.type === 'result') {
-          this.setStatus('ready');
-          const req = this.pending.get(data.id);
+          const initFailed = Boolean(data.initFailed);
+          if (initFailed) {
+            this.lastError =
+              typeof data.stderr === 'string'
+                ? data.stderr
+                : 'Pyodide initialization failed.';
+            this.setStatus('error');
+          } else {
+            this.lastError = null;
+            this.setStatus('ready');
+          }
+          const req = this.pending.get(Number(data.id));
           if (req) {
             clearTimeout(req.timeoutId);
-            this.pending.delete(data.id);
+            this.pending.delete(Number(data.id));
             req.resolve({
-              stdout: data.stdout ?? '',
-              stderr: data.stderr ?? '',
-              testsPassed: data.testsPassed ?? null,
-              testError: data.testError ?? null,
-              durationMs: data.durationMs ?? 0,
+              stdout: typeof data.stdout === 'string' ? data.stdout : '',
+              stderr: typeof data.stderr === 'string' ? data.stderr : '',
+              testsPassed:
+                typeof data.testsPassed === 'boolean' || data.testsPassed === null
+                  ? data.testsPassed
+                  : null,
+              testError: typeof data.testError === 'string' ? data.testError : null,
+              durationMs: typeof data.durationMs === 'number' ? data.durationMs : 0,
+              initFailed,
             });
           }
         }
       };
-      this.worker.onerror = (err) => {
+
+      w.onerror = (err) => {
+        if (this.worker !== w) return;
+        const msg = err.message || 'Web Worker error';
+        this.lastError = msg;
         this.setStatus('error');
         for (const [id, req] of this.pending.entries()) {
           clearTimeout(req.timeoutId);
-          req.reject(new Error(err.message || 'Web Worker error'));
+          req.reject(new Error(msg));
           this.pending.delete(id);
         }
       };
@@ -100,30 +167,65 @@ class PyodideRunner {
     return this.worker;
   }
 
-  public async warmup(): Promise<void> {
+  public async warmup(timeoutMs = 45000): Promise<void> {
     if (this.status === 'ready') return;
+    if (this.status === 'error') {
+      this.resetWorker();
+    }
     const worker = this.ensureWorker();
     const id = ++this.reqCounter;
     await new Promise<PythonRunResult>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error('Pyodide runtime initialization timed out. Check network connection or use Local Mode.'));
-      }, 45000);
+        this.lastError =
+          'Pyodide runtime initialization timed out. Retry or switch to Local Mode.';
+        this.terminateWorkerOnly();
+        this.setStatus('error');
+        reject(new Error(this.lastError));
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timeoutId });
       worker.postMessage({ id, type: 'init' });
     });
   }
 
-  public async run(code: string, testHarness?: string, timeoutMs = 10000): Promise<PythonRunResult> {
-    const worker = this.ensureWorker();
+  public async run(
+    code: string,
+    testHarness?: string,
+    timeoutMs = 10000
+  ): Promise<PythonRunResult> {
+    if (this.status === 'error') {
+      this.terminateWorkerOnly();
+    }
+    let worker: WorkerLike;
+    try {
+      worker = this.ensureWorker();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.lastError = msg;
+      this.setStatus('error');
+      return {
+        stdout: '',
+        stderr: msg,
+        testsPassed: false,
+        testError: msg,
+        durationMs: 0,
+        initFailed: true,
+      };
+    }
+
+    if (this.status === 'ready') {
+      this.setStatus('executing');
+    }
+
     const id = ++this.reqCounter;
     return new Promise<PythonRunResult>((resolve) => {
       const timeoutId = setTimeout(() => {
         this.pending.delete(id);
-        this.resetWorker();
+        this.terminateWorkerOnly();
+        this.setStatus('idle');
         resolve({
           stdout: '',
-          stderr: `Execution timed out after ${timeoutMs / 1000}s (possible infinite loop). Worker was terminated and reset.`,
+          stderr: `Execution timed out after ${(timeoutMs / 1000).toFixed(1).replace(/\.0$/, '')}s (possible infinite loop). Worker was terminated and reset.`,
           testsPassed: false,
           testError: 'Execution timeout',
           durationMs: timeoutMs,
@@ -131,13 +233,21 @@ class PyodideRunner {
         });
       }, timeoutMs);
 
-      this.pending.set(id, { resolve, reject: (err) => resolve({
-        stdout: '',
-        stderr: err instanceof Error ? err.message : String(err),
-        testsPassed: false,
-        testError: String(err),
-        durationMs: 0,
-      }), timeoutId });
+      this.pending.set(id, {
+        resolve,
+        reject: (err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          resolve({
+            stdout: '',
+            stderr: msg,
+            testsPassed: false,
+            testError: msg,
+            durationMs: 0,
+            initFailed: true,
+          });
+        },
+        timeoutId,
+      });
 
       worker.postMessage({
         id,
@@ -148,22 +258,31 @@ class PyodideRunner {
     });
   }
 
-  public resetWorker() {
+  private terminateWorkerOnly() {
     if (this.worker) {
-      this.worker.terminate();
+      const w = this.worker;
+      w.onmessage = null;
+      w.onerror = null;
+      w.terminate();
       this.worker = null;
     }
+  }
+
+  public resetWorker() {
+    this.terminateWorkerOnly();
     for (const [id, req] of this.pending.entries()) {
       clearTimeout(req.timeoutId);
       req.resolve({
         stdout: '',
-        stderr: 'Execution aborted by reset.',
-        testsPassed: false,
-        testError: 'Reset',
+        stderr: 'Execution cancelled and Python sandbox reset cleanly.',
+        testsPassed: null,
+        testError: 'Cancelled',
         durationMs: 0,
+        cancelled: true,
       });
       this.pending.delete(id);
     }
+    this.lastError = null;
     this.setStatus('idle');
   }
 }

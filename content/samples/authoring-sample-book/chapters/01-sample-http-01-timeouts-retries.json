@@ -1,0 +1,404 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sample-http-01-timeouts-retries",
+  "slug": "http-timeouts-retries-idempotency",
+  "bookId": "sample-resilient-http-clients",
+  "moduleId": "sample-http-mod-1",
+  "moduleTitle": "Sample Module: Resilient Client Design",
+  "order": 1,
+  "week": 1,
+  "title": "[Illustrative Sample] HTTP Timeouts, Exponential Backoff & Idempotency",
+  "shortDescription": "ILLUSTRATIVE AUTHORING SAMPLE (not approved production curriculum): understand why network sockets hang forever without timeouts, why naive retry loops amplify outages, and how to combine backoff jitter with HTTP idempotency.",
+  "estimatedMinutes": 45,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "HTTP status codes",
+    "TCP connection lifecycle",
+    "Python exception handling"
+  ],
+  "relatedChapters": [
+    "net-04-http-methods-status",
+    "py-08-http-rest-apis"
+  ],
+  "keywords": [
+    "timeout",
+    "exponential backoff",
+    "jitter",
+    "idempotency",
+    "http",
+    "503",
+    "thundering herd",
+    "python"
+  ],
+  "commands": [
+    "python -m unittest",
+    "curl --max-time 3 -i https://example.org"
+  ],
+  "objectives": [
+    "Explain why TCP sockets without an explicit timeout can block worker threads indefinitely.",
+    "Compute truncated exponential backoff delays with bounded jitter to prevent synchronized retry storms.",
+    "Distinguish which HTTP status codes and HTTP methods are safe to retry automatically."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sample-http-01-obj-1",
+      "statement": "Explain the difference between connect timeouts, read timeouts, and unbounded socket waits.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "shp01-p1",
+        "shp01-a1"
+      ]
+    },
+    {
+      "id": "sample-http-01-obj-2",
+      "statement": "Calculate deterministic backoff intervals and verify bounded jitter constraints.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "shp01-p2",
+        "shp01-a2"
+      ]
+    },
+    {
+      "id": "sample-http-01-obj-3",
+      "statement": "Implement a retry-decision policy that checks HTTP status codes, method idempotency, and retry budgets.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "shp01-p3",
+        "shp01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "The Explanation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Practical Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Note: This chapter is an illustrative authoring sample demonstrating Engineering Lab's schema and pedagogy standards; it is not approved production curriculum.",
+      "Every HTTP request sent over a network travels across unreliable queues, switches, and remote processes. When a downstream server stalls without closing the TCP socket, a client lacking a timeout will keep a thread or coroutine pinned waiting indefinitely until memory or connection pools run dry.",
+      "Adding retries solves transient blips, yet uncoordinated retries often make outages dramatically worse. If 500 clients fail at t = 0s and retry immediately in lockstep, the recovering service receives an immediate 500-request burst at every retry boundary—a cascading failure known as a thundering herd."
+    ],
+    "whyItExists": "Local function calls complete in nanoseconds inside one process; remote HTTP calls cross physical networks where packets can disappear silently without delivering a TCP RST or FIN segment.",
+    "problemItSolves": "Separating connect vs. read timeouts bounds how long a single call can freeze a worker, while truncated exponential backoff with random jitter plus idempotency guards lets clients recover cleanly without overloading struggling upstream services or charging a user twice.",
+    "definitions": [
+      {
+        "term": "Connect Timeout",
+        "definition": "The maximum time allowed for the client kernel to complete the TCP three-way handshake with the remote host before aborting.",
+        "analogy": "Like hanging up if nobody picks up the phone after four rings."
+      },
+      {
+        "term": "Read Timeout",
+        "definition": "The maximum silence permitted between individual socket read events once TCP is connected, guarding against stalled application workers.",
+        "analogy": "Like disconnecting if the person who answered goes completely silent mid-sentence."
+      },
+      {
+        "term": "Truncated Exponential Backoff with Jitter",
+        "definition": "A wait schedule that doubles a base delay on each attempt up to an upper cap (ceiling) and scales the wait with bounded randomness so clients spread retries across time."
+      },
+      {
+        "term": "Idempotency",
+        "definition": "A semantic guarantee that repeating the exact same request multiple times causes the same final server state as executing it once (true for GET, PUT, HEAD, DELETE; false for unkeyed POST)."
+      }
+    ],
+    "realWorldExamples": [
+      "Payment gateways require Idempotency-Key headers on POST /charges so a client experiencing a read timeout after the server committed the charge can retry safely without double-billing.",
+      "In Python's urllib.request.urlopen(url), omitting timeout defaults to socket._GLOBAL_DEFAULT_TIMEOUT (blocking forever if unset), frequently hanging cron scripts indefinitely when an upstream API drops packets."
+    ],
+    "codeExamples": [
+      {
+        "title": "Safe Python 3.14 urllib Call with Explicit Timeout & Method Policy",
+        "language": "python",
+        "code": "from urllib import request, error\n\nSAFE_RETRY_METHODS = frozenset({\"GET\", \"HEAD\", \"PUT\", \"DELETE\", \"OPTIONS\"})\nRETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})\n\ndef is_retryable(method: str, status: int, has_idempotency_key: bool = False) -> bool:\n    norm_method = method.upper()\n    if status not in RETRYABLE_STATUS:\n        return False\n    if norm_method in SAFE_RETRY_METHODS:\n        return True\n    return norm_method == \"POST\" and has_idempotency_key\n\ndef fetch_with_timeout(url: str, timeout_seconds: float = 3.0) -> bytes:\n    req = request.Request(url, headers={\"User-Agent\": \"engineering-lab-sample/1.0\"})\n    with request.urlopen(req, timeout=timeout_seconds) as resp:\n        return resp.read()",
+        "caption": "Explicit timeout parameter prevents hung sockets; POST retries are gated by an explicit Idempotency-Key."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "curl --connect-timeout 2 --max-time 5 --retry 2 -i https://example.org",
+        "summary": "Demonstrates separating TCP connect timeout from total request budget when probing an HTTP endpoint from WSL2 or Linux.",
+        "parts": [
+          {
+            "token": "--connect-timeout 2",
+            "meaning": "Abort if the TCP SYN/SYN-ACK handshake does not finish within 2 seconds."
+          },
+          {
+            "token": "--max-time 5",
+            "meaning": "Hard ceiling (5 seconds) on total DNS + TCP + TLS + HTTP transfer duration."
+          },
+          {
+            "token": "--retry 2",
+            "meaning": "Retry up to 2 times only on transient failures using exponential backoff."
+          },
+          {
+            "token": "-i",
+            "meaning": "Include HTTP response status line and headers above the body."
+          }
+        ],
+        "sampleOutput": "HTTP/2 200\r\ncontent-type: text/html; charset=UTF-8\r\ncontent-length: 1256"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Setting timeout=5 means the entire request cannot take longer than 5 seconds in total.",
+        "reality": "In Python's stdlib urllib and socket APIs, a scalar timeout governs individual blocking socket operations (handshake or per-recv wait). If a server drips 1 byte every 4 seconds, total transfer time can far exceed 5 seconds unless an overall deadline timer is tracked."
+      },
+      {
+        "myth": "Every 5xx HTTP response should always be retried automatically.",
+        "reality": "If a non-idempotent POST request timed out or returned 500 *after* committing to a database or ledger, retrying automatically creates duplicate side effects unless protected by an idempotency key."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Inside the OS socket layer and client retry scheduler, timeouts trigger kernel timer interrupts (poll/epoll) while retry loops adjust the attempt counter and sample jitter before calling sleep.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Non-blocking Socket + Kernel Wait Timer",
+        "detail": "When Python configures socket timeout=2.0, CPython switches the descriptor internally to non-blocking mode and registers it with select()/poll() using a 2000ms deadline before each connect() or recv() call.",
+        "memoryOrStateNote": "fd_state: O_NONBLOCK | poll_deadline=+2000ms"
+      },
+      {
+        "step": 2,
+        "title": "Retry Gate Classification",
+        "detail": "Upon catching TimeoutError or reading an HTTP status code, the client inspects HTTP status semantics (4xx client bugs such as 400/404 are terminal; 429 and 502/503/504 are transient) and method idempotency before scheduling another attempt.",
+        "memoryOrStateNote": "400 -> abort_immediately | 503 + GET -> eligible"
+      },
+      {
+        "step": 3,
+        "title": "Truncated Exponential Window + Full Jitter",
+        "detail": "The scheduler computes raw_cap = min(max_delay, base_delay * (2 ** attempt)) and draws uniform random(0, raw_cap) so concurrent clients scatter evenly across [0, raw_cap].",
+        "memoryOrStateNote": "attempt=2, base=0.5, max=4.0 -> cap=2.0 -> wait in [0, 2.0)"
+      }
+    ],
+    "deepDiveNote": "Full jitter (uniform(0, min(cap, base * 2^attempt))) consistently reduces total completion work compared to unjittered exponential backoff under high contention, while keeping average sleep modest."
+  },
+  "assets": [
+    {
+      "id": "sample-http-retry-svg",
+      "type": "diagram",
+      "title": "Sample Diagram: Bounded Exponential Backoff with Jitter",
+      "relativePath": "assets/sample-http-retry-timeline.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Timeline showing HTTP attempt 1 failing with 503, jittered backoff windows doubling between attempts, and attempt 3 succeeding with 200 OK"
+    }
+  ],
+  "visualization": {
+    "id": "sample-http-backoff-spec",
+    "title": "Declarative Mental Model: Thundering Herd vs Jittered Backoff",
+    "description": "Notice how this custom visualization ID uses Engineering Lab's safe declarative fallback host plus the local SVG diagram below—no custom React component injection needed.",
+    "whatYouAreSeeing": "Compare two scenarios: without jitter, 100 failed callers wake up simultaneously at 1.0s, 2.0s, and 4.0s. With full jitter, each caller samples uniformly inside [0, cap], flattening retry bursts smoothly."
+  },
+  "experiment": {
+    "title": "Simulate Synchronized Retries vs. Jittered Backoff in Python",
+    "instructions": "Run this deterministic offline simulation in browser Pyodide to compare simultaneous retry bursts (no jitter) against scattered retries (with seeded full jitter). Remember this runs purely in browser memory—no real network packets are sent.",
+    "runtime": "pyodide",
+    "starterCode": "import random\n\ndef compute_delays(attempts: int, base: float, cap: float, jitter: bool, rng: random.Random) -> list[float]:\n    delays: list[float] = []\n    for attempt in range(attempts):\n        window = min(cap, base * (2 ** attempt))\n        delay = rng.uniform(0.0, window) if jitter else window\n        delays.append(round(delay, 3))\n    return delays\n\nrng = random.Random(42)\nfor client_id in range(1, 5):\n    no_jitter = compute_delays(4, base=0.5, cap=4.0, jitter=False, rng=rng)\n    with_jitter = compute_delays(4, base=0.5, cap=4.0, jitter=True, rng=rng)\n    print(f\"Client {client_id} | locked: {no_jitter} | jittered: {with_jitter}\")\n",
+    "suggestedTweaks": [
+      "Lower cap from 4.0 to 1.5 and observe how early capping limits maximum wait growth.",
+      "Increase attempts to 6 and verify later windows never exceed cap."
+    ],
+    "whyItHappens": "Without jitter, every client prints the exact same deterministic list [0.5, 1.0, 2.0, 4.0], causing every failing node to hammer the recovering API together. Full jitter draws independently within each doubling window.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell / VS Code (Python 3.14.7)",
+      "filename": "sample_exp_backoff.py",
+      "terminalCommands": [
+        "python --version",
+        "python sample_exp_backoff.py"
+      ],
+      "comparisonNote": "Local Python 3.14 and browser Pyodide use the identical Mersenne Twister implementation for random.Random(42), producing identical rounded outputs offline."
+    }
+  },
+  "practice": [
+    {
+      "id": "shp01-p1",
+      "kind": "mcq",
+      "title": "Diagnosing Missing Socket Timeouts",
+      "prompt": "A Python worker script fetching external webhooks hangs silently overnight without logging an error or exiting. Which single missing parameter most commonly triggers an indefinite wait?",
+      "options": [
+        "Missing User-Agent header on the Request object",
+        "Omitting an explicit numeric timeout on the socket/HTTP client call",
+        "Using HTTP/1.1 instead of HTTP/2",
+        "Forgetting to decode response bytes as UTF-8"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about what keeps a blocking recv() waiting inside the OS kernel if the server drops packets silently.",
+        "Without a deadline, sockets wait indefinitely by default in standard blocking calls."
+      ],
+      "explanation": "Without an explicit timeout, a dropped TCP packet or hung server causes recv() to wait forever instead of raising TimeoutError."
+    },
+    {
+      "id": "shp01-p2",
+      "kind": "predict-output",
+      "title": "Compute Capped Backoff Window",
+      "prompt": "Given base=0.5 and cap=3.0, what list of deterministic (unjittered) wait caps does attempt index 0..3 produce?",
+      "codeSnippet": "windows = [min(3.0, 0.5 * (2 ** a)) for a in range(4)]\nprint(windows)",
+      "options": [
+        "[0.5, 1.0, 2.0, 4.0]",
+        "[0.5, 1.0, 1.5, 2.0]",
+        "[0.5, 1.0, 2.0, 3.0]",
+        "[1.0, 2.0, 4.0, 3.0]"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Calculate 0.5 * 1, 0.5 * 2, 0.5 * 4, and 0.5 * 8.",
+        "min(3.0, 4.0) truncates the fourth window to 3.0."
+      ],
+      "explanation": "Doubling starts at 0.5, 1.0, 2.0, and the fourth value 4.0 is capped by min(3.0, 4.0) -> 3.0."
+    },
+    {
+      "id": "shp01-p3",
+      "kind": "coding",
+      "title": "Implement Deterministic Backoff Cap Helper",
+      "prompt": "Write compute_backoff_window(attempt: int, base_seconds: float, max_seconds: float) -> float returning min(max_seconds, base_seconds * (2 ** attempt)). Raise ValueError if attempt < 0 or base_seconds <= 0 or max_seconds < base_seconds.",
+      "starterCode": "def compute_backoff_window(attempt: int, base_seconds: float, max_seconds: float) -> float:\n    # TODO: Validate inputs and return capped exponential window\n    pass\n\nprint(compute_backoff_window(0, 0.5, 5.0))  # Expected: 0.5\n",
+      "pythonTestHarness": "assert compute_backoff_window(0, 0.5, 5.0) == 0.5\nassert compute_backoff_window(2, 0.5, 5.0) == 2.0\nassert compute_backoff_window(5, 0.5, 5.0) == 5.0\ntry:\n    compute_backoff_window(-1, 0.5, 5.0)\n    raise AssertionError('Expected ValueError for negative attempt')\nexcept ValueError:\n    pass\nprint('ALL_TESTS_PASSED')",
+      "hints": [
+        "Validate negative attempt, non-positive base_seconds, and max_seconds < base_seconds first.",
+        "Use ** (exponentiation) and min(max_seconds, ...)."
+      ],
+      "explanation": "Validating invariants upfront prevents negative delays or infinite sleeps from invalid configuration files.",
+      "solutionCode": "def compute_backoff_window(attempt: int, base_seconds: float, max_seconds: float) -> float:\n    if attempt < 0 or base_seconds <= 0 or max_seconds < base_seconds:\n        raise ValueError('Invalid backoff configuration')\n    return min(max_seconds, base_seconds * (2 ** attempt))"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Retry loop hangs immediately on DNS resolution before HTTP bytes ever flow.",
+      "cause": "Some blocking OS resolver calls disregard per-socket read timeouts unless wrapped in an overall timeout budget or async executor deadline.",
+      "fix": "Set explicit connect + read timeouts AND enforce an overarching request deadline timestamp."
+    },
+    {
+      "symptom": "Duplicate database rows or double orders appear right after brief network latency spikes.",
+      "cause": "Automatic retries executed on non-idempotent POST requests that succeeded on the server before timing out over the wire.",
+      "fix": "Restrict blind retries to GET/HEAD/PUT/DELETE, or attach a stable client-generated Idempotency-Key checked transactionally by the server."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Timeout budgets, backoff jitter, and idempotency enforcement are foundational to production SDKs, cloud API clients, and distributed job runners.",
+    "useCases": [
+      {
+        "role": "Platform / Backend Engineer",
+        "scenario": "Configures strict per-downstream deadlines and circuit-friendly retries so a single flaky third-party billing API cannot exhaust thread pools."
+      },
+      {
+        "role": "Data Pipeline Engineer",
+        "scenario": "Safely resumes paginated GET API ingestion after 429 rate-limit responses while never retrying permanent 400 validation errors."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Demonstrate mastery by answering both design checks and implementing a complete idempotency-aware retry policy.",
+    "questions": [
+      {
+        "id": "shp01-a1",
+        "kind": "mcq",
+        "title": "Safe Retry Classification for POST Requests",
+        "prompt": "When is retrying a timed-out HTTP POST request to a payment endpoint safe for a client?",
+        "options": [
+          "Always, because a timeout guarantees the server never received the packet",
+          "Whenever the client uses exponential backoff instead of immediate retries",
+          "Only when an explicit Idempotency-Key accepted by the server prevents duplicate execution",
+          "Whenever Content-Type is application/json"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "A read timeout can happen AFTER the server processed the request if the response packet is lost."
+        ],
+        "explanation": "A timeout cannot distinguish between a lost request and a lost response; only a server-enforced Idempotency-Key makes POST retries safe."
+      },
+      {
+        "id": "shp01-a2",
+        "kind": "mcq",
+        "title": "Preventing Synchronized Retry Spikes",
+        "prompt": "Why does full jitter accompany exponential backoff in large distributed systems?",
+        "options": [
+          "To eliminate the need for timeouts altogether",
+          "To convert 4xx errors into 200 OK responses",
+          "To spread retrying callers randomly across the backoff window rather than hitting the server simultaneously",
+          "To force HTTP requests over UDP instead of TCP"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Imagine 1,000 clients failing at the exact same second with identical fixed backoff delays."
+        ],
+        "explanation": "Jitter desynchronizes clients so retry volume stays spread across time instead of peaking simultaneously."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "shp01-mastery",
+      "kind": "coding",
+      "title": "Mastery Challenge: Safe Retry Decision & Deadline Guard",
+      "prompt": "Write should_retry_request(method: str, status: int | None, timed_out: bool, attempt: int, max_attempts: int, has_idempotency_key: bool = False) -> bool. Return False if attempt >= max_attempts. Otherwise determine whether the HTTP method is safe to retry (GET, HEAD, PUT, DELETE always; POST only if has_idempotency_key=True; all others False), and retry only when timed_out is True OR status is in {429, 500, 502, 503, 504}. Never retry 400/401/403/404.",
+      "starterCode": "def should_retry_request(\n    method: str,\n    status: int | None,\n    timed_out: bool,\n    attempt: int,\n    max_attempts: int,\n    has_idempotency_key: bool = False,\n) -> bool:\n    # TODO: Check attempt budget, method idempotency, and transient error/timeout status\n    pass\n",
+      "pythonTestHarness": "assert should_retry_request('GET', 503, False, 0, 3) is True\nassert should_retry_request('GET', 404, False, 0, 3) is False\nassert should_retry_request('GET', 503, False, 3, 3) is False\nassert should_retry_request('POST', None, True, 0, 3, False) is False\nassert should_retry_request('POST', None, True, 0, 3, True) is True\nassert should_retry_request('POST', 400, False, 0, 3, True) is False\nassert should_retry_request('delete', 429, False, 1, 3) is True\nprint('MASTERY_PASSED')",
+      "hints": [
+        "Enforce the retry budget check first (`attempt >= max_attempts` -> `False`).",
+        "Normalize `method.upper()` and require either safe idempotent method or `(POST and has_idempotency_key)` before checking `timed_out or status in {429, 500, 502, 503, 504}`."
+      ],
+      "explanation": "A production-grade retry guard enforces three independent gates: retry budget remaining, safe/idempotent operation semantics, and genuinely transient failure status.",
+      "solutionCode": "def should_retry_request(\n    method: str,\n    status: int | None,\n    timed_out: bool,\n    attempt: int,\n    max_attempts: int,\n    has_idempotency_key: bool = False,\n) -> bool:\n    if attempt >= max_attempts:\n        return False\n    norm = method.strip().upper()\n    method_safe = norm in {'GET', 'HEAD', 'PUT', 'DELETE'} or (norm == 'POST' and has_idempotency_key)\n    if not method_safe:\n        return False\n    return timed_out or (status in {429, 500, 502, 503, 504})"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

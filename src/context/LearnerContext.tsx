@@ -32,6 +32,11 @@ import {
   STORAGE_KEY,
   upsertExerciseAttempt,
 } from '@/lib/storage/learnerStore';
+import {
+  getEffectiveGradingMode,
+  getQuestionVersion,
+  isAttemptCurrentForVersion,
+} from '@/lib/assessment/evaluator';
 import { getLessonById } from '@/data/curriculum';
 
 const TEXT_DEBOUNCE_MS = 350;
@@ -57,7 +62,8 @@ interface LearnerContextValue {
     exerciseId: string,
     solved: boolean,
     hintsUsed: number,
-    lastAnswer?: string
+    lastAnswer?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   saveExerciseDraft: (lessonId: string, exerciseId: string, code: string, isAssessment?: boolean) => void;
   recordAssessmentAttempt: (
@@ -65,13 +71,15 @@ interface LearnerContextValue {
     questionId: string,
     solved: boolean,
     hintsUsed: number,
-    lastAnswer?: string
+    lastAnswer?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   recordMasteryChallenge: (
     lesson: Lesson,
     passed: boolean,
     hintsUsed: number,
-    code?: string
+    code?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   recordCSProblemAttempt: (
     problemId: string,
@@ -508,17 +516,28 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       exerciseId: string,
       solved: boolean,
       hintsUsed: number,
-      lastAnswer?: string
+      lastAnswer?: string,
+      extra?: { pendingHumanReview?: boolean }
     ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
-        const wasSolved = rec.practiceResults[exerciseId]?.solved;
+        const targetEx = lesson.practice.find((p) => p.id === exerciseId);
+        const wasSolved =
+          Boolean(rec.practiceResults[exerciseId]?.solved) &&
+          (!targetEx || isAttemptCurrentForVersion(rec.practiceResults[exerciseId], targetEx));
         const nextPractice = upsertExerciseAttempt(
           rec.practiceResults,
           exerciseId,
           solved,
           hintsUsed,
-          lastAnswer
+          lastAnswer,
+          targetEx
+            ? {
+                questionVersion: getQuestionVersion(targetEx),
+                gradingMode: getEffectiveGradingMode(targetEx),
+                pendingHumanReview: extra?.pendingHumanReview,
+              }
+            : { pendingHumanReview: extra?.pendingHumanReview }
         );
         const sections = new Set(rec.completedSections ?? []);
         if (lesson.practice.every((p) => nextPractice[p.id]?.solved)) {
@@ -557,17 +576,28 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       questionId: string,
       solved: boolean,
       hintsUsed: number,
-      lastAnswer?: string
+      lastAnswer?: string,
+      extra?: { pendingHumanReview?: boolean }
     ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
-        const wasSolved = rec.assessmentResults[questionId]?.solved;
+        const targetQ = lesson.assessment.questions.find((q) => q.id === questionId);
+        const wasSolved =
+          Boolean(rec.assessmentResults[questionId]?.solved) &&
+          (!targetQ || isAttemptCurrentForVersion(rec.assessmentResults[questionId], targetQ));
         const nextAssessment = upsertExerciseAttempt(
           rec.assessmentResults,
           questionId,
           solved,
           hintsUsed,
-          lastAnswer
+          lastAnswer,
+          targetQ
+            ? {
+                questionVersion: getQuestionVersion(targetQ),
+                gradingMode: getEffectiveGradingMode(targetQ),
+                pendingHumanReview: extra?.pendingHumanReview,
+              }
+            : { pendingHumanReview: extra?.pendingHumanReview }
         );
         const updatedRec = {
           ...rec,
@@ -610,20 +640,35 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const recordMasteryChallenge = useCallback(
-    (lesson: Lesson, passed: boolean, hintsUsed: number, code?: string) => {
+    (
+      lesson: Lesson,
+      passed: boolean,
+      hintsUsed: number,
+      code?: string,
+      extra?: { pendingHumanReview?: boolean }
+    ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
+        const challenge = lesson.assessment.masteryChallenge;
         const nextAssessment = upsertExerciseAttempt(
           rec.assessmentResults,
-          lesson.assessment.masteryChallenge.id,
+          challenge.id,
           passed,
           hintsUsed,
-          code
+          code,
+          {
+            questionVersion: getQuestionVersion(challenge),
+            gradingMode: getEffectiveGradingMode(challenge),
+            pendingHumanReview: extra?.pendingHumanReview,
+          }
         );
+        const nextMasteryCurrent =
+          Boolean(nextAssessment[challenge.id]?.solved) &&
+          isAttemptCurrentForVersion(nextAssessment[challenge.id], challenge);
         const updatedRec = {
           ...rec,
           assessmentResults: nextAssessment,
-          masteryChallengePassed: Boolean(rec.masteryChallengePassed || passed),
+          masteryChallengePassed: nextMasteryCurrent,
           lastVisitedAt: new Date().toISOString(),
         };
         const nextStatus = computeTopicStatus(lesson, updatedRec);

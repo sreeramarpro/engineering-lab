@@ -16,7 +16,12 @@ import {
   Terminal,
   Cpu,
 } from 'lucide-react';
-import { pyodideRunner, PythonRunResult } from '@/lib/pyodide/runner';
+import {
+  pyodideRunner,
+  PyodideRuntimeStatus,
+  PythonRunResult,
+} from '@/lib/pyodide/runner';
+import { OperationStatusPill } from '@/components/ui/LoadingFeedback';
 import { LocalExecutionGuide, RuntimeEnvironment } from '@/types/curriculum';
 
 interface CodeLabProps {
@@ -25,9 +30,11 @@ interface CodeLabProps {
   starterCode: string;
   runtime?: RuntimeEnvironment;
   pythonTestHarness?: string;
+  timeoutMs?: number;
   localGuide?: LocalExecutionGuide;
   value?: string;
   onChange?: (code: string) => void;
+  onRunStart?: () => void;
   onRunComplete?: (result: PythonRunResult, code: string) => void;
   height?: string;
 }
@@ -38,9 +45,11 @@ export function CodeLab({
   starterCode,
   runtime = 'pyodide',
   pythonTestHarness,
+  timeoutMs = 10000,
   localGuide,
   value,
   onChange,
+  onRunStart,
   onRunComplete,
   height = '240px',
 }: CodeLabProps) {
@@ -52,7 +61,7 @@ export function CodeLab({
   };
 
   const [mode, setMode] = useState<'browser' | 'local'>('browser');
-  const [workerStatus, setWorkerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+  const [workerStatus, setWorkerStatus] = useState<PyodideRuntimeStatus>(
     pyodideRunner.getStatus()
   );
   const [running, setRunning] = useState(false);
@@ -67,8 +76,9 @@ export function CodeLab({
 
   const handleRun = async () => {
     setRunning(true);
+    onRunStart?.();
     try {
-      const res = await pyodideRunner.run(code, pythonTestHarness);
+      const res = await pyodideRunner.run(code, pythonTestHarness, timeoutMs);
       setResult(res);
       onRunComplete?.(res, code);
     } finally {
@@ -86,11 +96,31 @@ export function CodeLab({
     setRunning(false);
     setResult({
       stdout: '',
-      stderr: 'Worker terminated and sandbox reset.',
+      stderr: 'Execution cancelled and Python sandbox reset cleanly.',
       testsPassed: null,
-      testError: null,
+      testError: 'Cancelled',
       durationMs: 0,
+      cancelled: true,
     });
+  };
+
+  const handleRetryInit = async () => {
+    setRunning(true);
+    try {
+      await pyodideRunner.warmup();
+      setResult(null);
+    } catch (err) {
+      setResult({
+        stdout: '',
+        stderr: err instanceof Error ? err.message : String(err),
+        testsPassed: null,
+        testError: 'Initialization failed',
+        durationMs: 0,
+        initFailed: true,
+      });
+    } finally {
+      setRunning(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -273,24 +303,51 @@ export function CodeLab({
             }}
           >
             <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-              <span>
-                Runtime:{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {workerStatus === 'loading'
-                    ? 'Loading Pyodide WebAssembly…'
-                    : workerStatus === 'ready'
-                      ? 'Web Worker Ready'
+              <OperationStatusPill
+                status={
+                  workerStatus === 'initializing'
+                    ? 'initializing'
+                    : workerStatus === 'executing' || running
+                      ? 'executing'
                       : workerStatus === 'error'
-                        ? 'Runtime Error'
-                        : 'Idle (loads on first Run)'}
-                </strong>
-              </span>
+                        ? 'failed'
+                        : result?.cancelled
+                          ? 'cancelled'
+                          : 'idle'
+                }
+                label={
+                  workerStatus === 'initializing'
+                    ? 'Initializing Pyodide WASM…'
+                    : workerStatus === 'executing' || running
+                      ? pythonTestHarness
+                        ? 'Executing & Verifying…'
+                        : 'Executing Python…'
+                      : workerStatus === 'error'
+                        ? 'Runtime Init Failed'
+                        : workerStatus === 'ready'
+                          ? 'Web Worker Ready'
+                          : 'Idle (loads on first Run)'
+                }
+              />
               {isSimulation && (
                 <span>· Simulates logic only; local OS and Git repo untouched</span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {workerStatus === 'error' && !running && (
+                <button
+                  type="button"
+                  onClick={() => void handleRetryInit()}
+                  className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-surface)]"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Retry Runtime
+                </button>
+              )}
               {running && (
                 <button
                   type="button"
@@ -301,12 +358,12 @@ export function CodeLab({
                     color: 'var(--status-error)',
                   }}
                 >
-                  Stop Worker
+                  {workerStatus === 'initializing' ? 'Cancel Init' : 'Cancel Execution'}
                 </button>
               )}
               <button
                 type="button"
-                onClick={handleRun}
+                onClick={() => void handleRun()}
                 disabled={running}
                 className="inline-flex min-h-[32px] items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-60"
                 style={{
@@ -315,7 +372,15 @@ export function CodeLab({
                 }}
               >
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                <span>{running ? 'Running…' : pythonTestHarness ? 'Run & Verify' : 'Run Code'}</span>
+                <span>
+                  {running
+                    ? workerStatus === 'initializing'
+                      ? 'Initializing…'
+                      : 'Executing…'
+                    : pythonTestHarness
+                      ? 'Run & Verify'
+                      : 'Run Code'}
+                </span>
               </button>
             </div>
           </div>
@@ -333,19 +398,28 @@ export function CodeLab({
             >
               <div className="mb-2 flex items-center justify-between text-[11px]" style={{ color: '#a3a3a3' }}>
                 <span className="flex items-center gap-1.5">
-                  {result.testsPassed === true && (
+                  {result.cancelled ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#e5e5e5]">
+                      Execution cancelled
+                    </span>
+                  ) : result.initFailed ? (
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#f87171' }}>
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      Python runtime initialization failed {localGuide ? '— try Retry Runtime or switch to Local Mode' : ''}
+                    </span>
+                  ) : result.testsPassed === true ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#4ade80' }}>
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       All tests passed
                     </span>
-                  )}
-                  {result.testsPassed === false && (
+                  ) : result.testsPassed === false ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#f87171' }}>
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Verification failed
+                      {result.timedOut ? 'Execution timed out' : 'Verification failed'}
                     </span>
+                  ) : (
+                    <span>Console Output</span>
                   )}
-                  {result.testsPassed === null && <span>Console Output</span>}
                 </span>
                 <span>{result.durationMs} ms</span>
               </div>

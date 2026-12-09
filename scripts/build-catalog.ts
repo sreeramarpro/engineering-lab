@@ -5,6 +5,10 @@ import { validateCatalogManifest } from '../src/lib/catalog/catalogService';
 import { computeSha256Hex, inspectDistributedArtifact } from '../src/lib/catalog/serverArtifacts';
 import { loadPackFromDirectory } from '../src/lib/packages/fsLoader';
 import {
+  auditBookLifecycle,
+  evaluatePackPublishingEligibility,
+} from '../src/lib/packages/lifecycle';
+import {
   CURRENT_CATALOG_SCHEMA_VERSION,
   CatalogBookEntry,
   CatalogPackEntry,
@@ -18,6 +22,21 @@ const PACK_DIR = path.join(ROOT, 'content/packs/programming-foundations');
 const CATALOG_DIR = path.join(ROOT, 'content/catalog');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DOWNLOADS_DIR = path.join(PUBLIC_DIR, 'downloads');
+
+/**
+ * Legacy Milestone 4 Phase 1 migrated IDs distributed on `/catalog` with explicit
+ * `pedagogicalVerification: "pending_human_review"` disclaimers. Any newly authored book/pack
+ * outside this allowlist — or any build run with `--strict` — CANNOT enter `published`
+ * until `lifecycleStatus` is `verified` with human `pedagogicalVerification: "verified"`.
+ */
+const LEGACY_MIGRATED_PHASE1_ALLOWLIST = new Set([
+  'python',
+  'linux',
+  'git',
+  'networking',
+  'cs',
+  'programming-foundations',
+]);
 
 interface SubjectConfig {
   id: string;
@@ -102,6 +121,7 @@ function publishAndHashZip(srcDistPath: string, fileName: string) {
 }
 
 function main() {
+  const strictLifecycleGate = process.argv.includes('--strict');
   // Step 1: Build and validate all distributable ZIPs in dist/packages/
   const artifacts = buildAllDistributionPackages(false);
   const artifactByKey = new Map(artifacts.map((a) => [`${a.kind}:${a.id}`, a]));
@@ -167,6 +187,26 @@ function main() {
       for (const kw of ch.keywords.slice(0, 6)) keywordsSet.add(kw);
     }
 
+    const lifecycleAudit = auditBookLifecycle(pkg, true);
+    const allowBaselinePreview =
+      !strictLifecycleGate && LEGACY_MIGRATED_PHASE1_ALLOWLIST.has(bm.id);
+    if (!lifecycleAudit.eligibleForPublishing) {
+      if (allowBaselinePreview) {
+        console.warn(
+          `[LIFECYCLE AUDIT] Book "${bm.id}" is still "${pkg.qualityReport.lifecycleStatus}" (${pkg.qualityReport.pedagogicalVerification}); distributed under Milestone 4 baseline preview policy with honest review badges.`
+        );
+      } else {
+        console.warn(
+          `[PUBLISH GATE BLOCKED] Book "${bm.id}" cannot become "published": ${lifecycleAudit.blockingReasons.join(' ')}`
+        );
+      }
+    }
+    const publicationStatus = lifecycleAudit.eligibleForPublishing
+      ? 'published'
+      : allowBaselinePreview
+        ? 'published'
+        : pkg.qualityReport.lifecycleStatus;
+
     return {
       schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
       id: bm.id,
@@ -213,8 +253,7 @@ function main() {
         packageSchemaVersion: bm.schemaVersion,
         offlineSupported: true,
       },
-      // Explicitly published for distribution, while honestly preserving curriculum lifecycle & human review state
-      publicationStatus: 'published',
+      publicationStatus,
       curriculumLifecycleStatus: pkg.qualityReport.lifecycleStatus,
       technicalVerification: 'passed',
       pedagogicalVerification: pkg.qualityReport.pedagogicalVerification,
@@ -238,6 +277,18 @@ function main() {
     0,
     30
   );
+
+  const packEligibility = evaluatePackPublishingEligibility(
+    loaded.bundle,
+    books.map((pkg) => auditBookLifecycle(pkg, true))
+  );
+  const allowPackPreview =
+    !strictLifecycleGate && LEGACY_MIGRATED_PHASE1_ALLOWLIST.has(pack.id);
+  const packPublicationStatus = packEligibility.eligibleForPublishing
+    ? 'published'
+    : allowPackPreview
+      ? 'published'
+      : pack.lifecycleStatus;
 
   const packEntry: CatalogPackEntry = {
     schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
@@ -280,10 +331,12 @@ function main() {
       packageSchemaVersion: pack.schemaVersion,
       offlineSupported: true,
     },
-    publicationStatus: 'published',
+    publicationStatus: packPublicationStatus,
     curriculumLifecycleStatus: pack.lifecycleStatus,
     technicalVerification: 'passed',
-    pedagogicalVerification: 'pending_human_review',
+    pedagogicalVerification: packEligibility.eligibleForPublishing
+      ? 'verified'
+      : 'pending_human_review',
     packageArtifact: packArtifact,
     lastUpdated,
   };

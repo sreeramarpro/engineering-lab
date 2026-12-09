@@ -25,6 +25,9 @@ import { VisualizationHost } from '@/components/visualizations/VisualizationHost
 import { CodeLab } from '@/components/lab/CodeLab';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
 import { ChapterAssetsSection } from '@/components/lesson/ChapterAssetsSection';
+import { RichContentRenderer } from '@/components/content/RichContentRenderer';
+import { getBlocksForSection } from '@/lib/content/legacyAdapter';
+import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const {
@@ -74,11 +77,25 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const lessonNotes = state.notes.filter((n) => n.lessonId === lesson.id);
   const completedSections = record?.completedSections ?? [];
 
-  const solvedPractice = lesson.practice.filter((p) => record?.practiceResults[p.id]?.solved).length;
-  const solvedAssessQs = lesson.assessment.questions.filter(
-    (q) => record?.assessmentResults[q.id]?.solved
+  const solvedPractice = lesson.practice.filter((p) =>
+    isAttemptCurrentForVersion(record?.practiceResults[p.id], p) &&
+    record?.practiceResults[p.id]?.solved
   ).length;
-  const masteryPassed = Boolean(record?.masteryChallengePassed);
+  const solvedAssessQs = lesson.assessment.questions.filter(
+    (q) =>
+      isAttemptCurrentForVersion(record?.assessmentResults[q.id], q) &&
+      record?.assessmentResults[q.id]?.solved
+  ).length;
+  const masteryRec = record?.assessmentResults[lesson.assessment.masteryChallenge.id];
+  const masteryPassed = Boolean(
+    masteryRec
+      ? masteryRec.solved && isAttemptCurrentForVersion(masteryRec, lesson.assessment.masteryChallenge)
+      : record?.masteryChallengePassed
+  );
+
+  const sectionBBlocks = getBlocksForSection(lesson, 'B');
+  const sectionCBlocks = getBlocksForSection(lesson, 'C');
+  const sectionGBlocks = getBlocksForSection(lesson, 'G');
 
   const handleDraftUpdate = (nextTitle: string, nextBody: string, nextQ: boolean) => {
     setTitleOverride(nextTitle);
@@ -390,14 +407,25 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             onToggleComplete={() => toggleSectionCompleted(lesson, 'B')}
           />
 
-          <div
-            className="max-w-[72ch] space-y-4 text-[15px] leading-relaxed"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {lesson.explanation.overview.map((p, idx) => (
-              <p key={idx}>{p}</p>
-            ))}
-          </div>
+          {sectionBBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionBBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+            />
+          )}
+
+          {sectionBBlocks.length === 0 && (
+            <>
+              <div
+                className="max-w-[72ch] space-y-4 text-[15px] leading-relaxed"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {lesson.explanation.overview.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
 
           <div
             className="grid gap-6 border-y py-5 md:grid-cols-2"
@@ -576,6 +604,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               ))}
             </div>
           )}
+            </>
+          )}
         </section>
 
         {/* C. How It Works Internally */}
@@ -589,6 +619,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             completed={completedSections.includes('C')}
             onToggleComplete={() => toggleSectionCompleted(lesson, 'C')}
           />
+          {sectionCBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionCBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+            />
+          )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {lesson.internals.summary}
           </p>
@@ -724,13 +762,42 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 exercise={ex}
                 record={record?.practiceResults[ex.id]}
                 onDraftChange={(exId, code) => saveExerciseDraft(lesson.id, exId, code, false)}
-                onResult={(exId, solved, hintsUsed, lastAnswer) =>
-                  recordPracticeAttempt(lesson, exId, solved, hintsUsed, lastAnswer)
+                onResult={(exId, solved, hintsUsed, lastAnswer, extra) =>
+                  recordPracticeAttempt(lesson, exId, solved, hintsUsed, lastAnswer, extra)
                 }
               />
             ))}
           </div>
         </section>
+
+        {/* Troubleshooting & Debugging */}
+        {lesson.troubleshooting && lesson.troubleshooting.length > 0 && (
+          <section
+            className="space-y-4 border-t pt-8"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <SectionHeading tag="T" title="Debugging & Troubleshooting" />
+            <div className="space-y-3">
+              {lesson.troubleshooting.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-1.5 rounded-lg border p-4 text-sm"
+                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                >
+                  <div className="font-semibold">Symptom: {item.symptom}</div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Root Cause: </strong>
+                    {item.cause}
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Fix: </strong>
+                    {item.fix}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* G. Practical Application */}
         <section
@@ -743,6 +810,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             completed={completedSections.includes('G')}
             onToggleComplete={() => toggleSectionCompleted(lesson, 'G')}
           />
+          {sectionGBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionGBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title)}
+            />
+          )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {lesson.practicalApplication.summary}
           </p>
@@ -789,8 +864,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 badgeLabel="Assessment Check"
                 record={record?.assessmentResults[q.id]}
                 onDraftChange={(qId, code) => saveExerciseDraft(lesson.id, qId, code, true)}
-                onResult={(qId, solved, hintsUsed, lastAnswer) =>
-                  recordAssessmentAttempt(lesson, qId, solved, hintsUsed, lastAnswer)
+                onResult={(qId, solved, hintsUsed, lastAnswer, extra) =>
+                  recordAssessmentAttempt(lesson, qId, solved, hintsUsed, lastAnswer, extra)
                 }
               />
             ))}
@@ -800,8 +875,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               badgeLabel="Mastery Implementation Challenge"
               record={record?.assessmentResults[lesson.assessment.masteryChallenge.id]}
               onDraftChange={(mId, code) => saveExerciseDraft(lesson.id, mId, code, true)}
-              onResult={(_, passed, hintsUsed, code) =>
-                recordMasteryChallenge(lesson, passed, hintsUsed, code)
+              onResult={(_, passed, hintsUsed, code, extra) =>
+                recordMasteryChallenge(lesson, passed, hintsUsed, code, extra)
               }
             />
           </div>

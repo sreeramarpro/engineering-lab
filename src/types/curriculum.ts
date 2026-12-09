@@ -3,6 +3,12 @@ import type {
   ContentLifecycleStatus,
   TroubleshootingItem,
 } from '@/types/package';
+import type { ContentBlock } from '@/types/contentBlocks';
+import type {
+  ExerciseKind as AssessmentExerciseKind,
+  ExtendedAssessmentFields,
+  GradingMode,
+} from '@/types/assessment';
 
 /** Subject/book identifier (open string so independently installed books do not require code changes). */
 export type CourseId = string;
@@ -103,9 +109,9 @@ export interface LabExperiment {
   localGuide: LocalExecutionGuide;
 }
 
-export type ExerciseKind = 'mcq' | 'predict-output' | 'fill-code' | 'debug' | 'coding';
+export type ExerciseKind = AssessmentExerciseKind;
 
-export interface PracticeExercise {
+export interface PracticeExercise extends ExtendedAssessmentFields {
   id: string;
   kind: ExerciseKind;
   title: string;
@@ -178,6 +184,8 @@ export interface Lesson {
   troubleshooting?: TroubleshootingItem[];
   assets?: AssetReference[];
   lifecycleStatus?: ContentLifecycleStatus;
+  contentSchemaVersion?: string;
+  contentBlocks?: ContentBlock[];
   // G. Practical application
   practicalApplication: {
     summary: string;
@@ -253,6 +261,9 @@ export interface ExerciseAttemptRecord {
   solved: boolean;
   hintsUsed: number;
   lastAnswer?: string;
+  recordedQuestionVersion?: string;
+  gradingMode?: GradingMode;
+  pendingHumanReview?: boolean;
   lastUpdatedAt: string;
 }
 

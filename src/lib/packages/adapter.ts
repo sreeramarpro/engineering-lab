@@ -64,6 +64,8 @@ export function chapterToLesson(ch: Chapter): Lesson {
     troubleshooting: ch.troubleshooting.length > 0 ? ch.troubleshooting : undefined,
     assets: ch.assets.length > 0 ? ch.assets : undefined,
     lifecycleStatus: ch.lifecycleStatus,
+    contentSchemaVersion: ch.contentSchemaVersion,
+    contentBlocks: ch.contentBlocks,
     practicalApplication: ch.practicalApplication,
     assessment: ch.assessment,
   };

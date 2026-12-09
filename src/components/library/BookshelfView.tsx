@@ -23,6 +23,8 @@ import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
 import { PackImportPanel } from '@/components/library/PackImportPanel';
 import { InstalledPacksSection } from '@/components/library/InstalledPacksSection';
+import { BookshelfSkeleton, OperationStatusPill } from '@/components/ui/LoadingFeedback';
+import type { BookOperationKind } from '@/context/LibraryContext';
 import { CatalogBookEntry } from '@/types/library';
 
 export function BookshelfView() {
@@ -33,7 +35,9 @@ export function BookshelfView() {
     catalogBooks,
     catalogPacks,
     busyBookIds,
+    bookOpStatus,
     busyPackIds,
+    packInstallProgress,
     libraryError,
     interruptedNotice,
     actionNotice,
@@ -43,6 +47,7 @@ export function BookshelfView() {
     installBook,
     installPack,
     uninstallBook,
+    refreshLibrary,
   } = useLibrary();
 
   const { state } = useLearner();
@@ -137,21 +142,31 @@ export function BookshelfView() {
           </p>
         </header>
 
-        {/* Storage Availability Warning */}
+        {/* Storage Availability Warning / Library Error Banner */}
         {libraryHydrated && !storageAvailable && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border px-4 py-3 text-sm"
             style={{
               borderColor: 'var(--status-error)',
               backgroundColor: 'var(--status-error-bg)',
               color: 'var(--status-error)',
             }}
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              IndexedDB storage is unavailable in this browser session. Books cannot be persisted until IndexedDB access is permitted.
-            </span>
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                IndexedDB storage is unavailable in this browser session. Books cannot be persisted until IndexedDB access is permitted.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refreshLibrary()}
+              className="rounded border px-2.5 py-1 font-mono text-xs font-medium"
+              style={{ borderColor: 'var(--status-error)' }}
+            >
+              Retry IndexedDB
+            </button>
           </div>
         )}
 
@@ -288,23 +303,50 @@ export function BookshelfView() {
                       All {entry.bookIds.length} Books Installed
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={packBusy || !libraryHydrated}
-                      onClick={() => void installPack(entry.pack.id)}
-                      className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-60"
-                      style={{
-                        backgroundColor: 'var(--btn-primary-bg)',
-                        color: 'var(--btn-primary-fg)',
-                      }}
-                    >
-                      {packBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <div className="space-y-2 text-right">
+                      <button
+                        type="button"
+                        disabled={packBusy || !libraryHydrated}
+                        onClick={() => void installPack(entry.pack.id)}
+                        className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-60"
+                        style={{
+                          backgroundColor: 'var(--btn-primary-bg)',
+                          color: 'var(--btn-primary-fg)',
+                        }}
+                      >
+                        {packBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        {packBusy && packInstallProgress?.packId === entry.pack.id
+                          ? `Installing ${packInstallProgress.currentBookTitle} (${packInstallProgress.currentIndex}/${packInstallProgress.total})…`
+                          : packBusy
+                            ? 'Installing Pack…'
+                            : `Install ${entry.installedBookIds.length === 0 ? 'All Pack Books' : 'Remaining Books'} (${entry.bookIds.length - entry.installedBookIds.length})`}
+                      </button>
+                      {packBusy && packInstallProgress?.packId === entry.pack.id && (
+                        <div className="space-y-1">
+                          <div
+                            role="progressbar"
+                            aria-label="Pack installation progress"
+                            aria-valuemin={0}
+                            aria-valuemax={packInstallProgress.total}
+                            aria-valuenow={packInstallProgress.currentIndex}
+                            className="h-1.5 w-full overflow-hidden rounded-full"
+                            style={{ backgroundColor: 'var(--bg-elevated)' }}
+                          >
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${Math.round((packInstallProgress.currentIndex / packInstallProgress.total) * 100)}%`,
+                                backgroundColor: 'var(--text-primary)',
+                              }}
+                            />
+                          </div>
+                        </div>
                       )}
-                      Install {entry.installedBookIds.length === 0 ? 'All Pack Books' : 'Remaining Books'} ({entry.bookIds.length - entry.installedBookIds.length})
-                    </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -385,9 +427,7 @@ export function BookshelfView() {
             </div>
 
             {!libraryHydrated ? (
-              <div className="rounded-lg border p-6 text-sm" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                Loading installed books from browser IndexedDB…
-              </div>
+              <BookshelfSkeleton />
             ) : myBookshelfEntries.length === 0 ? (
               <div
                 className="space-y-2 rounded-lg border border-dashed p-6"
@@ -424,6 +464,7 @@ export function BookshelfView() {
                       key={book.bookId}
                       book={book}
                       busy={busy}
+                      opKind={bookOpStatus[book.bookId]}
                       savedChapterCount={savedChapters.length}
                       masteredCount={masteredCount}
                       onInstall={() => void installBook(book.bookId)}
@@ -445,11 +486,13 @@ export function BookshelfView() {
                 Available Books
               </h2>
               <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {availableCatalogEntries.length} book(s) available to install
+                {libraryHydrated ? `${availableCatalogEntries.length} book(s) available to install` : 'Loading catalog…'}
               </span>
             </div>
 
-            {availableCatalogEntries.length === 0 ? (
+            {!libraryHydrated ? (
+              <BookshelfSkeleton />
+            ) : availableCatalogEntries.length === 0 ? (
               <div
                 className="rounded-lg border p-5 text-sm"
                 style={{
@@ -476,6 +519,7 @@ export function BookshelfView() {
                       key={book.bookId}
                       book={book}
                       busy={busy}
+                      opKind={bookOpStatus[book.bookId]}
                       savedChapterCount={savedChapters.length}
                       masteredCount={masteredCount}
                       onInstall={() => void installBook(book.bookId)}
@@ -561,6 +605,7 @@ export function BookshelfView() {
 function BookCatalogCard({
   book,
   busy,
+  opKind,
   savedChapterCount,
   masteredCount,
   onInstall,
@@ -569,6 +614,7 @@ function BookCatalogCard({
 }: {
   book: CatalogBookEntry;
   busy: boolean;
+  opKind?: BookOperationKind;
   savedChapterCount: number;
   masteredCount: number;
   onInstall: () => void;
@@ -699,8 +745,8 @@ function BookCatalogCard({
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  Reinstall
+                  <RefreshCw className={`h-3 w-3 ${opKind === 'reinstalling' ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  {opKind === 'reinstalling' ? 'Reinstalling…' : 'Reinstall'}
                 </button>
                 <button
                   type="button"
@@ -712,8 +758,12 @@ function BookCatalogCard({
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  Uninstall
+                  {opKind === 'uninstalling' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {opKind === 'uninstalling' ? 'Removing…' : 'Uninstall'}
                 </button>
               </div>
             </>
@@ -733,8 +783,20 @@ function BookCatalogCard({
               ) : (
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              Install to Bookshelf
+              {opKind === 'installing' ? 'Installing…' : 'Install to Bookshelf'}
             </button>
+          )}
+          {opKind && (
+            <OperationStatusPill
+              status={opKind === 'uninstalling' ? 'loading' : 'installing'}
+              label={
+                opKind === 'reinstalling'
+                  ? 'Reinstalling…'
+                  : opKind === 'uninstalling'
+                    ? 'Removing…'
+                    : 'Installing…'
+              }
+            />
           )}
         </div>
       </div>

@@ -24,6 +24,7 @@ self.onmessage = async (event) => {
 
   if (type === 'init') {
     try {
+      self.postMessage({ id, type: 'status', phase: 'initializing' });
       await ensurePyodide();
       self.postMessage({ id, type: 'ready' });
     } catch (err) {
@@ -39,7 +40,11 @@ self.onmessage = async (event) => {
   if (type === 'run') {
     const startTime = performance.now();
     try {
+      if (!pyodideInstance) {
+        self.postMessage({ id, type: 'status', phase: 'initializing' });
+      }
       const pyodide = await ensurePyodide();
+      self.postMessage({ id, type: 'status', phase: 'executing' });
       const stdoutLines = [];
       const stderrLines = [];
 

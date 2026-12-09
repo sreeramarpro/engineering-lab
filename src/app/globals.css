@@ -305,3 +305,38 @@ dialog::backdrop {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Monochrome skeleton & restrained status motion */
+@keyframes el-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.el-skeleton {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  animation: el-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-skeleton {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .animate-spin {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

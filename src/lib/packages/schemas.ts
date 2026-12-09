@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { ValidatedExerciseSchema } from '@/lib/assessment/schemas';
+import { ContentBlockSchema } from '@/lib/packages/contentBlockSchemas';
+import {
+  isSafeBookRelativePath,
+  isSafePackBookRefPath,
+} from '@/lib/packages/pathSafety';
+
+export { isSafeBookRelativePath, isSafePackBookRefPath };
 
 export const CURRENT_PACKAGE_SCHEMA_VERSION = '1.0.0' as const;
 export const SUPPORTED_SCHEMA_MAJORS = new Set<number>([1]);
@@ -19,30 +27,6 @@ export function isSupportedSchemaVersion(version: string): boolean {
   const parsed = parseSemver(version);
   if (!parsed) return false;
   return SUPPORTED_SCHEMA_MAJORS.has(parsed.major);
-}
-
-/** Strict book-internal relative POSIX path (rejects `/`, `\`, drive letters, URLs, and `..`). */
-export function isSafeBookRelativePath(value: string): boolean {
-  if (!value || typeof value !== 'string') return false;
-  if (value.includes('\0') || value.includes('\\')) return false;
-  if (value.startsWith('/') || value.startsWith('~')) return false;
-  if (/^[a-zA-Z]:/.test(value)) return false;
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return false;
-  const segments = value.split('/');
-  if (segments.some((s) => s === '..' || s === '')) return false;
-  return true;
-}
-
-/** Pack-to-book relative reference path (allows relative `../` to shared canonical `books/` dir, forbids absolute/URL). */
-export function isSafePackBookRefPath(value: string): boolean {
-  if (!value || typeof value !== 'string') return false;
-  if (value.includes('\0') || value.includes('\\')) return false;
-  if (value.startsWith('/') || value.startsWith('~')) return false;
-  if (/^[a-zA-Z]:/.test(value)) return false;
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return false;
-  const segments = value.split('/');
-  if (segments.some((s) => s === '')) return false;
-  return true;
 }
 
 export const SchemaVersionSchema = z
@@ -115,24 +99,7 @@ export const LessonSectionSchema = z.object({
   requiredForCompletion: z.boolean(),
 });
 
-export const ExerciseSchema = z.object({
-  id: z.string().min(1),
-  kind: z.enum(['mcq', 'predict-output', 'fill-code', 'debug', 'coding']),
-  title: z.string().min(1),
-  prompt: z.string().min(1),
-  options: z.array(z.string()).optional(),
-  correctAnswer: z.union([z.string(), z.number()]).optional(),
-  codeSnippet: z.string().optional(),
-  starterCode: z.string().optional(),
-  pythonTestHarness: z.string().optional(),
-  expectedOutput: z.string().optional(),
-  requiredPatterns: z.array(z.string()).optional(),
-  hints: z.array(z.string()),
-  explanation: z.string().min(1),
-  solutionCode: z.string().optional(),
-  difficulty: z.enum(['beginner', 'developing', 'intermediate']).optional(),
-  objectiveIds: z.array(z.string().min(1)).optional(),
-});
+export const ExerciseSchema = ValidatedExerciseSchema;
 
 export const AssessmentSchema = z.object({
   passingDescription: z.string().min(1),
@@ -255,6 +222,8 @@ export const ChapterSchema = z.object({
       .min(1),
   }),
   assessment: AssessmentSchema,
+  contentSchemaVersion: SchemaVersionSchema.optional(),
+  contentBlocks: z.array(ContentBlockSchema).optional(),
   lifecycleStatus: ContentLifecycleStatusSchema,
 });
 

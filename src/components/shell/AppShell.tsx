@@ -26,6 +26,8 @@ import { useLibrary } from '@/context/LibraryContext';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { SearchDialog } from '@/components/shell/SearchDialog';
 import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
+import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
+import { deriveStartupReadiness } from '@/lib/loading/loadingState';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -53,16 +55,32 @@ function getBookIcon(iconKey?: string, id?: string): React.ReactNode {
 
 export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellProps) {
   const pathname = usePathname();
-  const { getLessonStatus, recoveryNotice, dismissRecoveryNotice } = useLearner();
+  const { hydrated: learnerHydrated, getLessonStatus, recoveryNotice, dismissRecoveryNotice } =
+    useLearner();
   const {
     libraryHydrated,
+    storageAvailable,
+    libraryError,
+    refreshLibrary,
     installedBooks,
     catalogBooks,
     installedEngine,
   } = useLibrary();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
+  const [bypassStartupError, setBypassStartupError] = useState(false);
   const mobileNavOpen = mobileNavPath === pathname;
+
+  const startupSummary = useMemo(
+    () =>
+      deriveStartupReadiness({
+        learnerHydrated,
+        libraryHydrated,
+        libraryErrorMessage: libraryError?.message ?? null,
+        storageAvailable,
+      }),
+    [learnerHydrated, libraryHydrated, libraryError?.message, storageAvailable]
+  );
 
   const installedCourses = installedEngine.courses;
   const installedLessons = installedEngine.lessons;
@@ -241,6 +259,17 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
     </div>
   );
 
+  const isSettingsRecoveryRoute = pathname.startsWith('/settings');
+  if (!startupSummary.ready && !bypassStartupError && !(startupSummary.hasBlockingError && isSettingsRecoveryRoute)) {
+    return (
+      <StartupLoadingScreen
+        summary={startupSummary}
+        onRetry={() => void refreshLibrary()}
+        onContinueLimited={() => setBypassStartupError(true)}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-dvh flex-col" style={{ backgroundColor: 'var(--bg-canvas)' }}>
       <a href="#main-content" className="skip-link visually-hidden">
@@ -249,19 +278,19 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
 
       {/* Top Navigation */}
       <header
-        className="sticky top-0 z-30 border-b px-4 py-2.5"
+        className="sticky top-0 z-30 border-b px-2.5 py-2.5 sm:px-4"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-surface)',
         }}
       >
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavPath(pathname)}
               aria-label="Open navigation menu"
-              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border lg:hidden"
+              className="inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-md border sm:min-h-[34px] sm:min-w-[34px] lg:hidden"
               style={{
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
@@ -271,7 +300,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             </button>
             <div className="flex min-w-0 items-center gap-2">
               <span
-                className="whitespace-nowrap font-mono text-xs font-semibold tracking-tight"
+                className="max-w-[84px] truncate font-mono text-xs font-semibold tracking-tight sm:max-w-none"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {currentCourseLabel ?? 'PHASE 1'}
@@ -285,11 +314,12 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex min-h-[32px] w-full max-w-[260px] items-center justify-between gap-2 rounded-md border px-2.5 text-xs transition-colors hover:border-[var(--border-strong)]"
+              aria-label="Search curriculum"
+              className="flex min-h-[32px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:w-full sm:max-w-[260px] sm:shrink sm:justify-between sm:gap-2 sm:px-2.5"
               style={{
                 borderColor: 'var(--border-subtle)',
                 backgroundColor: 'var(--bg-elevated)',
@@ -298,7 +328,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Search…</span>
+                <span className="hidden truncate sm:inline">Search…</span>
               </span>
               <kbd
                 className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
