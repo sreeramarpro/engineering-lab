@@ -1,0 +1,14 @@
+{
+  "id": "version-control",
+  "slug": "version-control",
+  "title": "Version Control",
+  "description": "Reason accurately about Git commit DAGs, branching, merging vs. rebasing, conflict resolution, pull request workflows, repository hygiene, and GitHub Actions CI.",
+  "order": 3,
+  "bookIds": [
+    "git"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 2.9
+}

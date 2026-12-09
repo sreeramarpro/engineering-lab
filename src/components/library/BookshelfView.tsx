@@ -116,11 +116,21 @@ export function BookshelfView() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Bookshelf &amp; Local Library
             </h1>
-            <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {libraryHydrated
-                ? `${installedBooks.length} installed · ${catalogBooks.length} in local catalog`
-                : 'Reading IndexedDB…'}
-            </span>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <span>
+                {libraryHydrated
+                  ? `${installedBooks.length} installed · ${catalogBooks.length} in local catalog`
+                  : 'Reading IndexedDB…'}
+              </span>
+              <Link
+                href="/catalog"
+                className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] hover:bg-[var(--bg-elevated)]"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              >
+                Public Catalog
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             Engineering Lab stores installed curriculum books inside your browser&apos;s IndexedDB library, kept strictly separate from your saved learner progress, notes, and bookmarks.

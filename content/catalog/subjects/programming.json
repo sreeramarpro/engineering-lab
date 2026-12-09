@@ -1,0 +1,14 @@
+{
+  "id": "programming",
+  "slug": "programming",
+  "title": "Programming",
+  "description": "Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and pytest work from first principles in Python 3.14.",
+  "order": 1,
+  "bookIds": [
+    "python"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 7.5
+}

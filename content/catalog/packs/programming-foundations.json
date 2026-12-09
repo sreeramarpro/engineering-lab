@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "programming-foundations",
+  "slug": "programming-foundations",
+  "title": "Programming Foundations Pack",
+  "subtitle": "Phase 1: Become Technically Independent",
+  "shortDescription": "Cohesive 8-week engineering foundation uniting Python 3.14, Linux/WSL2, Git & GitHub, Networking, and Computer Science into a single structured curriculum.",
+  "detailedDescription": "A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.",
+  "educationalPurpose": "Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.",
+  "intendedAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
+  "subjectIds": [
+    "programming",
+    "operating-systems",
+    "version-control",
+    "computer-networking",
+    "computer-science"
+  ],
+  "subjectTitles": [
+    "Programming",
+    "Operating Systems",
+    "Version Control",
+    "Computer Networking",
+    "Computer Science"
+  ],
+  "difficulty": "foundational",
+  "bookIds": [
+    "python",
+    "linux",
+    "git",
+    "networking",
+    "cs"
+  ],
+  "totalBooks": 5,
+  "totalChapters": 36,
+  "estimatedTotalHours": 21.9,
+  "estimatedWeeks": 8,
+  "prerequisites": [
+    "Basic familiarity with variables, loops, and editing text files on Windows."
+  ],
+  "learningOutcomes": [
+    "Python: Distinguish between a variable name (label) and the Python object living in memory.",
+    "Python: Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+    "Linux: Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+    "Linux: Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+    "Git & GitHub: Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+    "Git & GitHub: Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+    "Networking: Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+    "Networking: Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+    "Computer Science: Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+    "Computer Science: Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index."
+  ],
+  "learningSequence": [
+    {
+      "week": 1,
+      "title": "Week 1: Memory, Values & Shell Foundations",
+      "focus": "Python object model, control flow, Ubuntu WSL2 setup, and how RAM/CPU execute instructions.",
+      "chapterCount": 4
+    },
+    {
+      "week": 2,
+      "title": "Week 2: Collections, Strings & Filesystems",
+      "focus": "Python data structures paired with contiguous arrays, hash tables, and Linux filesystem trees.",
+      "chapterCount": 5
+    },
+    {
+      "week": 3,
+      "title": "Week 3: Modularity, Permissions & Git Snapshots",
+      "focus": "Organizing Python code, OOP, Linux permissions, and Git DAG fundamentals.",
+      "chapterCount": 5
+    },
+    {
+      "week": 4,
+      "title": "Week 4: Algorithms, Complexity & Git Workflows",
+      "focus": "File I/O, searching/sorting, Big-O growth analysis, and merge/rebase conflict resolution.",
+      "chapterCount": 4
+    },
+    {
+      "week": 5,
+      "title": "Week 5: Networking & Talking to REST APIs",
+      "focus": "IP addressing, TCP/UDP, DNS, HTTP semantics, and Python HTTP clients.",
+      "chapterCount": 5
+    },
+    {
+      "week": 6,
+      "title": "Week 6: Reliability, TLS, Processes & Validation",
+      "focus": "Defensive Python validation, logging, Linux systemd processes, HTTPS/TLS, and OS concurrency.",
+      "chapterCount": 5
+    },
+    {
+      "week": 7,
+      "title": "Week 7: Environments, CLI Pipelines & CI/CD",
+      "focus": "venv/uv, type hints & pytest, Linux grep/jq/SSH, proxies, and GitHub Actions.",
+      "chapterCount": 8
+    },
+    {
+      "week": 8,
+      "title": "Week 8: Phase 1 Capstone — Personal Data Collector",
+      "focus": "Synthesize Python, HTTP, validation, logging, pytest, Linux, and GitHub into a shippable project.",
+      "chapterCount": 0
+    }
+  ],
+  "practicalProjects": [
+    {
+      "id": "python-capstone",
+      "title": "Personal Data Collector Capstone Project",
+      "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+      "milestoneCount": 8
+    },
+    {
+      "id": "cs-weekly-drills",
+      "title": "Weekly Algorithm & Systems Problem Set",
+      "summary": "16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.",
+      "problemCount": 16
+    }
+  ],
+  "keywords": [
+    "phase-1",
+    "python",
+    "linux",
+    "git",
+    "networking",
+    "computer-science",
+    "variable",
+    "object",
+    "reference",
+    "int",
+    "float",
+    "str",
+    "if",
+    "elif",
+    "for",
+    "while",
+    "range",
+    "def",
+    "list",
+    "tuple",
+    "set",
+    "dict",
+    "hashable",
+    "get()",
+    "slice",
+    "f-string",
+    "join",
+    "split",
+    "strip",
+    "import"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "published",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "packageArtifact": {
+    "fileName": "programming-foundations-1.0.0.zip",
+    "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
+    "sizeBytes": 228959,
+    "sha256": "8a7d82f0bdff02a633a0919d7a8b13410528d870ee0360933f007428cd886a8b",
+    "downloadAvailable": true
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}

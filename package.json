@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "build:packages": "npx tsx scripts/build-packages.ts",
-    "test": "npx tsx --test tests/package-architecture.test.ts tests/library-bookshelf.test.ts tests/zip-pack-installer.test.ts"
+    "build:catalog": "npx tsx scripts/build-catalog.ts",
+    "test": "npx tsx --test tests/package-architecture.test.ts tests/library-bookshelf.test.ts tests/zip-pack-installer.test.ts tests/public-catalog.test.ts"
   },
   "keywords": [],
   "author": "",

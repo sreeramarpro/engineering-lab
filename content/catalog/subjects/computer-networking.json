@@ -1,0 +1,14 @@
+{
+  "id": "computer-networking",
+  "slug": "computer-networking",
+  "title": "Computer Networking",
+  "description": "Trace packets from IP/CIDR addressing and TCP/UDP sockets to DNS lookup, HTTP semantics, TLS certificates, firewalls, and reverse proxies.",
+  "order": 4,
+  "bookIds": [
+    "networking"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 3.6
+}

@@ -1,0 +1,271 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "networking",
+  "slug": "networking-fundamentals",
+  "title": "Course 4 — Networking Fundamentals",
+  "shortTitle": "Networking",
+  "shortDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+  "detailedDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies. Covers 6 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+  "subjectId": "computer-networking",
+  "subjectTitle": "Computer Networking",
+  "difficulty": "foundational",
+  "estimatedHours": 3.6,
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "prerequisites": [
+    "cs"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "networking-outcome-1",
+      "statement": "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-2",
+      "statement": "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-3",
+      "statement": "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net03-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-4",
+      "statement": "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-5",
+      "statement": "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-6",
+      "statement": "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-mastery"
+      ]
+    }
+  ],
+  "chapterCount": 6,
+  "chapters": [
+    {
+      "id": "net-01-ip-ports-subnetting",
+      "slug": "ip-addresses-ports-subnetting",
+      "order": 1,
+      "week": 5,
+      "title": "IP Addresses, Ports and Subnetting",
+      "shortDescription": "Understand IPv4 32-bit addresses, private vs public ranges, loopback (`127.0.0.1`), TCP/UDP ports (`0–65535`), and CIDR subnet masks.",
+      "estimatedMinutes": 40,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Calculate Subnets & Check IP Membership with `ipaddress`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "IPv4",
+        "CIDR",
+        "subnet",
+        "port",
+        "127.0.0.1",
+        "localhost",
+        "0.0.0.0",
+        "NAT",
+        "RFC1918"
+      ]
+    },
+    {
+      "id": "net-02-tcp-vs-udp",
+      "slug": "tcp-versus-udp",
+      "order": 2,
+      "week": 5,
+      "title": "TCP versus UDP",
+      "shortDescription": "Contrast TCP’s reliable, ordered byte stream (3-way handshake, ACKs, retransmissions, flow control) with UDP’s low-latency datagrams.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate TCP Reordering & Retransmission Buffer",
+      "experimentRuntime": "network-sim",
+      "keywords": [
+        "TCP",
+        "UDP",
+        "SYN",
+        "SYN-ACK",
+        "ACK",
+        "handshake",
+        "RTT",
+        "packet loss",
+        "retransmission"
+      ]
+    },
+    {
+      "id": "net-03-dns-resolution",
+      "slug": "dns-and-domain-resolution",
+      "order": 3,
+      "week": 5,
+      "title": "DNS and Domain Resolution",
+      "shortDescription": "Trace hierarchical DNS resolution from stub resolver -> recursive resolver -> Root -> TLD -> Authoritative nameserver, record types (`A`, `AAAA`, `CNAME`), and TTL caching.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate Recursive DNS Resolution & TTL Caching",
+      "experimentRuntime": "network-sim",
+      "keywords": [
+        "DNS",
+        "A record",
+        "AAAA",
+        "CNAME",
+        "TTL",
+        "resolver",
+        "NXDOMAIN",
+        "dig",
+        "nslookup"
+      ]
+    },
+    {
+      "id": "net-04-http-methods-status",
+      "slug": "http-methods-and-status-codes",
+      "order": 4,
+      "week": 5,
+      "title": "HTTP Methods and Status Codes",
+      "shortDescription": "Read raw HTTP request/response wire messages, choose `GET`/`POST`/`PUT`/`PATCH`/`DELETE` properly, and decode `2xx`/`3xx`/`4xx`/`5xx` status families.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Parse Raw HTTP/1.1 Wire Messages in Python",
+      "experimentRuntime": "network-sim",
+      "keywords": [
+        "HTTP",
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "headers",
+        "200",
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "429",
+        "500"
+      ]
+    },
+    {
+      "id": "net-05-https-tls-certs",
+      "slug": "https-tls-and-certificates",
+      "order": 5,
+      "week": 6,
+      "title": "HTTPS, TLS and Certificates",
+      "shortDescription": "Understand why plaintext HTTP leaks tokens, how TLS combines asymmetric certificates with fast symmetric encryption, and how X.509 trust chains verify servers.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate X.509 Certificate Verification Rules",
+      "experimentRuntime": "network-sim",
+      "keywords": [
+        "HTTPS",
+        "TLS",
+        "X.509",
+        "CA",
+        "certificate",
+        "asymmetric",
+        "symmetric",
+        "MITM",
+        "SNI"
+      ]
+    },
+    {
+      "id": "net-06-firewalls-proxies-lb",
+      "slug": "firewalls-proxies-load-balancing",
+      "order": 6,
+      "week": 7,
+      "title": "Firewalls, Proxies and Load Balancing",
+      "shortDescription": "Control traffic with stateful firewalls (`ufw`), contrast forward proxies vs reverse proxies (Nginx), and distribute traffic across backends with health-checked load balancers.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate Stateful Firewall & Round-Robin Load Balancer",
+      "experimentRuntime": "network-sim",
+      "keywords": [
+        "firewall",
+        "ufw",
+        "forward proxy",
+        "reverse proxy",
+        "load balancer",
+        "Nginx",
+        "TLS termination",
+        "health check"
+      ]
+    }
+  ],
+  "practicalExercisesCount": 12,
+  "interactiveExperimentsCount": 6,
+  "assessmentQuestionsCount": 12,
+  "glossaryTermsCount": 4,
+  "projects": [],
+  "keywords": [
+    "IPv4",
+    "CIDR",
+    "subnet",
+    "port",
+    "127.0.0.1",
+    "localhost",
+    "TCP",
+    "UDP",
+    "SYN",
+    "SYN-ACK",
+    "ACK",
+    "handshake",
+    "DNS",
+    "A record",
+    "AAAA",
+    "CNAME",
+    "TTL",
+    "resolver",
+    "HTTP",
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "published",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "networking-fundamentals-1.0.0.zip",
+    "downloadPath": "/downloads/networking-fundamentals-1.0.0.zip",
+    "sizeBytes": 35396,
+    "sha256": "2f63e7af60b9c21f5559d2833723659907114020dea942b6100b0b6219430e62",
+    "downloadAvailable": true
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}

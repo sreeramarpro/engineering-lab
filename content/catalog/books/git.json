@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git",
+  "slug": "git-and-github",
+  "title": "Course 3 — Git and GitHub",
+  "shortTitle": "Git & GitHub",
+  "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
+  "detailedDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows. Covers 5 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+  "subjectId": "version-control",
+  "subjectTitle": "Version Control",
+  "difficulty": "foundational",
+  "estimatedHours": 2.9,
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "prerequisites": [
+    "linux"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "git-outcome-1",
+      "statement": "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git01-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-2",
+      "statement": "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-3",
+      "statement": "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git03-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-4",
+      "statement": "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-5",
+      "statement": "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git05-mastery"
+      ]
+    }
+  ],
+  "chapterCount": 5,
+  "chapters": [
+    {
+      "id": "git-01-repos-commits-branches",
+      "slug": "repositories-commits-and-branches",
+      "order": 1,
+      "week": 3,
+      "title": "Repositories, Commits and Branches",
+      "shortDescription": "Understand Git’s three areas (working tree, staging index, repository), commit snapshots as a DAG, cheap branches, and `git push`/`fetch`.",
+      "estimatedMinutes": 40,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate Git Snapshot DAG & Practice Real Repo Commands",
+      "experimentRuntime": "git-sim",
+      "keywords": [
+        "git init",
+        "git status",
+        "git add",
+        "git commit",
+        "git switch",
+        "HEAD",
+        "branch",
+        "DAG",
+        "remote",
+        "origin"
+      ]
+    },
+    {
+      "id": "git-02-merge-rebase-conflicts",
+      "slug": "merge-rebase-resolving-conflicts",
+      "order": 2,
+      "week": 4,
+      "title": "Merge, Rebase and Resolving Conflicts",
+      "shortDescription": "Compare fast-forward merge, 3-way merge, and rebase; read `<<<<<<< HEAD` conflict markers calmly; and follow the golden rule of rebasing.",
+      "estimatedMinutes": 40,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate a 3-Way Merge Engine in Python",
+      "experimentRuntime": "git-sim",
+      "keywords": [
+        "merge",
+        "fast-forward",
+        "3-way merge",
+        "rebase",
+        "conflict",
+        "<<<<<<<",
+        "=======",
+        ">>>>>>>",
+        "abort"
+      ]
+    },
+    {
+      "id": "git-03-pull-requests-reviews",
+      "slug": "pull-requests-and-code-reviews",
+      "order": 3,
+      "week": 7,
+      "title": "Pull Requests and Code Reviews",
+      "shortDescription": "Structure small, reviewable Pull Requests, write clear descriptions, respond constructively to review feedback, and choose merge vs squash.",
+      "estimatedMinutes": 30,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate PR Readiness & Diff Scope Linter",
+      "experimentRuntime": "git-sim",
+      "keywords": [
+        "Pull Request",
+        "PR",
+        "code review",
+        "squash",
+        "fork",
+        "branch protection"
+      ]
+    },
+    {
+      "id": "git-04-gitignore-hygiene",
+      "slug": "gitignore-rules-repository-hygiene",
+      "order": 4,
+      "week": 7,
+      "title": "Git Ignore Rules and Repository Hygiene",
+      "shortDescription": "Write accurate `.gitignore` patterns, keep secrets (`.env`), build artifacts, and `.venv/` out of history, and untrack accidentally staged files.",
+      "estimatedMinutes": 30,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate `.gitignore` Rule Evaluation & Secret Scanner",
+      "experimentRuntime": "git-sim",
+      "keywords": [
+        ".gitignore",
+        "git rm --cached",
+        ".env",
+        "__pycache__",
+        ".venv",
+        "secrets",
+        "hygiene"
+      ]
+    },
+    {
+      "id": "git-05-github-actions",
+      "slug": "github-actions-basics",
+      "order": 5,
+      "week": 7,
+      "title": "GitHub Actions Basics",
+      "shortDescription": "Automate `pytest` and linting on every push and Pull Request using `.github/workflows/ci.yml`, triggers, runners, and steps.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate a CI Runner Step Executor in Python",
+      "experimentRuntime": "git-sim",
+      "keywords": [
+        "GitHub Actions",
+        "CI",
+        "workflow",
+        "YAML",
+        "on: push",
+        "pull_request",
+        "runs-on",
+        "steps"
+      ]
+    }
+  ],
+  "practicalExercisesCount": 10,
+  "interactiveExperimentsCount": 5,
+  "assessmentQuestionsCount": 10,
+  "glossaryTermsCount": 2,
+  "projects": [],
+  "keywords": [
+    "git init",
+    "git status",
+    "git add",
+    "git commit",
+    "git switch",
+    "HEAD",
+    "merge",
+    "fast-forward",
+    "3-way merge",
+    "rebase",
+    "conflict",
+    "<<<<<<<",
+    "Pull Request",
+    "PR",
+    "code review",
+    "squash",
+    "fork",
+    "branch protection",
+    ".gitignore",
+    "git rm --cached",
+    ".env",
+    "__pycache__",
+    ".venv",
+    "secrets"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "published",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "git-and-github-1.0.0.zip",
+    "downloadPath": "/downloads/git-and-github-1.0.0.zip",
+    "sizeBytes": 29382,
+    "sha256": "2162caeb7802aeab0d12b33995ac78e60e2f931ccdd21e9dbcefb76df78a569d",
+    "downloadAvailable": true
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}

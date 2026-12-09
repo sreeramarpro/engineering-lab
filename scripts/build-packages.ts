@@ -10,6 +10,14 @@ const PACK_DIR = path.join(ROOT, 'content/packs/programming-foundations');
 const BOOKS_DIR = path.join(ROOT, 'content/books');
 const OUT_DIR = path.join(ROOT, 'dist/packages');
 
+export interface GeneratedArchiveArtifact {
+  kind: 'pack' | 'book';
+  id: string;
+  fileName: string;
+  distPath: string;
+  sizeBytes: number;
+}
+
 function collectDirectoryZipEntries(dir: string, prefixInZip: string, out: Zippable) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, entry.name);
@@ -22,30 +30,29 @@ function collectDirectoryZipEntries(dir: string, prefixInZip: string, out: Zippa
   }
 }
 
-function writeAndVerifyZip(fileName: string, zipEntries: Zippable): number {
+function writeAndVerifyZip(fileName: string, zipEntries: Zippable): { dest: string; sizeBytes: number } {
   const bytes = zipSync(zipEntries, { level: 6 });
   const dest = path.join(OUT_DIR, fileName);
   fs.writeFileSync(dest, bytes);
 
-  // Immediately verify archive passes the exact browser security + Zod package validator
   const verifyRes = extractAndValidateCurriculumZip(fileName, bytes);
   if (!verifyRes.ok) {
     throw new Error(`Verification failed for generated archive ${fileName}: ${verifyRes.message}`);
   }
-  return bytes.byteLength;
+  return { dest, sizeBytes: bytes.byteLength };
 }
 
-function main() {
+export function buildAllDistributionPackages(verbose = true): GeneratedArchiveArtifact[] {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const packRes = loadPackFromDirectory(PACK_DIR);
   if (!packRes.ok) {
-    console.error('Canonical pack failed validation:', packRes.issues);
-    process.exit(1);
+    throw new Error(`Canonical pack failed validation: ${JSON.stringify(packRes.issues)}`);
   }
 
   const encoder = new TextEncoder();
   const canonicalPack = packRes.bundle.pack;
+  const artifacts: GeneratedArchiveArtifact[] = [];
 
   // 1. Build 5 Standalone Book ZIPs from canonical content/books/<dir>
   const standaloneFiles: { dirName: string; bookId: string; outFile: string }[] = [];
@@ -54,16 +61,24 @@ function main() {
     const dirName = path.basename(bookDirAbs);
     const bookRes = loadBookFromDirectory(bookDirAbs);
     if (!bookRes.ok) {
-      console.error(`Canonical book "${dirName}" failed validation:`, bookRes.issues);
-      process.exit(1);
+      throw new Error(`Canonical book "${dirName}" failed validation: ${JSON.stringify(bookRes.issues)}`);
     }
 
     const entries: Zippable = {};
     collectDirectoryZipEntries(bookDirAbs, '', entries);
     const fileName = `${bookRes.book.manifest.slug}-${bookRes.book.manifest.contentVersion}.zip`;
-    const size = writeAndVerifyZip(fileName, entries);
+    const { dest, sizeBytes } = writeAndVerifyZip(fileName, entries);
     standaloneFiles.push({ dirName, bookId: bookRes.book.manifest.id, outFile: fileName });
-    console.log(`Built standalone book archive: dist/packages/${fileName} (${(size / 1024).toFixed(1)} KB)`);
+    artifacts.push({
+      kind: 'book',
+      id: bookRes.book.manifest.id,
+      fileName,
+      distPath: dest,
+      sizeBytes,
+    });
+    if (verbose) {
+      console.log(`Built standalone book archive: dist/packages/${fileName} (${(sizeBytes / 1024).toFixed(1)} KB)`);
+    }
   }
 
   // 2. Build Self-Contained Programming Foundations Pack ZIP (pack.json + books/<dirName>/...)
@@ -91,8 +106,21 @@ function main() {
   }
 
   const packFileName = `${canonicalPack.slug}-${canonicalPack.packageVersion}.zip`;
-  const packSize = writeAndVerifyZip(packFileName, packEntries);
-  console.log(`Built pack archive: dist/packages/${packFileName} (${(packSize / 1024).toFixed(1)} KB)`);
+  const { dest: packDest, sizeBytes: packSize } = writeAndVerifyZip(packFileName, packEntries);
+  artifacts.push({
+    kind: 'pack',
+    id: canonicalPack.id,
+    fileName: packFileName,
+    distPath: packDest,
+    sizeBytes: packSize,
+  });
+  if (verbose) {
+    console.log(`Built pack archive: dist/packages/${packFileName} (${(packSize / 1024).toFixed(1)} KB)`);
+  }
+
+  return artifacts;
 }
 
-main();
+if (require.main === module) {
+  buildAllDistributionPackages(true);
+}

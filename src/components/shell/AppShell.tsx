@@ -125,6 +125,12 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             badge={libraryHydrated ? `${installedBooks.length}/${catalogBooks.length}` : undefined}
           />
           <SidebarLink
+            href="/catalog"
+            active={pathname.startsWith('/catalog')}
+            icon={<Globe className="h-4 w-4" aria-hidden="true" />}
+            label="Public catalog"
+          />
+          <SidebarLink
             href="/learning-paths"
             active={pathname.startsWith('/learning-paths')}
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}

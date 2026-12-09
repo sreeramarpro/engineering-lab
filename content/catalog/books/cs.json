@@ -1,0 +1,286 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs",
+  "slug": "computer-science-fundamentals",
+  "title": "Course 5 — Computer Science Fundamentals",
+  "shortTitle": "Computer Science",
+  "shortDescription": "Integrated alongside every week of Phase 1: memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+  "detailedDescription": "Integrated alongside every week of Phase 1: memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism. Covers 7 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+  "subjectId": "computer-science",
+  "subjectTitle": "Computer Science",
+  "difficulty": "foundational",
+  "estimatedHours": 4.3,
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "cs-outcome-1",
+      "statement": "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs01-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-2",
+      "statement": "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs02-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-3",
+      "statement": "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs03-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-4",
+      "statement": "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs04-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-5",
+      "statement": "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs05-mastery"
+      ]
+    },
+    {
+      "id": "cs-outcome-6",
+      "statement": "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "cs06-mastery"
+      ]
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [
+    {
+      "id": "cs-01-arrays-lists",
+      "slug": "arrays-and-lists",
+      "order": 1,
+      "week": 2,
+      "title": "Arrays and Dynamic Lists",
+      "shortDescription": "Learn why contiguous memory enables O(1) random indexing (`base + i * stride`), how dynamic lists resize geometrically, and why `insert(0, x)` is O(n).",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Measure `append()` vs `insert(0)` & Inspect Allocation Jumps",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "array",
+        "dynamic array",
+        "contiguous",
+        "O(1)",
+        "O(n)",
+        "amortized",
+        "linked list"
+      ]
+    },
+    {
+      "id": "cs-02-hash-maps-sets",
+      "slug": "hash-maps-and-sets",
+      "order": 2,
+      "week": 2,
+      "title": "Hash Maps and Sets",
+      "shortDescription": "See how hash functions map arbitrary keys to array indices for O(1) average lookup, handle hash collisions, and resize when load factor rises.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Test Hash Collisions & Load Factor Distribution",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "hash map",
+        "hash table",
+        "set",
+        "hash function",
+        "collision",
+        "load factor",
+        "O(1)"
+      ]
+    },
+    {
+      "id": "cs-03-stacks-queues",
+      "slug": "stacks-and-queues",
+      "order": 3,
+      "week": 3,
+      "title": "Stacks and Queues",
+      "shortDescription": "Master LIFO stacks (function call stacks, undo, bracket parsing) and FIFO queues (`collections.deque`, BFS, task buffers).",
+      "estimatedMinutes": 30,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Trace Bracket Balancing & Compare `deque` vs `list.pop(0)`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "stack",
+        "queue",
+        "LIFO",
+        "FIFO",
+        "deque",
+        "call stack",
+        "push",
+        "pop"
+      ]
+    },
+    {
+      "id": "cs-04-algorithms-search-sort-recursion",
+      "slug": "algorithms-searching-sorting-recursion",
+      "order": 4,
+      "week": 4,
+      "title": "Algorithms: Searching, Sorting and Recursion",
+      "shortDescription": "Compare linear vs binary search (O(n) vs O(log n)), trace sorting algorithms (Insertion, Merge, Timsort), and understand recursion base cases & call stacks.",
+      "estimatedMinutes": 45,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Compare Binary Search vs Linear Search Step Counts & Trace Recursion",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "binary search",
+        "linear search",
+        "sorting",
+        "merge sort",
+        "recursion",
+        "base case",
+        "Timsort"
+      ]
+    },
+    {
+      "id": "cs-05-big-o-complexity",
+      "slug": "big-o-time-space-complexity",
+      "order": 5,
+      "week": 4,
+      "title": "Big-O Notation, Time and Space Complexity",
+      "shortDescription": "Analyze how time and memory scale as `n` grows across O(1), O(log n), O(n), O(n log n), O(n²), and O(2^n), dropping constants and tracking space trade-offs.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Benchmark Hidden O(n²) vs O(n) Intersection",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "Big-O",
+        "time complexity",
+        "space complexity",
+        "O(1)",
+        "O(log n)",
+        "O(n)",
+        "O(n log n)",
+        "O(n^2)"
+      ]
+    },
+    {
+      "id": "cs-06-memory-cpu-storage",
+      "slug": "memory-cpu-and-storage",
+      "order": 6,
+      "week": 1,
+      "title": "Memory, CPU and Storage",
+      "shortDescription": "Build a real hardware mental model: CPU registers & L1/L2/L3 cache vs RAM vs NVMe SSD, stack vs heap memory, and why sequential I/O crushes random disk seeks.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Measure Buffered vs Unbuffered Writing & Latency Ratios",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "CPU",
+        "cache",
+        "RAM",
+        "SSD",
+        "stack",
+        "heap",
+        "latency",
+        "virtual memory"
+      ]
+    },
+    {
+      "id": "cs-07-processes-threads-concurrency",
+      "slug": "processes-threads-concurrency-parallelism",
+      "order": 7,
+      "week": 6,
+      "title": "Processes, Threads, Concurrency and Parallelism",
+      "shortDescription": "Contrast OS processes (isolated memory) vs threads (shared memory), concurrency vs parallelism, race conditions, and I/O-bound vs CPU-bound execution in Python 3.14.",
+      "estimatedMinutes": 40,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate Unlocked Race Condition vs Locked Atomic Update",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "process",
+        "thread",
+        "concurrency",
+        "parallelism",
+        "GIL",
+        "async",
+        "race condition",
+        "mutex",
+        "lock"
+      ]
+    }
+  ],
+  "practicalExercisesCount": 14,
+  "interactiveExperimentsCount": 7,
+  "assessmentQuestionsCount": 14,
+  "glossaryTermsCount": 3,
+  "projects": [
+    {
+      "id": "cs-weekly-drills",
+      "title": "Weekly Algorithm & Systems Problem Set",
+      "summary": "16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.",
+      "problemCount": 16
+    }
+  ],
+  "keywords": [
+    "array",
+    "dynamic array",
+    "contiguous",
+    "O(1)",
+    "O(n)",
+    "amortized",
+    "hash map",
+    "hash table",
+    "set",
+    "hash function",
+    "collision",
+    "load factor",
+    "stack",
+    "queue",
+    "LIFO",
+    "FIFO",
+    "deque",
+    "call stack",
+    "binary search",
+    "linear search",
+    "sorting",
+    "merge sort",
+    "recursion",
+    "base case"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "published",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "computer-science-fundamentals-1.0.0.zip",
+    "downloadPath": "/downloads/computer-science-fundamentals-1.0.0.zip",
+    "sizeBytes": 44213,
+    "sha256": "2b91189b9ddea24c4af818c15b1597824156f7a9f9055353137bc6a145cee744",
+    "downloadAvailable": true
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}
