@@ -1,0 +1,389 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-20-json-csv",
+  "slug": "structured-data-json-csv",
+  "bookId": "python",
+  "moduleId": "m4-modules-data",
+  "moduleTitle": "Module 4: Modules, Encodings, Files & Structured Data",
+  "order": 16,
+  "week": 8,
+  "title": "Structured Data: JSON and CSV Pipelines",
+  "shortDescription": "Serialize, parse, and validate structured records with `json` and `csv` (`DictReader`, `DictWriter`, `newline=''`, `JSONDecodeError`, and type mapping).",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-03-collections",
+    "py-19-text-bytes-encodings",
+    "py-07-file-handling"
+  ],
+  "prerequisiteConcepts": [
+    "dicts",
+    "encodings",
+    "file-io"
+  ],
+  "relatedChapters": [
+    "py-08-http-rest-apis",
+    "py-12-typing-pytest"
+  ],
+  "keywords": [
+    "json",
+    "csv",
+    "DictReader",
+    "DictWriter",
+    "newline=''",
+    "JSONDecodeError",
+    "serialization"
+  ],
+  "objectives": [
+    "Contrast JSON typed hierarchical trees with flat string-valued CSV tables.",
+    "Use `csv.DictReader`/`DictWriter` with `newline=''` and handle `json.JSONDecodeError` cleanly.",
+    "Build a CSV-to-JSON conversion and validation pipeline that converts numeric strings explicitly and rejects malformed records."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-20-obj-1",
+      "statement": "Contrast JSON typed hierarchical trees with flat string-valued CSV tables.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py20-p1",
+        "py20-a1"
+      ]
+    },
+    {
+      "id": "py-20-obj-2",
+      "statement": "Use `csv.DictReader`/`DictWriter` with `newline=''` and handle `json.JSONDecodeError` cleanly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py20-p2",
+        "py20-a2"
+      ]
+    },
+    {
+      "id": "py-20-obj-3",
+      "statement": "Build a CSV-to-JSON conversion and validation pipeline that converts numeric strings explicitly and rejects malformed records.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py20-p3",
+        "py20-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. JSON vs CSV: Choose the Right Format"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "**JSON** preserves nested objects, arrays, numbers, booleans, and `null` (`None`), making it ideal for APIs and configs—though it does NOT support comments, trailing commas, `set`, or `datetime` out of the box. **CSV** stores flat tabular rows where **every cell parses back as a `str`**, meaning you must explicitly convert `'42'` -> `int('42')`."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Safe CSV & JSON Pitfalls"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "Never parse CSV with `line.split(',')`—quoted fields like `'\"Smith, Ada\",36'` contain commas inside quotes! Always use `csv.DictReader` / `csv.DictWriter`."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Always open CSV files with `newline=''` so the `csv` module handles RFC 4180 line endings properly on Windows (avoiding blank rows between records)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Handle `json.JSONDecodeError` when reading untrusted JSON files or HTTP payloads."
+          }
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import csv, io, json\n\ncsv_text = 'name,port\\n\"web,primary\",8080\\nworker,9000\\n'\nrows = [{\"name\": r[\"name\"], \"port\": int(r[\"port\"])} for r in csv.DictReader(io.StringIO(csv_text))]\nprint(json.dumps(rows, indent=2))",
+      "caption": "Parsing quoted CSV fields safely with csv.DictReader and serializing to JSON"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-files",
+      "title": "JSON & CSV Pipeline Explorer",
+      "description": "Compare Python types against JSON and CSV serialization rules.",
+      "whatYouAreSeeing": "Compare Python types against JSON and CSV serialization rules."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Most real-world data pipelines read CSV or JSON, validate/coerce fields into typed Python structures, and emit clean JSON or CSV outputs."
+    ],
+    "whyItExists": "Hand-rolling string parsers for commas, quotes, and escaping breaks immediately on real data.",
+    "problemItSolves": "Provides standards-compliant RFC 8259 (JSON) and RFC 4180 (CSV) parsing in the Python standard library.",
+    "definitions": [
+      {
+        "term": "`csv.DictReader`",
+        "definition": "Reads each CSV row into a `dict[str, str]` keyed by the header row."
+      },
+      {
+        "term": "`json.loads` / `json.dumps`",
+        "definition": "Parse JSON `str` into Python objects and serialize Python objects into JSON `str`."
+      }
+    ],
+    "realWorldExamples": [
+      "Personal Data Collector capstone reads CSV/API exports and normalizes them into typed JSON reports."
+    ],
+    "codeExamples": [
+      {
+        "title": "Handling `JSONDecodeError`",
+        "language": "python",
+        "code": "import json\ntry:\n    data = json.loads(\"{bad}\")\nexcept json.JSONDecodeError as e:\n    print(\"Bad JSON at col:\", e.colno)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`csv.DictReader` automatically turns `'42'` into `int` `42`.",
+        "reality": "Every CSV value is a `str`; callers must parse `int`/`float` explicitly."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`json` maps `dict <-> object`, `list <-> array`, `str <-> string`, `int/float <-> number`, `bool <-> true/false`, `None <-> null`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "CSV State Machine",
+        "detail": "`csv` handles quoted commas and embedded newlines correctly when `newline=''` is passed to `open()`."
+      }
+    ],
+    "deepDiveNote": "`json` maps `dict <-> object`, `list <-> array`, `str <-> string`, `int/float <-> number`, `bool <-> true/false`, `None <-> null`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-files",
+    "title": "JSON & CSV Data Mapping",
+    "description": "Inspect type round-trips across Python, JSON, and CSV.",
+    "whatYouAreSeeing": "Inspect type round-trips across Python, JSON, and CSV."
+  },
+  "experiment": {
+    "title": "Quoted CSV & JSON Round-Trip",
+    "instructions": "Run the experiment to see how `csv.DictReader` handles quoted commas while `split(',')` fails, and test `JSONDecodeError`.",
+    "runtime": "pyodide",
+    "starterCode": "import csv, io, json\n\nline = '\"Ada, Lovelace\",1815'\nprint(\"Naive split(', ') breaks:\", line.split(\",\")) \nreader = csv.DictReader(io.StringIO(\"name,year\\n\" + line))\nprint(\"csv.DictReader succeeds:\", list(reader))\nprint(\"JSON tuple becomes list:\", json.loads(json.dumps((1, 2))))\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`split(',')` breaks `'Ada, Lovelace'` into two columns, `csv.DictReader` keeps it whole, and JSON round-trips `tuple` as `list`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_20_json_csv.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_20_json_csv.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py20-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Why `line.split(',')` Breaks on CSV",
+      "prompt": "What fails when you parse CSV rows using `line.split(',')`?",
+      "options": [
+        "It cannot split ASCII text.",
+        "Quoted values containing commas (like `\"Seattle, WA\"`) split into extra bogus columns.",
+        "It turns numbers into floats.",
+        "It removes the header."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "CSV quoting rules escape commas inside quotes."
+      ],
+      "explanation": "Always use Python's `csv` module rather than `split(',')`."
+    },
+    {
+      "id": "py20-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Windows Blank-Line CSV Bug",
+      "prompt": "Why does `open('out.csv', 'w', encoding='utf-8', newline='')` pass `newline=''`?",
+      "options": [
+        "So Python writes everything on one line.",
+        "So `csv.writer` controls `\\r\\n` line endings without Windows doubling newlines into blank rows.",
+        "To enable JSON mode.",
+        "To skip the header row."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Without `newline=''`, Windows text translation turns `\\r\\n` into `\\r\\r\\n`."
+      ],
+      "explanation": "Always pass `newline=''` when opening files for `csv.reader` or `csv.writer`."
+    },
+    {
+      "id": "py20-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Parse Safe JSON Payload",
+      "prompt": "Implement `load_config_json(raw: str) -> dict` that parses `raw` with `json.loads`, raises `ValueError` if JSON is invalid (`JSONDecodeError`) OR if the parsed top-level value is not a `dict`.",
+      "starterCode": "import json\n\ndef load_config_json(raw: str) -> dict:\n    pass\n",
+      "pythonTestHarness": "assert load_config_json('{\"port\": 8080}') == {\"port\": 8080}\nfor bad in ['{bad', '[1, 2]', '\"str\"']:\n    try:\n        load_config_json(bad)\n        assert False\n    except ValueError:\n        pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Catch `json.JSONDecodeError` and raise `ValueError(...) from exc`; also check `if not isinstance(data, dict):`."
+      ],
+      "explanation": "Validating both syntax and top-level JSON shape prevents `TypeError` downstream.",
+      "solutionCode": "import json\n\ndef load_config_json(raw: str) -> dict:\n    try:\n        data = json.loads(raw)\n    except json.JSONDecodeError as exc:\n        raise ValueError(\"invalid JSON\") from exc\n    if not isinstance(data, dict):\n        raise ValueError(\"top-level JSON must be an object\")\n    return data"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`TypeError: Object of type set is not JSON serializable`",
+      "cause": "Passing a `set` or `Path` directly to `json.dumps()`.",
+      "fix": "Convert sets to `sorted(my_set)` and paths to `str(path)` before serializing."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "CSV and JSON pipelines connect spreadsheets, CLI exports, and REST APIs into unified typed workflows.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Validates CSV rows with `csv.DictReader`, coerces numeric fields, and outputs clean JSON."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer JSON/CSV format questions and build a CSV-to-JSON validator.",
+    "questions": [
+      {
+        "id": "py20-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "JSON Type Round-Trip",
+        "prompt": "Which Python value CANNOT be serialized directly by `json.dumps()` without conversion?",
+        "options": [
+          "`dict` with string keys",
+          "`list` of ints",
+          "`set` (`{1, 2, 3}`)",
+          "`None`"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "JSON has arrays (`list`) and objects (`dict`), not sets."
+        ],
+        "explanation": "Convert `set` to `list` (or `sorted(s)`) before calling `json.dumps()`."
+      },
+      {
+        "id": "py20-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "CSV Value Types",
+        "prompt": "Given CSV row `age,active\\n25,true`, what is `row['age']` from `csv.DictReader`?",
+        "options": [
+          "`int` `25`",
+          "`str` `'25'`",
+          "`float` `25.0`",
+          "`bool` `True`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "CSV has no built-in schema types."
+        ],
+        "explanation": "`csv.DictReader` returns all fields as `str`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py20-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: CSV-to-JSON Typed Exporter",
+      "prompt": "Write `csv_to_json_records(csv_text: str) -> str` using `csv.DictReader` that converts each row into `{'service': row['service'].strip(), 'port': int(row['port']), 'tls': row['tls'].strip().lower() == 'true'}` and returns a JSON array string (`json.dumps(...)`). Skip rows with missing/invalid integer `port`.",
+      "starterCode": "import csv, io, json\n\ndef csv_to_json_records(csv_text: str) -> str:\n    pass\n",
+      "pythonTestHarness": "src = \"service,port,tls\\napi,443,true\\nbad,abc,false\\nmetrics,9090,False\\n\"\nout = json.loads(csv_to_json_records(src))\nassert out == [{\"service\": \"api\", \"port\": 443, \"tls\": True}, {\"service\": \"metrics\", \"port\": 9090, \"tls\": False}]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Wrap `int(row['port'])` in `try/except ValueError: continue`."
+      ],
+      "explanation": "Combining `csv.DictReader`, explicit field coercion, and `json.dumps` forms a complete structured-data pipeline.",
+      "solutionCode": "import csv, io, json\n\ndef csv_to_json_records(csv_text: str) -> str:\n    records = []\n    for row in csv.DictReader(io.StringIO(csv_text)):\n        try:\n            port = int((row.get(\"port\") or \"\").strip())\n        except ValueError:\n            continue\n        service = (row.get(\"service\") or \"\").strip()\n        tls = (row.get(\"tls\") or \"\").strip().lower() == \"true\"\n        records.append({\"service\": service, \"port\": port, \"tls\": tls})\n    return json.dumps(records)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

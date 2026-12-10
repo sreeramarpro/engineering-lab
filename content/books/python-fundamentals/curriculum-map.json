@@ -1,85 +1,567 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "1.0.0",
+  "contentVersion": "2.0.0",
+  "lifecycleStatus": "draft",
   "subjectObjectives": [
     {
-      "id": "python-outcome-1",
-      "statement": "Distinguish between a variable name (label) and the Python object living in memory.",
-      "bloomLevel": "apply",
+      "id": "py-outcome-1",
+      "statement": "Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
+      "bloomLevel": "understand",
       "assessedBy": [
-        "py01-mastery"
+        "py13-mastery",
+        "py14-mastery"
       ]
     },
     {
-      "id": "python-outcome-2",
-      "statement": "Write clean conditional branches with guard clauses and short-circuit boolean logic (`and`, `or`).",
+      "id": "py-outcome-2",
+      "statement": "Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py02-mastery"
-      ]
-    },
-    {
-      "id": "python-outcome-3",
-      "statement": "Compare `list`, `tuple`, `set`, and `dict` across mutability, ordering, duplicates, and lookup speed.",
-      "bloomLevel": "apply",
-      "assessedBy": [
+        "py16-mastery",
         "py03-mastery"
       ]
     },
     {
-      "id": "python-outcome-4",
-      "statement": "Use slice notation `[start:stop:step]` including negative indices and reversal `[::-1]`.",
+      "id": "py-outcome-3",
+      "statement": "Handle errors cleanly at I/O and validation boundaries using specific exceptions, context managers, and UTF-8 encodings.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py04-mastery"
+        "py09-mastery",
+        "py19-mastery",
+        "py07-mastery"
       ]
     },
     {
-      "id": "python-outcome-5",
-      "statement": "Explain the difference between a module (`.py` file) and a package (directory of modules).",
+      "id": "py-outcome-4",
+      "statement": "Structure modular Python packages with type hints, automated unit tests, structured logging, argparse CLIs, and isolated virtual environments.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py05-mastery"
+        "py05-mastery",
+        "py12-mastery",
+        "py10-mastery",
+        "py21-mastery"
       ]
     },
     {
-      "id": "python-outcome-6",
-      "statement": "Define classes with `__init__`, typed attributes, methods, and clean `__repr__` output.",
+      "id": "py-outcome-5",
+      "statement": "Build defensive HTTP JSON clients with explicit timeouts, URL encoding, response validation, and mockable transports.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py06-mastery"
+        "py08-mastery"
       ]
     }
   ],
   "bookPrerequisites": [],
-  "externalPrerequisites": [
-    "net-04-http-methods-status"
+  "modules": [
+    {
+      "id": "m1-object-model",
+      "title": "Module 1: Programs, Runtime & Object Model",
+      "description": "CPython execution pipeline, core scalar types, references/mutability, and control flow.",
+      "order": 1,
+      "chapterIds": [
+        "py-13-programs-and-interpreter",
+        "py-01-variables-types",
+        "py-14-names-objects-memory",
+        "py-15-control-flow"
+      ]
+    },
+    {
+      "id": "m2-functions-data-structures",
+      "title": "Module 2: Functions, Sequences & Core Collections",
+      "description": "Call-stack frames, lists/tuples/slicing, hash-table dicts/sets, and LEGB closures.",
+      "order": 2,
+      "chapterIds": [
+        "py-02-control-flow-functions",
+        "py-16-sequences",
+        "py-03-collections",
+        "py-17-scope-closures-first-class"
+      ]
+    },
+    {
+      "id": "m3-errors-iteration-objects",
+      "title": "Module 3: Exceptions, Strings, Comprehensions & OOP",
+      "description": "Exception handling, immutable strings, lazy generators, classes, and data-model protocols.",
+      "order": 3,
+      "chapterIds": [
+        "py-09-exceptions-validation",
+        "py-04-strings-comprehensions",
+        "py-06-oop-basics",
+        "py-18-inheritance-data-model"
+      ]
+    },
+    {
+      "id": "m4-modules-data",
+      "title": "Module 4: Modules, Encodings, Files & Structured Data",
+      "description": "Import internals, UTF-8 text/bytes boundaries, pathlib streaming I/O, and JSON/CSV pipelines.",
+      "order": 4,
+      "chapterIds": [
+        "py-05-modules-packages",
+        "py-19-text-bytes-encodings",
+        "py-07-file-handling",
+        "py-20-json-csv"
+      ]
+    },
+    {
+      "id": "m5-engineering-practice",
+      "title": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+      "description": "Static type hints, unit tests, structured logging, argparse CLIs, venvs, and defensive HTTP clients.",
+      "order": 5,
+      "chapterIds": [
+        "py-12-typing-pytest",
+        "py-10-logging-debugging",
+        "py-21-command-line-programs",
+        "py-11-venv-dependencies",
+        "py-08-http-rest-apis"
+      ]
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "py-13-programs-and-interpreter",
+      "order": 1,
+      "prerequisites": [],
+      "objectiveIds": [
+        "py-13-obj-1",
+        "py-13-obj-2",
+        "py-13-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-01-variables-types",
+      "order": 2,
+      "prerequisites": [
+        "py-13-programs-and-interpreter"
+      ],
+      "objectiveIds": [
+        "py-01-variables-types-obj-1",
+        "py-01-variables-types-obj-2",
+        "py-01-variables-types-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-14-names-objects-memory",
+      "order": 3,
+      "prerequisites": [
+        "py-01-variables-types"
+      ],
+      "objectiveIds": [
+        "py-14-obj-1",
+        "py-14-obj-2",
+        "py-14-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-15-control-flow",
+      "order": 4,
+      "prerequisites": [
+        "py-01-variables-types",
+        "py-14-names-objects-memory"
+      ],
+      "objectiveIds": [
+        "py-15-obj-1",
+        "py-15-obj-2",
+        "py-15-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-02-control-flow-functions",
+      "order": 5,
+      "prerequisites": [
+        "py-14-names-objects-memory",
+        "py-15-control-flow"
+      ],
+      "objectiveIds": [
+        "py-02-control-flow-functions-obj-1",
+        "py-02-control-flow-functions-obj-2",
+        "py-02-control-flow-functions-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-16-sequences",
+      "order": 6,
+      "prerequisites": [
+        "py-14-names-objects-memory",
+        "py-15-control-flow",
+        "py-02-control-flow-functions"
+      ],
+      "objectiveIds": [
+        "py-16-obj-1",
+        "py-16-obj-2",
+        "py-16-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-03-collections",
+      "order": 7,
+      "prerequisites": [
+        "py-14-names-objects-memory",
+        "py-16-sequences"
+      ],
+      "objectiveIds": [
+        "py-03-collections-obj-1",
+        "py-03-collections-obj-2",
+        "py-03-collections-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-17-scope-closures-first-class",
+      "order": 8,
+      "prerequisites": [
+        "py-02-control-flow-functions",
+        "py-16-sequences",
+        "py-03-collections"
+      ],
+      "objectiveIds": [
+        "py-17-obj-1",
+        "py-17-obj-2",
+        "py-17-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-09-exceptions-validation",
+      "order": 9,
+      "prerequisites": [
+        "py-15-control-flow",
+        "py-02-control-flow-functions"
+      ],
+      "objectiveIds": [
+        "py-09-exceptions-validation-obj-1",
+        "py-09-exceptions-validation-obj-2",
+        "py-09-exceptions-validation-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-04-strings-comprehensions",
+      "order": 10,
+      "prerequisites": [
+        "py-15-control-flow",
+        "py-02-control-flow-functions",
+        "py-16-sequences",
+        "py-09-exceptions-validation"
+      ],
+      "objectiveIds": [
+        "py-04-strings-comprehensions-obj-1",
+        "py-04-strings-comprehensions-obj-2",
+        "py-04-strings-comprehensions-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-06-oop-basics",
+      "order": 11,
+      "prerequisites": [
+        "py-02-control-flow-functions",
+        "py-03-collections",
+        "py-09-exceptions-validation"
+      ],
+      "objectiveIds": [
+        "py-06-oop-basics-obj-1",
+        "py-06-oop-basics-obj-2",
+        "py-06-oop-basics-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-18-inheritance-data-model",
+      "order": 12,
+      "prerequisites": [
+        "py-09-exceptions-validation",
+        "py-04-strings-comprehensions",
+        "py-06-oop-basics"
+      ],
+      "objectiveIds": [
+        "py-18-obj-1",
+        "py-18-obj-2",
+        "py-18-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-05-modules-packages",
+      "order": 13,
+      "prerequisites": [
+        "py-14-names-objects-memory",
+        "py-02-control-flow-functions",
+        "py-09-exceptions-validation"
+      ],
+      "objectiveIds": [
+        "py-05-modules-packages-obj-1",
+        "py-05-modules-packages-obj-2",
+        "py-05-modules-packages-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-19-text-bytes-encodings",
+      "order": 14,
+      "prerequisites": [
+        "py-01-variables-types",
+        "py-16-sequences",
+        "py-09-exceptions-validation"
+      ],
+      "objectiveIds": [
+        "py-19-obj-1",
+        "py-19-obj-2",
+        "py-19-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-07-file-handling",
+      "order": 15,
+      "prerequisites": [
+        "py-09-exceptions-validation",
+        "py-04-strings-comprehensions",
+        "py-19-text-bytes-encodings"
+      ],
+      "objectiveIds": [
+        "py-07-file-handling-obj-1",
+        "py-07-file-handling-obj-2",
+        "py-07-file-handling-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-20-json-csv",
+      "order": 16,
+      "prerequisites": [
+        "py-03-collections",
+        "py-19-text-bytes-encodings",
+        "py-07-file-handling"
+      ],
+      "objectiveIds": [
+        "py-20-obj-1",
+        "py-20-obj-2",
+        "py-20-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-12-typing-pytest",
+      "order": 17,
+      "prerequisites": [
+        "py-09-exceptions-validation",
+        "py-18-inheritance-data-model",
+        "py-05-modules-packages"
+      ],
+      "objectiveIds": [
+        "py-12-typing-pytest-obj-1",
+        "py-12-typing-pytest-obj-2",
+        "py-12-typing-pytest-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-10-logging-debugging",
+      "order": 18,
+      "prerequisites": [
+        "py-09-exceptions-validation",
+        "py-05-modules-packages",
+        "py-12-typing-pytest"
+      ],
+      "objectiveIds": [
+        "py-10-logging-debugging-obj-1",
+        "py-10-logging-debugging-obj-2",
+        "py-10-logging-debugging-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-21-command-line-programs",
+      "order": 19,
+      "prerequisites": [
+        "py-05-modules-packages",
+        "py-07-file-handling"
+      ],
+      "objectiveIds": [
+        "py-21-obj-1",
+        "py-21-obj-2",
+        "py-21-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-11-venv-dependencies",
+      "order": 20,
+      "prerequisites": [
+        "py-05-modules-packages",
+        "py-21-command-line-programs"
+      ],
+      "objectiveIds": [
+        "py-11-venv-dependencies-obj-1",
+        "py-11-venv-dependencies-obj-2",
+        "py-11-venv-dependencies-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-08-http-rest-apis",
+      "order": 21,
+      "prerequisites": [
+        "py-09-exceptions-validation",
+        "py-20-json-csv",
+        "py-12-typing-pytest",
+        "py-11-venv-dependencies"
+      ],
+      "objectiveIds": [
+        "py-08-http-rest-apis-obj-1",
+        "py-08-http-rest-apis-obj-2",
+        "py-08-http-rest-apis-obj-3"
+      ]
+    }
   ],
   "conceptDependencies": [
     {
+      "fromConcept": "py-13-programs-and-interpreter",
+      "toConcept": "py-01-variables-types",
+      "relation": "prerequisite",
+      "chapterId": "py-01-variables-types"
+    },
+    {
       "fromConcept": "py-01-variables-types",
+      "toConcept": "py-14-names-objects-memory",
+      "relation": "prerequisite",
+      "chapterId": "py-14-names-objects-memory"
+    },
+    {
+      "fromConcept": "py-01-variables-types",
+      "toConcept": "py-15-control-flow",
+      "relation": "prerequisite",
+      "chapterId": "py-15-control-flow"
+    },
+    {
+      "fromConcept": "py-14-names-objects-memory",
+      "toConcept": "py-15-control-flow",
+      "relation": "prerequisite",
+      "chapterId": "py-15-control-flow"
+    },
+    {
+      "fromConcept": "py-14-names-objects-memory",
       "toConcept": "py-02-control-flow-functions",
       "relation": "prerequisite",
       "chapterId": "py-02-control-flow-functions"
     },
     {
-      "fromConcept": "py-01-variables-types",
+      "fromConcept": "py-15-control-flow",
+      "toConcept": "py-02-control-flow-functions",
+      "relation": "prerequisite",
+      "chapterId": "py-02-control-flow-functions"
+    },
+    {
+      "fromConcept": "py-14-names-objects-memory",
+      "toConcept": "py-16-sequences",
+      "relation": "prerequisite",
+      "chapterId": "py-16-sequences"
+    },
+    {
+      "fromConcept": "py-15-control-flow",
+      "toConcept": "py-16-sequences",
+      "relation": "prerequisite",
+      "chapterId": "py-16-sequences"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-16-sequences",
+      "relation": "prerequisite",
+      "chapterId": "py-16-sequences"
+    },
+    {
+      "fromConcept": "py-14-names-objects-memory",
+      "toConcept": "py-03-collections",
+      "relation": "prerequisite",
+      "chapterId": "py-03-collections"
+    },
+    {
+      "fromConcept": "py-16-sequences",
       "toConcept": "py-03-collections",
       "relation": "prerequisite",
       "chapterId": "py-03-collections"
     },
     {
       "fromConcept": "py-02-control-flow-functions",
-      "toConcept": "py-03-collections",
+      "toConcept": "py-17-scope-closures-first-class",
       "relation": "prerequisite",
-      "chapterId": "py-03-collections"
+      "chapterId": "py-17-scope-closures-first-class"
+    },
+    {
+      "fromConcept": "py-16-sequences",
+      "toConcept": "py-17-scope-closures-first-class",
+      "relation": "prerequisite",
+      "chapterId": "py-17-scope-closures-first-class"
     },
     {
       "fromConcept": "py-03-collections",
+      "toConcept": "py-17-scope-closures-first-class",
+      "relation": "prerequisite",
+      "chapterId": "py-17-scope-closures-first-class"
+    },
+    {
+      "fromConcept": "py-15-control-flow",
+      "toConcept": "py-09-exceptions-validation",
+      "relation": "prerequisite",
+      "chapterId": "py-09-exceptions-validation"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-09-exceptions-validation",
+      "relation": "prerequisite",
+      "chapterId": "py-09-exceptions-validation"
+    },
+    {
+      "fromConcept": "py-15-control-flow",
       "toConcept": "py-04-strings-comprehensions",
       "relation": "prerequisite",
       "chapterId": "py-04-strings-comprehensions"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-04-strings-comprehensions",
+      "relation": "prerequisite",
+      "chapterId": "py-04-strings-comprehensions"
+    },
+    {
+      "fromConcept": "py-16-sequences",
+      "toConcept": "py-04-strings-comprehensions",
+      "relation": "prerequisite",
+      "chapterId": "py-04-strings-comprehensions"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-04-strings-comprehensions",
+      "relation": "prerequisite",
+      "chapterId": "py-04-strings-comprehensions"
+    },
+    {
+      "fromConcept": "py-02-control-flow-functions",
+      "toConcept": "py-06-oop-basics",
+      "relation": "prerequisite",
+      "chapterId": "py-06-oop-basics"
+    },
+    {
+      "fromConcept": "py-03-collections",
+      "toConcept": "py-06-oop-basics",
+      "relation": "prerequisite",
+      "chapterId": "py-06-oop-basics"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-06-oop-basics",
+      "relation": "prerequisite",
+      "chapterId": "py-06-oop-basics"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-18-inheritance-data-model",
+      "relation": "prerequisite",
+      "chapterId": "py-18-inheritance-data-model"
+    },
+    {
+      "fromConcept": "py-04-strings-comprehensions",
+      "toConcept": "py-18-inheritance-data-model",
+      "relation": "prerequisite",
+      "chapterId": "py-18-inheritance-data-model"
+    },
+    {
+      "fromConcept": "py-06-oop-basics",
+      "toConcept": "py-18-inheritance-data-model",
+      "relation": "prerequisite",
+      "chapterId": "py-18-inheritance-data-model"
+    },
+    {
+      "fromConcept": "py-14-names-objects-memory",
+      "toConcept": "py-05-modules-packages",
+      "relation": "prerequisite",
+      "chapterId": "py-05-modules-packages"
     },
     {
       "fromConcept": "py-02-control-flow-functions",
@@ -88,19 +570,31 @@
       "chapterId": "py-05-modules-packages"
     },
     {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-05-modules-packages",
+      "relation": "prerequisite",
+      "chapterId": "py-05-modules-packages"
+    },
+    {
       "fromConcept": "py-01-variables-types",
-      "toConcept": "py-06-oop-basics",
+      "toConcept": "py-19-text-bytes-encodings",
       "relation": "prerequisite",
-      "chapterId": "py-06-oop-basics"
+      "chapterId": "py-19-text-bytes-encodings"
     },
     {
-      "fromConcept": "py-05-modules-packages",
-      "toConcept": "py-06-oop-basics",
+      "fromConcept": "py-16-sequences",
+      "toConcept": "py-19-text-bytes-encodings",
       "relation": "prerequisite",
-      "chapterId": "py-06-oop-basics"
+      "chapterId": "py-19-text-bytes-encodings"
     },
     {
-      "fromConcept": "py-03-collections",
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-19-text-bytes-encodings",
+      "relation": "prerequisite",
+      "chapterId": "py-19-text-bytes-encodings"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
       "toConcept": "py-07-file-handling",
       "relation": "prerequisite",
       "chapterId": "py-07-file-handling"
@@ -112,28 +606,52 @@
       "chapterId": "py-07-file-handling"
     },
     {
+      "fromConcept": "py-19-text-bytes-encodings",
+      "toConcept": "py-07-file-handling",
+      "relation": "prerequisite",
+      "chapterId": "py-07-file-handling"
+    },
+    {
+      "fromConcept": "py-03-collections",
+      "toConcept": "py-20-json-csv",
+      "relation": "prerequisite",
+      "chapterId": "py-20-json-csv"
+    },
+    {
+      "fromConcept": "py-19-text-bytes-encodings",
+      "toConcept": "py-20-json-csv",
+      "relation": "prerequisite",
+      "chapterId": "py-20-json-csv"
+    },
+    {
       "fromConcept": "py-07-file-handling",
-      "toConcept": "py-08-http-rest-apis",
+      "toConcept": "py-20-json-csv",
       "relation": "prerequisite",
-      "chapterId": "py-08-http-rest-apis"
+      "chapterId": "py-20-json-csv"
     },
     {
-      "fromConcept": "net-04-http-methods-status",
-      "toConcept": "py-08-http-rest-apis",
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-12-typing-pytest",
       "relation": "prerequisite",
-      "chapterId": "py-08-http-rest-apis"
+      "chapterId": "py-12-typing-pytest"
     },
     {
-      "fromConcept": "py-06-oop-basics",
-      "toConcept": "py-09-exceptions-validation",
+      "fromConcept": "py-18-inheritance-data-model",
+      "toConcept": "py-12-typing-pytest",
       "relation": "prerequisite",
-      "chapterId": "py-09-exceptions-validation"
+      "chapterId": "py-12-typing-pytest"
     },
     {
-      "fromConcept": "py-07-file-handling",
-      "toConcept": "py-09-exceptions-validation",
+      "fromConcept": "py-05-modules-packages",
+      "toConcept": "py-12-typing-pytest",
       "relation": "prerequisite",
-      "chapterId": "py-09-exceptions-validation"
+      "chapterId": "py-12-typing-pytest"
+    },
+    {
+      "fromConcept": "py-09-exceptions-validation",
+      "toConcept": "py-10-logging-debugging",
+      "relation": "prerequisite",
+      "chapterId": "py-10-logging-debugging"
     },
     {
       "fromConcept": "py-05-modules-packages",
@@ -142,10 +660,22 @@
       "chapterId": "py-10-logging-debugging"
     },
     {
-      "fromConcept": "py-09-exceptions-validation",
+      "fromConcept": "py-12-typing-pytest",
       "toConcept": "py-10-logging-debugging",
       "relation": "prerequisite",
       "chapterId": "py-10-logging-debugging"
+    },
+    {
+      "fromConcept": "py-05-modules-packages",
+      "toConcept": "py-21-command-line-programs",
+      "relation": "prerequisite",
+      "chapterId": "py-21-command-line-programs"
+    },
+    {
+      "fromConcept": "py-07-file-handling",
+      "toConcept": "py-21-command-line-programs",
+      "relation": "prerequisite",
+      "chapterId": "py-21-command-line-programs"
     },
     {
       "fromConcept": "py-05-modules-packages",
@@ -154,180 +684,49 @@
       "chapterId": "py-11-venv-dependencies"
     },
     {
-      "fromConcept": "py-06-oop-basics",
-      "toConcept": "py-12-typing-pytest",
+      "fromConcept": "py-21-command-line-programs",
+      "toConcept": "py-11-venv-dependencies",
       "relation": "prerequisite",
-      "chapterId": "py-12-typing-pytest"
+      "chapterId": "py-11-venv-dependencies"
     },
     {
       "fromConcept": "py-09-exceptions-validation",
-      "toConcept": "py-12-typing-pytest",
+      "toConcept": "py-08-http-rest-apis",
       "relation": "prerequisite",
-      "chapterId": "py-12-typing-pytest"
+      "chapterId": "py-08-http-rest-apis"
+    },
+    {
+      "fromConcept": "py-20-json-csv",
+      "toConcept": "py-08-http-rest-apis",
+      "relation": "prerequisite",
+      "chapterId": "py-08-http-rest-apis"
+    },
+    {
+      "fromConcept": "py-12-typing-pytest",
+      "toConcept": "py-08-http-rest-apis",
+      "relation": "prerequisite",
+      "chapterId": "py-08-http-rest-apis"
+    },
+    {
+      "fromConcept": "py-11-venv-dependencies",
+      "toConcept": "py-08-http-rest-apis",
+      "relation": "prerequisite",
+      "chapterId": "py-08-http-rest-apis"
     }
   ],
-  "chapterOutcomes": [
-    {
-      "chapterId": "py-01-variables-types",
-      "order": 1,
-      "objectiveIds": [
-        "py-01-variables-types-obj-1",
-        "py-01-variables-types-obj-2",
-        "py-01-variables-types-obj-3",
-        "py-01-variables-types-obj-4"
-      ],
-      "prerequisites": []
-    },
-    {
-      "chapterId": "py-02-control-flow-functions",
-      "order": 2,
-      "objectiveIds": [
-        "py-02-control-flow-functions-obj-1",
-        "py-02-control-flow-functions-obj-2",
-        "py-02-control-flow-functions-obj-3",
-        "py-02-control-flow-functions-obj-4"
-      ],
-      "prerequisites": [
-        "py-01-variables-types"
-      ]
-    },
-    {
-      "chapterId": "py-03-collections",
-      "order": 3,
-      "objectiveIds": [
-        "py-03-collections-obj-1",
-        "py-03-collections-obj-2",
-        "py-03-collections-obj-3",
-        "py-03-collections-obj-4"
-      ],
-      "prerequisites": [
-        "py-01-variables-types",
-        "py-02-control-flow-functions"
-      ]
-    },
-    {
-      "chapterId": "py-04-strings-comprehensions",
-      "order": 4,
-      "objectiveIds": [
-        "py-04-strings-comprehensions-obj-1",
-        "py-04-strings-comprehensions-obj-2",
-        "py-04-strings-comprehensions-obj-3",
-        "py-04-strings-comprehensions-obj-4"
-      ],
-      "prerequisites": [
-        "py-03-collections"
-      ]
-    },
-    {
-      "chapterId": "py-05-modules-packages",
-      "order": 5,
-      "objectiveIds": [
-        "py-05-modules-packages-obj-1",
-        "py-05-modules-packages-obj-2",
-        "py-05-modules-packages-obj-3",
-        "py-05-modules-packages-obj-4"
-      ],
-      "prerequisites": [
-        "py-02-control-flow-functions"
-      ]
-    },
-    {
-      "chapterId": "py-06-oop-basics",
-      "order": 6,
-      "objectiveIds": [
-        "py-06-oop-basics-obj-1",
-        "py-06-oop-basics-obj-2",
-        "py-06-oop-basics-obj-3",
-        "py-06-oop-basics-obj-4"
-      ],
-      "prerequisites": [
-        "py-01-variables-types",
-        "py-05-modules-packages"
-      ]
-    },
-    {
-      "chapterId": "py-07-file-handling",
-      "order": 7,
-      "objectiveIds": [
-        "py-07-file-handling-obj-1",
-        "py-07-file-handling-obj-2",
-        "py-07-file-handling-obj-3",
-        "py-07-file-handling-obj-4"
-      ],
-      "prerequisites": [
-        "py-03-collections",
-        "py-04-strings-comprehensions"
-      ]
-    },
-    {
-      "chapterId": "py-08-http-rest-apis",
-      "order": 8,
-      "objectiveIds": [
-        "py-08-http-rest-apis-obj-1",
-        "py-08-http-rest-apis-obj-2",
-        "py-08-http-rest-apis-obj-3",
-        "py-08-http-rest-apis-obj-4"
-      ],
-      "prerequisites": [
-        "py-07-file-handling",
-        "net-04-http-methods-status"
-      ]
-    },
-    {
-      "chapterId": "py-09-exceptions-validation",
-      "order": 9,
-      "objectiveIds": [
-        "py-09-exceptions-validation-obj-1",
-        "py-09-exceptions-validation-obj-2",
-        "py-09-exceptions-validation-obj-3",
-        "py-09-exceptions-validation-obj-4"
-      ],
-      "prerequisites": [
-        "py-06-oop-basics",
-        "py-07-file-handling"
-      ]
-    },
-    {
-      "chapterId": "py-10-logging-debugging",
-      "order": 10,
-      "objectiveIds": [
-        "py-10-logging-debugging-obj-1",
-        "py-10-logging-debugging-obj-2",
-        "py-10-logging-debugging-obj-3"
-      ],
-      "prerequisites": [
-        "py-05-modules-packages",
-        "py-09-exceptions-validation"
-      ]
-    },
-    {
-      "chapterId": "py-11-venv-dependencies",
-      "order": 11,
-      "objectiveIds": [
-        "py-11-venv-dependencies-obj-1",
-        "py-11-venv-dependencies-obj-2",
-        "py-11-venv-dependencies-obj-3",
-        "py-11-venv-dependencies-obj-4"
-      ],
-      "prerequisites": [
-        "py-05-modules-packages"
-      ]
-    },
-    {
-      "chapterId": "py-12-typing-pytest",
-      "order": 12,
-      "objectiveIds": [
-        "py-12-typing-pytest-obj-1",
-        "py-12-typing-pytest-obj-2",
-        "py-12-typing-pytest-obj-3"
-      ],
-      "prerequisites": [
-        "py-06-oop-basics",
-        "py-09-exceptions-validation"
-      ]
-    }
-  ],
+  "externalPrerequisites": [],
   "assessmentCoverage": [
+    {
+      "chapterId": "py-13-programs-and-interpreter",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-13-obj-1",
+        "py-13-obj-2",
+        "py-13-obj-3"
+      ]
+    },
     {
       "chapterId": "py-01-variables-types",
       "practiceCount": 3,
@@ -336,110 +735,178 @@
       "coveredObjectiveIds": [
         "py-01-variables-types-obj-1",
         "py-01-variables-types-obj-2",
-        "py-01-variables-types-obj-3",
-        "py-01-variables-types-obj-4"
+        "py-01-variables-types-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-14-names-objects-memory",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-14-obj-1",
+        "py-14-obj-2",
+        "py-14-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-15-control-flow",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-15-obj-1",
+        "py-15-obj-2",
+        "py-15-obj-3"
       ]
     },
     {
       "chapterId": "py-02-control-flow-functions",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "py-02-control-flow-functions-obj-1",
         "py-02-control-flow-functions-obj-2",
-        "py-02-control-flow-functions-obj-3",
-        "py-02-control-flow-functions-obj-4"
+        "py-02-control-flow-functions-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-16-sequences",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-16-obj-1",
+        "py-16-obj-2",
+        "py-16-obj-3"
       ]
     },
     {
       "chapterId": "py-03-collections",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "py-03-collections-obj-1",
         "py-03-collections-obj-2",
-        "py-03-collections-obj-3",
-        "py-03-collections-obj-4"
+        "py-03-collections-obj-3"
       ]
     },
     {
-      "chapterId": "py-04-strings-comprehensions",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "chapterId": "py-17-scope-closures-first-class",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
-        "py-04-strings-comprehensions-obj-1",
-        "py-04-strings-comprehensions-obj-2",
-        "py-04-strings-comprehensions-obj-3",
-        "py-04-strings-comprehensions-obj-4"
-      ]
-    },
-    {
-      "chapterId": "py-05-modules-packages",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
-      "hasMasteryChallenge": true,
-      "coveredObjectiveIds": [
-        "py-05-modules-packages-obj-1",
-        "py-05-modules-packages-obj-2",
-        "py-05-modules-packages-obj-3",
-        "py-05-modules-packages-obj-4"
-      ]
-    },
-    {
-      "chapterId": "py-06-oop-basics",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
-      "hasMasteryChallenge": true,
-      "coveredObjectiveIds": [
-        "py-06-oop-basics-obj-1",
-        "py-06-oop-basics-obj-2",
-        "py-06-oop-basics-obj-3",
-        "py-06-oop-basics-obj-4"
-      ]
-    },
-    {
-      "chapterId": "py-07-file-handling",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
-      "hasMasteryChallenge": true,
-      "coveredObjectiveIds": [
-        "py-07-file-handling-obj-1",
-        "py-07-file-handling-obj-2",
-        "py-07-file-handling-obj-3",
-        "py-07-file-handling-obj-4"
-      ]
-    },
-    {
-      "chapterId": "py-08-http-rest-apis",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
-      "hasMasteryChallenge": true,
-      "coveredObjectiveIds": [
-        "py-08-http-rest-apis-obj-1",
-        "py-08-http-rest-apis-obj-2",
-        "py-08-http-rest-apis-obj-3",
-        "py-08-http-rest-apis-obj-4"
+        "py-17-obj-1",
+        "py-17-obj-2",
+        "py-17-obj-3"
       ]
     },
     {
       "chapterId": "py-09-exceptions-validation",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "py-09-exceptions-validation-obj-1",
         "py-09-exceptions-validation-obj-2",
-        "py-09-exceptions-validation-obj-3",
-        "py-09-exceptions-validation-obj-4"
+        "py-09-exceptions-validation-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-04-strings-comprehensions",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-04-strings-comprehensions-obj-1",
+        "py-04-strings-comprehensions-obj-2",
+        "py-04-strings-comprehensions-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-06-oop-basics",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-06-oop-basics-obj-1",
+        "py-06-oop-basics-obj-2",
+        "py-06-oop-basics-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-18-inheritance-data-model",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-18-obj-1",
+        "py-18-obj-2",
+        "py-18-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-05-modules-packages",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-05-modules-packages-obj-1",
+        "py-05-modules-packages-obj-2",
+        "py-05-modules-packages-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-19-text-bytes-encodings",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-19-obj-1",
+        "py-19-obj-2",
+        "py-19-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-07-file-handling",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-07-file-handling-obj-1",
+        "py-07-file-handling-obj-2",
+        "py-07-file-handling-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-20-json-csv",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-20-obj-1",
+        "py-20-obj-2",
+        "py-20-obj-3"
+      ]
+    },
+    {
+      "chapterId": "py-12-typing-pytest",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-12-typing-pytest-obj-1",
+        "py-12-typing-pytest-obj-2",
+        "py-12-typing-pytest-obj-3"
       ]
     },
     {
       "chapterId": "py-10-logging-debugging",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "py-10-logging-debugging-obj-1",
@@ -448,33 +915,43 @@
       ]
     },
     {
+      "chapterId": "py-21-command-line-programs",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-21-obj-1",
+        "py-21-obj-2",
+        "py-21-obj-3"
+      ]
+    },
+    {
       "chapterId": "py-11-venv-dependencies",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "py-11-venv-dependencies-obj-1",
         "py-11-venv-dependencies-obj-2",
-        "py-11-venv-dependencies-obj-3",
-        "py-11-venv-dependencies-obj-4"
+        "py-11-venv-dependencies-obj-3"
       ]
     },
     {
-      "chapterId": "py-12-typing-pytest",
-      "practiceCount": 2,
-      "assessmentQuestionCount": 1,
+      "chapterId": "py-08-http-rest-apis",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
-        "py-12-typing-pytest-obj-1",
-        "py-12-typing-pytest-obj-2",
-        "py-12-typing-pytest-obj-3"
+        "py-08-http-rest-apis-obj-1",
+        "py-08-http-rest-apis-obj-2",
+        "py-08-http-rest-apis-obj-3"
       ]
     }
   ],
   "practicalCompetencies": [
-    "Write clean, typed Python 3.14 functions, classes, and file/API pipelines independently.",
-    "Handle malformed inputs cleanly using structured exception handling and logging.",
-    "Manage isolated virtual environments and verify behavior with pytest."
+    "Explain Python's name-to-object reference model, mutability, and LEGB scope resolution accurately.",
+    "Process UTF-8 text, CSV, and JSON files using pathlib, context managers, and defensive exception handling.",
+    "Ship type-annotated, unit-tested Python CLIs and HTTP JSON clients inside isolated virtual environments."
   ],
   "completionCriteria": {
     "minimumPracticeSolvedRatio": 1,

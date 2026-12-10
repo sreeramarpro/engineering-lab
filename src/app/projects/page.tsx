@@ -7,12 +7,21 @@ import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
 import { CodeLab } from '@/components/lab/CodeLab';
+import { useLearningTimeSession } from '@/lib/learning-time/useLearningTimeSession';
 
 export default function ProjectsPage() {
   const { state, toggleCapstoneCriterion, saveCapstoneCode } = useLearner();
   const { libraryHydrated, installedEngine, installBook, busyBookIds } = useLibrary();
   const milestones = installedEngine.capstoneMilestones;
   const [activeId, setActiveId] = useState<string>('');
+
+  useLearningTimeSession({
+    enabled: libraryHydrated && milestones.length > 0,
+    defaultActivityType: 'project',
+    bookId: 'python',
+    chapterId: activeId || 'capstone',
+    title: 'Personal Data Collector Capstone',
+  });
 
   if (!libraryHydrated) {
     return (
@@ -260,7 +269,7 @@ export default function ProjectsPage() {
                     style={{
                       borderColor: 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-code)',
-                      color: '#f5f5f5',
+                      color: 'var(--code-text)',
                     }}
                   >
                     {milestone.practicalTask.localCommands.join('\n')}
@@ -273,7 +282,7 @@ export default function ProjectsPage() {
                     style={{
                       borderColor: 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-code)',
-                      color: '#f5f5f5',
+                      color: 'var(--code-text)',
                     }}
                   >
                     {milestone.practicalTask.starterCode}

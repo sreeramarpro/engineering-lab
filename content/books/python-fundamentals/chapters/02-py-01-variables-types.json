@@ -1,0 +1,531 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-01-variables-types",
+  "slug": "variables-data-types-operators",
+  "bookId": "python",
+  "moduleId": "m1-object-model",
+  "moduleTitle": "Module 1: Programs, Runtime & Object Model",
+  "order": 2,
+  "week": 1,
+  "title": "Variables, Core Data Types, and Operators",
+  "shortDescription": "Master Python's core scalar types (`int`, `float`, `str`, `bool`, `None`), numeric precision, truthiness, and operator semantics.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-13-programs-and-interpreter"
+  ],
+  "prerequisiteConcepts": [
+    "interpreter",
+    "bytecode"
+  ],
+  "relatedChapters": [
+    "py-14-names-objects-memory",
+    "cs-06-memory-cpu-storage"
+  ],
+  "keywords": [
+    "int",
+    "float",
+    "str",
+    "bool",
+    "None",
+    "operators",
+    "truthiness",
+    "isinstance"
+  ],
+  "objectives": [
+    "Choose the appropriate core type (`int`, `float`, `str`, `bool`, `None`) for exact vs approximate data.",
+    "Apply Python arithmetic (`/`, `//`, `%`, `**`), comparison, and boolean operators without precedence or float-rounding bugs.",
+    "Implement exact integer-unit arithmetic and safe `is None` guards in diagnostic functions."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-01-variables-types-obj-1",
+      "statement": "Choose the appropriate core type (`int`, `float`, `str`, `bool`, `None`) for exact vs approximate data.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py01-p1",
+        "py01-a1"
+      ]
+    },
+    {
+      "id": "py-01-variables-types-obj-2",
+      "statement": "Apply Python arithmetic (`/`, `//`, `%`, `**`), comparison, and boolean operators without precedence or float-rounding bugs.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py01-p2",
+        "py01-a2"
+      ]
+    },
+    {
+      "id": "py-01-variables-types-obj-3",
+      "statement": "Implement exact integer-unit arithmetic and safe `is None` guards in diagnostic functions.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py01-p3",
+        "py01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Core Scalar Types in Python"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every value in Python carries an explicit runtime type. Five foundational scalar types form the vocabulary of almost every script: arbitrary-precision `int`, IEEE-754 64-bit `float`, immutable Unicode `str`, `bool` (`True`/`False`), and the singleton `None`."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Type",
+        "Example",
+        "Exactness / Mutability",
+        "Common Pitfall"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "`int`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`42`, `10**50`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Exact arbitrary precision, immutable"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Assuming 64-bit overflow (Python ints grow dynamically)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`float`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`3.14`, `0.1`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Binary 64-bit approximation, immutable"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Expecting `0.1 + 0.2 == 0.3`"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`str`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`\"api\"`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Immutable Unicode text"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Expecting `\"5\" + 1` to auto-convert"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`bool`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`True`, `False`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Subclass of `int` (`1` and `0`)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Using `if not x:` when `0` is valid"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`NoneType`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`None`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Single missing-value sentinel"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Comparing with `== None` instead of `is None`"
+            }
+          ]
+        ]
+      ],
+      "caption": "Core Python scalar types"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Division, Modulo, and Truthiness"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python separates true division (`7 / 2 == 3.5`, always `float`) from floor division (`7 // 2 == 3`, rounding toward negative infinity) and remainder (`7 % 2 == 1`). Meanwhile, `if x:` tests truthiness: `0`, `0.0`, `\"\"`, `[]`, `{}`, and `None` are falsy, which is why optional numeric parameters must be checked with `if x is None:`."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(7 / 2, 7 // 2, 7 % 2)\nprint(round(0.1 + 0.2, 10), (0.1 + 0.2) == 0.3)\ntimeout = 0\nprint(\"falsy check:\", bool(timeout), \"is None check:\", timeout is None)",
+      "caption": "Division semantics, IEEE-754 float imprecision, and is None guards"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Never Use Binary `float` for Money",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Binary floating point cannot represent `0.1` or `0.2` exactly. Store money in integer minor units (cents) or use `decimal.Decimal` from strings."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-variables",
+      "title": "Variables, Types, and Operators Explorer",
+      "description": "Inspect values, types, and operator outcomes interactively.",
+      "whatYouAreSeeing": "Inspect values, types, and operator outcomes interactively."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Python assigns types to runtime objects rather than variable declarations. Picking the right scalar type prevents silent rounding errors (`float` vs `int`) and falsy-zero bugs (`if val is None:` vs `if not val:`)."
+    ],
+    "whyItExists": "Separating arbitrary-precision `int` from IEEE-754 `float` and keeping `str` strongly typed prevents silent JavaScript-style coercion bugs like `'5' + 1 == '51'`.",
+    "problemItSolves": "Provides predictable arithmetic, explicit conversions (`int()`, `float()`, `str()`), and a single canonical missing-value marker (`None`).",
+    "definitions": [
+      {
+        "term": "Floor Division (`//`)",
+        "definition": "Divides two numbers and floors the result toward negative infinity (`-7 // 2 == -4`)."
+      },
+      {
+        "term": "Truthiness",
+        "definition": "How Python converts any object to `bool` in an `if` or `while` condition (`0`, `\"\"`, `None`, and empty containers are falsy)."
+      }
+    ],
+    "realWorldExamples": [
+      "Payment processors compute totals in integer cents (`5997`) instead of `59.97` floats.",
+      "API timeout handlers check `if timeout is None:` so `timeout=0` (non-blocking) is not overwritten by a default."
+    ],
+    "codeExamples": [
+      {
+        "title": "Exact Integer Cents",
+        "language": "python",
+        "code": "cents = 1999 * 3\nprint(f\"${cents // 100}.{cents % 100:02d}\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`if not count:` only triggers when `count` is `None`.",
+        "reality": "It also triggers when `count == 0`, which causes bugs whenever zero is a valid measurement."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython implements `bool` as a subclass of `int`, caches `None` as a single global `Py_None` struct, and stores `float` as a C `double`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "True vs Floor Division",
+        "detail": "`/` emits `BINARY_OP /` returning `float`; `//` emits `BINARY_OP //` returning `int` when both operands are `int`."
+      },
+      {
+        "step": 2,
+        "title": "Boolean Subclassing",
+        "detail": "`isinstance(True, int)` is `True` because `bool` inherits from `int`, with `True == 1` and `False == 0`."
+      }
+    ],
+    "deepDiveNote": "CPython implements `bool` as a subclass of `int`, caches `None` as a single global `Py_None` struct, and stores `float` as a C `double`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-variables",
+    "title": "Scalar Types & Operators",
+    "description": "Explore how Python types, division operators, and None checks behave.",
+    "whatYouAreSeeing": "Explore how Python types, division operators, and None checks behave."
+  },
+  "experiment": {
+    "title": "Test Float Imprecision & Operator Semantics",
+    "instructions": "Run the experiment to observe `0.1 + 0.2`, negative floor division, and `bool` subclassing.",
+    "runtime": "pyodide",
+    "starterCode": "print(\"0.1 + 0.2 =\", repr(0.1 + 0.2))\nprint(\"-7 // 2 =\", -7 // 2, \"-7 % 2 =\", -7 % 2)\nprint(\"isinstance(True, int):\", isinstance(True, int), \"type name:\", type(True).__name__)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`0.1 + 0.2` prints `0.30000000000000004`, `-7 // 2` is `-4`, and `isinstance(True, int)` is `True`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_01_variables_types.py",
+      "terminalCommands": [
+        "Run `py -3.14 -c \"print(repr(0.1 + 0.2))\"` locally.",
+        "py -3.14 py_01_variables_types.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py01-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Choosing Exact Numeric Representation",
+      "prompt": "Which representation avoids binary floating-point rounding drift when summing 10,000 invoice line items in dollars and cents?",
+      "options": [
+        "Store each price as a `float` and round only at the end.",
+        "Convert each price into integer cents (`int`) and format dollars/cents at output.",
+        "Use `bool` flags for cents.",
+        "Concatenate strings with `+`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Integers in Python are exact and never suffer IEEE-754 binary rounding drift."
+      ],
+      "explanation": "Integer minor units (`int` cents) remain 100% exact across any number of additions and multiplications."
+    },
+    {
+      "id": "py01-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Safe Optional Timeout Check",
+      "prompt": "Which expression checks whether an optional `timeout` argument was omitted (`None`) without rejecting `timeout = 0`?",
+      "options": [
+        "if not timeout:",
+        "if timeout == False:",
+        "if timeout is None:",
+        "if timeout != 0:"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "`0` is falsy, so `not 0` is `True`."
+      ],
+      "explanation": "`timeout is None` matches only the `None` singleton."
+    },
+    {
+      "id": "py01-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Exact Price-to-Cents Calculator",
+      "prompt": "Write `calculate_total_cents(unit_price_dollars: str, quantity: int) -> int` that parses price strings like `\"19.99\"`, `\"5\"`, or `\"12.5\"` into exact integer cents without using `float`.",
+      "starterCode": "def calculate_total_cents(unit_price_dollars: str, quantity: int) -> int:\n    pass\n\nprint(calculate_total_cents(\"19.99\", 3))\n",
+      "pythonTestHarness": "assert calculate_total_cents(\"19.99\", 3) == 5997\nassert calculate_total_cents(\"0.10\", 3) == 30\nassert calculate_total_cents(\"5\", 2) == 1000\nassert calculate_total_cents(\"12.5\", 2) == 2500\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Split on `'.'`, parse whole dollars, and right-pad fractional digits with `'0'` to length 2 (`ljust(2, '0')[:2]`)."
+      ],
+      "explanation": "Parsing decimal strings directly into integer cents avoids binary `float` precision loss.",
+      "solutionCode": "def calculate_total_cents(unit_price_dollars: str, quantity: int) -> int:\n    parts = unit_price_dollars.strip().split(\".\")\n    dollars = int(parts[0])\n    cents_str = parts[1].ljust(2, \"0\")[:2] if len(parts) > 1 else \"00\"\n    return (dollars * 100 + int(cents_str)) * quantity"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`TypeError: unsupported operand type(s) for +: 'int' and 'str'`",
+      "cause": "Combining numeric input (or `input()` text) directly with `int` without explicit conversion.",
+      "fix": "Convert text explicitly with `int(text)` or `float(text)` before arithmetic."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Reliable billing, telemetry, and configuration parsing all depend on choosing exact types and guarding optional `None` values properly.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Uses integer cents and `is None` guards when parsing optional API query parameters."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer both concept questions and pass the exact type & division diagnostic challenge.",
+    "questions": [
+      {
+        "id": "py01-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Identity vs Equality",
+        "prompt": "Which statement about `==` and `is` is ALWAYS true for standard built-in types (`int`, `str`, `list`)?",
+        "options": [
+          "If `a == b`, then `a is b` must be True.",
+          "If `a is b`, then `a == b` is True.",
+          "`is` compares list contents element by element.",
+          "`==` compares memory addresses."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "If two names point to the exact same object, it equals itself."
+        ],
+        "explanation": "`is` tests pointer identity; `==` tests value equality."
+      },
+      {
+        "id": "py01-a2",
+        "questionVersion": "2.0.0",
+        "kind": "predict-output",
+        "title": "Boolean Subclass & Division",
+        "prompt": "What does `print(10 // 3, 10 % 3, isinstance(True, int))` output?",
+        "options": [
+          "3.33 1 False",
+          "3 1 True",
+          "3 0 True",
+          "4 1 False"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`//` returns quotient, `%` returns remainder, and `bool` inherits from `int`."
+        ],
+        "explanation": "`10 // 3` is `3`, `10 % 3` is `1`, and `isinstance(True, int)` is `True`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py01-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Type & Reference Diagnostics",
+      "prompt": "Implement `inspect_pair(a, b) -> dict` returning `{'same_object': a is b, 'equal_value': a == b, 'type_a': type(a).__name__, 'type_b': type(b).__name__}`.",
+      "starterCode": "def inspect_pair(a, b) -> dict:\n    pass\n",
+      "pythonTestHarness": "r1 = inspect_pair([1, 2], [1, 2])\nassert r1 == {\"same_object\": False, \"equal_value\": True, \"type_a\": \"list\", \"type_b\": \"list\"}\nshared = [9]\nr2 = inspect_pair(shared, shared)\nassert r2 == {\"same_object\": True, \"equal_value\": True, \"type_a\": \"list\", \"type_b\": \"list\"}\nr3 = inspect_pair(1, True)\nassert r3 == {\"same_object\": False, \"equal_value\": True, \"type_a\": \"int\", \"type_b\": \"bool\"}\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `type(x).__name__` rather than `isinstance` so `True` reports `'bool'` instead of `'int'`."
+      ],
+      "explanation": "`type(x).__name__` inspects the exact runtime class while `is` and `==` distinguish identity from value equality.",
+      "solutionCode": "def inspect_pair(a, b) -> dict:\n    return {\n        \"same_object\": a is b,\n        \"equal_value\": a == b,\n        \"type_a\": type(a).__name__,\n        \"type_b\": type(b).__name__,\n    }"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

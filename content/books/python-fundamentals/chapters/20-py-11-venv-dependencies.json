@@ -1,0 +1,430 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-11-venv-dependencies",
+  "slug": "virtual-environments-and-dependencies",
+  "bookId": "python",
+  "moduleId": "m5-engineering-practice",
+  "moduleTitle": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+  "order": 20,
+  "week": 8,
+  "title": "Virtual Environments, `pip`, and Reproducible Dependencies",
+  "shortDescription": "Isolate project dependencies using `python -m venv`, understand `sys.prefix` and `pyproject.toml`/`requirements.txt` pinning, and troubleshoot Windows/WSL2 activation.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-05-modules-packages",
+    "py-21-command-line-programs"
+  ],
+  "prerequisiteConcepts": [
+    "sys-path",
+    "cli"
+  ],
+  "relatedChapters": [
+    "py-08-http-rest-apis",
+    "linux-05-env-packages"
+  ],
+  "keywords": [
+    "venv",
+    "pip",
+    "requirements.txt",
+    "pyproject.toml",
+    "sys.prefix",
+    "isolation",
+    "version pinning"
+  ],
+  "objectives": [
+    "Explain why global `pip install` breaks across projects and how `.venv` isolates `site-packages` via `sys.prefix`.",
+    "Use `python -m pip` inside an active virtual environment and distinguish `pyproject.toml` intent vs pinned lock/requirements files.",
+    "Parse and validate pinned dependency specifications (`==`, `>=`) programmatically."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-11-venv-dependencies-obj-1",
+      "statement": "Explain why global `pip install` breaks across projects and how `.venv` isolates `site-packages` via `sys.prefix`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py11-p1",
+        "py11-a1"
+      ]
+    },
+    {
+      "id": "py-11-venv-dependencies-obj-2",
+      "statement": "Use `python -m pip` inside an active virtual environment and distinguish `pyproject.toml` intent vs pinned lock/requirements files.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py11-p2",
+        "py11-a2"
+      ]
+    },
+    {
+      "id": "py-11-venv-dependencies-obj-3",
+      "statement": "Parse and validate pinned dependency specifications (`==`, `>=`) programmatically.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py11-p3",
+        "py11-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why Global Installs Break Projects"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Project A needs `httpx==0.25.0`; Project B needs `httpx==0.28.0`. Installing packages globally forces both projects to fight over one `site-packages` folder. A virtual environment (`python -m venv .venv`) creates a lightweight directory with its own isolated `site-packages` and interpreter symlink."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. `python -m pip` and `sys.prefix`"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Running bare `pip install` can accidentally invoke a different Python installation's `pip`! Running `python -m pip install ...` guarantees packages install into the exact interpreter running `python` (where `sys.prefix != sys.base_prefix` inside a venv)."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Environment",
+        "Create Venv",
+        "Activate Command",
+        "Install Safely"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Windows PowerShell"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`py -3.14 -m venv .venv`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`.\\.venv\\Scripts\\Activate.ps1`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`python -m pip install -r requirements.txt`"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Linux / WSL2 bash"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`python3 -m venv .venv`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`source .venv/bin/activate`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`python -m pip install -r requirements.txt`"
+            }
+          ]
+        ]
+      ],
+      "caption": "Cross-platform virtual environment workflow (Windows & WSL2)"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-venv",
+      "title": "Virtual Environment & `sys.prefix` Explorer",
+      "description": "Compare global `sys.base_prefix` vs isolated `.venv` `site-packages`.",
+      "whatYouAreSeeing": "Compare global `sys.base_prefix` vs isolated `.venv` `site-packages`."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Virtual environments isolate project dependencies per repository so upgrading one project never breaks another."
+    ],
+    "whyItExists": "Prevents dependency version conflicts across projects and protects OS-managed system Python packages.",
+    "problemItSolves": "Makes builds reproducible across teammates' machines and CI runners.",
+    "definitions": [
+      {
+        "term": "Virtual Environment (`venv`)",
+        "definition": "An isolated directory with its own `site-packages` and `pyvenv.cfg` pointing to a base Python interpreter."
+      },
+      {
+        "term": "Version Pinning",
+        "definition": "Recording exact tested versions (`pkg==1.2.3`) for reproducible installs."
+      }
+    ],
+    "realWorldExamples": [
+      "Docker images and CI pipelines run `python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt` for deterministic builds."
+    ],
+    "codeExamples": [
+      {
+        "title": "Detect Active Virtualenv in Python",
+        "language": "python",
+        "code": "import sys\nin_venv = sys.prefix != sys.base_prefix\nprint(\"Active venv:\", in_venv)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "You should commit `.venv/` into Git.",
+        "reality": "`.venv/` is platform-specific and huge; commit `pyproject.toml` / `requirements.txt` and ignore `.venv/`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "When Python starts from `.venv/Scripts/python.exe` (or `.venv/bin/python`), it reads `pyvenv.cfg` next to the binary and redirects `sys.prefix` and `site-packages` to `.venv`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "`pyvenv.cfg` Discovery",
+        "detail": "Sets `sys.prefix` to `.venv` while keeping `sys.base_prefix` pointing to the system Python."
+      }
+    ],
+    "deepDiveNote": "When Python starts from `.venv/Scripts/python.exe` (or `.venv/bin/python`), it reads `pyvenv.cfg` next to the binary and redirects `sys.prefix` and `site-packages` to `.venv`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-venv",
+    "title": "Virtual Environments",
+    "description": "Inspect `sys.prefix` vs `sys.base_prefix` isolation.",
+    "whatYouAreSeeing": "Inspect `sys.prefix` vs `sys.base_prefix` isolation."
+  },
+  "experiment": {
+    "title": "Inspect `sys.prefix` & Parse Requirements",
+    "instructions": "Run the experiment to inspect `sys.prefix` vs `sys.base_prefix` and parse a pinned `requirements.txt` manifest.",
+    "runtime": "pyodide",
+    "starterCode": "import sys\nprint(\"prefix == base_prefix:\", sys.prefix == sys.base_prefix)\n\nreqs = [\"# comment\", \"httpx==0.28.1\", \"pytest>=8.0\"]\npinned = [r for r in reqs if \"==\" in r and not r.startswith(\"#\")]\nprint(\"Pinned packages:\", pinned)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "You see `sys.prefix` check and filtered pinned dependency specs.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_11_venv_dependencies.py",
+      "terminalCommands": [
+        "On Windows run `py -3.14 -m venv .venv && .\\.venv\\Scripts\\python.exe -c \"import sys; print(sys.prefix != sys.base_prefix)\"` (prints `True`).",
+        "py -3.14 py_11_venv_dependencies.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py11-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Detecting an Active Virtualenv",
+      "prompt": "Inside Python, how can a script check whether it is currently running inside a virtual environment?",
+      "options": [
+        "`sys.prefix != sys.base_prefix`",
+        "`len(sys.path) == 0`",
+        "`__name__ == '__venv__'`",
+        "`os.name == 'venv'`"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "`pyvenv.cfg` changes `sys.prefix` while `sys.base_prefix` keeps the base interpreter path."
+      ],
+      "explanation": "`sys.prefix != sys.base_prefix` is True inside a virtual environment."
+    },
+    {
+      "id": "py11-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Why `python -m pip` Is Safer Than `pip`",
+      "prompt": "Why do experienced Python engineers run `python -m pip install pkg` instead of bare `pip install pkg`?",
+      "options": [
+        "`pip` cannot install wheels.",
+        "`python -m pip` guarantees installation into the exact Python environment invoked by `python`.",
+        "`python -m pip` skips version checks.",
+        "`pip` only works on Linux."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "PATH order can point `pip` to a different Python version than `python`."
+      ],
+      "explanation": "`python -m pip` binds `pip` directly to the active interpreter."
+    },
+    {
+      "id": "py11-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Parse `requirements.txt` Lines",
+      "prompt": "Implement `parse_requirements(text: str) -> dict[str, str]` that strips comments (`#...`) and blank lines, parses `pkg==ver` into `{pkg.lower(): ver}`, and raises `ValueError` if any non-empty line is missing `'=='`.",
+      "starterCode": "def parse_requirements(text: str) -> dict[str, str]:\n    pass\n",
+      "pythonTestHarness": "raw = \"# prod deps\\nRequests==2.32.0\\n\\npytest==8.3.0  # test\\n\"\nassert parse_requirements(raw) == {\"requests\": \"2.32.0\", \"pytest\": \"8.3.0\"}\ntry:\n    parse_requirements(\"flask>=3.0\")\n    assert False\nexcept ValueError:\n    pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Strip inline comments with `line.split('#', 1)[0].strip()` first."
+      ],
+      "explanation": "Validating pinned `==` lines prevents unpinned surprises in reproducible builds.",
+      "solutionCode": "def parse_requirements(text: str) -> dict[str, str]:\n    out: dict[str, str] = {}\n    for raw_line in text.splitlines():\n        line = raw_line.split(\"#\", 1)[0].strip()\n        if not line:\n            continue\n        if \"==\" not in line:\n            raise ValueError(f\"unpinned requirement: {line}\")\n        pkg, ver = line.split(\"==\", 1)\n        out[pkg.strip().lower()] = ver.strip()\n    return out"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "PowerShell says `Activate.ps1 cannot be loaded because running scripts is disabled`",
+      "cause": "Windows PowerShell default execution policy blocks unsigned `.ps1` scripts.",
+      "fix": "Either run `.venv\\Scripts\\python.exe` directly or allow local scripts via `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Per-project `.venv` and pinned dependencies eliminate 'works on my machine' failures.",
+    "useCases": [
+      {
+        "role": "Developer",
+        "scenario": "Commits `pyproject.toml` and `requirements.txt` while keeping `.venv/` in `.gitignore`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer venv/dependency questions and implement a requirement-diff audit helper.",
+    "questions": [
+      {
+        "id": "py11-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "What Should Be Committed to Git",
+        "prompt": "Which files belong in Git for reproducible Python dependencies?",
+        "options": [
+          "The entire `.venv/` directory",
+          "`pyproject.toml` and/or pinned `requirements.txt` (with `.venv/` in `.gitignore`)",
+          "Only `__pycache__/`",
+          "Global `C:\\Python314`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`.venv/` contains OS-specific binaries and symlinks."
+        ],
+        "explanation": "Commit dependency manifests (`pyproject.toml`/`requirements.txt`), never `.venv/`."
+      },
+      {
+        "id": "py11-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Multiple Python Installations",
+        "prompt": "On Windows with Python Launcher, how do you create a venv specifically with Python 3.14?",
+        "options": [
+          "`py -3.14 -m venv .venv`",
+          "`venv 3.14`",
+          "`pip venv`",
+          "`python --install-venv`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`py -3.14` selects version 3.14 explicitly."
+        ],
+        "explanation": "`py -3.14 -m venv .venv` creates `.venv` bound to Python 3.14."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py11-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: `.gitignore` & Manifest Drift Audit",
+      "prompt": "Write `audit_environment(installed: dict[str, str], required: dict[str, str]) -> list[str]` returning sorted human-readable warning strings: `'MISSING:<pkg>'`, `'VERSION_MISMATCH:<pkg>:<got>!=<want>'`, or `'EXTRA:<pkg>'` for any discrepancies (case-insensitive package names).",
+      "starterCode": "def audit_environment(installed: dict[str, str], required: dict[str, str]) -> list[str]:\n    pass\n",
+      "pythonTestHarness": "w = audit_environment({\"HTTPX\": \"0.27.0\", \"pytest\": \"8.0\"}, {\"httpx\": \"0.28.0\", \"rich\": \"13.0\"})\nassert w == [\"EXTRA:pytest\", \"MISSING:rich\", \"VERSION_MISMATCH:httpx:0.27.0!=0.28.0\"], w\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Normalize both dict keys with `.lower()` before comparing."
+      ],
+      "explanation": "Automated environment audits catch drift between local `.venv` and `requirements.txt`.",
+      "solutionCode": "def audit_environment(installed: dict[str, str], required: dict[str, str]) -> list[str]:\n    inst = {k.lower(): v for k, v in installed.items()}\n    req = {k.lower(): v for k, v in required.items()}\n    warnings = []\n    for pkg, want in req.items():\n        if pkg not in inst:\n            warnings.append(f\"MISSING:{pkg}\")\n        elif inst[pkg] != want:\n            warnings.append(f\"VERSION_MISMATCH:{pkg}:{inst[pkg]}!={want}\")\n    for pkg in inst:\n        if pkg not in req:\n            warnings.append(f\"EXTRA:{pkg}\")\n    return sorted(warnings)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

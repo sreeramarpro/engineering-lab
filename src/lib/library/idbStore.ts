@@ -23,9 +23,17 @@ export interface LibrarySnapshot {
   recoveredInterruptedIds: string[];
 }
 
+export interface PriorityLibrarySnapshot {
+  priorityBook: InstalledLibraryBook | null;
+  installedRecords: InstalledBookRecord[];
+  installedPacks: InstalledPackRecord[];
+  hasPendingBooks: boolean;
+}
+
 export interface LibraryIDBStore {
   isAvailable: () => boolean;
   readSnapshot: () => Promise<LibraryActionResult<LibrarySnapshot>>;
+  readPrioritySnapshot: (priorityBookId: string) => Promise<LibraryActionResult<PriorityLibrarySnapshot>>;
   putBookAtomic: (
     record: InstalledBookRecord,
     pkg: LoadedBookPackage,
@@ -250,6 +258,120 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       return {
         ok: false,
         error: classifyIDBError(err, 'Failed to read installed library from IndexedDB'),
+      };
+    } finally {
+      db?.close();
+    }
+  };
+
+  const readPrioritySnapshot = async (
+    priorityBookId: string
+  ): Promise<LibraryActionResult<PriorityLibrarySnapshot>> => {
+    if (!isAvailable()) {
+      return {
+        ok: false,
+        error: makeError('IDB_UNAVAILABLE', 'IndexedDB is not available in this browser context.'),
+      };
+    }
+
+    let db: IDBDatabase | null = null;
+    try {
+      db = await openDb();
+      const pkgStoreName = STORE_BOOK_PACKAGES;
+      const tx = db.transaction(
+        [STORE_INSTALLED_BOOKS, STORE_INSTALLED_PACKS, pkgStoreName],
+        'readonly'
+      );
+      const pkgStore = tx.objectStore(pkgStoreName);
+      if (typeof pkgStore.get !== 'function') {
+        db.close();
+        db = null;
+        const full = await readSnapshot();
+        if (!full.ok) return full;
+        return {
+          ok: true,
+          data: {
+            priorityBook:
+              full.data.installedBooks.find((b) => b.record.bookId === priorityBookId) ?? null,
+            installedRecords: full.data.installedBooks.map((b) => b.record),
+            installedPacks: full.data.installedPacks,
+            hasPendingBooks: false,
+          },
+        };
+      }
+
+      const [recordsRaw, packsRaw, priorityPkgRaw] = await Promise.all([
+        idbRequestToPromise(tx.objectStore(STORE_INSTALLED_BOOKS).getAll()),
+        idbRequestToPromise(tx.objectStore(STORE_INSTALLED_PACKS).getAll()),
+        idbRequestToPromise(pkgStore.get(priorityBookId)),
+        txDone(tx),
+      ]);
+
+      const records = ((recordsRaw ?? []) as InstalledBookRecord[]).map((rec) => ({
+        ...rec,
+        installedFromPackIds: getBookPackIds(rec),
+      }));
+      const installedPacks = (packsRaw ?? []) as InstalledPackRecord[];
+      const hasInterrupted = records.some((r) => r.installStatus !== 'installed');
+
+      if (hasInterrupted) {
+        db.close();
+        db = null;
+        const full = await readSnapshot();
+        if (!full.ok) return full;
+        return {
+          ok: true,
+          data: {
+            priorityBook:
+              full.data.installedBooks.find((b) => b.record.bookId === priorityBookId) ?? null,
+            installedRecords: full.data.installedBooks.map((b) => b.record),
+            installedPacks: full.data.installedPacks,
+            hasPendingBooks: false,
+          },
+        };
+      }
+
+      const targetRecord = records.find((r) => r.bookId === priorityBookId) ?? null;
+      const storedPkg = priorityPkgRaw as StoredBookPackageRecord | undefined;
+      if (
+        targetRecord &&
+        (!storedPkg || !storedPkg.packageData || !Array.isArray(storedPkg.packageData.chapters))
+      ) {
+        db.close();
+        db = null;
+        const full = await readSnapshot();
+        if (!full.ok) return full;
+        return {
+          ok: true,
+          data: {
+            priorityBook:
+              full.data.installedBooks.find((b) => b.record.bookId === priorityBookId) ?? null,
+            installedRecords: full.data.installedBooks.map((b) => b.record),
+            installedPacks: full.data.installedPacks,
+            hasPendingBooks: false,
+          },
+        };
+      }
+
+      const priorityBook: InstalledLibraryBook | null =
+        targetRecord && storedPkg
+          ? { record: targetRecord, packageData: storedPkg.packageData }
+          : null;
+
+      const hasPendingBooks = records.some((r) => r.bookId !== priorityBookId);
+      return {
+        ok: true,
+        data: {
+          priorityBook,
+          installedRecords: records,
+          installedPacks,
+          hasPendingBooks,
+        },
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: classifyIDBError(err, 'Failed to read priority book from IndexedDB'),
       };
     } finally {
       db?.close();
@@ -692,6 +814,7 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
   return {
     isAvailable,
     readSnapshot,
+    readPrioritySnapshot,
     putBookAtomic,
     putImportBundleAtomic,
     getBookAsset,

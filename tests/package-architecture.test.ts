@@ -384,7 +384,7 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
     assert.equal(multiEngine.packs.length, 2);
     // Shared books appear ONCE cleanly without duplicate chapters or courses!
     assert.equal(multiEngine.books.length, 5);
-    assert.equal(multiEngine.lessons.length, 36);
+    assert.equal(multiEngine.lessons.length, 45);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -487,26 +487,35 @@ test('10. Custom new book (without modifying UI/code) mounts cleanly in engine w
 });
 
 test('11. Full Phase 1 migration equivalence & learner progress compatibility check', () => {
-  const SRC_ALL = [
-    ...PYTHON_FUNDAMENTALS_LESSONS,
-    ...PYTHON_REAL_APPS_LESSONS,
+  const SRC_NON_PYTHON = [
     ...LINUX_LESSONS,
     ...GIT_LESSONS,
     ...NETWORKING_LESSONS,
     ...CS_LESSONS,
   ];
+  const LEGACY_PYTHON_IDS = [
+    ...PYTHON_FUNDAMENTALS_LESSONS,
+    ...PYTHON_REAL_APPS_LESSONS,
+  ].map((l) => l.id);
 
   assert.equal(ENGINE_PACKS.length, 1);
   assert.equal(ENGINE_BOOKS.length, 5);
   assert.equal(ENGINE_COURSES.length, SRC_COURSES.length);
-  assert.equal(ENGINE_LESSONS.length, SRC_ALL.length);
+  assert.equal(ENGINE_LESSONS.length, 21 + SRC_NON_PYTHON.length);
   assert.equal(ENGINE_CS_PROBLEMS.length, SRC_CS_PROBLEMS.length);
-  assert.equal(ENGINE_GLOSSARY.length, SRC_GLOSSARY.length);
   assert.equal(ENGINE_CAPSTONE.length, SRC_CAPSTONE.length);
   assert.deepEqual(ENGINE_WEEKS, SRC_WEEKS);
 
-  // Verify every single migrated lesson preserves exact educational content, exercises, harnesses, and order
-  for (const src of SRC_ALL) {
+  // All 12 legacy Python IDs remain intact inside the 21-chapter Python Fundamentals 2.0.0 book
+  for (const pyId of LEGACY_PYTHON_IDS) {
+    const pyEng = ENGINE_LESSONS.find((l) => l.id === pyId);
+    assert.ok(pyEng, `Missing preserved legacy Python lesson ${pyId}`);
+    assert.equal(pyEng.courseId, 'python');
+  }
+  assert.ok(ENGINE_GLOSSARY.length >= SRC_GLOSSARY.length);
+
+  // Verify every non-Python migrated lesson preserves exact educational content, exercises, harnesses, and order
+  for (const src of SRC_NON_PYTHON) {
     const eng = ENGINE_LESSONS.find((l) => l.id === src.id);
     assert.ok(eng, `Missing migrated lesson ${src.id}`);
     assert.equal(eng.courseId, src.courseId);

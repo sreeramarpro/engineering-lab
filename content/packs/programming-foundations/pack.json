@@ -27,7 +27,7 @@
       "bookId": "python",
       "slug": "python-programming",
       "path": "../../books/python-fundamentals",
-      "versionConstraint": "^1.0.0",
+      "versionConstraint": "^2.0.0",
       "required": true,
       "order": 1
     },

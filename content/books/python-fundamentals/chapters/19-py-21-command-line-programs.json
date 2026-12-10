@@ -1,0 +1,373 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-21-command-line-programs",
+  "slug": "command-line-programs-argparse",
+  "bookId": "python",
+  "moduleId": "m5-engineering-practice",
+  "moduleTitle": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+  "order": 19,
+  "week": 8,
+  "title": "Building Command-Line Programs with `argparse`",
+  "shortDescription": "Design Unix-friendly Python CLI tools with `argparse`, positional and `--flag` options, `stdin`/`stdout`/`stderr` separation, and meaningful exit codes.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-05-modules-packages",
+    "py-07-file-handling"
+  ],
+  "prerequisiteConcepts": [
+    "modules",
+    "file-io",
+    "exceptions"
+  ],
+  "relatedChapters": [
+    "py-11-venv-dependencies",
+    "linux-06-cli-tools-ssh"
+  ],
+  "keywords": [
+    "argparse",
+    "CLI",
+    "exit code",
+    "stdout",
+    "stderr",
+    "main",
+    "subparsers"
+  ],
+  "objectives": [
+    "Separate normal data output (`stdout`), diagnostics/errors (`stderr`), and process exit status codes (`0` vs non-zero).",
+    "Define positional arguments, optional flags, defaults, and type validation using `argparse.ArgumentParser`.",
+    "Structure a testable `main(argv: list[str] | None = None) -> int` CLI entrypoint."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-21-obj-1",
+      "statement": "Separate normal data output (`stdout`), diagnostics/errors (`stderr`), and process exit status codes (`0` vs non-zero).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py21-p1",
+        "py21-a1"
+      ]
+    },
+    {
+      "id": "py-21-obj-2",
+      "statement": "Define positional arguments, optional flags, defaults, and type validation using `argparse.ArgumentParser`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py21-p2",
+        "py21-a2"
+      ]
+    },
+    {
+      "id": "py-21-obj-3",
+      "statement": "Structure a testable `main(argv: list[str] | None = None) -> int` CLI entrypoint.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py21-p3",
+        "py21-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Anatomy of a Clean Python CLI"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Never parse `sys.argv` manually with `sys.argv[1]` indexing—it breaks on `--help`, `-v`, missing arguments, and type conversion. `argparse.ArgumentParser` generates `--help`, validates types, and returns a clean `Namespace`. Better yet, writing `def main(argv: list[str] | None = None) -> int:` lets unit tests call `main(['--limit', '5'])` directly without spawning a subprocess!"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. `stdout`, `stderr`, and Exit Codes"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Send primary output (JSON, CSV, tables) to `stdout` so users can pipe `python tool.py > out.json`. Send errors and warnings to `sys.stderr`, and return exit code `0` on success or non-zero (`1`/`2`) on failure."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import argparse\n\ndef build_parser() -> argparse.ArgumentParser:\n    parser = argparse.ArgumentParser(prog=\"logcheck\")\n    parser.add_argument(\"source\", help=\"Input log path\")\n    parser.add_argument(\"--limit\", type=int, default=10)\n    parser.add_argument(\"--strict\", action=\"store_true\")\n    return parser\n\nargs = build_parser().parse_args([\"app.log\", \"--limit\", \"25\", \"--strict\"])\nprint(args.source, args.limit, args.strict)",
+      "caption": "Testing argparse cleanly by passing explicit argv lists"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-modules",
+      "title": "CLI Argument & Stream Pipeline",
+      "description": "Explore `argv` parsing, `stdout` vs `stderr`, and exit status.",
+      "whatYouAreSeeing": "Explore `argv` parsing, `stdout` vs `stderr`, and exit status."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Testable CLI entrypoints (`main(argv=None) -> int`) paired with `argparse` turn Python scripts into composable terminal utilities."
+    ],
+    "whyItExists": "Shell pipelines rely on predictable exit codes (`0` = ok) and clean `stdout` vs `stderr` separation.",
+    "problemItSolves": "Eliminates brittle `sys.argv[1]` hacks and hard-to-test `sys.exit()` calls buried deep in helper functions.",
+    "definitions": [
+      {
+        "term": "Exit Code",
+        "definition": "Integer `0..255` returned to the parent shell; `0` means success, non-zero means failure."
+      },
+      {
+        "term": "`action='store_true'`",
+        "definition": "Creates a boolean CLI flag that defaults to `False` and becomes `True` when passed."
+      }
+    ],
+    "realWorldExamples": [
+      "The Personal Data Collector capstone exposes a CLI that parses `--input`, `--output`, and `--format` via `argparse`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Standard `SystemExit` Wrapper",
+        "language": "python",
+        "code": "if __name__ == \"__main__\":\n    raise SystemExit(main())"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Using `argparse` requires reading `sys.argv` inside a real terminal.",
+        "reality": "`parser.parse_args(argv)` accepts any `list[str]`, making CLI unit testing trivial."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`parser.parse_args()` raises `SystemExit(2)` on invalid flags and `SystemExit(0)` on `--help`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Token Parsing",
+        "detail": "Matches `--long`/`-s` flags first, converts `type=`, and binds remaining tokens to positional arguments."
+      }
+    ],
+    "deepDiveNote": "`parser.parse_args()` raises `SystemExit(2)` on invalid flags and `SystemExit(0)` on `--help`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-modules",
+    "title": "CLI `argparse` & Exit Codes",
+    "description": "Trace `argv` -> `Namespace` -> `stdout`/`stderr` -> exit code.",
+    "whatYouAreSeeing": "Trace `argv` -> `Namespace` -> `stdout`/`stderr` -> exit code."
+  },
+  "experiment": {
+    "title": "Test `argparse` with `argv` Lists",
+    "instructions": "Run the experiment to parse synthetic CLI arguments and catch `SystemExit` on invalid input.",
+    "runtime": "pyodide",
+    "starterCode": "import argparse\n\np = argparse.ArgumentParser(prog=\"collect\")\np.add_argument(\"target\")\np.add_argument(\"--retries\", type=int, default=3)\nns = p.parse_args([\"metrics.csv\", \"--retries\", \"5\"])\nprint(ns.target, ns.retries)\n\ntry:\n    p.parse_args([\"metrics.csv\", \"--retries\", \"notanint\"])\nexcept SystemExit as e:\n    print(\"argparse exited with code:\", e.code)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "Valid args parse into `metrics.csv 5`; non-integer `--retries` exits with code `2`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_21_command_line_programs.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14 tool.py --help`.",
+        "py -3.14 py_21_command_line_programs.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py21-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Unix Pipeline Output Separation",
+      "prompt": "If a CLI outputs JSON data to be piped (`python cli.py | jq .`) AND needs to print a warning, where should the warning go?",
+      "options": [
+        "`stdout` (`print(...)`)",
+        "`sys.stderr`",
+        "`sys.argv`",
+        "`__name__`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Mixing warnings into `stdout` corrupts piped JSON."
+      ],
+      "explanation": "Write diagnostics to `sys.stderr` so `stdout` remains clean data."
+    },
+    {
+      "id": "py21-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Exit Code Convention",
+      "prompt": "What exit code does a well-behaved CLI return when it completes successfully?",
+      "options": [
+        "`1`",
+        "`0`",
+        "`200`",
+        "`-1`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Shells check `$? == 0` (or `$LASTEXITCODE` in PowerShell) for success."
+      ],
+      "explanation": "`0` means success; any non-zero integer signals an error."
+    },
+    {
+      "id": "py21-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Build Testable `argparse` Parser",
+      "prompt": "Write `parse_cli(argv: list[str]) -> dict` using `argparse.ArgumentParser` supporting positional `input_path`, `--format` (choices `['json', 'csv']`, default `'json'`), and `--verbose` (`store_true`), returning `{'input_path': ..., 'format': ..., 'verbose': ...}`.",
+      "starterCode": "import argparse\n\ndef parse_cli(argv: list[str]) -> dict:\n    pass\n",
+      "pythonTestHarness": "assert parse_cli([\"data.txt\"]) == {\"input_path\": \"data.txt\", \"format\": \"json\", \"verbose\": False}\nassert parse_cli([\"a.csv\", \"--format\", \"csv\", \"--verbose\"]) == {\"input_path\": \"a.csv\", \"format\": \"csv\", \"verbose\": True}\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `choices=['json', 'csv']` and `action='store_true'`."
+      ],
+      "explanation": "Returning a plain dict or calling `parse_args(argv)` makes CLI options cleanly testable.",
+      "solutionCode": "import argparse\n\ndef parse_cli(argv: list[str]) -> dict:\n    parser = argparse.ArgumentParser(prog=\"tool\")\n    parser.add_argument(\"input_path\")\n    parser.add_argument(\"--format\", choices=[\"json\", \"csv\"], default=\"json\")\n    parser.add_argument(\"--verbose\", action=\"store_true\")\n    ns = parser.parse_args(argv)\n    return {\"input_path\": ns.input_path, \"format\": ns.format, \"verbose\": ns.verbose}"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`sys.exit(1)` inside a helper makes unit tests abort instead of failing normally",
+      "cause": "Calling `sys.exit()` outside the top-level CLI entrypoint.",
+      "fix": "Raise domain exceptions in helpers and return exit codes from `main(argv)`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Every automation script in DevOps, data engineering, and local tooling benefits from `--help`, strict flags, and exit codes.",
+    "useCases": [
+      {
+        "role": "Automation Engineer",
+        "scenario": "Chains Python CLIs in CI scripts where exit code `!= 0` halts deployment automatically."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer CLI design questions and implement a testable `main(argv)` entrypoint.",
+    "questions": [
+      {
+        "id": "py21-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Testable `main()` Signature",
+        "prompt": "Why define `def main(argv: list[str] | None = None) -> int:` instead of reading `sys.argv` unconditionally?",
+        "options": [
+          "It lets unit tests invoke `main(['--flag'])` directly with deterministic arguments and inspect the exit code.",
+          "`sys.argv` is removed in Python 3.14.",
+          "It disables `--help`.",
+          "It speeds up imports."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`parse_args(None)` reads `sys.argv[1:]`, while `parse_args([...])` uses the test list."
+        ],
+        "explanation": "Passing `argv` explicitly decouples CLI logic from process globals."
+      },
+      {
+        "id": "py21-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "`argparse` Invalid Type Exit",
+        "prompt": "What happens by default when a user passes `--count abc` to an argument defined with `type=int`?",
+        "options": [
+          "`args.count` becomes `'abc'`",
+          "`argparse` prints an error to `stderr` and exits with status `2`",
+          "It defaults to `0`",
+          "It raises `KeyError`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`argparse` validates types before returning `Namespace`."
+        ],
+        "explanation": "Invalid argument types fail fast with usage help on `stderr` and exit code `2`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py21-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Complete `main(argv)` Summary CLI",
+      "prompt": "Write `main(argv: list[str] | None = None) -> int` using `argparse` with positional `numbers` (`nargs='*'`, `type=int`) and `--scale` (`type=int`, default `1`). Print `sum(numbers) * scale` to `stdout` and return `0`; if `numbers` is empty, write `'error: no numbers provided'` to `sys.stderr` and return `1`.",
+      "starterCode": "import argparse, sys\n\ndef main(argv: list[str] | None = None) -> int:\n    pass\n",
+      "pythonTestHarness": "import io, contextlib\nout, err = io.StringIO(), io.StringIO()\nwith contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):\n    rc1 = main([\"2\", \"3\", \"--scale\", \"4\"])\n    rc2 = main([])\nassert rc1 == 0 and out.getvalue().strip() == \"20\"\nassert rc2 == 1 and \"no numbers\" in err.getvalue().lower()\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `print('error: no numbers provided', file=sys.stderr)` when `not ns.numbers`."
+      ],
+      "explanation": "Routing data to `stdout`, errors to `stderr`, and status via integer return codes makes CLIs scriptable and testable.",
+      "solutionCode": "import argparse, sys\n\ndef main(argv: list[str] | None = None) -> int:\n    parser = argparse.ArgumentParser(prog=\"sumscale\")\n    parser.add_argument(\"numbers\", nargs=\"*\", type=int)\n    parser.add_argument(\"--scale\", type=int, default=1)\n    ns = parser.parse_args(argv)\n    if not ns.numbers:\n        print(\"error: no numbers provided\", file=sys.stderr)\n        return 1\n    print(sum(ns.numbers) * ns.scale)\n    return 0"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

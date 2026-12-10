@@ -83,6 +83,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const [libraryHydrated, setLibraryHydrated] = useState(false);
   const [installedBooks, setInstalledBooks] = useState<InstalledLibraryBook[]>([]);
+  const [installedRecordsMeta, setInstalledRecordsMeta] = useState<InstalledBookRecord[] | null>(null);
   const [installedPacks, setInstalledPacks] = useState<InstalledPackRecord[]>([]);
   const [busyBookIds, setBusyBookIds] = useState<string[]>([]);
   const [bookOpStatus, setBookOpStatus] = useState<Record<string, BookOperationKind>>({});
@@ -94,11 +95,12 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   const installedRef = useRef<InstalledLibraryBook[]>([]);
   const installedPacksRef = useRef<InstalledPackRecord[]>([]);
+  const bgHydratePromiseRef = useRef<Promise<void> | null>(null);
   const opQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const installedRecords = useMemo(
-    () => installedBooks.map((b) => b.record),
-    [installedBooks]
+    () => installedRecordsMeta ?? installedBooks.map((b) => b.record),
+    [installedRecordsMeta, installedBooks]
   );
 
   const installedEngine = useMemo(
@@ -140,6 +142,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     }
     installedRef.current = res.data.installedBooks;
     installedPacksRef.current = res.data.installedPacks;
+    setInstalledRecordsMeta(null);
     setInstalledBooks(res.data.installedBooks);
     setInstalledPacks(res.data.installedPacks);
     setLibraryError(null);
@@ -153,7 +156,54 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let bgTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resolvePriorityBookId = (): string | undefined => {
+      if (typeof window === 'undefined') return undefined;
+      const path = window.location.pathname;
+      const lessonMatch = /^\/lessons\/([^/]+)\/?$/.exec(path);
+      if (lessonMatch) {
+        return service.findCatalogBookIdForChapter(decodeURIComponent(lessonMatch[1]));
+      }
+      const courseMatch = /^\/courses\/([^/]+)\/?$/.exec(path);
+      if (courseMatch) {
+        return decodeURIComponent(courseMatch[1]);
+      }
+      return undefined;
+    };
+
     const init = async () => {
+      const priorityBookId = resolvePriorityBookId();
+      if (priorityBookId) {
+        const fastRes = await service.loadPriorityState(priorityBookId);
+        if (!active) return;
+        if (fastRes.ok) {
+          const initialBooks = fastRes.data.priorityBook ? [fastRes.data.priorityBook] : [];
+          installedRef.current = initialBooks;
+          installedPacksRef.current = fastRes.data.installedPacks;
+          setInstalledRecordsMeta(fastRes.data.installedRecords);
+          setInstalledBooks(initialBooks);
+          setInstalledPacks(fastRes.data.installedPacks);
+          setLibraryError(null);
+          setLibraryHydrated(true);
+
+          if (fastRes.data.hasPendingBooks) {
+            bgTimer = setTimeout(() => {
+              if (!active) return;
+              const p = applySnapshot().finally(() => {
+                if (bgHydratePromiseRef.current === p) {
+                  bgHydratePromiseRef.current = null;
+                }
+              });
+              bgHydratePromiseRef.current = p;
+            }, 0);
+          } else {
+            setInstalledRecordsMeta(null);
+          }
+          return;
+        }
+      }
+
       const res = await service.loadInstalledState();
       if (!active) return;
       if (!res.ok) {
@@ -163,6 +213,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
       installedRef.current = res.data.installedBooks;
       installedPacksRef.current = res.data.installedPacks;
+      setInstalledRecordsMeta(null);
       setInstalledBooks(res.data.installedBooks);
       setInstalledPacks(res.data.installedPacks);
       setLibraryError(null);
@@ -176,11 +227,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     void init();
     return () => {
       active = false;
+      if (bgTimer) clearTimeout(bgTimer);
     };
-  }, [service]);
+  }, [applySnapshot, service]);
 
   const enqueueOp = useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
-    const next = opQueueRef.current.then(fn, fn);
+    const runWithFullState = async () => {
+      if (bgHydratePromiseRef.current) {
+        await bgHydratePromiseRef.current;
+      }
+      return fn();
+    };
+    const next = opQueueRef.current.then(runWithFullState, runWithFullState);
     opQueueRef.current = next.catch(() => undefined);
     return next;
   }, []);

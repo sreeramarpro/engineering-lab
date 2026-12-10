@@ -13,7 +13,7 @@
     "build:catalog": "npx tsx scripts/build-catalog.ts",
     "build:catalog:strict": "npx tsx scripts/build-catalog.ts --strict",
     "validate:curriculum": "npx tsx scripts/validate-curriculum.ts",
-    "test": "npx tsx --test tests/package-architecture.test.ts tests/library-bookshelf.test.ts tests/zip-pack-installer.test.ts tests/public-catalog.test.ts tests/authoring-lifecycle.test.ts tests/learning-experience-engine.test.ts tests/loading-states.test.ts tests/m6-hardening.test.ts"
+    "test": "npx tsx --test tests/package-architecture.test.ts tests/library-bookshelf.test.ts tests/zip-pack-installer.test.ts tests/public-catalog.test.ts tests/authoring-lifecycle.test.ts tests/learning-experience-engine.test.ts tests/loading-states.test.ts tests/m6-hardening.test.ts tests/m7-1-performance.test.ts tests/learning-time-and-revision.test.ts tests/theme-integration.test.ts"
   },
   "keywords": [],
   "author": "",

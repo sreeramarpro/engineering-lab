@@ -7,6 +7,11 @@ import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import {
+  formatDurationCompact,
+  getTodayLearningSeconds,
+  getWeeklyLearningSeconds,
+} from '@/lib/learning-time/tracker';
 
 export function DashboardView() {
   const { state, getLessonStatus } = useLearner();
@@ -34,8 +39,29 @@ export function DashboardView() {
         return s === 'in_progress' || s === 'practiced';
       }) ?? null;
 
+    const prereqsMet = (l: (typeof orderedByWeek)[number]) =>
+      l.prerequisites.every((pid) => {
+        const p = installedEngine.getLessonById(pid);
+        if (!p) return false;
+        const ps = getLessonStatus(p);
+        return ps === 'practiced' || ps === 'mastered';
+      });
+
     const recommendedNext =
-      orderedByWeek.find((l) => getLessonStatus(l) !== 'mastered') ?? orderedByWeek[0] ?? null;
+      orderedByWeek.find((l) => getLessonStatus(l) !== 'mastered' && prereqsMet(l)) ??
+      orderedByWeek.find((l) => getLessonStatus(l) !== 'mastered') ??
+      orderedByWeek[0] ??
+      null;
+
+    const recommendedReason = recommendedNext
+      ? getLessonStatus(recommendedNext) === 'practiced'
+        ? 'Practice started — complete Mastery Challenge'
+        : getLessonStatus(recommendedNext) === 'in_progress'
+          ? 'In progress — continue where you left off'
+          : recommendedNext.prerequisites.length > 0 && prereqsMet(recommendedNext)
+            ? 'All prerequisites satisfied'
+            : 'Next in sequence'
+      : '';
 
     const currentWeekObj = recommendedNext
       ? learningWeeks.find((w) => w.week === recommendedNext.week) ?? learningWeeks[0] ?? null
@@ -62,8 +88,28 @@ export function DashboardView() {
       });
     }
 
-    const pendingExercises = installedLessons
+    const attentionItems = installedLessons
       .filter((l) => getLessonStatus(l) !== 'mastered')
+      .map((l) => {
+        const rec = state.lessonProgress[l.id];
+        const isDiff = state.difficultTopics.includes(l.id);
+        const hasUnsolvedAttempt =
+          Object.values(rec?.practiceResults ?? {}).some((r) => r.attempts > 0 && !r.solved) ||
+          Object.values(rec?.assessmentResults ?? {}).some((r) => r.attempts > 0 && !r.solved);
+        const status = getLessonStatus(l);
+        const priority = isDiff ? 0 : hasUnsolvedAttempt ? 1 : status === 'practiced' ? 2 : status === 'in_progress' ? 3 : 4;
+        const reason = isDiff
+          ? 'Flagged difficult'
+          : hasUnsolvedAttempt
+            ? 'Needs retry'
+            : status === 'practiced'
+              ? 'Mastery pending'
+              : status === 'in_progress'
+                ? 'In progress'
+                : 'Not started';
+        return { lesson: l, priority, reason };
+      })
+      .sort((a, b) => a.priority - b.priority || a.lesson.order - b.lesson.order)
       .slice(0, 6);
 
     return {
@@ -74,20 +120,24 @@ export function DashboardView() {
       overallPct,
       activeLesson,
       recommendedNext,
+      recommendedReason,
       currentWeekObj,
       capstoneDone,
       csSolved,
       last7Days,
-      pendingExercises,
+      attentionItems,
     };
   }, [
     bookProblems,
     getLessonStatus,
+    installedEngine,
     installedLessons,
     learningWeeks,
     milestones,
     state.capstoneMilestones,
     state.csProblemResults,
+    state.difficultTopics,
+    state.lessonProgress,
     state.weeklyActivity,
   ]);
 
@@ -194,7 +244,7 @@ export function DashboardView() {
               <MetricCell
                 label="Installed Mastery"
                 value={`${stats.overallPct}%`}
-                detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced`}
+                detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced · ${stats.inProgress} active`}
               />
               <MetricCell
                 label="Bookshelf"
@@ -294,6 +344,11 @@ export function DashboardView() {
                     </span>
                   </div>
                   <h3 className="text-lg font-semibold">{stats.recommendedNext.title}</h3>
+                  {stats.recommendedReason && (
+                    <div className="font-mono text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                      {stats.recommendedReason}
+                    </div>
+                  )}
                   <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     {stats.recommendedNext.shortDescription}
                   </p>
@@ -345,6 +400,7 @@ export function DashboardView() {
                   const lessons = installedLessons.filter((l) => l.courseId === course.id);
                   const mastered = lessons.filter((l) => getLessonStatus(l) === 'mastered').length;
                   const practiced = lessons.filter((l) => getLessonStatus(l) === 'practiced').length;
+                  const inProg = lessons.filter((l) => getLessonStatus(l) === 'in_progress').length;
                   const pct = lessons.length > 0 ? Math.round((mastered / lessons.length) * 100) : 0;
                   return (
                     <Link
@@ -374,13 +430,13 @@ export function DashboardView() {
                         <div className="flex-1 space-y-1">
                           <div
                             className="h-1.5 w-full overflow-hidden rounded-full"
-                            style={{ backgroundColor: 'var(--bg-elevated)' }}
+                            style={{ backgroundColor: 'var(--progress-track)' }}
                           >
                             <div
                               className="h-full rounded-full"
                               style={{
                                 width: `${pct}%`,
-                                backgroundColor: 'var(--text-primary)',
+                                backgroundColor: 'var(--progress-fill)',
                               }}
                             />
                           </div>
@@ -391,7 +447,9 @@ export function DashboardView() {
                             <span>
                               {mastered}/{lessons.length} mastered
                             </span>
-                            <span>{practiced} practiced</span>
+                            <span>
+                              {practiced} practiced{inProg > 0 ? ` · ${inProg} active` : ''}
+                            </span>
                           </div>
                         </div>
                         <ArrowRight
@@ -410,10 +468,19 @@ export function DashboardView() {
 
         {/* Bottom Editorial Grid: Pending Exercises, Capstone Milestones, Weekly Stats + Activity */}
         <section className="grid gap-8 lg:grid-cols-3">
-          {/* Pending Exercises */}
+          {/* Pending Exercises & Areas Requiring Attention */}
           <div className="space-y-3">
-            <h2 className="text-base font-semibold">Pending Exercises &amp; Mastery</h2>
-            {stats.pendingExercises.length === 0 ? (
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-semibold">Needs Attention &amp; Mastery</h2>
+              <Link
+                href="/notes?tab=revision"
+                className="font-mono text-[11px] underline-offset-4 hover:underline"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Revision Queue →
+              </Link>
+            </div>
+            {stats.attentionItems.length === 0 ? (
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 {installedCourses.length === 0
                   ? 'Install a book from the Bookshelf to see chapter exercises.'
@@ -424,15 +491,18 @@ export function DashboardView() {
                 className="divide-y border-t border-b"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                {stats.pendingExercises.map((l) => (
+                {stats.attentionItems.map(({ lesson: l, reason }) => (
                   <li key={l.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
                     <Link
                       href={`/lessons/${l.id}`}
-                      className="truncate font-medium underline-offset-4 hover:underline"
+                      className="min-w-0 flex-1 truncate font-medium underline-offset-4 hover:underline"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {l.title}
                     </Link>
+                    <span className="shrink-0 font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                      {reason}
+                    </span>
                     <StatusBadge status={getLessonStatus(l)} />
                   </li>
                 ))}
@@ -511,7 +581,7 @@ export function DashboardView() {
                         style={{
                           height: `${barH}%`,
                           backgroundColor:
-                            d.count > 0 ? 'var(--text-primary)' : 'var(--bg-elevated)',
+                            d.count > 0 ? 'var(--chart-1)' : 'var(--bg-elevated)',
                         }}
                       />
                       <span
@@ -550,6 +620,102 @@ export function DashboardView() {
               )}
             </div>
           </div>
+        </section>
+
+        {/* Active Learning Time Analytics */}
+        <section className="space-y-4 border-t pt-8" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">Active Learning Time</h2>
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                Measures active study inside lessons, labs, and capstone exercises only (pauses on tab hide, 2m idle, or browsing).
+              </p>
+            </div>
+          </div>
+
+          <div
+            className="grid divide-y rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+          >
+            <MetricCell
+              label="Today"
+              value={formatDurationCompact(getTodayLearningSeconds(state.learningTime))}
+              detail="Active study today"
+            />
+            <MetricCell
+              label="Last 7 Days"
+              value={formatDurationCompact(getWeeklyLearningSeconds(state.learningTime))}
+              detail="Rolling weekly total"
+            />
+            <MetricCell
+              label="Lifetime"
+              value={formatDurationCompact(state.learningTime?.totalActiveSeconds ?? 0)}
+              detail={`${state.learningTime?.sessions.length ?? 0} recorded sessions`}
+            />
+          </div>
+
+          {(state.learningTime?.totalActiveSeconds ?? 0) > 0 && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <div
+                className="space-y-2 rounded-lg border p-4 text-xs"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  By Book &amp; Top Chapters
+                </div>
+                <ul className="space-y-1.5">
+                  {Object.entries(state.learningTime?.byBookSeconds ?? {})
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([bookId, secs]) => (
+                      <li key={bookId} className="flex items-center justify-between gap-2">
+                        <span className="font-medium uppercase">{installedEngine.getCourseById(bookId)?.shortTitle ?? bookId}</span>
+                        <span className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+                          {formatDurationCompact(secs)}
+                        </span>
+                      </li>
+                    ))}
+                  {Object.entries(state.learningTime?.byChapterSeconds ?? {})
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 3)
+                    .map(([chapId, secs]) => (
+                      <li key={chapId} className="flex items-center justify-between gap-2 pl-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        <span className="truncate">
+                          {installedEngine.getLessonById(chapId)?.title ?? chapId}
+                        </span>
+                        <span className="shrink-0 font-mono">{formatDurationCompact(secs)}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+
+              <div
+                className="space-y-2 rounded-lg border p-4 text-xs"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  Recent Study Sessions
+                </div>
+                <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {(state.learningTime?.sessions ?? []).slice(0, 4).map((sess) => (
+                    <li key={sess.id} className="flex items-center justify-between gap-2 py-1.5">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">
+                          {sess.title ?? sess.chapterId ?? sess.activityType}
+                        </div>
+                        <div className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                          {sess.activityType}
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono" style={{ color: 'var(--text-primary)' }}>
+                        {formatDurationCompact(sess.activeSeconds)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
         </section>
 
         <footer

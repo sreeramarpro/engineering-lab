@@ -178,7 +178,7 @@ function SyntaxCodeBlock({
         tabIndex={0}
         aria-label={title ? `${title} (${language} code block)` : `${language} code block`}
         className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed focus:outline-none focus:ring-1"
-        style={{ backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
         <code>
           {lines.map((line, i) => {
@@ -190,27 +190,27 @@ function SyntaxCodeBlock({
                 key={lineNum}
                 className="flex gap-3 px-1.5"
                 style={{
-                  backgroundColor: isHighlighted ? 'rgba(255,255,255,0.09)' : 'transparent',
-                  borderLeft: isHighlighted ? '2px solid #f5f5f5' : '2px solid transparent',
+                  backgroundColor: isHighlighted ? 'var(--code-highlight-bg)' : 'transparent',
+                  borderLeft: isHighlighted ? '2px solid var(--accent)' : '2px solid transparent',
                 }}
               >
-                <span className="w-6 shrink-0 select-none text-right text-[#737373]">
+                <span className="w-6 shrink-0 select-none text-right" style={{ color: 'var(--code-muted)' }}>
                   {lineNum}
                 </span>
                 <span className="min-w-0 flex-1 whitespace-pre">
                   {tokens.map((tok, tIdx) => {
                     const color =
                       tok.kind === 'comment'
-                        ? '#737373'
+                        ? 'var(--code-comment)'
                         : tok.kind === 'keyword'
-                          ? '#ffffff'
+                          ? 'var(--code-keyword)'
                           : tok.kind === 'string'
-                            ? '#d4d4d4'
+                            ? 'var(--code-string)'
                             : tok.kind === 'number'
-                              ? '#e5e5e5'
+                              ? 'var(--code-number)'
                               : tok.kind === 'builtin'
-                                ? '#e5e5e5'
-                                : '#f5f5f5';
+                                ? 'var(--code-builtin)'
+                                : 'var(--code-text)';
                     const fontWeight = tok.kind === 'keyword' ? 600 : 400;
                     const fontStyle = tok.kind === 'comment' || tok.kind === 'string' ? 'italic' : 'normal';
                     return (

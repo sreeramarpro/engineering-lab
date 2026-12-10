@@ -370,7 +370,7 @@ export function AssessmentQuestionHost({
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-code)',
-            color: '#f5f5f5',
+            color: 'var(--code-text)',
           }}
         >
           {exercise.codeSnippet}
@@ -506,7 +506,7 @@ export function AssessmentQuestionHost({
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-code)',
-            color: '#f5f5f5',
+            color: 'var(--code-text)',
           }}
         >
           {exercise.solutionCode}

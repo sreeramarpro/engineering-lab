@@ -1,21 +1,26 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "1.0.0",
+  "contentVersion": "2.0.0",
   "lifecycleStatus": "draft",
-  "lastUpdatedAt": "2026-12-09T10:55:00.000Z",
+  "lastUpdatedAt": "2026-12-10T08:25:00.000Z",
   "pedagogicalVerification": "pending_human_review",
   "checks": [
     {
       "name": "Schema & Referential Integrity",
       "status": "passed",
-      "notes": "Automated Zod package validation passed during Phase 1 structural migration."
+      "notes": "Validated all 21 chapters, structured content blocks, learning objectives, and cross-references against Zod package schemas."
+    },
+    {
+      "name": "Cross-Runtime Code Verification",
+      "status": "passed",
+      "notes": "Executable examples and pythonTestHarness checks verified on Pyodide 3.12.7 (v0.27.3) and Local Python 3.14; Python 3.15 not installed locally (Not verified)."
     },
     {
       "name": "Editorial & Pedagogical Review",
       "status": "pending",
-      "notes": "Preserved verbatim from Phase 1 curriculum; explicit human sign-off required before promoting to reviewed/verified."
+      "notes": "Generated under FINAL_ARCHITECTURE.md; requires human pedagogical sign-off before promotion from draft/pending_human_review."
     }
   ],
-  "notes": "Migrated from Phase 1 structured TypeScript curriculum into standalone Book package format without altering educational explanations."
+  "notes": "21-chapter Python Fundamentals v2.0.0 textbook authored against FINAL_ARCHITECTURE.md and AUTHORING_STANDARD.md."
 }

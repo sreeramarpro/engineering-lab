@@ -29,6 +29,8 @@ type PendingRequest = {
   timeoutId: ReturnType<typeof setTimeout>;
 };
 
+export const DEFAULT_PYODIDE_IDLE_RELEASE_MS = 60_000;
+
 export class PyodideRunner {
   private worker: WorkerLike | null = null;
   private reqCounter = 0;
@@ -38,8 +40,14 @@ export class PyodideRunner {
   private statusListeners = new Set<(status: PyodideRuntimeStatus) => void>();
   private createWorkerFn: () => WorkerLike;
   private warmupPromise: Promise<void> | null = null;
+  private idleReleaseMs: number;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(createWorkerFn?: () => WorkerLike) {
+  constructor(
+    createWorkerFn?: () => WorkerLike,
+    options?: { idleReleaseMs?: number }
+  ) {
+    this.idleReleaseMs = options?.idleReleaseMs ?? DEFAULT_PYODIDE_IDLE_RELEASE_MS;
     this.createWorkerFn =
       createWorkerFn ??
       (() => {
@@ -48,6 +56,40 @@ export class PyodideRunner {
         }
         return new Worker('/workers/pyodide-worker.js') as unknown as WorkerLike;
       });
+  }
+
+  private clearIdleTimer() {
+    if (this.idleTimer !== null) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  private scheduleIdleReleaseIfUnused() {
+    this.clearIdleTimer();
+    if (
+      this.idleReleaseMs <= 0 ||
+      !this.worker ||
+      this.statusListeners.size > 0 ||
+      this.pending.size > 0 ||
+      this.warmupPromise !== null ||
+      this.status !== 'ready'
+    ) {
+      return;
+    }
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      if (
+        this.worker &&
+        this.statusListeners.size === 0 &&
+        this.pending.size === 0 &&
+        this.warmupPromise === null &&
+        this.status === 'ready'
+      ) {
+        this.terminateWorkerOnly();
+        this.setStatus('idle');
+      }
+    }, this.idleReleaseMs);
   }
 
   private setStatus(next: PyodideRuntimeStatus) {
@@ -64,14 +106,17 @@ export class PyodideRunner {
   }
 
   public subscribeStatus(cb: (status: PyodideRuntimeStatus) => void) {
+    this.clearIdleTimer();
     this.statusListeners.add(cb);
     cb(this.status);
     return () => {
       this.statusListeners.delete(cb);
+      this.scheduleIdleReleaseIfUnused();
     };
   }
 
   private ensureWorker(): WorkerLike {
+    this.clearIdleTimer();
     if (!this.worker) {
       this.lastError = null;
       this.setStatus('initializing');
@@ -152,6 +197,10 @@ export class PyodideRunner {
               initFailed,
             });
           }
+          if (!initFailed) {
+            this.scheduleIdleReleaseIfUnused();
+          }
+          return;
         }
       };
 
@@ -172,6 +221,7 @@ export class PyodideRunner {
   }
 
   public async warmup(timeoutMs = 45000): Promise<void> {
+    this.clearIdleTimer();
     if (this.status === 'ready') return;
     if (this.warmupPromise) return this.warmupPromise;
     if (this.status === 'error') {
@@ -198,6 +248,7 @@ export class PyodideRunner {
       if (this.warmupPromise === p) {
         this.warmupPromise = null;
       }
+      this.scheduleIdleReleaseIfUnused();
     });
     this.warmupPromise = p;
     await p;
@@ -208,6 +259,7 @@ export class PyodideRunner {
     testHarness?: string,
     timeoutMs = 10000
   ): Promise<PythonRunResult> {
+    this.clearIdleTimer();
     if (this.status === 'error') {
       this.terminateWorkerOnly();
     }
@@ -274,6 +326,7 @@ export class PyodideRunner {
   }
 
   private terminateWorkerOnly() {
+    this.clearIdleTimer();
     this.warmupPromise = null;
     if (this.worker) {
       const w = this.worker;

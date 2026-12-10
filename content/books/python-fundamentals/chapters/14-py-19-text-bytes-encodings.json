@@ -1,0 +1,400 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-19-text-bytes-encodings",
+  "slug": "text-bytes-and-encodings",
+  "bookId": "python",
+  "moduleId": "m4-modules-data",
+  "moduleTitle": "Module 4: Modules, Encodings, Files & Structured Data",
+  "order": 14,
+  "week": 7,
+  "title": "Text (`str`), Raw `bytes`, and UTF-8 Encodings",
+  "shortDescription": "Separate Unicode code points (`str`) from raw byte sequences (`bytes`), decode/encode cleanly at I/O boundaries, and avoid Windows `cp1252` mojibake.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-01-variables-types",
+    "py-16-sequences",
+    "py-09-exceptions-validation"
+  ],
+  "prerequisiteConcepts": [
+    "str",
+    "exceptions"
+  ],
+  "relatedChapters": [
+    "py-07-file-handling",
+    "py-08-http-rest-apis"
+  ],
+  "keywords": [
+    "str",
+    "bytes",
+    "UTF-8",
+    "encode",
+    "decode",
+    "UnicodeDecodeError",
+    "cp1252",
+    "I/O"
+  ],
+  "objectives": [
+    "Distinguish Unicode character strings (`str`) from raw 8-bit byte sequences (`bytes`) and trace `.encode('utf-8')` / `.decode('utf-8')`.",
+    "Handle `UnicodeDecodeError` safely at untrusted byte boundaries and explain why `encoding='utf-8'` must be explicit on Windows.",
+    "Write byte-vs-character diagnostic and safe UTF-8 decoding utilities."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-19-obj-1",
+      "statement": "Distinguish Unicode character strings (`str`) from raw 8-bit byte sequences (`bytes`) and trace `.encode('utf-8')` / `.decode('utf-8')`.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py19-p1",
+        "py19-a1"
+      ]
+    },
+    {
+      "id": "py-19-obj-2",
+      "statement": "Handle `UnicodeDecodeError` safely at untrusted byte boundaries and explain why `encoding='utf-8'` must be explicit on Windows.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py19-p2",
+        "py19-a2"
+      ]
+    },
+    {
+      "id": "py-19-obj-3",
+      "statement": "Write byte-vs-character diagnostic and safe UTF-8 decoding utilities.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py19-p3",
+        "py19-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why `str` and `bytes` Are Strictly Separate Types"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Networks and disks only store **bytes** (integers `0..255`). Humans read **text** (`str`, sequences of Unicode code points). Converting `str -> bytes` is **encoding** (`'café'.encode('utf-8')` -> 5 bytes), and `bytes -> str` is **decoding** (`raw.decode('utf-8')`)."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/python-io-layers.svg",
+      "title": "Python I/O layers and text encoding boundary",
+      "altText": "Python I/O layers and text encoding boundary",
+      "caption": "TextIOWrapper sits at the boundary between Unicode str in RAM and raw UTF-8 bytes on disk."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. The Windows `cp1252` Trap"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "On Linux, `open('data.txt')` usually defaults to UTF-8. On Windows, Python 3.12/3.14 still defaults `open()` to locale encoding (`cp1252` on many systems) unless you pass `encoding='utf-8'`! Always specify `encoding='utf-8'` explicitly on text files."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "text = \"café €\"\nencoded = text.encode(\"utf-8\")\nprint(\"str chars:\", len(text), \"utf-8 bytes:\", len(encoded), encoded)\nprint(\"decoded:\", encoded.decode(\"utf-8\"))",
+      "caption": "Character count vs UTF-8 byte count"
+    },
+    {
+      "type": "callout",
+      "variant": "important-concept",
+      "title": "Binary Files (`rb`/`wb`) Do Not Take `encoding=`",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Images, ZIPs, and PDFs are raw `bytes`, not text. Open them with `'rb'` or `'wb'` and omit `encoding=`."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-files",
+      "title": "Text vs Bytes Encoding Boundary",
+      "description": "Inspect Unicode code points vs multi-byte UTF-8 sequences.",
+      "whatYouAreSeeing": "Inspect Unicode code points vs multi-byte UTF-8 sequences."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Treating `str` as abstract Unicode text inside your program and decoding/encoding explicitly at file and network boundaries prevents mojibake and `UnicodeDecodeError` crashes."
+    ],
+    "whyItExists": "Separating `str` and `bytes` prevents silent byte-stream corruption across locales and OS platforms.",
+    "problemItSolves": "Eliminates Python 2's infamous implicit ASCII encoding bugs and makes cross-platform Windows/Linux I/O predictable.",
+    "definitions": [
+      {
+        "term": "UTF-8",
+        "definition": "Variable-width (1–4 bytes) Unicode encoding backward-compatible with ASCII."
+      },
+      {
+        "term": "`UnicodeDecodeError`",
+        "definition": "Raised when `.decode('utf-8')` encounters a byte sequence invalid under UTF-8."
+      }
+    ],
+    "realWorldExamples": [
+      "HTTP responses send `bytes` over the socket; the client inspects `Content-Type` charset (defaulting to UTF-8 for JSON) before decoding."
+    ],
+    "codeExamples": [
+      {
+        "title": "Graceful Replacement on Corrupted Logs",
+        "language": "python",
+        "code": "raw = b\"ok\\xffbad\"\nprint(raw.decode(\"utf-8\", errors=\"replace\"))  # 'ok\\ufffdbad'"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`len(text)` always equals the number of bytes `text` takes on disk.",
+        "reality": "Non-ASCII characters like `'é'` (2 bytes) or `'€'` (3 bytes) take more bytes in UTF-8 than `len(text)`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython stores `str` using PEP 393 flexible compact representation (1, 2, or 4 bytes per code point in RAM), while `bytes` is an immutable array of `uint8`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Encode Boundary",
+        "detail": "`s.encode('utf-8')` translates each code point into 1–4 UTF-8 bytes."
+      }
+    ],
+    "deepDiveNote": "CPython stores `str` using PEP 393 flexible compact representation (1, 2, or 4 bytes per code point in RAM), while `bytes` is an immutable array of `uint8`."
+  },
+  "assets": [
+    {
+      "id": "py-19-text-bytes-encodings-python-io-layers",
+      "type": "diagram",
+      "title": "Python I/O layers and text encoding boundary",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/python-io-layers.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-files",
+    "title": "Text & Bytes Layers",
+    "description": "Compare `str` length vs UTF-8 `bytes` length.",
+    "whatYouAreSeeing": "Compare `str` length vs UTF-8 `bytes` length."
+  },
+  "experiment": {
+    "title": "Measure UTF-8 Byte Lengths & Decode Errors",
+    "instructions": "Run the experiment to compare `len(s)` vs `len(s.encode('utf-8'))` and handle invalid bytes.",
+    "runtime": "pyodide",
+    "starterCode": "for sample in [\"hello\", \"café\", \"€100\", \"🐍\"]:\n    b = sample.encode(\"utf-8\")\n    print(f\"{sample!r:8} chars={len(sample)} bytes={len(b)} hex={b.hex(' ')}\")\n\nbad = b\"user=\\xff\\xfe\"\ntry:\n    bad.decode(\"utf-8\")\nexcept UnicodeDecodeError as e:\n    print(\"Strict decode failed:\", e.reason)\nprint(\"Replaced:\", bad.decode(\"utf-8\", errors=\"replace\"))\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`'🐍'` is 1 character but 4 UTF-8 bytes; invalid bytes raise `UnicodeDecodeError` in strict mode or insert `U+FFFD` with `errors='replace'`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_19_text_bytes_encodings.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_19_text_bytes_encodings.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py19-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "`str` vs `bytes` Operations",
+      "prompt": "What happens if you run `b'abc' + 'def'` in Python?",
+      "options": [
+        "Returns `b'abcdef'`",
+        "Returns `'abcdef'`",
+        "Raises `TypeError: can't concat str to bytes`",
+        "Encodes `'def'` as UTF-8 automatically"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Python never implicitly mixes `str` and `bytes`."
+      ],
+      "explanation": "You must explicitly `.encode()` or `.decode()` so both operands share the same type."
+    },
+    {
+      "id": "py19-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Cross-Platform Text `open()`",
+      "prompt": "Why should Windows and Linux developers always pass `encoding='utf-8'` when opening text files?",
+      "options": [
+        "Otherwise `open()` writes binary bytes.",
+        "Windows may default to `cp1252`, causing `UnicodeEncodeError` or mojibake when reading UTF-8 files.",
+        "`utf-8` disables buffering.",
+        "Python 3.14 requires it as a syntax rule."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Locale defaults differ between Windows and Ubuntu/macOS."
+      ],
+      "explanation": "Explicit `encoding='utf-8'` guarantees identical behavior across Windows and Linux."
+    },
+    {
+      "id": "py19-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Safe Multi-Encoding Byte Decoder",
+      "prompt": "Implement `decode_safely(raw: bytes) -> tuple[str, str]` that tries `'utf-8'` first (returning `(text, 'utf-8')`), falls back to `'utf-8'` with `errors='replace'` if invalid (returning `(text, 'utf-8-lossy')`).",
+      "starterCode": "def decode_safely(raw: bytes) -> tuple[str, str]:\n    pass\n",
+      "pythonTestHarness": "assert decode_safely(\"café\".encode(\"utf-8\")) == (\"café\", \"utf-8\")\ntext, mode = decode_safely(b\"ok\\xff!\")\nassert mode == \"utf-8-lossy\" and text.startswith(\"ok\") and text.endswith(\"!\")\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Try `raw.decode('utf-8')`; on `UnicodeDecodeError`, return `(raw.decode('utf-8', errors='replace'), 'utf-8-lossy')`."
+      ],
+      "explanation": "Explicit fallback keeps telemetry ingestion running without crashing on one corrupted byte.",
+      "solutionCode": "def decode_safely(raw: bytes) -> tuple[str, str]:\n    try:\n        return raw.decode(\"utf-8\"), \"utf-8\"\n    except UnicodeDecodeError:\n        return raw.decode(\"utf-8\", errors=\"replace\"), \"utf-8-lossy\""
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`UnicodeEncodeError: 'charmap' codec can't encode character` on Windows",
+      "cause": "`open()` defaulted to `cp1252` while writing Unicode characters.",
+      "fix": "Pass `encoding='utf-8'` to `open()` or `Path.write_text(..., encoding='utf-8')`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Every file parser, HTTP client, and subprocess wrapper crosses the `bytes <-> str` encoding boundary.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Always opens `.csv` and `.json` files with `encoding='utf-8'` so Windows and Linux CI produce identical outputs."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer encoding-boundary questions and implement a byte/character budget checker.",
+    "questions": [
+      {
+        "id": "py19-a1",
+        "questionVersion": "2.0.0",
+        "kind": "predict-output",
+        "title": "Character vs Byte Length",
+        "prompt": "What does `s = 'é'; print(len(s), len(s.encode('utf-8')))` output?",
+        "options": [
+          "`1 1`",
+          "`1 2`",
+          "`2 2`",
+          "`2 1`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`'é'` (`U+00E9`) takes 2 bytes in UTF-8."
+        ],
+        "explanation": "`len('é')` is 1 code point, while its UTF-8 encoding is 2 bytes."
+      },
+      {
+        "id": "py19-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Binary Mode",
+        "prompt": "What type does `f.read()` return when a file is opened with `open('logo.png', 'rb')`?",
+        "options": [
+          "`str`",
+          "`bytes`",
+          "`list[int]`",
+          "`bytearray`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`'b'` stands for binary mode."
+        ],
+        "explanation": "Binary mode reads and writes raw `bytes` without text decoding."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py19-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: UTF-8 Byte-Limit Truncator",
+      "prompt": "Write `truncate_utf8_bytes(text: str, max_bytes: int) -> str` that returns the longest prefix of `text` whose UTF-8 encoding is `<= max_bytes` bytes (never splitting a multi-byte character mid-sequence). Raise `ValueError` if `max_bytes < 0`.",
+      "starterCode": "def truncate_utf8_bytes(text: str, max_bytes: int) -> str:\n    pass\n",
+      "pythonTestHarness": "assert truncate_utf8_bytes(\"café\", 4) == \"caf\"\nassert truncate_utf8_bytes(\"café\", 5) == \"café\"\nassert truncate_utf8_bytes(\"🐍🐍\", 5) == \"🐍\"\nassert truncate_utf8_bytes(\"abc\", 0) == \"\"\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Encode the prefix or accumulate characters while `used + len(ch.encode('utf-8')) <= max_bytes`."
+      ],
+      "explanation": "Byte-capped protocol fields (headers, packets) must truncate on valid character boundaries so UTF-8 stays valid.",
+      "solutionCode": "def truncate_utf8_bytes(text: str, max_bytes: int) -> str:\n    if max_bytes < 0:\n        raise ValueError(\"max_bytes cannot be negative\")\n    out = []\n    used = 0\n    for ch in text:\n        size = len(ch.encode(\"utf-8\"))\n        if used + size > max_bytes:\n            break\n        out.append(ch)\n        used += size\n    return \"\".join(out)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

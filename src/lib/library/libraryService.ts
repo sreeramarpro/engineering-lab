@@ -7,6 +7,7 @@ import {
   createIndexedDBLibraryStore,
   getBookPackIds,
   LibraryIDBStore,
+  PriorityLibrarySnapshot,
 } from '@/lib/library/idbStore';
 import { buildImportPreviewPlan } from '@/lib/library/importPlanner';
 import { validateSafeAssetEntry } from '@/lib/packages/assetSecurity';
@@ -68,6 +69,8 @@ export interface ZipImportCommitOutcome {
 export interface LocalLibraryService {
   isStorageAvailable: () => boolean;
   loadInstalledState: () => Promise<LibraryActionResult<LibrarySnapshotState>>;
+  loadPriorityState: (priorityBookId: string) => Promise<LibraryActionResult<PriorityLibrarySnapshot>>;
+  findCatalogBookIdForChapter: (chapterId: string) => string | undefined;
   listCatalogBooks: (
     installedRecords: InstalledBookRecord[],
     installedBooks?: InstalledLibraryBook[]
@@ -154,6 +157,24 @@ export function createLocalLibraryService(deps?: {
 
   const loadInstalledState = async (): Promise<LibraryActionResult<LibrarySnapshotState>> => {
     return idb.readSnapshot();
+  };
+
+  const loadPriorityState = async (
+    priorityBookId: string
+  ): Promise<LibraryActionResult<PriorityLibrarySnapshot>> => {
+    return idb.readPrioritySnapshot(priorityBookId);
+  };
+
+  const findCatalogBookIdForChapter = (chapterId: string): string | undefined => {
+    for (const item of catalog.listAvailableBooks()) {
+      if (
+        item.curriculumMap.chapterOutcomes.some((c) => c.chapterId === chapterId) ||
+        item.manifest.modules.some((m) => m.chapterIds.includes(chapterId))
+      ) {
+        return item.bookId;
+      }
+    }
+    return undefined;
   };
 
   const listCatalogBooks = (
@@ -845,6 +866,8 @@ export function createLocalLibraryService(deps?: {
   return {
     isStorageAvailable,
     loadInstalledState,
+    loadPriorityState,
+    findCatalogBookIdForChapter,
     listCatalogBooks,
     listCatalogPacks,
     isBookInstalled,

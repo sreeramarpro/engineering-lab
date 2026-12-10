@@ -1,0 +1,470 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-16-sequences",
+  "slug": "sequences-lists-tuples-slicing",
+  "bookId": "python",
+  "moduleId": "m2-functions-data-structures",
+  "moduleTitle": "Module 2: Functions, Sequences & Core Collections",
+  "order": 6,
+  "week": 4,
+  "title": "Sequences: Lists, Tuples, Indexing, and Slicing",
+  "shortDescription": "Master ordered sequences, negative indexing, slice mechanics (`[start:stop:step]`), tuple unpacking, and list mutation costs.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-14-names-objects-memory",
+    "py-15-control-flow",
+    "py-02-control-flow-functions"
+  ],
+  "prerequisiteConcepts": [
+    "references",
+    "iteration"
+  ],
+  "relatedChapters": [
+    "py-03-collections",
+    "py-04-strings-comprehensions"
+  ],
+  "keywords": [
+    "list",
+    "tuple",
+    "slicing",
+    "unpacking",
+    "IndexError",
+    "append",
+    "pop",
+    "O(1)"
+  ],
+  "objectives": [
+    "Choose between mutable `list` and immutable `tuple` based on homogeneous collection vs fixed-record semantics.",
+    "Use positive/negative indexing, `[start:stop:step]` slicing, and extended unpacking (`first, *rest = seq`).",
+    "Implement sliding-window and sequence-partitioning utilities without off-by-one or aliasing bugs."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-16-obj-1",
+      "statement": "Choose between mutable `list` and immutable `tuple` based on homogeneous collection vs fixed-record semantics.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py16-p1",
+        "py16-a1"
+      ]
+    },
+    {
+      "id": "py-16-obj-2",
+      "statement": "Use positive/negative indexing, `[start:stop:step]` slicing, and extended unpacking (`first, *rest = seq`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py16-p2",
+        "py16-a2"
+      ]
+    },
+    {
+      "id": "py-16-obj-3",
+      "statement": "Implement sliding-window and sequence-partitioning utilities without off-by-one or aliasing bugs.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py16-p3",
+        "py16-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Lists vs Tuples: Semantics First, Mutability Second"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Both `list` and `tuple` are ordered sequences of object pointers (`PyObject*[]`). Use a `list` for variable-length homogeneous items you append or sort; use a `tuple` for fixed-structure records like `(host, port)` or `(lat, lon)`—and because tuples of immutables are hashable, they can serve as dictionary keys."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Slicing Creates a Shallow Copy"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "`seq[start:stop:step]` includes `start`, excludes `stop`, clamps out-of-range bounds safely instead of raising `IndexError`, and always allocates a NEW sequence object containing shallow references to the selected elements."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "events = [\"boot\", \"init\", \"listen\", \"ready\", \"shutdown\"]\nhead, *middle, tail = events\nprint(\"head:\", head, \"middle:\", middle, \"tail:\", tail)\nprint(\"last two:\", events[-2:], \"reversed:\", events[::-1])",
+      "caption": "Extended unpacking and negative/step slicing"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Operation",
+        "List Time Complexity",
+        "Notes"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "`xs[i]` / `xs[-1]`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Direct pointer array offset"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`xs.append(v)` / `xs.pop()`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1) amortized"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Resizes backing array geometrically"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`xs.insert(0, v)` / `xs.pop(0)`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Shifts every element right/left (use `collections.deque` for queues!)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "`v in xs`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Linear scan (use `set` for O(1) membership)"
+            }
+          ]
+        ]
+      ],
+      "caption": "Dynamic array cost model for Python lists"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-collections",
+      "title": "Sequence Indexing & Slicing Explorer",
+      "description": "Inspect list vs tuple memory pointers and slice bounds.",
+      "whatYouAreSeeing": "Inspect list vs tuple memory pointers and slice bounds."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Python sequences (`list`, `tuple`, `str`) share indexing, slicing, and unpacking protocols while differing in mutability and hashability."
+    ],
+    "whyItExists": "Contiguous pointer arrays (`list`/`tuple`) provide O(1) random access and cache-friendly iteration.",
+    "problemItSolves": "Unifies ordered access, negative indexing from the tail, safe range slicing, and multi-value tuple returns.",
+    "definitions": [
+      {
+        "term": "Half-Open Slice `[start:stop]`",
+        "definition": "Includes `start` and stops BEFORE `stop`, so `len(xs[a:b]) == b - a` when in bounds."
+      },
+      {
+        "term": "Starred Unpacking",
+        "definition": "`first, *rest = seq` binds `first` to element 0 and `rest` to a `list` of remaining elements."
+      }
+    ],
+    "realWorldExamples": [
+      "Log pagination uses `items[offset : offset + limit]` because Python slices never crash with `IndexError` when `offset + limit` exceeds `len(items)`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Single-Element Tuple Syntax",
+        "language": "python",
+        "code": "single = (42,)   # Trailing comma makes it a tuple!\nnot_tuple = (42) # Just int 42"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`(42)` is a 1-element tuple.",
+        "reality": "Parentheses alone group expressions; the comma creates a tuple: `(42,)`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython `list` stores an over-allocated `PyObject**` array (`ob_item`) so `append()` only reallocates occasionally, giving O(1) amortized growth.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Pointer Array",
+        "detail": "`xs[i]` computes `ob_item[i]` in constant time regardless of list length."
+      },
+      {
+        "step": 2,
+        "title": "Slice Object",
+        "detail": "`xs[1:4]` passes `slice(1, 4, None)` to `__getitem__`, which copies those pointers into a new `list`."
+      }
+    ],
+    "deepDiveNote": "CPython `list` stores an over-allocated `PyObject**` array (`ob_item`) so `append()` only reallocates occasionally, giving O(1) amortized growth."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-collections",
+    "title": "Lists & Tuples Layout",
+    "description": "Explore pointer arrays, slicing, and tuple immutability.",
+    "whatYouAreSeeing": "Explore pointer arrays, slicing, and tuple immutability."
+  },
+  "experiment": {
+    "title": "Slice Bounds, Unpacking & Single-Item Tuples",
+    "instructions": "Run the snippet to inspect `type((42))` vs `type((42,))`, slice clamping, and `pop(0)` vs `append()`.",
+    "runtime": "pyodide",
+    "starterCode": "print(type((42)), type((42,)))\nnums = [10, 20, 30, 40]\nprint(\"Out-of-bounds slice is safe:\", nums[2:999])\nfirst, *mid, last = nums\nprint(first, mid, last)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`(42)` is `int` while `(42,)` is `tuple`, `nums[2:999]` safely returns `[30, 40]`, and `mid` is `[20, 30]`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_16_sequences.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_16_sequences.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py16-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Single-Element Tuple",
+      "prompt": "Which expression creates a `tuple` containing one integer `7`?",
+      "options": [
+        "`(7)`",
+        "`(7,)`",
+        "`[7]`",
+        "`tuple(7)`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`tuple(7)` fails because `7` is not iterable."
+      ],
+      "explanation": "A trailing comma `(7,)` creates a 1-element tuple."
+    },
+    {
+      "id": "py16-p2",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "Step Slicing",
+      "prompt": "What does `print([0, 1, 2, 3, 4, 5][1:5:2])` print?",
+      "options": [
+        "[1, 3]",
+        "[1, 3, 5]",
+        "[0, 2, 4]",
+        "[2, 4]"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Start at index 1, stop before index 5, step by 2."
+      ],
+      "explanation": "Indices `1` and `3` are selected (`5` is excluded)."
+    },
+    {
+      "id": "py16-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Paginate Sequence Safely",
+      "prompt": "Implement `paginate(items: list, page: int, page_size: int) -> list` (1-based `page`) using slicing. Return `[]` if `page < 1` or `page_size <= 0`.",
+      "starterCode": "def paginate(items: list, page: int, page_size: int) -> list:\n    pass\n",
+      "pythonTestHarness": "data = [10, 20, 30, 40, 50]\nassert paginate(data, 1, 2) == [10, 20]\nassert paginate(data, 3, 2) == [50]\nassert paginate(data, 4, 2) == []\nassert paginate(data, 0, 2) == []\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "`start = (page - 1) * page_size`; slice `items[start : start + page_size]`."
+      ],
+      "explanation": "Python slicing handles partial final pages and out-of-range offsets without crashing.",
+      "solutionCode": "def paginate(items: list, page: int, page_size: int) -> list:\n    if page < 1 or page_size <= 0:\n        return []\n    start = (page - 1) * page_size\n    return items[start : start + page_size]"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ValueError: not enough values to unpack`",
+      "cause": "Unpacking `a, b = seq` when `len(seq) != 2`.",
+      "fix": "Check length or use starred unpacking `a, *rest = seq`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Pagination, sliding telemetry windows, and fixed-record coordinate tuples rely on sequence operations daily.",
+    "useCases": [
+      {
+        "role": "API Developer",
+        "scenario": "Slices query result lists cleanly for paginated JSON responses."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer sequence complexity/tuple questions and implement a sliding-window calculator.",
+    "questions": [
+      {
+        "id": "py16-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "FIFO Queue Performance",
+        "prompt": "Why is repeatedly calling `queue.pop(0)` on a 200,000-element `list` slow?",
+        "options": [
+          "Lists cannot remove index 0.",
+          "Every `pop(0)` shifts all remaining pointers one slot left in O(n) time.",
+          "`pop(0)` hashes every element.",
+          "`list` stores items in a linked list."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`list` is a contiguous array; removing the front requires shifting."
+        ],
+        "explanation": "Use `collections.deque.popleft()` for O(1) FIFO queues."
+      },
+      {
+        "id": "py16-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Tuple Mutability Edge Case",
+        "prompt": "Given `t = ([1, 2], 'ok')`, is `t[0].append(3)` legal?",
+        "options": [
+          "No, tuples freeze all nested objects.",
+          "Yes; the tuple's slot pointers cannot be reassigned, but the mutable `list` at `t[0]` can still mutate.",
+          "Yes, and `t` remains hashable.",
+          "It raises `SyntaxError`."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Tuple immutability applies to its own pointer slots, not to mutable objects inside them."
+        ],
+        "explanation": "A tuple holding a `list` cannot have its slots rebound, yet the inner `list` remains mutable (and `t` becomes unhashable)."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py16-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Sliding Window Averages",
+      "prompt": "Write `moving_averages(values: list[float], window: int) -> list[float]` returning the average of each contiguous slice of length `window`. Raise `ValueError` if `window <= 0`; return `[]` if `window > len(values)`.",
+      "starterCode": "def moving_averages(values: list[float], window: int) -> list[float]:\n    pass\n",
+      "pythonTestHarness": "assert moving_averages([2, 4, 6, 8], 2) == [3.0, 5.0, 7.0]\nassert moving_averages([1, 2], 5) == []\ntry:\n    moving_averages([1, 2], 0)\n    assert False\nexcept ValueError:\n    pass\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Iterate `i` from `0` to `len(values) - window` inclusive and slice `values[i : i + window]`."
+      ],
+      "explanation": "Half-open slicing `[i : i + window]` expresses sliding windows cleanly with zero off-by-one errors.",
+      "solutionCode": "def moving_averages(values: list[float], window: int) -> list[float]:\n    if window <= 0:\n        raise ValueError(\"window must be positive\")\n    if window > len(values):\n        return []\n    return [sum(values[i : i + window]) / window for i in range(len(values) - window + 1)]"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

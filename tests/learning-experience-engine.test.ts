@@ -29,6 +29,7 @@ import { extractAndValidateCurriculumZip } from '../src/lib/packages/zipPackageL
 import {
   computeTopicStatus,
   createInitialLearnerState,
+  loadLearnerStateWithRecovery,
   upsertExerciseAttempt,
 } from '../src/lib/storage/learnerStore';
 import type { LessonProgressRecord, PracticeExercise } from '../src/types/curriculum';
@@ -236,16 +237,24 @@ test('Content block schema & compatibility: validates all 9 block types, rejects
   assert.equal(tokens[0].kind, 'keyword');
   assert.ok(tokens.some((t) => t.kind === 'comment'));
 
-  // Legacy lesson adaptation compatibility
-  const pyBook = loadBookFromDirectory(PYTHON_BOOK_DIR);
-  assert.equal(pyBook.ok, true);
-  if (!pyBook.ok) return;
-  const legacyLesson = chapterToLesson(pyBook.book.chapters[0]);
+  // Legacy lesson adaptation compatibility (Linux book remains legacy narrative-only)
+  const LINUX_BOOK_DIR = path.join(ROOT, 'content/books/linux-fundamentals');
+  const linuxBook = loadBookFromDirectory(LINUX_BOOK_DIR);
+  assert.equal(linuxBook.ok, true);
+  if (!linuxBook.ok) return;
+  const legacyLesson = chapterToLesson(linuxBook.book.chapters[0]);
   assert.equal(getBlocksForSection(legacyLesson, 'B').length, 0);
   const adapted = adaptLegacyExplanationToContentBlocks(legacyLesson);
   assert.ok(adapted.length >= 4);
   assert.ok(adapted.some((blk) => blk.type === 'code'));
   assert.ok(adapted.some((blk) => blk.type === 'callout'));
+
+  // Python Fundamentals 2.0.0 uses native structured contentBlocks directly
+  const pyBook = loadBookFromDirectory(PYTHON_BOOK_DIR);
+  assert.equal(pyBook.ok, true);
+  if (!pyBook.ok) return;
+  const pyLesson = chapterToLesson(pyBook.book.chapters[0]);
+  assert.ok(getBlocksForSection(pyLesson, 'B').length >= 4);
 });
 
 test('Assessment engine: validates all 11 types, grading modes, invalid inputs, and prevents auto-mastery for pending human-review', () => {
@@ -385,11 +394,12 @@ test('Assessment engine: validates all 11 types, grading modes, invalid inputs, 
 });
 
 test('Persistence & versioning: preserves legacy progress for v1.0.0 and invalidates mastery cleanly on questionVersion bump', () => {
-  const pyBook = loadBookFromDirectory(PYTHON_BOOK_DIR);
-  assert.equal(pyBook.ok, true);
-  if (!pyBook.ok) return;
+  const LINUX_BOOK_DIR = path.join(ROOT, 'content/books/linux-fundamentals');
+  const linuxBook = loadBookFromDirectory(LINUX_BOOK_DIR);
+  assert.equal(linuxBook.ok, true);
+  if (!linuxBook.ok) return;
 
-  const lesson = chapterToLesson(pyBook.book.chapters[0]);
+  const lesson = chapterToLesson(linuxBook.book.chapters[0]);
   const legacyRecord: LessonProgressRecord = {
     lessonId: lesson.id,
     status: 'mastered',
@@ -427,6 +437,33 @@ test('Persistence & versioning: preserves legacy progress for v1.0.0 and invalid
     false
   );
   assert.equal(computeTopicStatus(updatedLesson, legacyRecord), 'practiced');
+
+  // Verify Python Fundamentals 2.0.0 (py-01-variables-types) invalidates old v1.0.0 mastery while preserving attempts
+  const pyBook = loadBookFromDirectory(PYTHON_BOOK_DIR);
+  assert.equal(pyBook.ok, true);
+  if (!pyBook.ok) return;
+  const py01 = pyBook.book.chapters.find((c) => c.id === 'py-01-variables-types');
+  assert.ok(py01);
+  const py01Lesson = chapterToLesson(py01);
+  const pyLegacyRecord: LessonProgressRecord = {
+    lessonId: py01Lesson.id,
+    status: 'mastered',
+    experimentRun: true,
+    visualizationExplored: true,
+    practiceResults: Object.fromEntries(
+      py01Lesson.practice.map((p) => [p.id, { attempts: 2, solved: true, hintsUsed: 1, lastUpdatedAt: new Date().toISOString() }])
+    ),
+    assessmentResults: Object.fromEntries(
+      [...py01Lesson.assessment.questions, py01Lesson.assessment.masteryChallenge].map((q) => [
+        q.id,
+        { attempts: 1, solved: true, hintsUsed: 0, lastUpdatedAt: new Date().toISOString() },
+      ])
+    ),
+    masteryChallengePassed: true,
+    lastVisitedAt: new Date().toISOString(),
+  };
+  assert.equal(computeTopicStatus(py01Lesson, pyLegacyRecord), 'practiced');
+  assert.equal(pyLegacyRecord.practiceResults['py01-p1']?.attempts, 2);
 
   // Recording a failed attempt under v2.0.0 resets solved=false without dropping attempt count
   const nextMap = upsertExerciseAttempt(
@@ -544,4 +581,144 @@ test('Benchmark Python chapter: passes validation, builds reproducible ZIP, inst
   };
   partial.masteryChallengePassed = true;
   assert.equal(computeTopicStatus(benchLesson, partial), 'mastered');
+});
+
+test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts, notes, bookmarks, difficult topics, and cross-book refs', async () => {
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  const store = new Map<string, string>();
+  const mockLs: Storage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (k: string) => store.get(k) ?? null,
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+  };
+  (globalThis as { window?: unknown }).window = { localStorage: mockLs };
+
+  try {
+    const legacyState = createInitialLearnerState('dark');
+    const legacyPyIds = [
+      'py-01-variables-types',
+      'py-02-control-flow-functions',
+      'py-03-collections',
+      'py-08-http-rest-apis',
+      'py-11-venv-dependencies',
+    ];
+    for (const id of legacyPyIds) {
+      legacyState.lessonProgress[id] = {
+        lessonId: id,
+        status: 'mastered',
+        experimentRun: true,
+        visualizationExplored: true,
+        completedSections: ['A', 'B', 'E', 'F', 'H'],
+        practiceResults: {
+          [`${id.slice(0, 2)}${id.slice(3, 5)}-p1`]: {
+            attempts: 3,
+            solved: true,
+            hintsUsed: 1,
+            lastUpdatedAt: '2026-12-09T10:00:00.000Z',
+          },
+        },
+        assessmentResults: {
+          [`${id.slice(0, 2)}${id.slice(3, 5)}-a1`]: {
+            attempts: 1,
+            solved: true,
+            hintsUsed: 0,
+            lastUpdatedAt: '2026-12-09T10:05:00.000Z',
+          },
+        },
+        masteryChallengePassed: true,
+        lastVisitedAt: '2026-12-09T10:05:00.000Z',
+        masteredAt: '2026-12-09T10:05:00.000Z',
+      };
+    }
+    legacyState.bookmarks = [
+      { id: 'bm-1', lessonId: 'py-08-http-rest-apis', label: 'HTTP & REST APIs', createdAt: '2026-12-09T10:08:00.000Z' },
+      { id: 'bm-2', lessonId: 'py-11-venv-dependencies', label: 'Virtual Environments', createdAt: '2026-12-09T10:09:00.000Z' },
+    ];
+    legacyState.difficultTopics = ['py-03-collections'];
+    legacyState.notes.push(
+      {
+        id: 'legacy-note-1',
+        lessonId: 'py-03-collections',
+        title: 'Dict vs Set hashing',
+        content: 'Keys must be hashable.',
+        isQuestion: false,
+        isDifficult: true,
+        updatedAt: '2026-12-09T10:10:00.000Z',
+      },
+      {
+        id: 'legacy-note-2',
+        lessonId: 'py-11-venv-dependencies',
+        title: 'Venv activation',
+        content: 'Check sys.prefix != sys.base_prefix.',
+        isQuestion: true,
+        isDifficult: false,
+        updatedAt: '2026-12-09T10:11:00.000Z',
+      }
+    );
+    legacyState.capstoneMilestones['m1'] = {
+      completed: true,
+      checkedCriteria: ['m1-c0'],
+      code: 'print("m1")',
+      updatedAt: '2026-12-09T10:12:00.000Z',
+    };
+
+    // Simulate schemaVersion 1 persisted payload in localStorage
+    const v1Payload = { ...legacyState, schemaVersion: 1 };
+    mockLs.setItem('engineering-lab-learner-state-v1', JSON.stringify(v1Payload));
+
+    const recovered = loadLearnerStateWithRecovery();
+    assert.equal(recovered.recoveredFromCorruption, false);
+    assert.equal(recovered.state.schemaVersion, 2);
+    for (const id of legacyPyIds) {
+      assert.ok(recovered.state.lessonProgress[id], `Missing recovered progress for ${id}`);
+    }
+    assert.deepEqual(
+      recovered.state.bookmarks.map((b) => b.lessonId),
+      ['py-08-http-rest-apis', 'py-11-venv-dependencies']
+    );
+    assert.deepEqual(recovered.state.difficultTopics, ['py-03-collections']);
+    assert.equal(recovered.state.notes.filter((n) => n.isDifficult).length, 1);
+    assert.equal(recovered.state.capstoneMilestones['m1']?.completed, true);
+
+    // Mount all 5 books and verify cross-book prerequisites and historical retention
+    const idb = createIndexedDBLibraryStore(createMockIDBFactory());
+    const lib = createLocalLibraryService({ idb });
+    const installed: Parameters<typeof lib.installBook>[1] = [];
+    for (const id of ['python', 'linux', 'git', 'networking', 'cs']) {
+      const r = await lib.installBook(id, installed);
+      assert.equal(r.ok, true);
+      if (r.ok) installed.push(r.data.record);
+    }
+    const reloadedState = await lib.loadInstalledState();
+    assert.equal(reloadedState.ok, true);
+    if (!reloadedState.ok) return;
+    const engine = lib.buildInstalledEngine(reloadedState.data.installedBooks, reloadedState.data.installedPacks);
+    for (const id of legacyPyIds) {
+      const lesson = engine.getLessonById(id);
+      assert.ok(lesson, `Preserved chapter ID ${id} missing from 2.0.0 engine`);
+      assert.equal(computeTopicStatus(lesson, recovered.state.lessonProgress[id]), 'practiced');
+      assert.equal(
+        recovered.state.lessonProgress[id].practiceResults[`${id.slice(0, 2)}${id.slice(3, 5)}-p1`]?.attempts,
+        3
+      );
+    }
+    const linux05 = engine.getLessonById('linux-05-env-packages');
+    assert.ok(linux05?.prerequisites.includes('py-11-venv-dependencies'));
+    assert.ok(engine.getLessonById('py-11-venv-dependencies'));
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+  }
 });

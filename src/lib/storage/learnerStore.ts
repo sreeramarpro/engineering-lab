@@ -1,20 +1,27 @@
 import {
   ActivityEvent,
   BookmarkEntry,
+  ColorThemeId,
   ExerciseAttemptRecord,
   LearnerBackupPayload,
   LearnerPreferences,
   LearnerState,
+  LearningActivityType,
+  LearningSessionRecord,
+  LearningTimeState,
   Lesson,
   LessonProgressRecord,
   NoteDraft,
   NoteEntry,
+  RevisionScheduleRecord,
   SaveErrorInfo,
   ThemePreference,
   TopicStatus,
 } from '@/types/curriculum';
+import { DEFAULT_COLOR_THEME, resolveColorTheme } from '@/lib/theme/themes';
 import type { GradingMode } from '@/types/assessment';
 import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
+import { createEmptyLearningTimeState, ELIGIBLE_LEARNING_ACTIVITIES } from '@/lib/learning-time/tracker';
 
 export const CURRENT_SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'engineering-lab-learner-state-v1';
@@ -33,10 +40,13 @@ export function getTodayKey(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function createInitialLearnerState(theme: ThemePreference = 'dark'): LearnerState {
+export function createInitialLearnerState(
+  theme: ThemePreference = 'dark',
+  colorTheme: ColorThemeId = DEFAULT_COLOR_THEME
+): LearnerState {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    preferences: { theme },
+    preferences: { theme, colorTheme },
     lessonProgress: {},
     csProblemResults: {},
     capstoneMilestones: {},
@@ -46,6 +56,8 @@ export function createInitialLearnerState(theme: ThemePreference = 'dark'): Lear
     difficultTopics: [],
     activityLog: [],
     weeklyActivity: {},
+    learningTime: createEmptyLearningTimeState(),
+    revisionSchedules: {},
   };
 }
 
@@ -131,12 +143,13 @@ function sanitizeCapstoneMilestones(raw: unknown): LearnerState['capstoneMilesto
 }
 
 function sanitizePreferences(raw: unknown): LearnerPreferences {
-  if (!isPlainObject(raw)) return { theme: 'dark' };
+  if (!isPlainObject(raw)) return { theme: 'dark', colorTheme: DEFAULT_COLOR_THEME };
   const theme =
     raw.theme === 'light' || raw.theme === 'dark' || raw.theme === 'light dark'
       ? raw.theme
       : 'dark';
-  return { theme };
+  const colorTheme = resolveColorTheme(raw.colorTheme);
+  return { theme, colorTheme };
 }
 
 function sanitizeNoteDraft(raw: unknown): NoteDraft | null {
@@ -214,6 +227,107 @@ function sanitizeActivityLog(raw: unknown): ActivityEvent[] {
   return clean;
 }
 
+function sanitizeSecondsMap(raw: unknown): Record<string, number> {
+  if (!isPlainObject(raw)) return {};
+  const clean: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      clean[k] = Math.floor(v);
+    }
+  }
+  return clean;
+}
+
+function sanitizeLearningTime(raw: unknown): LearningTimeState {
+  const empty = createEmptyLearningTimeState();
+  if (!isPlainObject(raw)) return empty;
+  const dailySeconds = sanitizeSecondsMap(raw.dailySeconds);
+  const byBookSeconds = sanitizeSecondsMap(raw.byBookSeconds);
+  const byChapterSeconds = sanitizeSecondsMap(raw.byChapterSeconds);
+  const byActivitySeconds: Record<LearningActivityType, number> = { ...empty.byActivitySeconds };
+  if (isPlainObject(raw.byActivitySeconds)) {
+    for (const act of ELIGIBLE_LEARNING_ACTIVITIES) {
+      const val = raw.byActivitySeconds[act];
+      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        byActivitySeconds[act] = Math.floor(val);
+      }
+    }
+  }
+  const sessions: LearningSessionRecord[] = [];
+  if (Array.isArray(raw.sessions)) {
+    for (const s of raw.sessions.slice(0, 100)) {
+      if (
+        !isPlainObject(s) ||
+        typeof s.id !== 'string' ||
+        typeof s.activityType !== 'string' ||
+        !ELIGIBLE_LEARNING_ACTIVITIES.includes(s.activityType as LearningActivityType) ||
+        typeof s.activeSeconds !== 'number' ||
+        !Number.isFinite(s.activeSeconds)
+      ) {
+        continue;
+      }
+      sessions.push({
+        id: s.id,
+        activityType: s.activityType as LearningActivityType,
+        bookId: typeof s.bookId === 'string' ? s.bookId : undefined,
+        chapterId: typeof s.chapterId === 'string' ? s.chapterId : undefined,
+        title: typeof s.title === 'string' ? s.title : undefined,
+        startedAt: typeof s.startedAt === 'string' ? s.startedAt : new Date().toISOString(),
+        endedAt: typeof s.endedAt === 'string' ? s.endedAt : new Date().toISOString(),
+        activeSeconds: Math.max(0, Math.floor(s.activeSeconds)),
+      });
+    }
+  }
+  const rawTotal =
+    typeof raw.totalActiveSeconds === 'number' && Number.isFinite(raw.totalActiveSeconds)
+      ? Math.max(0, Math.floor(raw.totalActiveSeconds))
+      : 0;
+  const dailySum = Object.values(dailySeconds).reduce((a, b) => a + b, 0);
+  return {
+    totalActiveSeconds: Math.max(rawTotal, dailySum),
+    dailySeconds,
+    byBookSeconds,
+    byChapterSeconds,
+    byActivitySeconds,
+    sessions,
+  };
+}
+
+function sanitizeRevisionSchedules(raw: unknown): Record<string, RevisionScheduleRecord> {
+  if (!isPlainObject(raw)) return {};
+  const clean: Record<string, RevisionScheduleRecord> = {};
+  for (const [lessonId, rec] of Object.entries(raw)) {
+    if (!isPlainObject(rec) || typeof rec.dueAt !== 'string') continue;
+    const conf =
+      rec.lastConfidence === 'again' ||
+      rec.lastConfidence === 'hard' ||
+      rec.lastConfidence === 'good' ||
+      rec.lastConfidence === 'easy'
+        ? rec.lastConfidence
+        : 'good';
+    clean[lessonId] = {
+      lessonId: typeof rec.lessonId === 'string' ? rec.lessonId : lessonId,
+      intervalDays:
+        typeof rec.intervalDays === 'number' && Number.isFinite(rec.intervalDays) && rec.intervalDays >= 1
+          ? Math.round(rec.intervalDays)
+          : 1,
+      repetitions:
+        typeof rec.repetitions === 'number' && Number.isFinite(rec.repetitions) && rec.repetitions >= 0
+          ? Math.floor(rec.repetitions)
+          : 0,
+      easeFactor:
+        typeof rec.easeFactor === 'number' && Number.isFinite(rec.easeFactor) && rec.easeFactor >= 1.3
+          ? rec.easeFactor
+          : 2.5,
+      dueAt: rec.dueAt,
+      lastReviewedAt:
+        typeof rec.lastReviewedAt === 'string' ? rec.lastReviewedAt : new Date().toISOString(),
+      lastConfidence: conf,
+    };
+  }
+  return clean;
+}
+
 export function migrateLearnerState(raw: unknown): {
   state: LearnerState;
   migratedFrom?: number;
@@ -270,6 +384,8 @@ export function migrateLearnerState(raw: unknown): {
     difficultTopics,
     activityLog,
     weeklyActivity,
+    learningTime: sanitizeLearningTime(raw.learningTime),
+    revisionSchedules: sanitizeRevisionSchedules(raw.revisionSchedules),
   };
 
   return {
@@ -732,6 +848,56 @@ export function mergeLearnerStates(
       ? diskState.preferences
       : localState.preferences;
 
+  const dTime = diskState.learningTime ?? createEmptyLearningTimeState();
+  const lTime = localState.learningTime ?? createEmptyLearningTimeState();
+  const sessionMap = new Map<string, LearningSessionRecord>();
+  for (const s of [...dTime.sessions, ...lTime.sessions]) {
+    const existing = sessionMap.get(s.id);
+    if (!existing || s.activeSeconds >= existing.activeSeconds) {
+      sessionMap.set(s.id, s);
+    }
+  }
+  const mergedSessions = Array.from(sessionMap.values())
+    .sort((a, b) => parseIsoMs(b.endedAt) - parseIsoMs(a.endedAt))
+    .slice(0, 100);
+  const mergeMaxMap = (a: Record<string, number>, b: Record<string, number>) => {
+    const out: Record<string, number> = { ...a };
+    for (const [k, v] of Object.entries(b)) {
+      out[k] = Math.max(out[k] ?? 0, v);
+    }
+    return out;
+  };
+  const mergedDailySeconds = mergeMaxMap(dTime.dailySeconds, lTime.dailySeconds);
+  const mergedByActivity = { ...dTime.byActivitySeconds };
+  for (const act of ELIGIBLE_LEARNING_ACTIVITIES) {
+    mergedByActivity[act] = Math.max(
+      dTime.byActivitySeconds[act] ?? 0,
+      lTime.byActivitySeconds[act] ?? 0
+    );
+  }
+  const mergedLearningTime: LearningTimeState = {
+    totalActiveSeconds: Math.max(
+      dTime.totalActiveSeconds,
+      lTime.totalActiveSeconds,
+      Object.values(mergedDailySeconds).reduce((a, b) => a + b, 0)
+    ),
+    dailySeconds: mergedDailySeconds,
+    byBookSeconds: mergeMaxMap(dTime.byBookSeconds, lTime.byBookSeconds),
+    byChapterSeconds: mergeMaxMap(dTime.byChapterSeconds, lTime.byChapterSeconds),
+    byActivitySeconds: mergedByActivity,
+    sessions: mergedSessions,
+  };
+
+  const dRevs = diskState.revisionSchedules ?? {};
+  const lRevs = localState.revisionSchedules ?? {};
+  const revisionSchedules: Record<string, RevisionScheduleRecord> = { ...dRevs };
+  for (const [lid, rec] of Object.entries(lRevs)) {
+    const existing = revisionSchedules[lid];
+    if (!existing || parseIsoMs(rec.lastReviewedAt) >= parseIsoMs(existing.lastReviewedAt)) {
+      revisionSchedules[lid] = rec;
+    }
+  }
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     lastSavedAt: localState.lastSavedAt ?? diskState.lastSavedAt,
@@ -745,6 +911,8 @@ export function mergeLearnerStates(
     difficultTopics,
     activityLog,
     weeklyActivity,
+    learningTime: mergedLearningTime,
+    revisionSchedules,
   };
 }
 

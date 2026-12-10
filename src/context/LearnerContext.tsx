@@ -10,15 +10,25 @@ import React, {
 } from 'react';
 import {
   BookmarkEntry,
+  ColorThemeId,
   LearnerState,
   Lesson,
   NoteDraft,
   NoteEntry,
+  RevisionConfidence,
   SaveErrorInfo,
   SaveStatus,
   ThemePreference,
   TopicStatus,
 } from '@/types/curriculum';
+import {
+  APPEARANCE_STORAGE_KEY,
+  applyThemeRootAttributes,
+  COLOR_THEME_STORAGE_KEY,
+  DEFAULT_COLOR_THEME,
+  isValidColorTheme,
+  resolveColorTheme,
+} from '@/lib/theme/themes';
 import {
   appendActivity,
   computeTopicStatus,
@@ -41,6 +51,11 @@ import {
   isAttemptCurrentForVersion,
 } from '@/lib/assessment/evaluator';
 import { useOptionalLibrary } from '@/context/LibraryContext';
+import {
+  ActiveLearningSession,
+  applyLearningDelta,
+} from '@/lib/learning-time/tracker';
+import { deferReviewByDays, scheduleNextReview } from '@/lib/revision/scheduler';
 
 const TEXT_DEBOUNCE_MS = 350;
 
@@ -111,21 +126,35 @@ interface LearnerContextValue {
   toggleBookmark: (lessonId: string, label: string, section?: string) => void;
   isBookmarked: (lessonId: string) => boolean;
   toggleDifficultTopic: (lessonId: string) => void;
+  recordLearningTimeDelta: (params: {
+    session: ActiveLearningSession;
+    deltaSeconds: number;
+    dateKey: string;
+    endedAtMs: number;
+  }) => void;
+  recordRevisionReview: (lessonId: string, confidence: RevisionConfidence) => void;
+  deferRevisionReview: (lessonId: string, days: number) => void;
   setThemePreference: (theme: ThemePreference) => void;
+  setColorThemePreference: (colorTheme: ColorThemeId) => void;
   importLearnerState: (nextState: LearnerState) => boolean;
   resetAllProgress: () => boolean;
 }
 
 const LearnerContext = createContext<LearnerContextValue | null>(null);
 
-function syncThemeDom(theme: ThemePreference) {
+function syncThemeDom(theme: ThemePreference, colorTheme?: ColorThemeId) {
   if (typeof document === 'undefined') return;
   const meta = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
   if (meta) {
     meta.content = theme;
   }
+  const resolvedColorTheme = resolveColorTheme(colorTheme);
+  applyThemeRootAttributes(document.documentElement, theme, resolvedColorTheme);
   try {
-    window.localStorage.setItem('color-scheme', theme);
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, theme);
+    if (colorTheme !== undefined) {
+      window.localStorage.setItem(COLOR_THEME_STORAGE_KEY, resolvedColorTheme);
+    }
   } catch {
     // Theme still applies visually even if storage is blocked
   }
@@ -260,21 +289,35 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     const loaded = loadLearnerStateWithRecovery();
     let initialState = loaded.state;
 
-    // If no stored learner record yet, adopt any existing DOM/localStorage color-scheme
+    // If no stored learner record yet, adopt any existing DOM/localStorage color-scheme & colorTheme
     if (!loaded.hasStoredData) {
       try {
-        const savedTheme = window.localStorage.getItem('color-scheme');
-        if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'light dark') {
-          initialState = {
-            ...initialState,
-            preferences: { ...initialState.preferences, theme: savedTheme },
-          };
-        }
+        const savedTheme = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
+        const savedColorTheme = window.localStorage.getItem(COLOR_THEME_STORAGE_KEY);
+        const nextTheme =
+          savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'light dark'
+            ? savedTheme
+            : initialState.preferences.theme;
+        const nextColorTheme = isValidColorTheme(savedColorTheme)
+          ? savedColorTheme
+          : initialState.preferences.colorTheme ?? DEFAULT_COLOR_THEME;
+        initialState = {
+          ...initialState,
+          preferences: {
+            ...initialState.preferences,
+            theme: nextTheme,
+            colorTheme: nextColorTheme,
+          },
+        };
+        syncThemeDom(nextTheme, nextColorTheme);
       } catch {
         // Ignore storage read error
       }
-    } else if (initialState.preferences?.theme) {
-      syncThemeDom(initialState.preferences.theme);
+    } else if (initialState.preferences) {
+      syncThemeDom(
+        initialState.preferences.theme,
+        resolveColorTheme(initialState.preferences.colorTheme)
+      );
     }
 
     latestStateRef.current = initialState;
@@ -348,6 +391,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   // Sync changes made in other browser tabs safely without overwriting uncommitted local drafts
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
+      if (e.key === COLOR_THEME_STORAGE_KEY) {
+        const nextColorTheme = resolveColorTheme(e.newValue);
+        if (typeof document !== 'undefined') {
+          document.documentElement.dataset.colorTheme = nextColorTheme;
+        }
+        return;
+      }
       if (e.key !== STORAGE_KEY) return;
       if (!e.newValue) {
         if (debounceTimerRef.current) {
@@ -357,7 +407,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         hasPendingWriteRef.current = false;
         clearDirtyMask();
         const theme = latestStateRef.current.preferences?.theme ?? 'dark';
-        const resetState = createInitialLearnerState(theme);
+        const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+        const resetState = createInitialLearnerState(theme, colorTheme);
         latestStateRef.current = resetState;
         lastSyncedAtRef.current = null;
         setState(resetState);
@@ -395,7 +446,10 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
           setSaveStatus('saved');
           setSaveError(null);
           if (incoming.preferences?.theme) {
-            syncThemeDom(incoming.preferences.theme);
+            syncThemeDom(
+              incoming.preferences.theme,
+              resolveColorTheme(incoming.preferences.colorTheme)
+            );
           }
         }
       } catch {
@@ -1090,11 +1144,76 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const setThemePreference = useCallback(
     (theme: ThemePreference) => {
       dirtyMaskRef.current.themeChanged = true;
-      syncThemeDom(theme);
+      const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+      syncThemeDom(theme, colorTheme);
       commitImmediate((prev) => ({
         ...prev,
         preferences: { ...prev.preferences, theme },
       }));
+    },
+    [commitImmediate]
+  );
+
+  const setColorThemePreference = useCallback(
+    (colorTheme: ColorThemeId) => {
+      const resolved = resolveColorTheme(colorTheme);
+      dirtyMaskRef.current.themeChanged = true;
+      const theme = latestStateRef.current.preferences?.theme ?? 'dark';
+      syncThemeDom(theme, resolved);
+      commitImmediate((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, colorTheme: resolved },
+      }));
+    },
+    [commitImmediate]
+  );
+
+  const recordLearningTimeDelta = useCallback(
+    (params: {
+      session: ActiveLearningSession;
+      deltaSeconds: number;
+      dateKey: string;
+      endedAtMs: number;
+    }) => {
+      if (params.deltaSeconds <= 0) return;
+      commitImmediate((prev) => ({
+        ...prev,
+        learningTime: applyLearningDelta(prev.learningTime, params),
+      }));
+    },
+    [commitImmediate]
+  );
+
+  const recordRevisionReview = useCallback(
+    (lessonId: string, confidence: RevisionConfidence) => {
+      commitImmediate((prev) => {
+        const prevSched = prev.revisionSchedules?.[lessonId];
+        const nextSched = scheduleNextReview(prevSched, lessonId, confidence);
+        return {
+          ...prev,
+          revisionSchedules: {
+            ...(prev.revisionSchedules ?? {}),
+            [lessonId]: nextSched,
+          },
+        };
+      });
+    },
+    [commitImmediate]
+  );
+
+  const deferRevisionReview = useCallback(
+    (lessonId: string, days: number) => {
+      commitImmediate((prev) => {
+        const prevSched = prev.revisionSchedules?.[lessonId];
+        const nextSched = deferReviewByDays(prevSched, lessonId, days);
+        return {
+          ...prev,
+          revisionSchedules: {
+            ...(prev.revisionSchedules ?? {}),
+            [lessonId]: nextSched,
+          },
+        };
+      });
     },
     [commitImmediate]
   );
@@ -1105,7 +1224,10 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       latestStateRef.current = nextState;
       setState(nextState);
       setRecoveryNotice(null);
-      syncThemeDom(nextState.preferences?.theme ?? 'dark');
+      syncThemeDom(
+        nextState.preferences?.theme ?? 'dark',
+        resolveColorTheme(nextState.preferences?.colorTheme)
+      );
       return persistNow(nextState, { bypassMerge: true });
     },
     [ensureHydratedSync, persistNow]
@@ -1114,11 +1236,12 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const resetAllProgress = useCallback((): boolean => {
     ensureHydratedSync();
     const theme = latestStateRef.current.preferences?.theme ?? 'dark';
-    const empty = createInitialLearnerState(theme);
+    const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+    const empty = createInitialLearnerState(theme, colorTheme);
     latestStateRef.current = empty;
     setState(empty);
     setRecoveryNotice(null);
-    syncThemeDom(theme);
+    syncThemeDom(theme, colorTheme);
     return persistNow(empty, { bypassMerge: true });
   }, [ensureHydratedSync, persistNow]);
 
@@ -1155,7 +1278,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         toggleBookmark,
         isBookmarked,
         toggleDifficultTopic,
+        recordLearningTimeDelta,
+        recordRevisionReview,
+        deferRevisionReview,
         setThemePreference,
+        setColorThemePreference,
         importLearnerState,
         resetAllProgress,
       }}

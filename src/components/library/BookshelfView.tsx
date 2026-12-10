@@ -400,7 +400,7 @@ export function BookshelfView() {
                   type="button"
                   onClick={() => setFilterMode(tab.id)}
                   aria-pressed={active}
-                  className="rounded px-2.5 py-1 font-medium transition-colors"
+                  className="min-h-[34px] rounded px-2.5 py-1 font-medium transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
                     color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -700,10 +700,27 @@ function BookCatalogCard({
             )}
             {savedChapterCount > 0 && (
               <span style={{ color: 'var(--text-primary)' }}>
-                Saved progress: {masteredCount}/{book.chapterCount} mastered ({savedChapterCount} visited)
+                {masteredCount}/{book.chapterCount} mastered · {savedChapterCount} visited
               </span>
             )}
           </div>
+
+          {(book.installed || savedChapterCount > 0) && book.chapterCount > 0 && (
+            <div className="max-w-sm space-y-1 pt-0.5">
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: 'var(--bg-elevated)' }}
+              >
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{
+                    width: `${Math.round((masteredCount / book.chapterCount) * 100)}%`,
+                    backgroundColor: 'var(--text-primary)',
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
           {book.learningOutcomes.length > 0 && (
             <div className="pt-1">

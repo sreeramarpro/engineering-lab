@@ -279,8 +279,16 @@ export interface SaveErrorInfo {
 
 export type ThemePreference = 'dark' | 'light' | 'light dark';
 
+export type ColorThemeId =
+  | 'midnight-observatory'
+  | 'nordic-earth'
+  | 'kyoto-after-rain'
+  | 'mediterranean-studio'
+  | 'electric-blueprint';
+
 export interface LearnerPreferences {
   theme: ThemePreference;
+  colorTheme?: ColorThemeId;
 }
 
 export interface NoteDraft {
@@ -331,6 +339,45 @@ export interface ActivityEvent {
   lessonId?: string;
 }
 
+export type LearningActivityType =
+  | 'reading'
+  | 'coding'
+  | 'experiment'
+  | 'assessment'
+  | 'project';
+
+export interface LearningSessionRecord {
+  id: string;
+  activityType: LearningActivityType;
+  bookId?: string;
+  chapterId?: string;
+  title?: string;
+  startedAt: string;
+  endedAt: string;
+  activeSeconds: number;
+}
+
+export interface LearningTimeState {
+  totalActiveSeconds: number;
+  dailySeconds: Record<string, number>; // YYYY-MM-DD -> active seconds
+  byBookSeconds: Record<string, number>; // bookId -> active seconds
+  byChapterSeconds: Record<string, number>; // chapterId/lessonId -> active seconds
+  byActivitySeconds: Record<LearningActivityType, number>;
+  sessions: LearningSessionRecord[];
+}
+
+export type RevisionConfidence = 'again' | 'hard' | 'good' | 'easy';
+
+export interface RevisionScheduleRecord {
+  lessonId: string;
+  intervalDays: number;
+  repetitions: number;
+  easeFactor: number;
+  dueAt: string;
+  lastReviewedAt: string;
+  lastConfidence: RevisionConfidence;
+}
+
 export interface LearnerState {
   schemaVersion: number;
   lastSavedAt?: string;
@@ -352,6 +399,8 @@ export interface LearnerState {
   difficultTopics: string[];
   activityLog: ActivityEvent[];
   weeklyActivity: Record<string, number>; // YYYY-MM-DD -> completed exercises/events count
+  learningTime?: LearningTimeState;
+  revisionSchedules?: Record<string, RevisionScheduleRecord>;
 }
 
 export interface LearnerBackupPayload {

@@ -66,16 +66,56 @@ export default function CoursePage({
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {course.description}
           </p>
+          {(() => {
+            const allLessons = course.modules.flatMap((m) =>
+              m.lessonIds.map((lid) => installedEngine.getLessonById(lid)).filter(Boolean)
+            );
+            const mastered = allLessons.filter((l) => l && getLessonStatus(l) === 'mastered').length;
+            const practiced = allLessons.filter((l) => l && getLessonStatus(l) === 'practiced').length;
+            const inProg = allLessons.filter((l) => l && getLessonStatus(l) === 'in_progress').length;
+            const notStarted = Math.max(0, allLessons.length - mastered - practiced - inProg);
+            const pct = allLessons.length > 0 ? Math.round((mastered / allLessons.length) * 100) : 0;
+            return (
+              <div className="space-y-2 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                  <span style={{ color: 'var(--text-primary)' }}>
+                    <strong>{pct}% mastered</strong> · {mastered}/{allLessons.length} chapters
+                  </span>
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {practiced} practiced · {inProg} in progress · {notStarted} not started
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--progress-track)' }}>
+                  <div
+                    className="h-full transition-all"
+                    style={{ width: `${pct}%`, backgroundColor: 'var(--progress-fill)' }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
         </header>
 
         <div className="space-y-8">
-          {course.modules.map((mod) => (
+          {course.modules.map((mod) => {
+            const modLessons = mod.lessonIds
+              .map((lid) => installedEngine.getLessonById(lid))
+              .filter(Boolean);
+            const modMastered = modLessons.filter((l) => l && getLessonStatus(l) === 'mastered').length;
+            const modStarted = modLessons.filter((l) => l && getLessonStatus(l) !== 'not_started').length;
+            return (
             <section key={mod.id} className="space-y-3">
-              <div>
-                <h2 className="text-lg font-semibold">{mod.title}</h2>
-                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {mod.description}
-                </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold">{mod.title}</h2>
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    {mod.description}
+                  </p>
+                </div>
+                <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {modMastered}/{modLessons.length} mastered
+                  {modStarted > modMastered ? ` · ${modStarted - modMastered} active` : ''}
+                </span>
               </div>
 
               <div
@@ -134,7 +174,8 @@ export default function CoursePage({
                 })}
               </div>
             </section>
-          ))}
+            );
+          })}
         </div>
 
         {/* Book Practice Problem Bank (when book provides weekly/integrated problems) */}

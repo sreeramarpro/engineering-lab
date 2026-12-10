@@ -83,7 +83,7 @@ export function ShortAnswerRubricRenderer({
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-code)',
-            color: '#f5f5f5',
+            color: 'var(--code-text)',
           }}
         >
           {exercise.localCommands.map((cmd, idx) => (

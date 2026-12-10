@@ -1,23 +1,77 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "1.0.0",
+  "contentVersion": "2.0.0",
   "references": [
     {
-      "id": "ref-py-docs",
+      "id": "ref-py-docs-314",
       "title": "Python 3.14 Official Documentation",
       "url": "https://docs.python.org/3.14/",
       "kind": "official-docs",
-      "notes": "Primary reference for Python 3.14 standard library, data model, and built-in types."
+      "notes": "Primary reference for standard library modules, built-in types, and language semantics."
+    },
+    {
+      "id": "ref-py-datamodel",
+      "title": "Python Data Model Reference",
+      "url": "https://docs.python.org/3.14/reference/datamodel.html",
+      "kind": "official-docs",
+      "notes": "Authoritative specification of objects, identity, mutability, and special dunder methods.",
+      "chapterIds": [
+        "py-14-names-objects-memory",
+        "py-06-oop-basics",
+        "py-18-inheritance-data-model"
+      ]
+    },
+    {
+      "id": "ref-pep8",
+      "title": "PEP 8 — Style Guide for Python Code",
+      "url": "https://peps.python.org/pep-0008/",
+      "kind": "specification",
+      "notes": "Naming, `is None` comparisons, and clean module conventions.",
+      "chapterIds": [
+        "py-01-variables-types",
+        "py-05-modules-packages"
+      ]
+    },
+    {
+      "id": "ref-pep484-604",
+      "title": "PEP 484 & PEP 604 — Type Hints & Union Syntax",
+      "url": "https://peps.python.org/pep-0604/",
+      "kind": "specification",
+      "notes": "Type annotations and `X | Y` union syntax.",
+      "chapterIds": [
+        "py-12-typing-pytest"
+      ]
     },
     {
       "id": "ref-pytest-docs",
       "title": "pytest Documentation",
       "url": "https://docs.pytest.org/",
       "kind": "tool",
-      "notes": "Unit testing framework covered in Module 2.",
+      "notes": "Fixtures, parametrization, and `pytest.raises` testing patterns.",
       "chapterIds": [
         "py-12-typing-pytest"
+      ]
+    },
+    {
+      "id": "ref-rfc-8259-9110",
+      "title": "RFC 8259 (JSON) & RFC 9110 (HTTP Semantics)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "kind": "specification",
+      "notes": "HTTP methods, status-code semantics, idempotency, and JSON interchange rules.",
+      "chapterIds": [
+        "py-20-json-csv",
+        "py-08-http-rest-apis"
+      ]
+    },
+    {
+      "id": "ref-pyodide-docs",
+      "title": "Pyodide v0.27 Runtime Notes (Python 3.12.7 WebAssembly)",
+      "url": "https://pyodide.org/en/0.27.3/",
+      "kind": "tool",
+      "notes": "Documents the pinned in-browser WebAssembly execution environment.",
+      "chapterIds": [
+        "py-13-programs-and-interpreter"
       ]
     }
   ]

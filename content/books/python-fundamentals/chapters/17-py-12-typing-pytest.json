@@ -1,0 +1,386 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-12-typing-pytest",
+  "slug": "type-hints-and-testing-pytest",
+  "bookId": "python",
+  "moduleId": "m5-engineering-practice",
+  "moduleTitle": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+  "order": 17,
+  "week": 8,
+  "title": "Type Hints, Static Checks, and Automated Testing",
+  "shortDescription": "Use PEP 484/604 type annotations (`list[str]`, `int | None`) for static clarity, and write deterministic unit tests with `unittest`/`pytest` patterns, fixtures, and edge-case assertions.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "py-09-exceptions-validation",
+    "py-18-inheritance-data-model",
+    "py-05-modules-packages"
+  ],
+  "prerequisiteConcepts": [
+    "functions",
+    "exceptions",
+    "modules"
+  ],
+  "relatedChapters": [
+    "py-10-logging-debugging",
+    "py-08-http-rest-apis"
+  ],
+  "keywords": [
+    "type hints",
+    "pytest",
+    "unittest",
+    "assert",
+    "Optional",
+    "Union",
+    "fixture",
+    "edge case"
+  ],
+  "objectives": [
+    "Write accurate Python type hints (`list[int]`, `dict[str, float]`, `str | None`) and understand that CPython does not enforce hints at runtime.",
+    "Design unit tests covering normal paths, boundary inputs, and expected exceptions (`pytest.raises` / `assertRaises`).",
+    "Write self-contained test suites that catch subtle off-by-one or validation bugs in target functions."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-12-typing-pytest-obj-1",
+      "statement": "Write accurate Python type hints (`list[int]`, `dict[str, float]`, `str | None`) and understand that CPython does not enforce hints at runtime.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py12-p1",
+        "py12-a1"
+      ]
+    },
+    {
+      "id": "py-12-typing-pytest-obj-2",
+      "statement": "Design unit tests covering normal paths, boundary inputs, and expected exceptions (`pytest.raises` / `assertRaises`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py12-p2",
+        "py12-a2"
+      ]
+    },
+    {
+      "id": "py-12-typing-pytest-obj-3",
+      "statement": "Write self-contained test suites that catch subtle off-by-one or validation bugs in target functions.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py12-p3",
+        "py12-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Type Hints Are Contracts for Humans & Static Checkers"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python remains dynamically typed at runtime: `def add(a: int, b: int) -> int:` will still run if someone passes strings unless a static checker (`mypy` / `pyright`) or runtime validator checks it. Type annotations document exact expectations and catch mismatches across large codebases before deployment."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Automated Testing with `pytest` & Standard `unittest`"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Manual `print()` checks don't scale. Automated tests assert expected return values, empty/boundary cases, and error conditions (`with pytest.raises(ValueError):` or `unittest.TestCase.assertRaises`). Write tests against **behavior**, not internal variable names."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import unittest\n\ndef discount_cents(price_cents: int, pct: int) -> int:\n    if price_cents < 0 or not (0 <= pct <= 100):\n        raise ValueError(\"invalid price or percentage\")\n    return price_cents - (price_cents * pct) // 100\n\nclass TestDiscount(unittest.TestCase):\n    def test_standard(self) -> None:\n        self.assertEqual(discount_cents(1000, 15), 850)\n    def test_invalid_pct(self) -> None:\n        with self.assertRaises(ValueError):\n            discount_cents(1000, 105)",
+      "caption": "Type-annotated business logic paired with deterministic unit tests"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Pyodide vs Local `pytest`",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In the browser sandbox, `unittest` and plain `assert` run out of the box without extra installs. Locally in your `.venv`, `pip install pytest` lets you run `pytest -v` with zero boilerplate."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-typing-pytest",
+      "title": "Type Hints & Test Coverage Explorer",
+      "description": "Inspect static type contracts vs runtime test assertions.",
+      "whatYouAreSeeing": "Inspect static type contracts vs runtime test assertions."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Type hints communicate function contracts statically; automated tests verify runtime behavior across normal, edge, and failure cases."
+    ],
+    "whyItExists": "Dynamic languages catch type mismatches and regressions late without static annotations and automated test suites.",
+    "problemItSolves": "Turns manual 'run it and eyeball stdout' checks into repeatable regression safety.",
+    "definitions": [
+      {
+        "term": "PEP 604 Union (`X | None`)",
+        "definition": "Modern Python 3.10+ syntax expressing an optional type without importing `Optional`."
+      },
+      {
+        "term": "Boundary Test",
+        "definition": "A test targeting limits such as `0`, empty lists, max bounds, or invalid inputs."
+      }
+    ],
+    "realWorldExamples": [
+      "Every PR in professional Python repositories runs `mypy`/`pyright` and `pytest` in CI before merging."
+    ],
+    "codeExamples": [
+      {
+        "title": "Pytest Style Test Function",
+        "language": "python",
+        "code": "def test_empty_input():\n    assert normalize_tags([]) == []"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Adding `: int` to a parameter makes Python raise `TypeError` automatically if a `str` is passed.",
+        "reality": "Python treats annotations as metadata (`__annotations__`); runtime checks still require `isinstance` or validators."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython stores annotations in `fn.__annotations__` without inserting runtime type assertions.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Metadata Storage",
+        "detail": "`fn.__annotations__` holds `{param: annotation, 'return': ret}` for tools and introspection."
+      }
+    ],
+    "deepDiveNote": "CPython stores annotations in `fn.__annotations__` without inserting runtime type assertions."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-typing-pytest",
+    "title": "Typing & Unit Testing",
+    "description": "Explore static contracts and test assertions.",
+    "whatYouAreSeeing": "Explore static contracts and test assertions."
+  },
+  "experiment": {
+    "title": "Inspect `__annotations__` & Run `unittest`",
+    "instructions": "Run the experiment to verify that Python records annotations without enforcing them at runtime, then run a `unittest` suite.",
+    "runtime": "pyodide",
+    "starterCode": "def double(n: int) -> int:\n    return n * 2\n\nprint(\"Annotations:\", double.__annotations__)\nprint(\"Runtime accepts str!:\", double(\"ha\"))  # No runtime TypeError!\n\nassert double(5) == 10\nprint(\"Unit check passed!\")\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`double.__annotations__` shows `{'n': <class 'int'>, 'return': <class 'int'>}` while `double('ha')` still returns `'haha'`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_12_typing_pytest.py",
+      "terminalCommands": [
+        "Locally, install pytest in a `.venv` and run `pytest`.",
+        "py -3.14 py_12_typing_pytest.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py12-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Runtime Behavior of Type Hints",
+      "prompt": "What happens at runtime when `def greet(name: str) -> str: return str(name)` is called with `greet(123)`?",
+      "options": [
+        "CPython raises `TypeError` automatically.",
+        "It runs normally and returns `'123'` because type hints are not enforced by CPython at runtime.",
+        "It raises `SyntaxError`.",
+        "It converts `123` to `None`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Static checkers like `mypy` catch it before runtime; CPython itself does not block the call."
+      ],
+      "explanation": "Type hints inform tools and engineers; explicit runtime validation is still required at untrusted boundaries."
+    },
+    {
+      "id": "py12-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Testing Expected Exceptions",
+      "prompt": "How do you assert in `pytest` that calling `parse_port('abc')` MUST raise `ValueError`?",
+      "options": [
+        "`assert parse_port('abc') == ValueError`",
+        "`with pytest.raises(ValueError): parse_port('abc')`",
+        "`try: parse_port('abc') except: pass`",
+        "`assert isinstance(parse_port('abc'), ValueError)`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "If `parse_port('abc')` does NOT raise, the test must FAIL."
+      ],
+      "explanation": "`pytest.raises(ValueError)` (or `unittest.TestCase.assertRaises`) fails the test if no `ValueError` is raised."
+    },
+    {
+      "id": "py12-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Write a Bug-Catching Test Suite",
+      "prompt": "Write `run_tests(fn)` that accepts a candidate `is_valid_age(age: int) -> bool` implementation (valid iff `0 <= age <= 130` and `not isinstance(age, bool)`) and raises `AssertionError` if `fn` is buggy.",
+      "starterCode": "def run_tests(fn) -> None:\n    # Assert valid bounds (0, 25, 130) -> True and invalid (-1, 131, True) -> False\n    pass\n",
+      "pythonTestHarness": "def good(a): return not isinstance(a, bool) and 0 <= a <= 130\nrun_tests(good)\nfor bad in [lambda a: 0 < a <= 130, lambda a: 0 <= a < 130, lambda a: 0 <= a <= 130]:\n    try:\n        run_tests(bad)\n        assert False, \"Test suite missed a bug!\"\n    except AssertionError:\n        pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Include boundary values `0`, `130`, `-1`, `131`, and `True` (`bool` is a subclass of `int`!)."
+      ],
+      "explanation": "Boundary and type-edge tests catch `>` vs `>=` and `bool` bugs immediately.",
+      "solutionCode": "def run_tests(fn) -> None:\n    assert fn(0) is True\n    assert fn(25) is True\n    assert fn(130) is True\n    assert fn(-1) is False\n    assert fn(131) is False\n    assert fn(True) is False"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Tests pass locally only when run in a specific order",
+      "cause": "Tests mutate shared global state instead of creating fresh fixtures.",
+      "fix": "Create fresh test data inside each test or pytest fixture."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Type hints + automated tests turn brittle scripts into refactorable software.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Runs `pytest` on every edit so refactoring never silently breaks edge cases."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer typing/testing questions and build a type-annotated retry validator with self-tests.",
+    "questions": [
+      {
+        "id": "py12-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Modern Optional Syntax",
+        "prompt": "Which annotation cleanly expresses that `timeout` may be a `float` or `None` in Python 3.10+?",
+        "options": [
+          "`float & None`",
+          "`float | None`",
+          "`float?`",
+          "`[float, None]`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "PEP 604 uses the bitwise-OR union operator `|`."
+        ],
+        "explanation": "`float | None` is the standard concise union annotation."
+      },
+      {
+        "id": "py12-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Good Unit Test Property",
+        "prompt": "What makes a unit test suite reliable in CI?",
+        "options": [
+          "Depending on live external websites",
+          "Deterministic inputs, isolated state, and explicit assertions including failure paths",
+          "Printing output for a human to read",
+          "Sharing one mutable global list across tests"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Tests should be fast, isolated, and self-checking."
+        ],
+        "explanation": "Deterministic isolated tests never flake due to network or execution order."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py12-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Typed Slug Validator + `unittest` Suite",
+      "prompt": "Implement `is_valid_slug(slug: str) -> bool` (non-empty, lowercase ASCII letters/digits/hyphens only, no leading/trailing hyphen, no `'--'`) AND `verify_slug_suite()` using `unittest` or `assert` that checks at least 6 valid/invalid cases.",
+      "starterCode": "def is_valid_slug(slug: str) -> bool:\n    pass\n\ndef verify_slug_suite() -> None:\n    pass\n",
+      "pythonTestHarness": "assert is_valid_slug(\"py-01-intro\") is True\nassert is_valid_slug(\"\") is False\nassert is_valid_slug(\"-bad\") is False\nassert is_valid_slug(\"bad-\") is False\nassert is_valid_slug(\"a--b\") is False\nassert is_valid_slug(\"Upper\") is False\nverify_slug_suite()\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check `slug` is non-empty, not starting/ending with `'-'`, `'--' not in slug`, and all chars in `'abcdefghijklmnopqrstuvwxyz0123456789-'`."
+      ],
+      "explanation": "Pairing clear type signatures with thorough boundary tests prevents invalid identifiers.",
+      "solutionCode": "def is_valid_slug(slug: str) -> bool:\n    if not slug or slug.startswith(\"-\") or slug.endswith(\"-\") or \"--\" in slug:\n        return False\n    allowed = set(\"abcdefghijklmnopqrstuvwxyz0123456789-\")\n    return all(ch in allowed for ch in slug)\n\ndef verify_slug_suite() -> None:\n    assert is_valid_slug(\"py-01\") is True\n    assert is_valid_slug(\"a\") is True\n    assert is_valid_slug(\"\") is False\n    assert is_valid_slug(\"-a\") is False\n    assert is_valid_slug(\"a-\") is False\n    assert is_valid_slug(\"a--b\") is False\n    assert is_valid_slug(\"A\") is False"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

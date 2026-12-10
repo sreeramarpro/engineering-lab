@@ -28,6 +28,7 @@ import { SearchDialog } from '@/components/shell/SearchDialog';
 import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
 import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
 import { deriveStartupReadiness } from '@/lib/loading/loadingState';
+import { registerEngineeringLabSW } from '@/lib/pyodide/runtimeCache';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -91,6 +92,10 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
     const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
     return { total, mastered, pct };
   }, [getLessonStatus, installedLessons]);
+
+  useEffect(() => {
+    void registerEngineeringLabSW();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -242,13 +247,13 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
         </div>
         <div
           className="mt-2 h-1.5 w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: 'var(--bg-elevated)' }}
+          style={{ backgroundColor: 'var(--progress-track)' }}
         >
           <div
             className="h-full rounded-full"
             style={{
               width: `${masteryStats.pct}%`,
-              backgroundColor: 'var(--text-primary)',
+              backgroundColor: 'var(--progress-fill)',
             }}
           />
         </div>

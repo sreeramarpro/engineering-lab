@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="t2 d2">
+  <title id="t2">Shallow Copy vs Deep Copy Object Graph</title>
+  <desc id="d2">Monochrome comparison showing list.copy() creating a new outer container whose slots still alias inner mutable objects, versus copy.deepcopy() cloning inner nested containers.</desc>
+  <rect width="760" height="300" fill="#171717"/>
+  <rect x="16" y="16" width="728" height="268" rx="6" fill="#1f1f1f" stroke="#404040"/>
+  <text x="36" y="46" fill="#f5f5f5" font-family="monospace" font-size="14" font-weight="bold">SHALLOW COPY (b = a.copy())          SHARED NESTED MUTABLE DICT</text>
+  <line x1="36" y1="60" x2="724" y2="60" stroke="#404040"/>
+
+  <rect x="44" y="86" width="210" height="58" rx="4" fill="#262626" stroke="#e5e5e5"/>
+  <text x="58" y="109" fill="#f5f5f5" font-family="monospace" font-size="12" font-weight="bold">list "a" @ 0x100</text>
+  <text x="58" y="130" fill="#a3a3a3" font-family="monospace" font-size="11">slot[0] -&gt; 0x900</text>
+
+  <rect x="44" y="176" width="210" height="58" rx="4" fill="#262626" stroke="#a3a3a3"/>
+  <text x="58" y="199" fill="#f5f5f5" font-family="monospace" font-size="12" font-weight="bold">list "b" @ 0x200 (distinct list)</text>
+  <text x="58" y="220" fill="#d4d4d4" font-family="monospace" font-size="11">slot[0] -&gt; 0x900 (SAME inner ptr!)</text>
+
+  <line x1="254" y1="118" x2="416" y2="144" stroke="#e5e5e5" stroke-width="2"/>
+  <line x1="254" y1="205" x2="416" y2="165" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 3"/>
+
+  <rect x="420" y="104" width="286" height="106" rx="5" fill="#262626" stroke="#ffffff"/>
+  <text x="438" y="128" fill="#ffffff" font-family="monospace" font-size="13" font-weight="bold">dict @ 0x900 (ob_refcnt = 2)</text>
+  <text x="438" y="152" fill="#d4d4d4" font-family="monospace" font-size="12">{"role": "viewer"}</text>
+  <text x="438" y="175" fill="#a3a3a3" font-family="monospace" font-size="11">Mutating b[0]["role"] = "admin"</text>
+  <text x="438" y="194" fill="#f5f5f5" font-family="monospace" font-size="11">silently changes a[0] too!</text>
+
+  <text x="36" y="264" fill="#a3a3a3" font-family="monospace" font-size="11">Fix for nested structures: use copy.deepcopy(a) so slot[0] points to an independent dict copy.</text>
+</svg>

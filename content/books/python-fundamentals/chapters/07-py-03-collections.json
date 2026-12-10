@@ -1,0 +1,420 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-03-collections",
+  "slug": "dictionaries-sets-hash-tables",
+  "bookId": "python",
+  "moduleId": "m2-functions-data-structures",
+  "moduleTitle": "Module 2: Functions, Sequences & Core Collections",
+  "order": 7,
+  "week": 4,
+  "title": "Dictionaries, Sets, and Hash-Table Lookup",
+  "shortDescription": "Understand O(1) hash-table lookups, compact ordered `dict` internals, hashability rules, `set` algebra, and `collections` helpers (`Counter`, `defaultdict`).",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "py-14-names-objects-memory",
+    "py-16-sequences"
+  ],
+  "prerequisiteConcepts": [
+    "immutability",
+    "tuples"
+  ],
+  "relatedChapters": [
+    "py-20-json-csv",
+    "cs-02-hash-maps-sets"
+  ],
+  "keywords": [
+    "dict",
+    "set",
+    "hash",
+    "hashable",
+    "KeyError",
+    "get",
+    "setdefault",
+    "Counter",
+    "defaultdict"
+  ],
+  "objectives": [
+    "Explain how `hash(key)` powers O(1) average lookup in `dict` and `set`, and why mutable types cannot be keys.",
+    "Choose safe dictionary access patterns (`get`, `in`, `setdefault`, `defaultdict`, `Counter`) and set operations (`|`, `&`, `-`).",
+    "Build frequency, grouping, and O(1) indexing pipelines using dictionaries and sets."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-03-collections-obj-1",
+      "statement": "Explain how `hash(key)` powers O(1) average lookup in `dict` and `set`, and why mutable types cannot be keys.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py03-p1",
+        "py03-a1"
+      ]
+    },
+    {
+      "id": "py-03-collections-obj-2",
+      "statement": "Choose safe dictionary access patterns (`get`, `in`, `setdefault`, `defaultdict`, `Counter`) and set operations (`|`, `&`, `-`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py03-p2",
+        "py03-a2"
+      ]
+    },
+    {
+      "id": "py-03-collections-obj-3",
+      "statement": "Build frequency, grouping, and O(1) indexing pipelines using dictionaries and sets.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py03-p3",
+        "py03-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why Linear List Scans Fail at Scale"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Checking `user_id in list_of_ids` scans elements one by one (`O(n)`). Checking `user_id in set_of_ids` or `dict_of_users[user_id]` computes `hash(user_id)` and jumps straight to the target slot in `O(1)` average time—whether there are 50 entries or 5,000,000."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/hash-table-compact-dict.svg",
+      "title": "CPython compact dictionary layout",
+      "altText": "CPython compact dictionary layout",
+      "caption": "hash(key) & mask locates the sparse slot pointing into a dense insertion-ordered entry table."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Hashability & Compact Insertion Order"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Since Python 3.7+, `dict` preserves insertion order as a guaranteed language feature while remaining a hash table. Keys and set elements must be hashable (an unchanging `hash()` + `__eq__()`), which is why `str`, `int`, and `tuple` of immutables work, while `list`, `dict`, and `set` raise `TypeError: unhashable type`."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from collections import Counter, defaultdict\n\nlogs = [\"200:/health\", \"500:/pay\", \"200:/users\", \"500:/pay\"]\nstatus_counts = Counter(line.split(\":\")[0] for line in logs)\nby_status = defaultdict(list)\nfor line in logs:\n    code_str, path = line.split(\":\")\n    by_status[code_str].append(path)\n\nprint(dict(status_counts), dict(by_status))",
+      "caption": "Counting and grouping in a single O(n) pass"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Never Mutate a `dict` or `set` Size While Iterating Over It",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Adding or deleting keys inside `for k in d:` raises `RuntimeError: dictionary changed size during iteration`."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-collections",
+      "title": "Hash Table & Set Operations Visualizer",
+      "description": "Compare O(1) dictionary/set lookup against O(n) list search.",
+      "whatYouAreSeeing": "Compare O(1) dictionary/set lookup against O(n) list search."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "`dict` and `set` are Python's workhorse hash-table containers. They power JSON records, caches, deduplication, grouping, and fast membership tests."
+    ],
+    "whyItExists": "Fast O(1) key-value mapping and uniqueness checks are impossible with raw lists alone.",
+    "problemItSolves": "Eliminates quadratic O(n^2) nested-loop lookups in data processing.",
+    "definitions": [
+      {
+        "term": "Hashable",
+        "definition": "An object whose hash value never changes during its lifetime (`__hash__`) and can be compared for equality (`__eq__`)."
+      },
+      {
+        "term": "Compact Dict",
+        "definition": "CPython's split sparse-index + dense-entry layout that preserves insertion order and saves memory."
+      }
+    ],
+    "realWorldExamples": [
+      "Deduplicating millions of log IPs with a `set` or indexing users by `id` in a `dict` before joining two datasets."
+    ],
+    "codeExamples": [
+      {
+        "title": "Set Difference & Intersection",
+        "language": "python",
+        "code": "required = {\"python\", \"git\", \"linux\"}\nhave = {\"python\", \"linux\", \"docker\"}\nprint(\"missing:\", required - have, \"overlap:\", required & have)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`{}` creates an empty `set`.",
+        "reality": "`{}` creates an empty `dict`! Use `set()` for an empty set."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython splits a `dict` into a compact `dk_indices` hash table and a dense `dk_entries` array appended in insertion order.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Hash & Probe",
+        "detail": "`hash(key) & mask` finds a candidate slot in `dk_indices`."
+      },
+      {
+        "step": 2,
+        "title": "Hash + Equality Check",
+        "detail": "Compares cached hash first, then `==` (or identity) to confirm the exact key."
+      }
+    ],
+    "deepDiveNote": "CPython splits a `dict` into a compact `dk_indices` hash table and a dense `dk_entries` array appended in insertion order."
+  },
+  "assets": [
+    {
+      "id": "py-03-collections-hash-table-compact-dict",
+      "type": "diagram",
+      "title": "CPython compact dictionary layout",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/hash-table-compact-dict.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-collections",
+    "title": "Dictionaries & Sets",
+    "description": "Explore hash-table collisions, insertion order, and set algebra.",
+    "whatYouAreSeeing": "Explore hash-table collisions, insertion order, and set algebra."
+  },
+  "experiment": {
+    "title": "Hashability, `get()`, and Set Algebra",
+    "instructions": "Run the experiment to observe `{}` vs `set()`, unhashable list keys, and O(1) set operations.",
+    "runtime": "pyodide",
+    "starterCode": "print(\"type({}):\", type({}).__name__, \"type(set()):\", type(set()).__name__)\ntry:\n    bad = {[1, 2]: \"nope\"}\nexcept TypeError as err:\n    print(\"Expected TypeError:\", err)\n\na = {\"py\", \"sql\", \"git\"}\nb = {\"git\", \"linux\"}\nprint(\"union:\", sorted(a | b), \"intersection:\", sorted(a & b), \"diff:\", sorted(a - b))\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`{}` is `dict`, `[1, 2]` raises `TypeError: unhashable type: 'list'`, and set operators compute union, intersection, and difference.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_03_collections.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_03_collections.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py03-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Valid Dictionary Keys",
+      "prompt": "Which value CAN be used as a Python `dict` key?",
+      "options": [
+        "`[\"127.0.0.1\", 8080]`",
+        "`(\"127.0.0.1\", 8080)`",
+        "`{\"host\": \"localhost\"}`",
+        "`{80, 443}`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "A tuple whose elements are all immutable (`str`, `int`) is hashable."
+      ],
+      "explanation": "Lists, dicts, and sets are mutable and unhashable; `('127.0.0.1', 8080)` is hashable."
+    },
+    {
+      "id": "py03-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Safe Default Lookup",
+      "prompt": "How do you read `config['timeout']` with fallback `30` without mutating `config` or raising `KeyError`?",
+      "options": [
+        "`config.setdefault('timeout', 30)`",
+        "`config.get('timeout', 30)`",
+        "`config['timeout'] or 30`",
+        "`config.pop('timeout', 30)`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`setdefault` inserts the key if missing; `pop` deletes it; `or` fails if `timeout` is `0`."
+      ],
+      "explanation": "`config.get('timeout', 30)` returns the stored value (even `0`) if present, or `30` without mutating `config`."
+    },
+    {
+      "id": "py03-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Group Events by Category",
+      "prompt": "Implement `group_by_level(records: list[tuple[str, str]]) -> dict[str, list[str]]` that groups `(level, message)` pairs into `{level: [msg1, msg2, ...]}` preserving order.",
+      "starterCode": "def group_by_level(records: list[tuple[str, str]]) -> dict[str, list[str]]:\n    pass\n",
+      "pythonTestHarness": "recs = [(\"INFO\", \"boot\"), (\"ERR\", \"disk\"), (\"INFO\", \"ready\")]\nassert group_by_level(recs) == {\"INFO\": [\"boot\", \"ready\"], \"ERR\": [\"disk\"]}\nassert group_by_level([]) == {}\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `grouped.setdefault(level, []).append(msg)` or `collections.defaultdict(list)`."
+      ],
+      "explanation": "`setdefault` or `defaultdict(list)` groups records in a single O(n) pass.",
+      "solutionCode": "def group_by_level(records: list[tuple[str, str]]) -> dict[str, list[str]]:\n    grouped: dict[str, list[str]] = {}\n    for level, msg in records:\n        grouped.setdefault(level, []).append(msg)\n    return grouped"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`KeyError: 'port'`",
+      "cause": "Indexing `cfg['port']` when `'port'` is absent.",
+      "fix": "Use `cfg.get('port', default)` or check `if 'port' in cfg:`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Hash tables turn slow O(n^2) cross-referencing scripts into instant O(n) joins and deduplicators.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Indexes user objects by `id` in a `dict` before enriching 50,000 order records."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer hashability/dictionary questions and pass the O(n) inventory reconciliation mastery challenge.",
+    "questions": [
+      {
+        "id": "py03-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Empty Set vs Empty Dict",
+        "prompt": "What is `type({})` in Python?",
+        "options": [
+          "`set`",
+          "`dict`",
+          "`frozenset`",
+          "`tuple`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Dictionaries existed in Python before set literals."
+        ],
+        "explanation": "`{}` is always an empty `dict`; `set()` creates an empty `set`."
+      },
+      {
+        "id": "py03-a2",
+        "questionVersion": "2.0.0",
+        "kind": "matching",
+        "title": "Match the Problem to the Right Collection",
+        "prompt": "Match each engineering need to its best built-in collection.",
+        "matchingPairs": [
+          {
+            "id": "py03-a2-m-0",
+            "left": "Fast deduplication & set difference",
+            "right": "set"
+          },
+          {
+            "id": "py03-a2-m-1",
+            "left": "Key-to-value lookup by ID",
+            "right": "dict"
+          },
+          {
+            "id": "py03-a2-m-2",
+            "left": "Hashable fixed (host, port) key",
+            "right": "tuple"
+          },
+          {
+            "id": "py03-a2-m-3",
+            "left": "Ordered mutable sequence of scores",
+            "right": "list"
+          }
+        ],
+        "hints": [
+          "Match mutability, ordering, uniqueness, and key-value needs."
+        ],
+        "explanation": "Choosing the right container directly communicates intent and guarantees O(1) vs O(n) performance."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py03-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Dependency Reconciliation",
+      "prompt": "Write `reconcile_packages(installed: dict[str, str], required: dict[str, str]) -> dict[str, list[str]]` returning sorted lists under keys `'missing'` (in `required` but not `installed`), `'mismatched'` (in both with different versions), and `'extra'` (in `installed` but not `required`).",
+      "starterCode": "def reconcile_packages(installed: dict[str, str], required: dict[str, str]) -> dict[str, list[str]]:\n    pass\n",
+      "pythonTestHarness": "res = reconcile_packages({\"a\": \"1.0\", \"b\": \"2.0\", \"c\": \"1.0\"}, {\"a\": \"1.0\", \"b\": \"3.0\", \"d\": \"1.0\"})\nassert res == {\"missing\": [\"d\"], \"mismatched\": [\"b\"], \"extra\": [\"c\"]}\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Compare `installed.keys()` and `required.keys()` using set difference (`-`) and intersection (`&`)."
+      ],
+      "explanation": "Set algebra on dictionary keys makes diffing manifests concise, readable, and O(n).",
+      "solutionCode": "def reconcile_packages(installed: dict[str, str], required: dict[str, str]) -> dict[str, list[str]]:\n    inst_keys = installed.keys()\n    req_keys = required.keys()\n    return {\n        \"missing\": sorted(req_keys - inst_keys),\n        \"mismatched\": sorted(k for k in (req_keys & inst_keys) if installed[k] != required[k]),\n        \"extra\": sorted(inst_keys - req_keys),\n    }"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

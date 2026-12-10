@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Defensive HTTP Client Request-Response Pipeline</title>
+  <desc id="d1">Monochrome pipeline diagram showing URL/query construction, TLS connection with timeout, HTTP request/response status and Content-Type checks, and JSON decoding.</desc>
+  <rect width="760" height="320" fill="#171717"/>
+  <rect x="16" y="16" width="728" height="288" rx="6" fill="#1f1f1f" stroke="#404040"/>
+  <text x="36" y="46" fill="#f5f5f5" font-family="monospace" font-size="14" font-weight="bold">DEFENSIVE HTTP CLIENT PIPELINE (REQUEST -&gt; VALIDATE -&gt; PARSE)</text>
+  <line x1="36" y1="60" x2="724" y2="60" stroke="#404040"/>
+
+  <rect x="40" y="88" width="150" height="84" rx="4" fill="#262626" stroke="#737373"/>
+  <text x="54" y="112" fill="#f5f5f5" font-family="monospace" font-size="12" font-weight="bold">1. Build URL</text>
+  <text x="54" y="134" fill="#a3a3a3" font-family="monospace" font-size="11">urlencode(params)</text>
+  <text x="54" y="152" fill="#a3a3a3" font-family="monospace" font-size="11">Accept: json</text>
+
+  <line x1="190" y1="130" x2="218" y2="130" stroke="#f5f5f5" stroke-width="2"/>
+
+  <rect x="220" y="88" width="154" height="84" rx="4" fill="#262626" stroke="#a3a3a3"/>
+  <text x="234" y="112" fill="#f5f5f5" font-family="monospace" font-size="12" font-weight="bold">2. TLS + Timeout</text>
+  <text x="234" y="134" fill="#a3a3a3" font-family="monospace" font-size="11">HTTPS verify cert</text>
+  <text x="234" y="152" fill="#a3a3a3" font-family="monospace" font-size="11">timeout=5.0s</text>
+
+  <line x1="374" y1="130" x2="402" y2="130" stroke="#f5f5f5" stroke-width="2"/>
+
+  <rect x="404" y="88" width="154" height="84" rx="4" fill="#262626" stroke="#e5e5e5"/>
+  <text x="418" y="112" fill="#ffffff" font-family="monospace" font-size="12" font-weight="bold">3. Check Status</text>
+  <text x="418" y="134" fill="#d4d4d4" font-family="monospace" font-size="11">2xx OK vs 4xx/5xx</text>
+  <text x="418" y="152" fill="#a3a3a3" font-family="monospace" font-size="11">Content-Type</text>
+
+  <line x1="558" y1="130" x2="586" y2="130" stroke="#f5f5f5" stroke-width="2"/>
+
+  <rect x="588" y="88" width="132" height="84" rx="4" fill="#262626" stroke="#ffffff"/>
+  <text x="602" y="112" fill="#ffffff" font-family="monospace" font-size="12" font-weight="bold">4. Decode</text>
+  <text x="602" y="134" fill="#d4d4d4" font-family="monospace" font-size="11">json.loads()</text>
+  <text x="602" y="152" fill="#a3a3a3" font-family="monospace" font-size="11">validate shape</text>
+
+  <rect x="40" y="206" width="680" height="72" rx="4" fill="#262626" stroke="#525252"/>
+  <text x="58" y="230" fill="#f5f5f5" font-family="monospace" font-size="12" font-weight="bold">Failure Boundaries:</text>
+  <text x="58" y="252" fill="#a3a3a3" font-family="monospace" font-size="11">URLError / TimeoutError -&gt; retry w/ backoff (idempotent GET) | 4xx -&gt; fix client | 5xx -&gt; transient</text>
+</svg>

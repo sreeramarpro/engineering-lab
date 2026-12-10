@@ -174,7 +174,7 @@ function buildCraftedEntryNameZip(badFilename: string): Uint8Array {
 test('1. All 6 generated distributable ZIP packages extract and validate cleanly', () => {
   const expectedFiles = [
     'programming-foundations-1.0.0.zip',
-    'python-programming-1.0.0.zip',
+    'python-programming-2.0.0.zip',
     'linux-fundamentals-1.0.0.zip',
     'git-and-github-1.0.0.zip',
     'networking-fundamentals-1.0.0.zip',
@@ -193,12 +193,12 @@ test('1. All 6 generated distributable ZIP packages extract and validate cleanly
       assert.equal(res.staged.kind, 'pack');
       if (res.staged.kind === 'pack') {
         assert.equal(res.staged.bundle.books.length, 5);
-        assert.equal(res.staged.assets.length, 5);
+        assert.equal(res.staged.assets.length, 12);
       }
     } else {
       assert.equal(res.staged.kind, 'book');
       if (res.staged.kind === 'book') {
-        assert.equal(res.staged.assets.length, 1);
+        assert.equal(res.staged.assets.length, fileName.startsWith('python-programming') ? 8 : 1);
       }
     }
   }
@@ -424,10 +424,10 @@ test('5. Transactional installation, preview conflict detection, version updates
 
     // A. Inspect and install standalone Python ZIP + verify offline SVG asset stored
     const pyZipBytes = new Uint8Array(
-      fs.readFileSync(path.join(DIST_DIR, 'python-programming-1.0.0.zip'))
+      fs.readFileSync(path.join(DIST_DIR, 'python-programming-2.0.0.zip'))
     );
     const pyInspect = service.inspectZipPackage({
-      fileName: 'python-programming-1.0.0.zip',
+      fileName: 'python-programming-2.0.0.zip',
       zipBytes: pyZipBytes,
       installedBooks: [],
       installedPacks: [],
@@ -524,18 +524,18 @@ test('5. Transactional installation, preview conflict detection, version updates
       assert.equal(dupPackInspect.data.plan.overallStatus, 'already-installed-pack');
     }
 
-    // D. Update existing book (v1.0.0 -> v1.1.0) + reject incompatible update removing progressed chapter
+    // D. Update existing book (v2.0.0 -> v2.1.0) + reject incompatible update removing progressed chapter
     const unzippedPy = unzipSync(pyZipBytes);
     const enc = new TextEncoder();
-    const buildPyVer = (ver: string, dropFirstChapter = false) => {
+    const buildPyVer = (ver: string, dropPy01 = false) => {
       const files: Record<string, Uint8Array> = {};
       for (const [k, v] of Object.entries(unzippedPy)) files[k] = new Uint8Array(v);
       const bm = JSON.parse(new TextDecoder().decode(files['book.json']));
       bm.contentVersion = ver;
-      if (dropFirstChapter) {
-        bm.chapterFiles = bm.chapterFiles.slice(1);
-        bm.modules[0].chapterIds = bm.modules[0].chapterIds.slice(1);
-        delete files['chapters/01-py-01-variables-types.json'];
+      if (dropPy01) {
+        bm.chapterFiles = (bm.chapterFiles as string[]).filter((f) => f !== 'chapters/02-py-01-variables-types.json');
+        bm.modules[0].chapterIds = (bm.modules[0].chapterIds as string[]).filter((id) => id !== 'py-01-variables-types');
+        delete files['chapters/02-py-01-variables-types.json'];
         for (let idx = 0; idx < bm.chapterFiles.length; idx++) {
           const ch = JSON.parse(new TextDecoder().decode(files[bm.chapterFiles[idx]]));
           ch.order = idx + 1;
@@ -543,18 +543,29 @@ test('5. Transactional installation, preview conflict detection, version updates
           files[bm.chapterFiles[idx]] = enc.encode(JSON.stringify(ch));
         }
         const cm = JSON.parse(new TextDecoder().decode(files['curriculum-map.json']));
-        cm.chapterOutcomes = cm.chapterOutcomes.slice(1).map((o: { order: number }) => ({ ...o, order: o.order - 1 }));
-        cm.assessmentCoverage = cm.assessmentCoverage.slice(1);
-        cm.externalPrerequisites = ['net-04-http-methods-status'];
+        cm.chapterOutcomes = cm.chapterOutcomes
+          .filter((o: { chapterId: string }) => o.chapterId !== 'py-01-variables-types')
+          .map((o: { order: number; prerequisites: string[] }, i: number) => ({
+            ...o,
+            order: i + 1,
+            prerequisites: o.prerequisites.filter((p) => p !== 'py-01-variables-types'),
+          }));
+        cm.assessmentCoverage = cm.assessmentCoverage.filter(
+          (a: { chapterId: string }) => a.chapterId !== 'py-01-variables-types'
+        );
+        cm.conceptDependencies = cm.conceptDependencies.filter(
+          (d: { fromConcept: string; toConcept: string }) =>
+            d.fromConcept !== 'py-01-variables-types' && d.toConcept !== 'py-01-variables-types'
+        );
         files['curriculum-map.json'] = enc.encode(JSON.stringify(cm));
       }
       files['book.json'] = enc.encode(JSON.stringify(bm));
       return zipSync(files as Zippable);
     };
 
-    const incompatibleBytes = buildPyVer('1.2.0', true);
+    const incompatibleBytes = buildPyVer('2.2.0', true);
     const incompInspect = service.inspectZipPackage({
-      fileName: 'python-1.2.0-breaking.zip',
+      fileName: 'python-2.2.0-breaking.zip',
       zipBytes: incompatibleBytes,
       installedBooks: snap.data.installedBooks,
       installedPacks: snap.data.installedPacks,
@@ -577,11 +588,11 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(rejectIncomp.ok, false);
     if (!rejectIncomp.ok) assert.equal(rejectIncomp.error.code, 'INCOMPATIBLE_UPDATE');
 
-    // Compatible upgrade v1.1.0 -> installs cleanly and preserves learner progress
-    const py110Bytes = buildPyVer('1.1.0', false);
+    // Compatible upgrade v2.1.0 -> installs cleanly and preserves learner progress
+    const py210Bytes = buildPyVer('2.1.0', false);
     const upInspect = service.inspectZipPackage({
-      fileName: 'python-programming-1.1.0.zip',
-      zipBytes: py110Bytes,
+      fileName: 'python-programming-2.1.0.zip',
+      zipBytes: py210Bytes,
       installedBooks: snap.data.installedBooks,
       installedPacks: snap.data.installedPacks,
       learnerState,
@@ -646,16 +657,11 @@ test('5. Transactional installation, preview conflict detection, version updates
       pack2Files[`books/python-fundamentals/${k}`] = new Uint8Array(v);
     }
     const pyBm = JSON.parse(new TextDecoder().decode(unzippedPy['book.json']));
-    // Strip net-04 prereq on py-08 inside this synthetic custom pack so 2-book pack validates standalone
-    const py08Key = 'books/python-fundamentals/chapters/08-py-08-http-rest-apis.json';
-    const py08 = JSON.parse(new TextDecoder().decode(pack2Files[py08Key]));
-    py08.prerequisites = ['py-07-file-handling'];
-    pack2Files[py08Key] = enc.encode(JSON.stringify(py08));
     devopsPack.books.push({
       bookId: pyBm.id,
       slug: pyBm.slug,
       path: 'books/python-fundamentals',
-      versionConstraint: '^1.0.0',
+      versionConstraint: '^2.0.0',
       required: true,
       order: 2,
     });

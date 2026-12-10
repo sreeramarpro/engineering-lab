@@ -19,7 +19,7 @@ export default function LearningPathsPage() {
 
   return (
     <AppShell currentCourseLabel="LEARNING PATHS">
-      <div className="mx-auto max-w-5xl space-y-8">
+      <div className="mx-auto min-w-0 max-w-5xl space-y-8 overflow-x-hidden">
         <header className="space-y-2 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
           <div
             className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"
@@ -78,6 +78,13 @@ export default function LearningPathsPage() {
                       const lesson = installedEngine.getLessonById(lid);
                       if (lesson) {
                         const course = installedEngine.getCourseById(lesson.courseId);
+                        const lessonStatus = getLessonStatus(lesson);
+                        const unmetPrereqs = lesson.prerequisites.filter((pid) => {
+                          const p = installedEngine.getLessonById(pid);
+                          if (!p) return true;
+                          const ps = getLessonStatus(p);
+                          return ps !== 'practiced' && ps !== 'mastered';
+                        });
                         return (
                           <Link
                             key={lesson.id}
@@ -90,14 +97,22 @@ export default function LearningPathsPage() {
                           >
                             <div className="min-w-0">
                               <div
-                                className="font-mono text-[10px] uppercase"
+                                className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase"
                                 style={{ color: 'var(--text-secondary)' }}
                               >
-                                {course?.shortTitle}
+                                <span>{course?.shortTitle}</span>
+                                {lesson.prerequisites.length > 0 && (
+                                  <span>
+                                    ·{' '}
+                                    {unmetPrereqs.length === 0
+                                      ? 'Prereqs met'
+                                      : `${unmetPrereqs.length} prereq${unmetPrereqs.length > 1 ? 's' : ''} pending`}
+                                  </span>
+                                )}
                               </div>
                               <div className="truncate text-sm font-medium">{lesson.title}</div>
                             </div>
-                            <StatusBadge status={getLessonStatus(lesson)} />
+                            <StatusBadge status={lessonStatus} />
                           </Link>
                         );
                       }

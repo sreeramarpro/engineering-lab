@@ -290,7 +290,7 @@ test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empt
 test('Catalog search, filtering, and sorting work without backend', () => {
   const service = createPublicCatalogService(makeVerifiedPublishedFixture());
 
-  const pythonSearch = service.searchCatalog('Python 3.14');
+  const pythonSearch = service.searchCatalog('Python');
   assert.ok(pythonSearch.some((h) => h.kind === 'book' && h.id === 'python'));
   assert.ok(pythonSearch.some((h) => h.kind === 'pack' && h.id === 'programming-foundations'));
 
@@ -414,7 +414,8 @@ test('End-to-end Milestone 3 + 4 integration: distributed catalog ZIPs pass SHA-
 
   const engine = lib.buildInstalledEngine(reloaded.data.installedBooks, reloaded.data.installedPacks);
   assert.equal(engine.courses.length, 5);
-  assert.equal(engine.lessons.length, 36);
-  const firstPython = engine.getLessonById('py-01-variables-types');
+  assert.equal(engine.lessons.length, 45);
+  const firstPython = engine.getLessonById('py-13-programs-and-interpreter');
   assert.ok(firstPython);
+  assert.ok(engine.getLessonById('py-01-variables-types'));
 });

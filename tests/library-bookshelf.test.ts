@@ -237,7 +237,7 @@ test('2. Individual installation of all 5 books, persistence across restart, and
     if (!res.ok) return;
     installedRecords.push(res.data.record);
     assert.equal(res.data.record.bookId, id);
-    assert.equal(res.data.record.contentVersion, '1.0.0');
+    assert.equal(res.data.record.contentVersion, id === 'python' ? '2.0.0' : '1.0.0');
     assert.equal(res.data.record.packageSchemaVersion, '1.0.0');
     assert.ok(Date.parse(res.data.record.installedAt) > 0);
   }
@@ -251,7 +251,7 @@ test('2. Individual installation of all 5 books, persistence across restart, and
   assert.equal(reloaded.data.installedBooks.length, 5);
   const engine = service2.buildInstalledEngine(reloaded.data.installedBooks);
   assert.equal(engine.courses.length, 5);
-  assert.equal(engine.lessons.length, 36);
+  assert.equal(engine.lessons.length, 45);
   assert.equal(engine.capstoneMilestones.length, 8);
   assert.equal(engine.weeklyProblems.length, 16);
 
@@ -364,7 +364,7 @@ test('4. Uninstalling a book removes it cleanly while preserving existing localS
     if (!snap2.ok) return;
     const engine2 = service.buildInstalledEngine(snap2.data.installedBooks);
     assert.equal(engine2.courses.length, 1);
-    assert.equal(engine2.lessons.length, 12);
+    assert.equal(engine2.lessons.length, 21);
     assert.equal(engine2.capstoneMilestones.length, 8);
   } finally {
     if (originalWindow === undefined) {

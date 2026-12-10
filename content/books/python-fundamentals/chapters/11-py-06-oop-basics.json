@@ -1,0 +1,380 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-06-oop-basics",
+  "slug": "object-oriented-programming-classes",
+  "bookId": "python",
+  "moduleId": "m3-errors-iteration-objects",
+  "moduleTitle": "Module 3: Exceptions, Strings, Comprehensions & OOP",
+  "order": 11,
+  "week": 6,
+  "title": "Object-Oriented Programming: Classes, State, and Methods",
+  "shortDescription": "Bundle state and invariants into classes using `__init__`, `self`, `@property`, class attributes vs instance attributes, and `@dataclass`.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "py-02-control-flow-functions",
+    "py-03-collections",
+    "py-09-exceptions-validation"
+  ],
+  "prerequisiteConcepts": [
+    "functions",
+    "collections",
+    "validation"
+  ],
+  "relatedChapters": [
+    "py-18-inheritance-data-model",
+    "py-12-typing-pytest"
+  ],
+  "keywords": [
+    "class",
+    "__init__",
+    "self",
+    "dataclass",
+    "property",
+    "invariant",
+    "instance attribute",
+    "class attribute"
+  ],
+  "objectives": [
+    "Explain how `ClassName(...)` constructs an instance, binds `self`, and resolves instance vs class attributes.",
+    "Enforce state invariants in `__init__` and methods instead of exposing unvalidated dictionaries.",
+    "Design clean domain models using standard classes and `@dataclass` with `field(default_factory=...)`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-06-oop-basics-obj-1",
+      "statement": "Explain how `ClassName(...)` constructs an instance, binds `self`, and resolves instance vs class attributes.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py06-p1",
+        "py06-a1"
+      ]
+    },
+    {
+      "id": "py-06-oop-basics-obj-2",
+      "statement": "Enforce state invariants in `__init__` and methods instead of exposing unvalidated dictionaries.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py06-p2",
+        "py06-a2"
+      ]
+    },
+    {
+      "id": "py-06-oop-basics-obj-3",
+      "statement": "Design clean domain models using standard classes and `@dataclass` with `field(default_factory=...)`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py06-p3",
+        "py06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why Classes Exist: Protecting Invariants"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Loose dictionaries let any caller set `account['balance'] = -9999` or misspell `'balnce'`. A class binds data (`self._balance`) and the operations allowed on that data into a single unit that enforces rules (`balance >= 0`) at creation and on every state transition."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. `self`, Instance `__dict__`, and `@dataclass`"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every instance has its own attribute dictionary (`obj.__dict__`). Assigning `self.x = 1` inside `__init__` writes to that instance; assigning `tags = []` directly on the class body creates a **shared class attribute** across all instances—a notorious bug! For data-heavy records, `@dataclass` generates `__init__`, `__repr__`, and `__eq__` automatically (and `field(default_factory=list)` keeps mutable fields per-instance)."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass RetryBudget:\n    max_attempts: int\n    errors: list[str] = field(default_factory=list)\n\n    def __post_init__(self) -> None:\n        if self.max_attempts <= 0:\n            raise ValueError(\"max_attempts must be > 0\")\n\n    def record_failure(self, reason: str) -> bool:\n        self.errors.append(reason)\n        return len(self.errors) < self.max_attempts",
+      "caption": "Dataclass with invariant check in __post_init__ and per-instance list"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-oop",
+      "title": "Classes, `self`, and Instance State",
+      "description": "Explore class vs instance namespaces and method binding.",
+      "whatYouAreSeeing": "Explore class vs instance namespaces and method binding."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Classes model stateful domain entities whose invariants must hold across operations, while `@dataclass` removes boilerplate for structured records."
+    ],
+    "whyItExists": "Keeps data coupled with the validation and transition methods that protect its consistency.",
+    "problemItSolves": "Prevents scattered validation checks and invalid state mutations.",
+    "definitions": [
+      {
+        "term": "`self`",
+        "definition": "The explicit first parameter receiving the target instance when calling `obj.method(...)`."
+      },
+      {
+        "term": "Class Invariant",
+        "definition": "A rule about an object's attributes that must remain true after `__init__` and every public method."
+      }
+    ],
+    "realWorldExamples": [
+      "Rate limiters, connection pools, and parsed configuration models use classes/`@dataclass` so invalid configs fail fast."
+    ],
+    "codeExamples": [
+      {
+        "title": "Read-only `@property`",
+        "language": "python",
+        "code": "class Box:\n    def __init__(self, w: int, h: int) -> None:\n        self.w, self.h = w, h\n    @property\n    def area(self) -> int:\n        return self.w * self.h"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Variables defined directly inside `class Foo:` are per-instance defaults.",
+        "reality": "They are class attributes shared by every instance unless reassigned on `self`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Attribute lookup `obj.attr` checks `obj.__dict__`, then `type(obj).__dict__` and base classes; calling a function found on the class binds `obj` as `self`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Instantiation",
+        "detail": "`Cls(*args)` calls `__new__` to allocate the instance, then `__init__(self, *args)`."
+      },
+      {
+        "step": 2,
+        "title": "Bound Method",
+        "detail": "`obj.method` returns a bound method object pairing `method` with `obj`."
+      }
+    ],
+    "deepDiveNote": "Attribute lookup `obj.attr` checks `obj.__dict__`, then `type(obj).__dict__` and base classes; calling a function found on the class binds `obj` as `self`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-oop",
+    "title": "Object & Class Namespace",
+    "description": "Inspect `obj.__dict__` vs `Cls.__dict__`.",
+    "whatYouAreSeeing": "Inspect `obj.__dict__` vs `Cls.__dict__`."
+  },
+  "experiment": {
+    "title": "Instance `__dict__` vs Shared Class Attribute",
+    "instructions": "Run the experiment to see how a mutable class attribute leaks across instances while `self.` isolates state.",
+    "runtime": "pyodide",
+    "starterCode": "class Leaky:\n    items = []  # Shared class attribute!\n\na, b = Leaky(), Leaky()\na.items.append(\"oops\")\nprint(\"b sees a's item:\", b.items)\n\nclass Safe:\n    def __init__(self):\n        self.items = []\n\nx, y = Safe(), Safe()\nx.items.append(\"ok\")\nprint(\"y stays empty:\", y.items, \"x.__dict__:\", x.__dict__)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`b.items` becomes `['oops']`, whereas `y.items` remains `[]`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_06_oop_basics.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_06_oop_basics.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py06-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Mutable Class Attribute Bug",
+      "prompt": "Why does `class Cart: items = []` cause all `Cart()` instances to share the same `items` list?",
+      "options": [
+        "Class bodies execute once at `class` definition time, creating one list on `Cart.__dict__`.",
+        "Python forbids lists inside classes.",
+        "`Cart()` copies `__init__` automatically.",
+        "Lists are immutable inside classes."
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Instance-specific mutable containers must be created in `__init__` or via `field(default_factory=list)`."
+      ],
+      "explanation": "Class attributes belong to the class object, not individual instances."
+    },
+    {
+      "id": "py06-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Purpose of `self`",
+      "prompt": "When you call `acct.deposit(50)`, what does Python pass as `self`?",
+      "options": [
+        "The `Account` class itself.",
+        "The `acct` instance object.",
+        "The integer `50`.",
+        "The module globals dictionary."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`acct.deposit(50)` desugars to `Account.deposit(acct, 50)`."
+      ],
+      "explanation": "`self` receives the target instance `acct`."
+    },
+    {
+      "id": "py06-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Implement Invariant-Safe `Wallet` Class",
+      "prompt": "Write a class `Wallet` initialized with `owner: str, balance: int = 0` (raise `ValueError` if `balance < 0`). Add `deposit(amount: int)` and `withdraw(amount: int)` raising `ValueError` for `amount <= 0` or insufficient funds.",
+      "starterCode": "class Wallet:\n    pass\n",
+      "pythonTestHarness": "w = Wallet(\"Ada\", 100)\nw.deposit(50)\nw.withdraw(30)\nassert w.balance == 120\nfor fn in [lambda: Wallet(\"X\", -1), lambda: w.withdraw(500), lambda: w.deposit(0)]:\n    try:\n        fn()\n        assert False\n    except ValueError:\n        pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Validate `amount <= 0` and `amount > self.balance` before updating `self.balance`."
+      ],
+      "explanation": "Guarding every mutation keeps `self.balance >= 0` as an unbreakable class invariant.",
+      "solutionCode": "class Wallet:\n    def __init__(self, owner: str, balance: int = 0) -> None:\n        if balance < 0:\n            raise ValueError(\"initial balance cannot be negative\")\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount: int) -> None:\n        if amount <= 0:\n            raise ValueError(\"deposit amount must be positive\")\n        self.balance += amount\n\n    def withdraw(self, amount: int) -> None:\n        if amount <= 0:\n            raise ValueError(\"withdraw amount must be positive\")\n        if amount > self.balance:\n            raise ValueError(\"insufficient funds\")\n        self.balance -= amount"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`TypeError: method() takes 1 positional argument but 2 were given`",
+      "cause": "Forgot `self` in the method signature `def method(x):`.",
+      "fix": "Make `self` the first parameter: `def method(self, x):`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Domain classes and `@dataclass` models prevent invalid state from propagating through applications.",
+    "useCases": [
+      {
+        "role": "Systems Developer",
+        "scenario": "Models rate limiters, budgets, and configuration objects as validated `@dataclass` types."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Demonstrate understanding of instance state and build a bounded counter/rate-limiter class.",
+    "questions": [
+      {
+        "id": "py06-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Dataclass Mutable Default",
+        "prompt": "How do you safely give a `@dataclass` an empty `list[str]` default per instance?",
+        "options": [
+          "`tags: list[str] = []`",
+          "`tags: list[str] = field(default_factory=list)`",
+          "`tags: list[str] = list()`",
+          "`tags: list[str] = ()`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`@dataclass` actually raises `ValueError` on `= []` to protect you!"
+        ],
+        "explanation": "`field(default_factory=list)` calls `list()` freshly for every instance."
+      },
+      {
+        "id": "py06-a2",
+        "questionVersion": "2.0.0",
+        "kind": "predict-output",
+        "title": "Attribute Shadowing",
+        "prompt": "What does this print?\n```python\nclass C:\n    x = 1\na, b = C(), C()\na.x = 9\nprint(a.x, b.x)\n```",
+        "options": [
+          "`9 9`",
+          "`9 1`",
+          "`1 1`",
+          "`AttributeError`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`a.x = 9` writes into `a.__dict__`, leaving `C.x == 1` untouched."
+        ],
+        "explanation": "Assigning `a.x = 9` creates an instance attribute on `a` while `b` still reads `C.x`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py06-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Sliding-Window Token Bucket",
+      "prompt": "Write a class `TokenBucket(capacity: int)` (raise `ValueError` if `capacity <= 0`) starting full (`tokens == capacity`). Add `consume(n: int = 1) -> bool` (returns `False` without modifying `tokens` if `n > self.tokens`; raise `ValueError` if `n <= 0`) and `refill(n: int) -> int` (adds up to `capacity`, raising `ValueError` if `n < 0`, returning new token count).",
+      "starterCode": "class TokenBucket:\n    pass\n",
+      "pythonTestHarness": "tb = TokenBucket(5)\nassert tb.consume(3) is True and tb.tokens == 2\nassert tb.consume(4) is False and tb.tokens == 2\nassert tb.refill(10) == 5\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Clamp `self.tokens = min(self.capacity, self.tokens + n)` in `refill`."
+      ],
+      "explanation": "Token buckets model real API rate limiters while guaranteeing `0 <= self.tokens <= self.capacity`.",
+      "solutionCode": "class TokenBucket:\n    def __init__(self, capacity: int) -> None:\n        if capacity <= 0:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self.tokens = capacity\n\n    def consume(self, n: int = 1) -> bool:\n        if n <= 0:\n            raise ValueError(\"consume count must be positive\")\n        if n > self.tokens:\n            return False\n        self.tokens -= n\n        return True\n\n    def refill(self, n: int) -> int:\n        if n < 0:\n            raise ValueError(\"refill count cannot be negative\")\n        self.tokens = min(self.capacity, self.tokens + n)\n        return self.tokens"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

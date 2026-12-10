@@ -1,0 +1,555 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-13-programs-and-interpreter",
+  "slug": "programs-and-interpreter",
+  "bookId": "python",
+  "moduleId": "m1-object-model",
+  "moduleTitle": "Module 1: Programs, Runtime & Object Model",
+  "order": 1,
+  "week": 1,
+  "title": "Programs, Source Files, and the Python Interpreter",
+  "shortDescription": "Understand how CPython compiles Python source files into bytecode, executes statements on a stack machine, and separates compile-time syntax errors from runtime errors.",
+  "estimatedMinutes": 35,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "terminal-command",
+    "text-file"
+  ],
+  "relatedChapters": [
+    "py-01-variables-types",
+    "cs-06-memory-cpu-storage"
+  ],
+  "keywords": [
+    "interpreter",
+    "CPython",
+    "bytecode",
+    "AST",
+    "SyntaxError",
+    "REPL",
+    "__pycache__",
+    "dis"
+  ],
+  "objectives": [
+    "Trace the CPython execution pipeline from UTF-8 source text through tokenization, AST parsing, bytecode compilation, and virtual machine evaluation.",
+    "Distinguish compile-time SyntaxError failures from runtime exceptions during program execution.",
+    "Use Python's `dis` module and structured program entry points to inspect execution order and deterministic output."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-13-obj-1",
+      "statement": "Trace the CPython execution pipeline from UTF-8 source text through tokenization, AST parsing, bytecode compilation, and virtual machine evaluation.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py13-p1",
+        "py13-a1"
+      ]
+    },
+    {
+      "id": "py-13-obj-2",
+      "statement": "Distinguish compile-time SyntaxError failures from runtime exceptions during program execution.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py13-p2",
+        "py13-a2"
+      ]
+    },
+    {
+      "id": "py-13-obj-3",
+      "statement": "Use Python's `dis` module and structured program entry points to inspect execution order and deterministic output.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py13-p3",
+        "py13-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why Python Needs an Interpreter"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Your CPU only executes raw machine instructions—binary opcodes for registers, memory loads, and jumps. Writing server scripts or data pipelines directly in machine code is slow and hardware-specific. Python solves this by providing a portable virtual machine (the CPython runtime) that reads human-readable `.py` source files, checks their grammar, translates them into compact bytecode instructions, and executes those instructions step by step."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "important-concept",
+      "title": "Compiled vs Interpreted Is a Pipeline, Not a Binary Label",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CPython actually compiles your `.py` file to bytecode (`.pyc` files inside `__pycache__`) before running a single line. That is why a `SyntaxError` on line 40 stops the program before line 1 ever prints."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. The Four Stages of CPython Execution"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "Lexing (Tokenization): source characters become tokens (`NAME`, `NUMBER`, `OP`, `NEWLINE`, `INDENT`)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Parsing: tokens form an Abstract Syntax Tree (AST). Invalid grammar fails here with `SyntaxError` or `IndentationError`."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Bytecode Compilation: the AST is compiled into a `code` object containing stack-machine instructions."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "PVM Evaluation: the Python Virtual Machine loops over bytecode opcodes using an evaluation stack and frame namespace."
+          }
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import dis\n\ndef add_tax(cents: int, tax_cents: int) -> int:\n    return cents + tax_cents\n\ndis.dis(add_tax)\nprint(\"Result:\", add_tax(1000, 180))",
+      "caption": "Inspecting real CPython bytecode using the standard-library dis module"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Failure Phase",
+        "Example Cause",
+        "When It Triggers",
+        "Can `try/except` in the same file catch it?"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Parse / Compile"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`if x == 1` (missing colon)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Before line 1 runs"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No (unless `compile()` / `import` catches it externally)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Runtime"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`10 / 0` (`ZeroDivisionError`)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "When the PVM executes that instruction"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Logic Bug"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Using `+` instead of `-`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Completes normally with wrong answer"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No; caught by tests"
+            }
+          ]
+        ]
+      ],
+      "caption": "Execution phases and failure classes in Python"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/python-object-model.svg",
+      "title": "CPython execution and object layout overview",
+      "altText": "CPython execution and object layout overview",
+      "caption": "Every statement runs inside a frame executing bytecode against heap objects."
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-program-pipeline",
+      "title": "CPython Execution Pipeline",
+      "description": "Step through source -> tokens -> AST -> bytecode -> PVM stack.",
+      "whatYouAreSeeing": "Step through source -> tokens -> AST -> bytecode -> PVM stack."
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Python 3.14 & 3.15 Note",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Browser exercises run on Pyodide (Python 3.12.7). Local examples also target Python 3.14, which retains the same four-stage CPython pipeline while adding improved error location highlighting and incremental garbage collection tuning."
+        }
+      ]
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A Python script is plain UTF-8 text. When you run `python app.py`, CPython first parses the entire file into an Abstract Syntax Tree and compiles it into bytecode before executing statement 1.",
+      "This distinction explains why syntax errors prevent any output at all, whereas runtime errors (`NameError`, `ZeroDivisionError`) allow earlier `print()` calls to run first."
+    ],
+    "whyItExists": "An intermediate bytecode virtual machine gives Python cross-platform portability across Windows, Linux, macOS, and WebAssembly without recompiling user scripts per CPU.",
+    "problemItSolves": "Eliminates manual platform-specific compilation while catching structural syntax mistakes before partial side effects occur.",
+    "definitions": [
+      {
+        "term": "Bytecode",
+        "definition": "Compact, platform-independent virtual-machine instructions stored in `code.__code__.co_code` and cached in `__pycache__/*.pyc`."
+      },
+      {
+        "term": "SyntaxError",
+        "definition": "A compile-time failure raised when source tokens violate Python's grammar before execution starts."
+      },
+      {
+        "term": "Runtime Exception",
+        "definition": "An error raised by the Python Virtual Machine while evaluating a valid instruction (e.g., `ZeroDivisionError`, `NameError`)."
+      }
+    ],
+    "realWorldExamples": [
+      "CI pipelines run `python -m py_compile src/*.py` to catch syntax errors in seconds without executing application code.",
+      "Performance engineers inspect `dis.dis(fn)` to count bytecode instructions in hot inner loops."
+    ],
+    "codeExamples": [
+      {
+        "title": "Runtime vs Compile-Time Order",
+        "language": "python",
+        "code": "print(\"step 1 runs\")\ntry:\n    value = int(\"abc\")\nexcept ValueError as err:\n    print(\"caught at runtime:\", err)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Python reads and executes line 1 before ever looking at line 10.",
+        "reality": "CPython parses and compiles the entire module before executing line 1."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "CPython compiles source text into a PyCodeObject (`co_code`, `co_consts`, `co_names`) and evaluates it in a stack frame.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Tokenizer & Parser",
+        "detail": "Converts UTF-8 text into tokens and builds an AST, raising `SyntaxError` on malformed syntax."
+      },
+      {
+        "step": 2,
+        "title": "Bytecode Emitter",
+        "detail": "Compiles AST nodes into stack opcodes (`LOAD_FAST`, `BINARY_OP`, `RETURN_VALUE`)."
+      },
+      {
+        "step": 3,
+        "title": "Evaluation Loop",
+        "detail": "Pushes and pops object pointers on the frame's value stack."
+      }
+    ],
+    "deepDiveNote": "CPython compiles source text into a PyCodeObject (`co_code`, `co_consts`, `co_names`) and evaluates it in a stack frame."
+  },
+  "assets": [
+    {
+      "id": "py-13-programs-and-interpreter-python-object-model",
+      "type": "diagram",
+      "title": "CPython execution and object layout overview",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/python-object-model.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-program-pipeline",
+    "title": "CPython Source-to-Bytecode Pipeline",
+    "description": "Trace how CPython compiles a function before executing it.",
+    "whatYouAreSeeing": "Trace how CPython compiles a function before executing it."
+  },
+  "experiment": {
+    "title": "Inspect Bytecode & Compile-Time Parsing",
+    "instructions": "Run the starter code to disassemble `compute_area`, then trigger and catch a compile-time `SyntaxError` using `compile()`.",
+    "runtime": "pyodide",
+    "starterCode": "import dis\n\ndef compute_area(width: int, height: int) -> int:\n    return width * height\n\ndis.dis(compute_area)\nprint(\"Area:\", compute_area(6, 7))\n\ntry:\n    compile(\"if True print('oops')\", \"<lab>\", \"exec\")\nexcept SyntaxError as exc:\n    print(\"Caught compile-time SyntaxError at offset:\", exc.offset)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "You see bytecode instructions (`LOAD_FAST`, `BINARY_OP`, `RETURN_VALUE`) printed before `Area: 42`, and `compile()` raises `SyntaxError` without running anything.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_13_programs_and_interpreter.py",
+      "terminalCommands": [
+        "Save as `lab_interpreter.py` and run `py -3.14 lab_interpreter.py` (or `python3 lab_interpreter.py` on Linux/WSL2).",
+        "py -3.14 py_13_programs_and_interpreter.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py13-p1",
+      "questionVersion": "2.0.0",
+      "kind": "ordering",
+      "title": "Order the CPython Execution Stages",
+      "prompt": "Arrange the CPython stages from initial source text to final execution.",
+      "orderingItems": [
+        {
+          "id": "py13-p1-ord-0",
+          "text": "PVM executes bytecode instructions on a stack frame"
+        },
+        {
+          "id": "py13-p1-ord-1",
+          "text": "Tokenizer converts characters into tokens"
+        },
+        {
+          "id": "py13-p1-ord-2",
+          "text": "Compiler emits bytecode code objects"
+        },
+        {
+          "id": "py13-p1-ord-3",
+          "text": "Parser builds an Abstract Syntax Tree (AST)"
+        }
+      ],
+      "correctOrder": [
+        "py13-p1-ord-1",
+        "py13-p1-ord-3",
+        "py13-p1-ord-2",
+        "py13-p1-ord-0"
+      ],
+      "hints": [
+        "Tokens come before the tree; the tree is compiled into bytecode before the VM runs it."
+      ],
+      "explanation": "CPython runs Lexing/Tokenization -> AST Parsing -> Bytecode Compilation -> PVM Evaluation."
+    },
+    {
+      "id": "py13-p2",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "SyntaxError vs Runtime Order",
+      "prompt": "Suppose `bad.py` contains:\n```python\nprint(\"hello\")\nif True\n    print(\"world\")\n```\nWhat happens when you run `python bad.py`?",
+      "options": [
+        "It prints `hello` and then raises `SyntaxError`.",
+        "It prints nothing and immediately reports `SyntaxError`.",
+        "It prints `hello` and `world`.",
+        "It raises `NameError` at runtime."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Line 2 is missing a colon `:`. When does CPython check grammar?"
+      ],
+      "explanation": "Because CPython compiles the entire file before executing line 1, `hello` is never printed."
+    },
+    {
+      "id": "py13-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Classify Source Snippet Phase",
+      "prompt": "Implement `classify_snippet(source: str) -> str` using `compile(source, '<test>', 'exec')` and `exec(...)` so it returns `'syntax_error'`, `'runtime_error'`, or `'ok'`.",
+      "starterCode": "def classify_snippet(source: str) -> str:\n    # Compile first, then execute in an isolated dict {}\n    pass\n\nprint(classify_snippet(\"x = 1 + 2\"))\n",
+      "pythonTestHarness": "assert classify_snippet(\"x = 1 + 2\") == \"ok\"\nassert classify_snippet(\"if True print(1)\") == \"syntax_error\"\nassert classify_snippet(\"x = 1 / 0\") == \"runtime_error\"\nassert classify_snippet(\"y = unknown_name\") == \"runtime_error\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Wrap `compile(source, '<test>', 'exec')` in `try/except SyntaxError`.",
+        "Then wrap `exec(code_obj, {})` in `try/except Exception`."
+      ],
+      "explanation": "Separating `compile()` and `exec()` lets your function distinguish parse-time errors from runtime exceptions.",
+      "solutionCode": "def classify_snippet(source: str) -> str:\n    try:\n        code_obj = compile(source, \"<test>\", \"exec\")\n    except SyntaxError:\n        return \"syntax_error\"\n    try:\n        exec(code_obj, {})\n    except Exception:\n        return \"runtime_error\"\n    return \"ok\""
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`IndentationError: unexpected indent` on an apparently blank line",
+      "cause": "Mixed tabs and spaces or leftover leading spaces before a top-level statement.",
+      "fix": "Configure your editor to insert 4 spaces per Tab and trim trailing/leading whitespace."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding the compile-vs-runtime boundary helps engineers debug import failures, write linters, and build safe code runners.",
+    "useCases": [
+      {
+        "role": "Tooling Engineer",
+        "scenario": "Uses `ast.parse()` and `compile()` to validate configuration scripts statically before running them."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Demonstrate understanding of the CPython compilation pipeline and implement a diagnostic runner.",
+    "questions": [
+      {
+        "id": "py13-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Role of `__pycache__`",
+        "prompt": "Why does Python create `.pyc` files inside `__pycache__`?",
+        "options": [
+          "To store compiled bytecode so future imports skip re-parsing and re-compiling unchanged `.py` files.",
+          "To convert Python permanently into native x86-64 machine code.",
+          "To back up learner variables between sessions.",
+          "To bypass syntax checking on broken files."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`.pyc` stands for compiled Python bytecode."
+        ],
+        "explanation": "Caching bytecode speeds up module imports when the source timestamp/hash has not changed."
+      },
+      {
+        "id": "py13-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-select",
+        "title": "Pre-Execution Guarantees",
+        "prompt": "Which failures are caught by CPython BEFORE line 1 of a module executes?",
+        "options": [
+          "Missing colon after `def foo()`",
+          "Dividing by zero inside a called function",
+          "Mismatched indentation block (`IndentationError`)",
+          "Referencing an undefined variable inside an `if False:` branch"
+        ],
+        "correctIndices": [
+          0,
+          2
+        ],
+        "hints": [
+          "Grammar and indentation are checked at parse time; name lookup happens at runtime."
+        ],
+        "explanation": "`SyntaxError` and `IndentationError` are compile-time checks; `ZeroDivisionError` and `NameError` happen only if executed."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py13-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Safe Program Diagnostic Summary",
+      "prompt": "Write `inspect_program(source: str) -> dict` that compiles `source` and returns `{'valid_syntax': False, 'opnames': [], 'line_count': len(source.splitlines())}` on `SyntaxError`, or `{'valid_syntax': True, 'opnames': [...], 'line_count': ...}` where `opnames` is the list of instruction `opname` strings from `dis.get_instructions(code_obj)`.",
+      "starterCode": "import dis\n\ndef inspect_program(source: str) -> dict:\n    pass\n",
+      "pythonTestHarness": "r1 = inspect_program(\"x = 1\\ny = x + 2\")\nassert r1[\"valid_syntax\"] is True\nassert r1[\"line_count\"] == 2\nassert \"STORE_NAME\" in r1[\"opnames\"] and any(op.startswith(\"RETURN_\") for op in r1[\"opnames\"])\nr2 = inspect_program(\"def broken(:\")\nassert r2 == {\"valid_syntax\": False, \"opnames\": [], \"line_count\": 1}\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `compile(source, '<inspect>', 'exec')` and `[instr.opname for instr in dis.get_instructions(code_obj)]`."
+      ],
+      "explanation": "Static compilation combined with `dis.get_instructions` lets tools inspect code structure without executing untrusted side effects.",
+      "solutionCode": "import dis\n\ndef inspect_program(source: str) -> dict:\n    line_count = len(source.splitlines())\n    try:\n        code_obj = compile(source, \"<inspect>\", \"exec\")\n    except SyntaxError:\n        return {\"valid_syntax\": False, \"opnames\": [], \"line_count\": line_count}\n    return {\n        \"valid_syntax\": True,\n        \"opnames\": [instr.opname for instr in dis.get_instructions(code_obj)],\n        \"line_count\": line_count,\n    }"
+    }
+  },
+  "lifecycleStatus": "draft"
+}
