@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { tags } from '@lezer/highlight';
 import {
   AlertTriangle,
   Check,
@@ -69,6 +70,22 @@ const themeAwareEditor = EditorView.theme({
     backgroundColor: 'var(--accent-muted)',
   },
 }, { dark: true });
+
+const themeAwareSyntax = syntaxHighlighting(HighlightStyle.define([
+  { tag: tags.keyword, color: 'var(--code-keyword)' },
+  { tag: [tags.string, tags.special(tags.string)], color: 'var(--code-string)' },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--code-number)' },
+  {
+    tag: [
+      tags.function(tags.variableName),
+      tags.definition(tags.variableName),
+      tags.typeName,
+      tags.className,
+    ],
+    color: 'var(--code-builtin)',
+  },
+  { tag: tags.comment, color: 'var(--code-comment)' },
+]));
 
 interface CodeLabProps {
   title: string;
@@ -375,10 +392,9 @@ export function CodeLab({
             <CodeMirror
               value={code}
               height={height}
-              theme={oneDark}
               editable={!disabled}
               readOnly={disabled}
-              extensions={[python(), themeAwareEditor]}
+              extensions={[python(), themeAwareEditor, themeAwareSyntax]}
               onChange={(val) => setCode(val)}
               basicSetup={{
                 lineNumbers: true,

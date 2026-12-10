@@ -3,6 +3,7 @@ import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LearnerProvider } from '@/context/LearnerContext';
 import { LibraryProvider } from '@/context/LibraryContext';
+import { generateThemeCss, THEME_IDS } from '@/lib/theme/themes';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -35,16 +36,10 @@ const themeInitScript = `
       meta.content = appearance;
     }
     var colorTheme = localStorage.getItem("engineering-lab-color-theme");
-    var validThemes = {
-      "midnight-observatory": 1,
-      "nordic-earth": 1,
-      "kyoto-after-rain": 1,
-      "mediterranean-studio": 1,
-      "electric-blueprint": 1
-    };
+    var validThemes = new Set(${JSON.stringify(THEME_IDS)});
     var root = document.documentElement;
     root.dataset.colorTheme =
-      colorTheme && validThemes[colorTheme] ? colorTheme : "midnight-observatory";
+      colorTheme && validThemes.has(colorTheme) ? colorTheme : "midnight-observatory";
     root.dataset.appearance = appearance === "light dark" ? "system" : appearance;
   } catch (e) {}
 })();
@@ -63,6 +58,7 @@ export default function RootLayout({
     >
       <head>
         <meta name="color-scheme" content="light dark" suppressHydrationWarning />
+        <style dangerouslySetInnerHTML={{ __html: generateThemeCss() }} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-dvh antialiased">

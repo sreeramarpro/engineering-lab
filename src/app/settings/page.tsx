@@ -513,7 +513,7 @@ export default function SettingsPage() {
               style={{
                 borderColor: 'var(--status-error)',
                 backgroundColor: 'var(--status-error)',
-                color: '#FFFFFF',
+                color: 'var(--bg-canvas)',
               }}
             >
               Yes, Reset Saved Data

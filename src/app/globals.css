@@ -111,6 +111,10 @@
   --status-error-dark: #f87171;
   --status-error-bg-light: rgba(185, 28, 28, 0.09);
   --status-error-bg-dark: rgba(248, 113, 113, 0.14);
+  --status-info-light: #1d4ed8;
+  --status-info-dark: #60a5fa;
+  --status-info-bg-light: rgba(29, 78, 216, 0.09);
+  --status-info-bg-dark: rgba(96, 165, 250, 0.14);
 
   /* Active Defaults (Dark-first fallback for browsers without light-dark()) */
   --bg-canvas: var(--bg-canvas-dark);
@@ -151,6 +155,8 @@
   --status-warning-bg: var(--status-warning-bg-dark);
   --status-error: var(--status-error-dark);
   --status-error-bg: var(--status-error-bg-dark);
+  --status-info: var(--status-info-dark);
+  --status-info-bg: var(--status-info-bg-dark);
   --scrollbar-track: var(--scrollbar-track-dark);
   --scrollbar-thumb: var(--scrollbar-thumb-dark);
 
@@ -197,6 +203,8 @@
     --status-warning-bg: var(--status-warning-bg-light);
     --status-error: var(--status-error-light);
     --status-error-bg: var(--status-error-bg-light);
+    --status-info: var(--status-info-light);
+    --status-info-bg: var(--status-info-bg-light);
     --scrollbar-track: var(--scrollbar-track-light);
     --scrollbar-thumb: var(--scrollbar-thumb-light);
   }
@@ -240,6 +248,8 @@
     --status-warning-bg: light-dark(var(--status-warning-bg-light), var(--status-warning-bg-dark));
     --status-error: light-dark(var(--status-error-light), var(--status-error-dark));
     --status-error-bg: light-dark(var(--status-error-bg-light), var(--status-error-bg-dark));
+    --status-info: light-dark(var(--status-info-light), var(--status-info-dark));
+    --status-info-bg: light-dark(var(--status-info-bg-light), var(--status-info-bg-dark));
     --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
     --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
   }
@@ -578,6 +588,8 @@
   --status-warning-bg: var(--status-warning-bg-dark);
   --status-error: var(--status-error-dark);
   --status-error-bg: var(--status-error-bg-dark);
+  --status-info: var(--status-info-dark);
+  --status-info-bg: var(--status-info-bg-dark);
   --scrollbar-track: var(--scrollbar-track-dark);
   --scrollbar-thumb: var(--scrollbar-thumb-dark);
 }
@@ -622,6 +634,8 @@
   --status-warning-bg: var(--status-warning-bg-light);
   --status-error: var(--status-error-light);
   --status-error-bg: var(--status-error-bg-light);
+  --status-info: var(--status-info-light);
+  --status-info-bg: var(--status-info-bg-light);
   --scrollbar-track: var(--scrollbar-track-light);
   --scrollbar-thumb: var(--scrollbar-thumb-light);
 }

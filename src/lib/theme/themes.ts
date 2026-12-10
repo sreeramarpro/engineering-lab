@@ -44,6 +44,8 @@ export interface SemanticColorTokens {
   statusWarningBg: string;
   statusError: string;
   statusErrorBg: string;
+  statusInfo: string;
+  statusInfoBg: string;
   scrollbarTrack: string;
   scrollbarThumb: string;
 }
@@ -74,6 +76,18 @@ export const THEME_IDS: readonly ColorThemeId[] = [
   'kyoto-after-rain',
   'mediterranean-studio',
   'electric-blueprint',
+  'tokyo-nights',
+  'miami-vice',
+  'obsidian-gold',
+  'monochrome-pop',
+  'volcanic-ember',
+  'blue-hour',
+  'alpine-frost',
+  'terracotta-bloom',
+  'acid-theory',
+  'retro-future',
+  'desert-mirage',
+  'northern-forest',
 ] as const;
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
@@ -120,6 +134,8 @@ const SHARED_STATUS_LIGHT = {
   statusWarningBg: 'rgba(161, 98, 7, 0.1)',
   statusError: '#B91C1C',
   statusErrorBg: 'rgba(185, 28, 28, 0.09)',
+  statusInfo: '#1D4ED8',
+  statusInfoBg: 'rgba(29, 78, 216, 0.09)',
 };
 
 const SHARED_STATUS_DARK = {
@@ -129,9 +145,18 @@ const SHARED_STATUS_DARK = {
   statusWarningBg: 'rgba(251, 191, 36, 0.12)',
   statusError: '#F87171',
   statusErrorBg: 'rgba(248, 113, 113, 0.14)',
+  statusInfo: '#60A5FA',
+  statusInfoBg: 'rgba(96, 165, 250, 0.14)',
 };
 
-export const THEMES: Record<ColorThemeId, ThemeDefinition> = {
+const EXISTING_THEMES: Record<
+  | 'midnight-observatory'
+  | 'nordic-earth'
+  | 'kyoto-after-rain'
+  | 'mediterranean-studio'
+  | 'electric-blueprint',
+  ThemeDefinition
+> = {
   'midnight-observatory': {
     id: 'midnight-observatory',
     name: 'Midnight Observatory',
@@ -546,4 +571,378 @@ export const THEMES: Record<ColorThemeId, ThemeDefinition> = {
   },
 };
 
+type ThemeSeed = {
+  id: ColorThemeId;
+  name: string;
+  personality: string;
+  lightCanvas: string;
+  darkCanvas: string;
+  palette: readonly [
+    readonly [string, string],
+    readonly [string, string],
+    readonly [string, string],
+    readonly [string, string],
+    readonly [string, string],
+  ];
+};
+
+const NEW_THEME_SEEDS: readonly ThemeSeed[] = [
+  {
+    id: 'tokyo-nights',
+    name: 'Tokyo Nights',
+    personality: 'Neon-lit, expressive, nocturnal',
+    lightCanvas: '#F7F1FA',
+    darkCanvas: '#130F20',
+    palette: [
+      ['Night plum', '#17132D'],
+      ['Indigo', '#39265C'],
+      ['Amethyst', '#8154A8'],
+      ['Neon rose', '#E15AAE'],
+      ['Blush pink', '#FFB5D5'],
+    ],
+  },
+  {
+    id: 'miami-vice',
+    name: 'Miami Vice',
+    personality: 'Tropical, energetic, sunlit',
+    lightCanvas: '#F0FAF8',
+    darkCanvas: '#102529',
+    palette: [
+      ['Deep lagoon', '#123B46'],
+      ['Ocean teal', '#087E8B'],
+      ['Turquoise', '#38BDB2'],
+      ['Coral', '#FF6B6B'],
+      ['Sunset orange', '#FFB26B'],
+    ],
+  },
+  {
+    id: 'obsidian-gold',
+    name: 'Obsidian Gold',
+    personality: 'Refined, mineral, quietly luxurious',
+    lightCanvas: '#F7F4EE',
+    darkCanvas: '#1C1A18',
+    palette: [
+      ['Obsidian', '#171717'],
+      ['Graphite', '#35302B'],
+      ['Smoked bronze', '#74604B'],
+      ['Antique gold', '#B99563'],
+      ['Pale gold', '#EAD6A5'],
+    ],
+  },
+  {
+    id: 'monochrome-pop',
+    name: 'Monochrome Pop',
+    personality: 'Minimal, crisp, punctuated',
+    lightCanvas: '#F4F5F7',
+    darkCanvas: '#17191D',
+    palette: [
+      ['Ink', '#17191D'],
+      ['Graphite', '#42464E'],
+      ['Steel gray', '#9299A4'],
+      ['Paper white', '#E7E9ED'],
+      ['Signal red', '#FF4057'],
+    ],
+  },
+  {
+    id: 'volcanic-ember',
+    name: 'Volcanic Ember',
+    personality: 'Smouldering, earthy, kinetic',
+    lightCanvas: '#FBF2EE',
+    darkCanvas: '#201817',
+    palette: [
+      ['Basalt', '#191719'],
+      ['Ash brown', '#49302F'],
+      ['Lava red', '#A83D32'],
+      ['Molten orange', '#F06B3C'],
+      ['Ember glow', '#F4B183'],
+    ],
+  },
+  {
+    id: 'blue-hour',
+    name: 'Blue Hour',
+    personality: 'Atmospheric, composed, expansive',
+    lightCanvas: '#F0F4FA',
+    darkCanvas: '#151E2D',
+    palette: [
+      ['Night sky', '#17243B'],
+      ['Twilight blue', '#344D75'],
+      ['Slate blue', '#627FA8'],
+      ['Horizon mist', '#A9BED8'],
+      ['Moonlight', '#E3EBF4'],
+    ],
+  },
+  {
+    id: 'alpine-frost',
+    name: 'Alpine Frost',
+    personality: 'Fresh, crisp, quietly alpine',
+    lightCanvas: '#EFF6F5',
+    darkCanvas: '#15252A',
+    palette: [
+      ['Glacier shadow', '#172D35'],
+      ['Mountain slate', '#42616B'],
+      ['Glacial teal', '#83AAB2'],
+      ['Ice blue', '#C3DDE0'],
+      ['Snowfield', '#EDF5F1'],
+    ],
+  },
+  {
+    id: 'terracotta-bloom',
+    name: 'Terracotta Bloom',
+    personality: 'Handcrafted, warm, botanical',
+    lightCanvas: '#FAF1ED',
+    darkCanvas: '#241A18',
+    palette: [
+      ['Clay earth', '#49302B'],
+      ['Burnt sienna', '#995743'],
+      ['Terracotta', '#D17D5D'],
+      ['Peach bloom', '#EAB89B'],
+      ['Olive leaf', '#C1B78B'],
+    ],
+  },
+  {
+    id: 'acid-theory',
+    name: 'Acid Theory',
+    personality: 'Experimental, electric, precise',
+    lightCanvas: '#F5F7EF',
+    darkCanvas: '#171A16',
+    palette: [
+      ['Carbon', '#151719'],
+      ['Deep moss', '#343A32'],
+      ['Acid green', '#9BBE26'],
+      ['Neon citron', '#D9F45B'],
+      ['Cool gray', '#D8DADD'],
+    ],
+  },
+  {
+    id: 'retro-future',
+    name: 'Retro Future',
+    personality: 'Analog warmth, optimistic, adventurous',
+    lightCanvas: '#F7F3E9',
+    darkCanvas: '#192A2C',
+    palette: [
+      ['Deep petrol', '#233C42'],
+      ['Patina teal', '#47736D'],
+      ['Brushed brass', '#D0A344'],
+      ['Signal coral', '#C65B45'],
+      ['Vintage cream', '#F0E4C8'],
+    ],
+  },
+  {
+    id: 'desert-mirage',
+    name: 'Desert Mirage',
+    personality: 'Hazy, contemplative, sun-warmed',
+    lightCanvas: '#F7F1EF',
+    darkCanvas: '#211C25',
+    palette: [
+      ['Dune shadow', '#493A38'],
+      ['Weathered clay', '#84645C'],
+      ['Rose sandstone', '#BD907A'],
+      ['Desert veil', '#C5A9A0'],
+      ['Dusk violet', '#77718D'],
+    ],
+  },
+  {
+    id: 'northern-forest',
+    name: 'Northern Forest',
+    personality: 'Grounded, evergreen, quietly luminous',
+    lightCanvas: '#F0F5EF',
+    darkCanvas: '#15231C',
+    palette: [
+      ['Pine shadow', '#172B25'],
+      ['Evergreen', '#315344'],
+      ['Moss', '#587A56'],
+      ['Lichen', '#91A96C'],
+      ['Amber leaf', '#D4B86A'],
+    ],
+  },
+];
+
+function hexToRgb(hex: string): [number, number, number] {
+  return [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function mixHex(first: string, second: string, secondWeight: number): string {
+  const a = hexToRgb(first);
+  const b = hexToRgb(second);
+  return `#${a
+    .map((channel, index) =>
+      Math.round(channel * (1 - secondWeight) + b[index] * secondWeight)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+}
+
+function luminance(hex: string): number {
+  const channels = hexToRgb(hex).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+
+function contrastRatio(first: string, second: string): number {
+  const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function accessibleText(background: string, darkText: string): string {
+  return [darkText, '#000000', '#FFFFFF'].reduce((best, candidate) =>
+    contrastRatio(background, candidate) > contrastRatio(background, best) ? candidate : best
+  );
+}
+
+function ensureLightTextContrast(color: string, darkest: string, background: string): string {
+  let candidate = color;
+  for (let weight = 0.1; contrastRatio(candidate, background) < 4.5 && weight <= 1; weight += 0.1) {
+    candidate = mixHex(color, darkest, weight);
+  }
+  return candidate;
+}
+
+function ensureContrast(
+  color: string,
+  adjustmentColor: string,
+  background: string,
+  minimum: number
+): string {
+  for (let weight = 0; weight <= 1; weight += 0.05) {
+    const candidate = mixHex(color, adjustmentColor, weight);
+    if (contrastRatio(candidate, background) >= minimum) return candidate;
+  }
+  return adjustmentColor;
+}
+
+function createTheme(seed: ThemeSeed): ThemeDefinition {
+  const ink = seed.palette[0][1];
+  const deep = seed.palette[1][1];
+  const mid = seed.palette[2][1];
+  const bright = seed.palette[3][1];
+  const light = seed.palette[4][1];
+  const lightSurface = mixHex(seed.lightCanvas, '#FFFFFF', 0.72);
+  const lightElevated = mixHex(seed.lightCanvas, mid, 0.12);
+  const lightAccentText = accessibleText(deep, ink);
+  const darkAccentText = accessibleText(bright, ink);
+  const darkButtonText = accessibleText(light, ink);
+  const darkSurface = mixHex(seed.darkCanvas, deep, 0.3);
+  const darkElevated = mixHex(seed.darkCanvas, deep, 0.48);
+  const darkCode = mixHex(seed.darkCanvas, ink, 0.35);
+
+  const lightTokens: SemanticColorTokens = {
+    bgCanvas: seed.lightCanvas,
+    bgSurface: lightSurface,
+    bgElevated: lightElevated,
+    bgCode: darkCode,
+    bgHover: mixHex(seed.lightCanvas, mid, 0.1),
+    bgSelected: mixHex(seed.lightCanvas, mid, 0.2),
+    borderSubtle: mixHex(seed.lightCanvas, deep, 0.24),
+    borderStrong: deep,
+    textPrimary: ink,
+    textSecondary: ensureLightTextContrast(mixHex(ink, deep, 0.35), ink, lightSurface),
+    textMuted: ensureLightTextContrast(deep, ink, lightSurface),
+    btnPrimaryBg: deep,
+    btnPrimaryFg: lightAccentText,
+    accent: deep,
+    accentFg: lightAccentText,
+    accentSecondary: mid,
+    accentMuted: mixHex(seed.lightCanvas, bright, 0.16),
+    progressTrack: mixHex(seed.lightCanvas, deep, 0.2),
+    progressFill: deep,
+    chart1: deep,
+    chart2: ensureContrast(mid, ink, seed.lightCanvas, 3),
+    chart3: ensureContrast(bright, ink, seed.lightCanvas, 3),
+    chart4: ensureContrast(light, ink, seed.lightCanvas, 3),
+    focusRing: deep,
+    codeText: '#F2F4F5',
+    codeMuted: '#AAB5BB',
+    codeKeyword: light,
+    codeString: mixHex(bright, '#FFFFFF', 0.22),
+    codeNumber: light,
+    codeBuiltin: mixHex(mid, '#FFFFFF', 0.3),
+    codeComment: '#AAB5BB',
+    codeHighlightBg: 'rgba(255, 255, 255, 0.12)',
+    ...SHARED_STATUS_LIGHT,
+    scrollbarTrack: lightElevated,
+    scrollbarThumb: mid,
+  };
+  const darkTokens: SemanticColorTokens = {
+    bgCanvas: seed.darkCanvas,
+    bgSurface: darkSurface,
+    bgElevated: darkElevated,
+    bgCode: darkCode,
+    bgHover: mixHex(seed.darkCanvas, deep, 0.48),
+    bgSelected: mixHex(seed.darkCanvas, deep, 0.7),
+    borderSubtle: mixHex(seed.darkCanvas, mid, 0.38),
+    borderStrong: mid,
+    textPrimary: '#F2F4F5',
+    textSecondary: '#D5DEE0',
+    textMuted: '#B4C0C2',
+    btnPrimaryBg: light,
+    btnPrimaryFg: darkButtonText,
+    accent: bright,
+    accentFg: darkAccentText,
+    accentSecondary: light,
+    accentMuted: mixHex(seed.darkCanvas, bright, 0.2),
+    progressTrack: mixHex(seed.darkCanvas, deep, 0.55),
+    progressFill: bright,
+    chart1: bright,
+    chart2: ensureContrast(light, '#FFFFFF', seed.darkCanvas, 3),
+    chart3: ensureContrast(mid, '#FFFFFF', seed.darkCanvas, 3),
+    chart4: ensureContrast(deep, '#FFFFFF', seed.darkCanvas, 3),
+    focusRing: light,
+    codeText: '#F2F4F5',
+    codeMuted: '#AAB5BB',
+    codeKeyword: light,
+    codeString: mixHex(bright, '#FFFFFF', 0.22),
+    codeNumber: light,
+    codeBuiltin: mixHex(mid, '#FFFFFF', 0.3),
+    codeComment: '#AAB5BB',
+    codeHighlightBg: 'rgba(255, 255, 255, 0.09)',
+    ...SHARED_STATUS_DARK,
+    scrollbarTrack: darkSurface,
+    scrollbarThumb: mid,
+  };
+
+  return {
+    id: seed.id,
+    name: seed.name,
+    personality: seed.personality,
+    palette: [
+      { name: seed.palette[0][0], hex: seed.palette[0][1] },
+      { name: seed.palette[1][0], hex: seed.palette[1][1] },
+      { name: seed.palette[2][0], hex: seed.palette[2][1] },
+      { name: seed.palette[3][0], hex: seed.palette[3][1] },
+      { name: seed.palette[4][0], hex: seed.palette[4][1] },
+    ],
+    light: lightTokens,
+    dark: darkTokens,
+  };
+}
+
+export const THEMES: Record<ColorThemeId, ThemeDefinition> = {
+  ...EXISTING_THEMES,
+  ...Object.fromEntries(NEW_THEME_SEEDS.map((seed) => [seed.id, createTheme(seed)])),
+} as Record<ColorThemeId, ThemeDefinition>;
+
 export const THEME_LIST: readonly ThemeDefinition[] = THEME_IDS.map((id) => THEMES[id]);
+
+function cssName(token: string): string {
+  const chartToken = token.match(/^chart([1-4])$/);
+  if (chartToken) return `chart-${chartToken[1]}`;
+  return token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+export function generateThemeCss(): string {
+  return NEW_THEME_SEEDS.map(({ id }) => THEMES[id]).map((theme) => {
+    const declarations = (['light', 'dark'] as const).flatMap((mode) =>
+      Object.entries(theme[mode]).map(
+        ([token, value]) => `  --${cssName(token)}-${mode}: ${value};`
+      )
+    );
+    return `:root[data-color-theme="${theme.id}"] {\n${declarations.join('\n')}\n}`;
+  }).join('\n\n');
+}

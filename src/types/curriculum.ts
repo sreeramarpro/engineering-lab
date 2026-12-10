@@ -284,7 +284,19 @@ export type ColorThemeId =
   | 'nordic-earth'
   | 'kyoto-after-rain'
   | 'mediterranean-studio'
-  | 'electric-blueprint';
+  | 'electric-blueprint'
+  | 'tokyo-nights'
+  | 'miami-vice'
+  | 'obsidian-gold'
+  | 'monochrome-pop'
+  | 'volcanic-ember'
+  | 'blue-hour'
+  | 'alpine-frost'
+  | 'terracotta-bloom'
+  | 'acid-theory'
+  | 'retro-future'
+  | 'desert-mirage'
+  | 'northern-forest';
 
 export interface LearnerPreferences {
   theme: ThemePreference;
