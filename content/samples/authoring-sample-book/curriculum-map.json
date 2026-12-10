@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sample-resilient-http-clients",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "sample-http-outcome-1",
+      "statement": "Explain why unbounded socket reads and naive immediate retries amplify partial outages into cascading failures.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "shp01-a1"
+      ]
+    },
+    {
+      "id": "sample-http-outcome-2",
+      "statement": "Implement truncated exponential backoff with bounded jitter and classify HTTP methods/status codes for safe retryability.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "shp01-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [
+    "python",
+    "networking"
+  ],
+  "externalPrerequisites": [
+    "net-04-http-methods-status",
+    "py-08-http-rest-apis"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "socket-timeout",
+      "toConcept": "retry-policy",
+      "relation": "prerequisite",
+      "chapterId": "sample-http-01-timeouts-retries"
+    },
+    {
+      "fromConcept": "idempotency",
+      "toConcept": "safe-retries",
+      "relation": "prerequisite",
+      "chapterId": "sample-http-01-timeouts-retries"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "sample-http-01-timeouts-retries",
+      "order": 1,
+      "objectiveIds": [
+        "sample-http-01-obj-1",
+        "sample-http-01-obj-2",
+        "sample-http-01-obj-3"
+      ],
+      "prerequisites": []
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "sample-http-01-timeouts-retries",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 2,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sample-http-01-obj-1",
+        "sample-http-01-obj-2",
+        "sample-http-01-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Configure separate connect and read timeouts on HTTP clients and write idempotency-aware exponential backoff logic."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Illustrative sample passes when interactive experiment, all practice exercises, assessment questions, and the retry policy mastery challenge pass."
+  }
+}

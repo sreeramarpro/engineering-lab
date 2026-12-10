@@ -2,9 +2,10 @@ import { BUILTIN_PACK_BUNDLES_RAW } from '../../../content/generated/bundle';
 import {
   CurriculumEngineData,
   InstalledBookEntry,
+  buildEngineDataFromBooks,
   buildEngineDataFromBundles,
 } from '@/lib/packages/adapter';
-import { LoadedPackBundle, validatePackBundle } from '@/lib/packages/validator';
+import { LoadedBookPackage, LoadedPackBundle, validatePackBundle } from '@/lib/packages/validator';
 import type {
   CapstoneMilestone,
   Course,
@@ -52,7 +53,17 @@ export interface CurriculumEngine {
 }
 
 export function createCurriculumEngine(bundles: LoadedPackBundle[]): CurriculumEngine {
-  const data: CurriculumEngineData = buildEngineDataFromBundles(bundles);
+  return createEngineFromData(buildEngineDataFromBundles(bundles));
+}
+
+export function createCurriculumEngineFromBooks(
+  installedBooks: LoadedBookPackage[],
+  catalogPacks: PackManifest[] = []
+): CurriculumEngine {
+  return createEngineFromData(buildEngineDataFromBooks(installedBooks, catalogPacks));
+}
+
+function createEngineFromData(data: CurriculumEngineData): CurriculumEngine {
   const packsById = new Map(data.packs.map((p) => [p.id, p]));
   const booksById = new Map(data.books.map((b) => [b.manifest.id, b]));
   const coursesById = new Map(data.courses.map((c) => [c.id, c]));

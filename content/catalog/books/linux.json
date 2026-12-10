@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux",
+  "slug": "linux-fundamentals",
+  "title": "Course 2 — Linux Fundamentals",
+  "shortTitle": "Linux",
+  "shortDescription": "Transition from Windows to professional Linux workflows via Ubuntu on WSL2: filesystem hierarchy, permissions, systemd services, environment variables, and CLI data pipelines.",
+  "detailedDescription": "Transition from Windows to professional Linux workflows via Ubuntu on WSL2: filesystem hierarchy, permissions, systemd services, environment variables, and CLI data pipelines. Covers 6 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+  "subjectId": "operating-systems",
+  "subjectTitle": "Operating Systems",
+  "difficulty": "foundational",
+  "estimatedHours": 3.6,
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "linux-outcome-1",
+      "statement": "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin01-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-2",
+      "statement": "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin02-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-3",
+      "statement": "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin03-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-4",
+      "statement": "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-5",
+      "statement": "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin05-mastery"
+      ]
+    },
+    {
+      "id": "linux-outcome-6",
+      "statement": "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin06-mastery"
+      ]
+    }
+  ],
+  "chapterCount": 6,
+  "chapters": [
+    {
+      "id": "linux-01-wsl2-ubuntu",
+      "slug": "install-ubuntu-wsl2",
+      "order": 1,
+      "week": 1,
+      "title": "Install and Use Ubuntu through WSL2",
+      "shortDescription": "Run a genuine Ubuntu Linux kernel alongside Windows using WSL2, understand the Windows/Linux filesystem boundary, and connect VS Code cleanly.",
+      "estimatedMinutes": 30,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate WSL2 Path Translation & Performance Diagnostics",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "WSL2",
+        "Ubuntu",
+        "Windows",
+        "kernel",
+        "ext4",
+        "mnt/c",
+        "bash",
+        "VS Code"
+      ]
+    },
+    {
+      "id": "linux-02-filesystem-navigation",
+      "slug": "filesystem-navigation-manipulation",
+      "order": 2,
+      "week": 2,
+      "title": "Filesystem Navigation and File Manipulation",
+      "shortDescription": "Navigate the unified Linux directory tree (`/`), distinguish absolute vs relative paths, inspect files (`ls`, `cat`, `head`, `tail`), and manage files safely (`mkdir`, `cp`, `mv`, `rm`).",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulated Shell Navigation & Real WSL2 Practice",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "pwd",
+        "ls",
+        "cd",
+        "mkdir",
+        "cp",
+        "mv",
+        "rm",
+        "cat",
+        "head",
+        "tail",
+        "inode",
+        "symlink"
+      ]
+    },
+    {
+      "id": "linux-03-users-permissions",
+      "slug": "users-groups-permissions-ownership",
+      "order": 3,
+      "week": 3,
+      "title": "Users, Groups, Permissions and Ownership",
+      "shortDescription": "Decode `drwxr-xr-x`, read/write/execute bits for files vs directories, `chmod` octal/symbolic modes, `chown`, and `sudo` least privilege.",
+      "estimatedMinutes": 40,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Decode Symbolic Modes to Octal & Audit Security",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "chmod",
+        "chown",
+        "sudo",
+        "rwx",
+        "octal",
+        "755",
+        "644",
+        "600",
+        "UID",
+        "GID"
+      ]
+    },
+    {
+      "id": "linux-04-processes-systemd",
+      "slug": "processes-services-systemd",
+      "order": 4,
+      "week": 6,
+      "title": "Processes, Services and systemd",
+      "shortDescription": "Inspect running processes (`ps`, `top`, `pgrep`), send POSIX signals (`SIGTERM` vs `SIGKILL`), and manage background daemons with `systemd` and `journalctl`.",
+      "estimatedMinutes": 35,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Inspect `ps` Output & Parse Process Memory Usage",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "process",
+        "PID",
+        "PPID",
+        "ps",
+        "kill",
+        "SIGTERM",
+        "SIGKILL",
+        "systemd",
+        "systemctl",
+        "journalctl"
+      ]
+    },
+    {
+      "id": "linux-05-env-packages",
+      "slug": "environment-variables-package-management",
+      "order": 5,
+      "week": 7,
+      "title": "Environment Variables and Package Management",
+      "shortDescription": "Configure runtime behavior cleanly with `export`, `PATH`, `.bashrc`, and `.env` patterns, and install OS packages safely with `apt`.",
+      "estimatedMinutes": 30,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate `which` Lookup Over `PATH` & Env Inheritance",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "env",
+        "export",
+        "PATH",
+        "which",
+        "apt",
+        "dpkg",
+        "PYTHONPATH",
+        ".bashrc"
+      ]
+    },
+    {
+      "id": "linux-06-cli-tools-ssh",
+      "slug": "grep-find-curl-jq-ssh",
+      "order": 6,
+      "week": 7,
+      "title": "grep, find, curl, jq and SSH",
+      "shortDescription": "Compose Unix pipelines with `stdin`/`stdout`/pipes (`|`), search files & text (`find`, `grep`), inspect REST APIs (`curl`, `jq`), and connect securely with SSH keys.",
+      "estimatedMinutes": 45,
+      "practiceCount": 2,
+      "assessmentQuestionCount": 2,
+      "experimentTitle": "Simulate `grep` + `jq` Pipeline Filtering on JSON Events",
+      "experimentRuntime": "wsl-local",
+      "keywords": [
+        "grep",
+        "find",
+        "curl",
+        "jq",
+        "ssh",
+        "pipe",
+        "stdin",
+        "stdout",
+        "stderr",
+        "Ed25519"
+      ]
+    }
+  ],
+  "practicalExercisesCount": 12,
+  "interactiveExperimentsCount": 6,
+  "assessmentQuestionsCount": 12,
+  "glossaryTermsCount": 4,
+  "projects": [],
+  "keywords": [
+    "WSL2",
+    "Ubuntu",
+    "Windows",
+    "kernel",
+    "ext4",
+    "mnt/c",
+    "pwd",
+    "ls",
+    "cd",
+    "mkdir",
+    "cp",
+    "mv",
+    "chmod",
+    "chown",
+    "sudo",
+    "rwx",
+    "octal",
+    "755",
+    "process",
+    "PID",
+    "PPID",
+    "ps",
+    "kill",
+    "SIGTERM"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "draft",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "linux-fundamentals-1.0.0.zip",
+    "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
+    "sizeBytes": 36181,
+    "sha256": "0bd1a7c858598f114d426ee52fd5b03ff5c33f874dfb1e862bea0082ef891715",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}

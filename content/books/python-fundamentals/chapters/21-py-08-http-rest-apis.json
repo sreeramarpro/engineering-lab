@@ -1,0 +1,516 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-08-http-rest-apis",
+  "slug": "http-requests-rest-apis",
+  "bookId": "python",
+  "moduleId": "m5-engineering-practice",
+  "moduleTitle": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+  "order": 21,
+  "week": 8,
+  "title": "HTTP Clients, REST APIs, and Defensive Network Handling",
+  "shortDescription": "Master HTTP client fundamentals—requests, methods, status codes, headers, URL query encoding, HTTPS/TLS, timeouts, retries, and JSON response validation.",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "py-09-exceptions-validation",
+    "py-20-json-csv",
+    "py-12-typing-pytest",
+    "py-11-venv-dependencies"
+  ],
+  "prerequisiteConcepts": [
+    "exceptions",
+    "json",
+    "testing",
+    "venv"
+  ],
+  "relatedChapters": [
+    "net-04-http-methods-status",
+    "net-05-https-tls-certs"
+  ],
+  "keywords": [
+    "HTTP",
+    "HTTPS",
+    "REST",
+    "API",
+    "status code",
+    "headers",
+    "Content-Type",
+    "timeout",
+    "urllib",
+    "query params"
+  ],
+  "objectives": [
+    "Explain the HTTP client-server request/response model, URL query parameters, methods (`GET`, `POST`, `PUT`, `DELETE`), headers (`Content-Type`, `Accept`), and status-code families (`2xx`, `4xx`, `5xx`).",
+    "Design defensive HTTP client logic with explicit timeouts, HTTPS verification, `Content-Type` checks, and retry rules restricted to idempotent requests on transient failures.",
+    "Build and test a complete HTTP JSON client adapter using URL encoding, status/header validation, and mocked transport."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-08-http-rest-apis-obj-1",
+      "statement": "Explain the HTTP client-server request/response model, URL query parameters, methods (`GET`, `POST`, `PUT`, `DELETE`), headers (`Content-Type`, `Accept`), and status-code families (`2xx`, `4xx`, `5xx`).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py08-p1",
+        "py08-a1"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis-obj-2",
+      "statement": "Design defensive HTTP client logic with explicit timeouts, HTTPS verification, `Content-Type` checks, and retry rules restricted to idempotent requests on transient failures.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py08-p2",
+        "py08-a2"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis-obj-3",
+      "statement": "Build and test a complete HTTP JSON client adapter using URL encoding, status/header validation, and mocked transport.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py08-p3",
+        "py08-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. HTTP Client-Server Fundamentals (Self-Contained)"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When your Python script calls a REST API, it acts as an **HTTP client** opening a TCP (+ TLS for `https://`) connection to a remote server, sending a **Request** (Method + Path/Query + Headers + optional Body), and receiving a **Response** (Status Code + Headers + Body)."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "headers": [
+        "HTTP Element",
+        "Examples",
+        "Client Responsibility"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Methods"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`GET` (read), `POST` (create), `PUT` (replace), `DELETE` (remove)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Only auto-retry safe/idempotent methods like `GET` or `PUT`, never blind `POST`"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Status Codes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`2xx` success, `4xx` client bug/auth (`400`/`404`/`429`), `5xx` server fault"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Fail fast on `4xx` (don't retry `404`!); retry `429`/`503` with backoff"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Headers"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`Accept: application/json`, `Content-Type: application/json`"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Verify `Content-Type` before `json.loads()` so an HTML 502 page raises a clear error"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Timeouts & TLS"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "`timeout=5.0`, `https://` certificate verification"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "NEVER omit `timeout=` (hanging sockets stall processes forever) and keep TLS verify on"
+            }
+          ]
+        ]
+      ],
+      "caption": "Core HTTP contract for Python API clients"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/http-client-pipeline.svg",
+      "title": "Defensive HTTP client pipeline",
+      "altText": "Defensive HTTP client pipeline",
+      "caption": "URL encoding, TLS + timeout, status and Content-Type validation, and JSON decoding."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Building Safe URLs and Testing Without Live Network"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Never concatenate query parameters with f-strings (`f'?q={user_input}'`)—spaces or `&` in `user_input` corrupt the URL! Use `urllib.parse.urlencode(...)`. To unit-test API clients deterministically in CI (and in the browser sandbox), pass an injectable `transport(url, timeout)` function so tests never depend on external servers."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from urllib.parse import urlencode\nimport json\n\ndef build_search_url(base: str, query: str, page: int = 1) -> str:\n    qs = urlencode({\"q\": query, \"page\": page})\n    return f\"{base.rstrip('/')}?{qs}\"\n\nprint(build_search_url(\"https://api.example.test/items\", \"a & b\", page=2))",
+      "caption": "Safe URL query encoding via urllib.parse.urlencode"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Stdlib `urllib.request` vs `httpx`/`requests`",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In local `.venv` projects, `httpx` or `requests` provide ergonomic sessions and JSON helpers. Python's built-in `urllib.request` works everywhere with zero third-party installs and shares the exact same HTTP semantics."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-http-api",
+      "title": "HTTP Request/Response & Retry Explorer",
+      "description": "Inspect HTTP methods, status codes, headers, and timeout boundaries.",
+      "whatYouAreSeeing": "Inspect HTTP methods, status codes, headers, and timeout boundaries."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Reliable API clients never assume the network succeeds or returns valid JSON: they encode URLs safely, enforce timeouts and HTTPS verification, inspect status codes and `Content-Type`, and test against injected mock transports."
+    ],
+    "whyItExists": "Unbounded network calls hang forever, naive URL concatenation invites query injection, and blind retries duplicate `POST` payments.",
+    "problemItSolves": "Turns fragile `urlopen(url)` one-liners into resilient, testable API integrations.",
+    "definitions": [
+      {
+        "term": "Idempotency",
+        "definition": "An operation (`GET`, `PUT`, `DELETE`) whose repeated execution has the same effect as executing it once—making retries safe."
+      },
+      {
+        "term": "`Content-Type` Header",
+        "definition": "Declares the MIME type of the HTTP body (e.g., `application/json; charset=utf-8`)."
+      }
+    ],
+    "realWorldExamples": [
+      "Personal Data Collector fetches remote JSON feeds with `timeout=5.0`, checks `200 <= status < 300`, verifies `application/json`, and caches normalized results."
+    ],
+    "codeExamples": [
+      {
+        "title": "Mockable Client Pattern",
+        "language": "python",
+        "code": "def fetch_json(url: str, transport, timeout: float = 5.0) -> dict:\n    status, headers, body = transport(url, timeout=timeout)\n    if not (200 <= status < 300):\n        raise RuntimeError(f\"HTTP {status}\")\n    return json.loads(body.decode(\"utf-8\"))"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If the server returns HTTP `500`, `json.loads(body)` will always succeed.",
+        "reality": "Proxies and servers often return HTML error pages on `502`/`500`; check status and `Content-Type` first."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`urllib.request` wraps `http.client` over `socket` + `ssl.create_default_context()` to verify TLS certificates and exchange HTTP/1.1 messages.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "DNS + TCP + TLS",
+        "detail": "Resolves hostname, opens TCP socket with `timeout`, verifies TLS cert chain for `https://`."
+      },
+      {
+        "step": 2,
+        "title": "Status & Body Validation",
+        "detail": "Checks `status`, `Content-Type`, and decodes UTF-8 JSON."
+      }
+    ],
+    "deepDiveNote": "`urllib.request` wraps `http.client` over `socket` + `ssl.create_default_context()` to verify TLS certificates and exchange HTTP/1.1 messages."
+  },
+  "assets": [
+    {
+      "id": "py-08-http-rest-apis-http-client-pipeline",
+      "type": "diagram",
+      "title": "Defensive HTTP client pipeline",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/http-client-pipeline.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-http-api",
+    "title": "HTTP Client & REST Pipeline",
+    "description": "Explore URL building, status codes, and defensive JSON decoding.",
+    "whatYouAreSeeing": "Explore URL building, status codes, and defensive JSON decoding."
+  },
+  "experiment": {
+    "title": "Mock HTTP Transport & URL Query Encoding",
+    "instructions": "Run the offline experiment to test `urlencode` and simulated `200`/`404`/`503` responses without live internet.",
+    "runtime": "pyodide",
+    "starterCode": "import json\nfrom urllib.parse import urlencode\n\nurl = \"https://api.example.test/v1/users?\" + urlencode({\"role\": \"admin & dev\", \"limit\": 10})\nprint(\"Encoded URL:\", url)\n\ndef fake_transport(u: str, timeout: float):\n    return 200, {\"Content-Type\": \"application/json\"}, b'{\"ok\": true, \"count\": 2}'\n\nstatus, headers, body = fake_transport(url, timeout=5.0)\nprint(\"Status:\", status, \"Parsed:\", json.loads(body.decode(\"utf-8\")))\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`&` and spaces in `role` are percent-encoded safely (`admin+%26+dev`), and the mock JSON payload parses cleanly.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_08_http_rest_apis.py",
+      "terminalCommands": [
+        "Locally, test against a local Python HTTP server (`python -m http.server`) or `urllib.request.urlopen(url, timeout=5)`.",
+        "py -3.14 py_08_http_rest_apis.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py08-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Safe Retry Policy",
+      "prompt": "Your HTTP client receives a `404 Not Found` or `400 Bad Request`. Should it automatically retry 5 times?",
+      "options": [
+        "Yes, all errors are transient.",
+        "No; `4xx` errors indicate a client/resource issue that retrying identically will not fix (unlike `503` or network timeouts on `GET`).",
+        "Yes, if you remove `timeout`.",
+        "Only on `POST` requests."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Distinguish `4xx` (client/not-found) from transient `5xx`/`429`."
+      ],
+      "explanation": "Retrying `400`/`404` wastes resources; reserve retries for transient timeouts or `502`/`503`/`504`/`429` on idempotent calls."
+    },
+    {
+      "id": "py08-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Why `urlencode` Beats String Concatenation",
+      "prompt": "What bug occurs if you build `f'https://api.test/search?q={term}'` when `term = 'a&admin=true'`?",
+      "options": [
+        "TLS stops working.",
+        "Unescaped `&` and `=` inject unintended query parameters instead of keeping `'a&admin=true'` inside `q`.",
+        "Python raises `SyntaxError`.",
+        "`json.loads` fails."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`&` separates query key-value pairs in URLs."
+      ],
+      "explanation": "`urllib.parse.urlencode` percent-encodes reserved characters (`%26`, `%3D`) safely."
+    },
+    {
+      "id": "py08-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Defensive HTTP Response Validator",
+      "prompt": "Implement `parse_api_response(status: int, headers: dict[str, str], body: bytes) -> dict` that raises `ValueError` unless `200 <= status < 300`, case-insensitively checks `Content-Type` contains `'application/json'`, decodes UTF-8, and parses a JSON `dict` (raising `ValueError` on bad JSON or non-dict).",
+      "starterCode": "import json\n\ndef parse_api_response(status: int, headers: dict[str, str], body: bytes) -> dict:\n    pass\n",
+      "pythonTestHarness": "assert parse_api_response(200, {\"content-type\": \"application/json; charset=utf-8\"}, b'{\"items\": [1]}') == {\"items\": [1]}\nfor args in [\n    (502, {\"Content-Type\": \"text/html\"}, b\"<html>bad</html>\"),\n    (200, {\"Content-Type\": \"text/plain\"}, b'{\"a\": 1}'),\n    (200, {\"Content-Type\": \"application/json\"}, b\"not-json\"),\n]:\n    try:\n        parse_api_response(*args)\n        assert False\n    except ValueError:\n        pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Normalize header keys with `{k.lower(): v for k, v in headers.items()}`."
+      ],
+      "explanation": "Checking status and `Content-Type` before `json.loads` gives clear diagnostics instead of cryptic `JSONDecodeError` on HTML error pages.",
+      "solutionCode": "import json\n\ndef parse_api_response(status: int, headers: dict[str, str], body: bytes) -> dict:\n    if not (200 <= status < 300):\n        raise ValueError(f\"unexpected HTTP status: {status}\")\n    lowered = {k.lower(): v for k, v in headers.items()}\n    ctype = lowered.get(\"content-type\", \"\").lower()\n    if \"application/json\" not in ctype:\n        raise ValueError(f\"expected application/json, got {ctype!r}\")\n    try:\n        data = json.loads(body.decode(\"utf-8\"))\n    except (UnicodeDecodeError, json.JSONDecodeError) as exc:\n        raise ValueError(\"invalid JSON response body\") from exc\n    if not isinstance(data, dict):\n        raise ValueError(\"expected JSON object\")\n    return data"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Script hangs indefinitely on slow remote endpoint",
+      "cause": "Called `urlopen(url)` without `timeout=`.",
+      "fix": "Always pass an explicit `timeout=5.0` (or `(connect, read)` timeout)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Every API integration—whether using `urllib.request`, `requests`, or `httpx`—relies on timeouts, TLS, status validation, and mockable transports.",
+    "useCases": [
+      {
+        "role": "Backend / Data Engineer",
+        "scenario": "Consumes third-party REST APIs cleanly with `urlencode`, timeouts, and `Content-Type` guards."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Demonstrate HTTP client fundamentals and build a retry-capable JSON client wrapper.",
+    "questions": [
+      {
+        "id": "py08-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "HTTP Timeout Requirement",
+        "prompt": "Why must production Python HTTP clients ALWAYS pass an explicit `timeout=`?",
+        "options": [
+          "Without a timeout, a stalled TCP server can block the thread or worker indefinitely.",
+          "`timeout` disables TLS.",
+          "`timeout` converts `POST` to `GET`.",
+          "JSON cannot parse without `timeout`."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Default socket timeouts in many clients are `None` (wait forever)."
+        ],
+        "explanation": "Explicit timeouts bound failure duration and let callers recover or retry."
+      },
+      {
+        "id": "py08-a2",
+        "questionVersion": "2.0.0",
+        "kind": "matching",
+        "title": "HTTP Status Code Categories",
+        "prompt": "Match each HTTP status code to its meaning for a Python client.",
+        "matchingPairs": [
+          {
+            "id": "py08-a2-m-0",
+            "left": "200 OK",
+            "right": "Request succeeded; parse response body"
+          },
+          {
+            "id": "py08-a2-m-1",
+            "left": "404 Not Found",
+            "right": "Resource missing; do not retry blindly"
+          },
+          {
+            "id": "py08-a2-m-2",
+            "left": "429 Too Many Requests",
+            "right": "Rate-limited; back off before retrying"
+          },
+          {
+            "id": "py08-a2-m-3",
+            "left": "503 Service Unavailable",
+            "right": "Transient server failure; eligible for bounded GET retry"
+          }
+        ],
+        "hints": [
+          "`2xx` = success, `4xx` = client/rate error, `5xx` = server error."
+        ],
+        "explanation": "Different status families require distinct client error-handling policies."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py08-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Resilient `GET` JSON Client with Retry Policy",
+      "prompt": "Write `get_json_with_retry(url: str, transport, *, max_attempts: int = 3, timeout: float = 5.0) -> dict` where `transport(url, timeout=timeout)` returns `(status, headers, body)` or raises `TimeoutError`. Retry ONLY on `TimeoutError` or status in `{429, 502, 503, 504}` up to `max_attempts`; fail immediately on `4xx` (except `429`), non-JSON `Content-Type`, or exhausted attempts by raising `RuntimeError`.",
+      "starterCode": "import json\n\ndef get_json_with_retry(url: str, transport, *, max_attempts: int = 3, timeout: float = 5.0) -> dict:\n    pass\n",
+      "pythonTestHarness": "calls = [0]\ndef flaky(u, timeout=5.0):\n    calls[0] += 1\n    if calls[0] == 1:\n        raise TimeoutError(\"slow\")\n    if calls[0] == 2:\n        return 503, {\"Content-Type\": \"text/plain\"}, b\"busy\"\n    return 200, {\"Content-Type\": \"application/json\"}, b'{\"ok\": true}'\n\nassert get_json_with_retry(\"https://x.test\", flaky, max_attempts=3) == {\"ok\": True}\nassert calls[0] == 3\n\nnot_found_calls = [0]\ndef missing(u, timeout=5.0):\n    not_found_calls[0] += 1\n    return 404, {\"Content-Type\": \"application/json\"}, b\"{}\"\ntry:\n    get_json_with_retry(\"https://x.test\", missing, max_attempts=3)\n    assert False\nexcept RuntimeError:\n    assert not_found_calls[0] == 1  # Never retried 404!\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Loop `attempt in range(1, max_attempts + 1)`. On `404` or non-retryable status, `raise RuntimeError(...)` right away without retrying."
+      ],
+      "explanation": "Selective retries on transient faults paired with immediate failure on `404` protect both your client and the upstream API.",
+      "solutionCode": "import json\n\ndef get_json_with_retry(url: str, transport, *, max_attempts: int = 3, timeout: float = 5.0) -> dict:\n    if max_attempts <= 0:\n        raise ValueError(\"max_attempts must be positive\")\n    retryable = {429, 502, 503, 504}\n    last_err = \"unknown error\"\n    for attempt in range(1, max_attempts + 1):\n        try:\n            status, headers, body = transport(url, timeout=timeout)\n        except TimeoutError as exc:\n            last_err = f\"timeout: {exc}\"\n            if attempt == max_attempts:\n                raise RuntimeError(last_err) from exc\n            continue\n        if status in retryable:\n            last_err = f\"transient HTTP {status}\"\n            if attempt == max_attempts:\n                raise RuntimeError(last_err)\n            continue\n        if not (200 <= status < 300):\n            raise RuntimeError(f\"HTTP {status}\")\n        lowered = {k.lower(): v for k, v in headers.items()}\n        if \"application/json\" not in lowered.get(\"content-type\", \"\").lower():\n            raise RuntimeError(\"non-JSON response\")\n        try:\n            data = json.loads(body.decode(\"utf-8\"))\n        except (UnicodeDecodeError, json.JSONDecodeError) as exc:\n            raise RuntimeError(\"invalid JSON\") from exc\n        if not isinstance(data, dict):\n            raise RuntimeError(\"expected JSON object\")\n        return data\n    raise RuntimeError(last_err)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

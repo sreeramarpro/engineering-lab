@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "benchmark-python-memory",
+  "slug": "benchmark-python-memory",
+  "title": "[Benchmark Draft] Python Object Model & Memory Internals",
+  "shortTitle": "Py Memory Bench",
+  "description": "Milestone 5.1 benchmark draft book featuring 'Variables, Objects, and Memory in Python' to exercise rich structured content blocks, offline math/diagrams, Python 3.14 labs, and all 11 assessment types.",
+  "accentLabel": "PY BENCH",
+  "iconKey": "code",
+  "contentVersion": "1.0.0",
+  "subject": "Programming (Benchmark Draft)",
+  "difficulty": "foundational",
+  "estimatedHours": 1.0,
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "bench-py-outcome-1",
+      "statement": "Explain Python variable binding as frame-to-heap pointer assignment rather than C-style value containers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyb-p1",
+        "pyb-p3",
+        "pyb-a1"
+      ]
+    },
+    {
+      "id": "bench-py-outcome-2",
+      "statement": "Distinguish identity (is), structural equality (==), and in-place mutation vs object rebinding for mutable and immutable types.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyb-p2",
+        "pyb-p4",
+        "pyb-a2"
+      ]
+    },
+    {
+      "id": "bench-py-outcome-3",
+      "statement": "Diagnose and eliminate accidental aliasing bugs in nested structures using intentional defensive copying.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyb-p5",
+        "pyb-a3",
+        "pyb-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "bench-py-mod-1",
+      "title": "Benchmark Module: Memory, Names & References",
+      "description": "Single deep benchmark chapter evaluating rich content rendering and assessment capabilities.",
+      "chapterIds": [
+        "py-bench-variables-objects-memory"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-py-bench-variables-objects-memory.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

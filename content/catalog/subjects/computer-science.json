@@ -1,0 +1,14 @@
+{
+  "id": "computer-science",
+  "slug": "computer-science",
+  "title": "Computer Science",
+  "description": "Connect data structures, searching/sorting, recursion, Big-O growth, CPU/RAM/storage architecture, and OS concurrency directly to everyday engineering code.",
+  "order": 5,
+  "bookIds": [
+    "cs"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 4.3
+}

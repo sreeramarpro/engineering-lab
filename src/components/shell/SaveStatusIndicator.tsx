@@ -45,7 +45,7 @@ export function SaveStatusIndicator() {
       <div
         role="status"
         aria-live="polite"
-        className="inline-flex min-h-[28px] items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px]"
+        className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[11px]"
         style={{
           borderColor: 'var(--border-subtle)',
           color: 'var(--text-secondary)',
@@ -68,7 +68,7 @@ export function SaveStatusIndicator() {
           ? `Saved locally in browser storage at ${formattedTime} (not cloud synced)`
           : 'Saved locally in browser storage (not cloud synced)'
       }
-      className="inline-flex min-h-[28px] items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-[var(--border-strong)]"
+      className="inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-[var(--border-strong)]"
       style={{
         borderColor: 'var(--border-subtle)',
         color: 'var(--text-secondary)',

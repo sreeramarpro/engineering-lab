@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "benchmark-python-memory",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-py314-datamodel",
+      "title": "Python 3.14 Documentation — Data Model (Objects, values and types)",
+      "url": "https://docs.python.org/3.14/reference/datamodel.html",
+      "kind": "specification",
+      "notes": "Authoritative specification of Python objects, identity (`id()`), type immutability, and reference semantics.",
+      "chapterIds": [
+        "py-bench-variables-objects-memory"
+      ]
+    },
+    {
+      "id": "ref-py314-copy",
+      "title": "Python 3.14 Standard Library — copy (Shallow and deep copy operations)",
+      "url": "https://docs.python.org/3.14/library/copy.html",
+      "kind": "official-docs",
+      "notes": "Documents semantics and recursion rules of copy.copy() vs copy.deepcopy().",
+      "chapterIds": [
+        "py-bench-variables-objects-memory"
+      ]
+    }
+  ]
+}

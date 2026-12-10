@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "benchmark-python-memory",
+  "contentVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "lastUpdatedAt": "2026-12-09T15:20:00.000Z",
+  "pedagogicalVerification": "pending_human_review",
+  "checks": [
+    {
+      "name": "Schema, Assets & Reproducible ZIP Check",
+      "status": "passed",
+      "notes": "Exercises contentSchemaVersion 1.0.0 rich contentBlocks and Milestone 5.1 assessment types; remains draft pending human review."
+    },
+    {
+      "name": "Human Pedagogical Approval",
+      "status": "pending",
+      "notes": "Benchmark chapter requires independent human educational review before any promotion out of draft."
+    }
+  ],
+  "notes": "Milestone 5.1 benchmark chapter kept strictly in draft lifecycleStatus with pending_human_review."
+}

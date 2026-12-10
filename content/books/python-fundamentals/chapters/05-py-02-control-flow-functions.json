@@ -1,0 +1,407 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-02-control-flow-functions",
+  "slug": "functions-parameters-call-stack",
+  "bookId": "python",
+  "moduleId": "m2-functions-data-structures",
+  "moduleTitle": "Module 2: Functions, Sequences & Core Collections",
+  "order": 5,
+  "week": 3,
+  "title": "Functions, Parameter Passing, and the Call Stack",
+  "shortDescription": "Understand call-by-object-reference, stack frames, positional/keyword/`*args`/`**kwargs` binding, `return` vs `print()`, and pure functions.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-14-names-objects-memory",
+    "py-15-control-flow"
+  ],
+  "prerequisiteConcepts": [
+    "references",
+    "loops",
+    "guard-clauses"
+  ],
+  "relatedChapters": [
+    "py-17-scope-closures-first-class",
+    "cs-03-stacks-queues"
+  ],
+  "keywords": [
+    "def",
+    "return",
+    "call stack",
+    "frame",
+    "*args",
+    "**kwargs",
+    "default argument",
+    "pure function"
+  ],
+  "objectives": [
+    "Trace how function calls allocate and pop stack frames with local namespaces.",
+    "Predict call-by-object-reference behavior for immutable vs mutable arguments and avoid mutable default traps.",
+    "Design reusable, testable functions using positional, keyword, and default parameters with explicit return values."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-02-control-flow-functions-obj-1",
+      "statement": "Trace how function calls allocate and pop stack frames with local namespaces.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py02-p1",
+        "py02-a1"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions-obj-2",
+      "statement": "Predict call-by-object-reference behavior for immutable vs mutable arguments and avoid mutable default traps.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py02-p2",
+        "py02-a2"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions-obj-3",
+      "statement": "Design reusable, testable functions using positional, keyword, and default parameters with explicit return values.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py02-p3",
+        "py02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Functions as Stack-Framed Units of Work"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every time you call a function `f(x)`, CPython pushes a new Frame onto the call stack. That frame holds `f`'s own local variable bindings. When `f` hits `return value` (or falls off the end, implicitly returning `None`), its frame is popped and discarded."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/call-stack-frames.svg",
+      "title": "Python call stack frames and heap references",
+      "altText": "Python call stack frames and heap references",
+      "caption": "Each active call gets an isolated local frame while arguments still reference heap objects."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Call by Object Reference"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python is neither pure pass-by-value nor C-style pass-by-reference: it passes object references by value. Rebinding a parameter name inside `f` only changes `f`'s local frame; mutating a passed `list` or `dict` mutates the caller's object."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def format_endpoint(host: str, port: int = 443, *, tls: bool = True) -> str:\n    scheme = \"https\" if tls else \"http\"\n    return f\"{scheme}://{host}:{port}\"\n\nprint(format_endpoint(\"api.local\"))\nprint(format_endpoint(\"api.local\", 8080, tls=False))",
+      "caption": "Positional, default, and keyword-only (*) parameters"
+    },
+    {
+      "type": "callout",
+      "variant": "important-concept",
+      "title": "`print()` Is Not `return`",
+      "runs": [
+        {
+          "type": "text",
+          "text": "`print()` writes text to stdout and evaluates to `None`. Functions meant for composition and unit testing should `return` structured values."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-control-flow",
+      "title": "Functions & Call Stack Explorer",
+      "description": "Step through argument binding, stack frames, and return values.",
+      "whatYouAreSeeing": "Step through argument binding, stack frames, and return values."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Functions decompose programs into named, testable units with isolated local frames. Understanding parameter binding (`*args`, `**kwargs`, keyword-only `*`), `return` vs `print`, and call-by-object-reference is essential before tackling larger modules."
+    ],
+    "whyItExists": "Without local stack frames and explicit parameter/return contracts, every variable would be global and callers could not compose functions safely.",
+    "problemItSolves": "Encapsulates logic behind clear input/output contracts while keeping caller and callee namespaces isolated.",
+    "definitions": [
+      {
+        "term": "Stack Frame",
+        "definition": "The per-call execution record holding local variables, instruction pointer, and evaluation stack."
+      },
+      {
+        "term": "Keyword-Only Parameter",
+        "definition": "A parameter placed after `*` in `def fn(a, *, flag=False):` that callers must pass by name."
+      }
+    ],
+    "realWorldExamples": [
+      "API client functions make `timeout=5.0` keyword-only so callers never accidentally pass `5.0` into a `retries` positional slot."
+    ],
+    "codeExamples": [
+      {
+        "title": "Flexible `*args` and `**kwargs`",
+        "language": "python",
+        "code": "def tag_event(kind: str, *tags: str, **meta: object) -> dict:\n    return {\"kind\": kind, \"tags\": list(tags), \"meta\": meta}"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A function without `return` returns the last evaluated expression.",
+        "reality": "Python functions without an executed `return` statement always return `None`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`CALL` creates a new `PyFrameObject`, binds arguments to `co_varnames` fast locals, and `RETURN_VALUE` pops the frame.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Default Evaluation at `def` Time",
+        "detail": "Default argument expressions are evaluated ONCE when `def` executes and stored in `fn.__defaults__`."
+      },
+      {
+        "step": 2,
+        "title": "Fast Locals",
+        "detail": "Inside a function, local variables use `LOAD_FAST`/`STORE_FAST` array offsets rather than dictionary lookups."
+      }
+    ],
+    "deepDiveNote": "`CALL` creates a new `PyFrameObject`, binds arguments to `co_varnames` fast locals, and `RETURN_VALUE` pops the frame."
+  },
+  "assets": [
+    {
+      "id": "py-02-control-flow-functions-call-stack-frames",
+      "type": "diagram",
+      "title": "Python call stack frames and heap references",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/call-stack-frames.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-control-flow",
+    "title": "Control Flow & Function Calls",
+    "description": "Inspect stack frames, parameter binding, and return paths.",
+    "whatYouAreSeeing": "Inspect stack frames, parameter binding, and return paths."
+  },
+  "experiment": {
+    "title": "Inspect `__defaults__` & Frame Isolation",
+    "instructions": "Run the experiment to observe `fn.__defaults__` and confirm local rebinding never affects caller names.",
+    "runtime": "pyodide",
+    "starterCode": "def greet(name: str, prefix: str = \"Hello\") -> str:\n    name = name.strip().title()\n    return f\"{prefix}, {name}!\"\n\nraw = \"  ada  \"\nprint(greet(raw))\nprint(\"Caller raw unchanged:\", repr(raw))\nprint(\"Stored defaults:\", greet.__defaults__)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`raw` remains `'  ada  '` in the caller while `greet` returns `'Hello, Ada!'`, and `greet.__defaults__` is `('Hello',)`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_02_control_flow_functions.py",
+      "terminalCommands": [
+        "Run with `py -3.14`.",
+        "py -3.14 py_02_control_flow_functions.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py02-p1",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "Implicit `None` Return",
+      "prompt": "What does this print?\n```python\ndef add(a, b):\n    total = a + b\nprint(add(2, 3))\n```",
+      "options": [
+        "5",
+        "None",
+        "0",
+        "TypeError"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "There is no `return` statement inside `add`."
+      ],
+      "explanation": "Falling off the end of a Python function implicitly returns `None`."
+    },
+    {
+      "id": "py02-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Call by Object Reference",
+      "prompt": "When you pass a `list` `nums` into `def f(xs): xs.append(99)`, what happens to `nums`?",
+      "options": [
+        "`nums` is unchanged because Python copies lists on call.",
+        "`nums` gains `99` because `xs` references the same list object.",
+        "`nums` becomes `None`.",
+        "Python raises `UnboundLocalError`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`.append()` mutates the object in place rather than rebinding `xs`."
+      ],
+      "explanation": "Both `nums` and `xs` point to the same heap `list` object."
+    },
+    {
+      "id": "py02-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Pure Clamp & Normalize Function",
+      "prompt": "Implement `clamp(value: float, low: float = 0.0, high: float = 1.0) -> float` that returns `low` if `value < low`, `high` if `value > high`, and `value` otherwise. Raise `ValueError` if `low > high`.",
+      "starterCode": "def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:\n    pass\n",
+      "pythonTestHarness": "assert clamp(0.5) == 0.5\nassert clamp(-2.0) == 0.0\nassert clamp(5.0, 0.0, 3.0) == 3.0\ntry:\n    clamp(1.0, 5.0, 2.0)\n    assert False, \"Expected ValueError\"\nexcept ValueError:\n    pass\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Check `if low > high: raise ValueError(...)` first, then `max(low, min(value, high))`."
+      ],
+      "explanation": "Validating preconditions first and returning a pure result makes functions predictable and composable.",
+      "solutionCode": "def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:\n    if low > high:\n        raise ValueError(\"low must be <= high\")\n    return max(low, min(value, high))"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`TypeError: fn() takes 1 positional argument but 2 were given`",
+      "cause": "Passing a keyword-only parameter positionally after `*`.",
+      "fix": "Pass keyword-only arguments explicitly by name (`fn(a, flag=True)`)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Well-factored pure functions are the building blocks of testable CLI tools, API clients, and data transformers.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Uses keyword-only flags (`*, dry_run: bool = False`) on destructive helpers so callers cannot toggle them by positional mistake."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer stack-frame and binding questions and implement a retry-backoff helper.",
+    "questions": [
+      {
+        "id": "py02-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Local Frame Lifetime",
+        "prompt": "What happens to a function's local variable bindings when `return` executes?",
+        "options": [
+          "They are saved permanently in global scope.",
+          "The stack frame is popped and its local bindings are discarded (the returned object survives if the caller keeps a reference).",
+          "Every object created in the function is immediately erased even if returned.",
+          "They become keyword arguments for the next call."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Frames are temporary; heap objects live as long as their refcount > 0."
+        ],
+        "explanation": "Popping the frame removes local names, while the returned object remains alive in the caller."
+      },
+      {
+        "id": "py02-a2",
+        "questionVersion": "2.0.0",
+        "kind": "fill-code",
+        "title": "Safe Mutable Default Signature",
+        "prompt": "Fill the blank so `record_metric` creates a fresh list whenever `bucket` is not provided.",
+        "codeTemplate": "def record_metric(val: int, bucket: list[int] | None = {{BLANK_0}}) -> list[int]:\n    if bucket is None:\n        bucket = []\n    bucket.append(val)\n    return bucket",
+        "blanks": [
+          {
+            "id": "BLANK_0",
+            "acceptedAnswers": [
+              "None"
+            ]
+          }
+        ],
+        "hints": [
+          "Use Python's singleton sentinel for an omitted optional argument."
+        ],
+        "explanation": "Defaulting to `None` avoids sharing one mutable list across calls."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py02-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Exponential Backoff Schedule",
+      "prompt": "Write `compute_backoff_delays(attempts: int, *, base_seconds: float = 0.5, factor: float = 2.0, cap_seconds: float = 10.0) -> list[float]` returning the delay before each retry attempt (`attempts` items, starting at `base_seconds`, multiplied by `factor` each step, capped at `cap_seconds`). Return `[]` if `attempts <= 0`.",
+      "starterCode": "def compute_backoff_delays(attempts: int, *, base_seconds: float = 0.5, factor: float = 2.0, cap_seconds: float = 10.0) -> list[float]:\n    pass\n",
+      "pythonTestHarness": "assert compute_backoff_delays(4) == [0.5, 1.0, 2.0, 4.0]\nassert compute_backoff_delays(5, base_seconds=2.0, factor=3.0, cap_seconds=10.0) == [2.0, 6.0, 10.0, 10.0, 10.0]\nassert compute_backoff_delays(0) == []\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "On step `i`, compute `min(cap_seconds, base_seconds * (factor ** i))`."
+      ],
+      "explanation": "Keyword-only configuration flags make retry policy helpers self-documenting and safe from positional argument mixups.",
+      "solutionCode": "def compute_backoff_delays(attempts: int, *, base_seconds: float = 0.5, factor: float = 2.0, cap_seconds: float = 10.0) -> list[float]:\n    if attempts <= 0:\n        return []\n    return [min(cap_seconds, base_seconds * (factor ** i)) for i in range(attempts)]"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

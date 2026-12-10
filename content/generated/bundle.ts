@@ -6,18 +6,27 @@ import python_glossary from '../books/python-fundamentals/glossary.json';
 import python_refs from '../books/python-fundamentals/references.json';
 import python_quality from '../books/python-fundamentals/quality-report.json';
 import python_projects from '../books/python-fundamentals/projects/capstone-personal-data-collector.json';
-import python_ch_1 from '../books/python-fundamentals/chapters/01-py-01-variables-types.json';
-import python_ch_2 from '../books/python-fundamentals/chapters/02-py-02-control-flow-functions.json';
-import python_ch_3 from '../books/python-fundamentals/chapters/03-py-03-collections.json';
-import python_ch_4 from '../books/python-fundamentals/chapters/04-py-04-strings-comprehensions.json';
-import python_ch_5 from '../books/python-fundamentals/chapters/05-py-05-modules-packages.json';
-import python_ch_6 from '../books/python-fundamentals/chapters/06-py-06-oop-basics.json';
-import python_ch_7 from '../books/python-fundamentals/chapters/07-py-07-file-handling.json';
-import python_ch_8 from '../books/python-fundamentals/chapters/08-py-08-http-rest-apis.json';
+import python_ch_1 from '../books/python-fundamentals/chapters/01-py-13-programs-and-interpreter.json';
+import python_ch_2 from '../books/python-fundamentals/chapters/02-py-01-variables-types.json';
+import python_ch_3 from '../books/python-fundamentals/chapters/03-py-14-names-objects-memory.json';
+import python_ch_4 from '../books/python-fundamentals/chapters/04-py-15-control-flow.json';
+import python_ch_5 from '../books/python-fundamentals/chapters/05-py-02-control-flow-functions.json';
+import python_ch_6 from '../books/python-fundamentals/chapters/06-py-16-sequences.json';
+import python_ch_7 from '../books/python-fundamentals/chapters/07-py-03-collections.json';
+import python_ch_8 from '../books/python-fundamentals/chapters/08-py-17-scope-closures-first-class.json';
 import python_ch_9 from '../books/python-fundamentals/chapters/09-py-09-exceptions-validation.json';
-import python_ch_10 from '../books/python-fundamentals/chapters/10-py-10-logging-debugging.json';
-import python_ch_11 from '../books/python-fundamentals/chapters/11-py-11-venv-dependencies.json';
-import python_ch_12 from '../books/python-fundamentals/chapters/12-py-12-typing-pytest.json';
+import python_ch_10 from '../books/python-fundamentals/chapters/10-py-04-strings-comprehensions.json';
+import python_ch_11 from '../books/python-fundamentals/chapters/11-py-06-oop-basics.json';
+import python_ch_12 from '../books/python-fundamentals/chapters/12-py-18-inheritance-data-model.json';
+import python_ch_13 from '../books/python-fundamentals/chapters/13-py-05-modules-packages.json';
+import python_ch_14 from '../books/python-fundamentals/chapters/14-py-19-text-bytes-encodings.json';
+import python_ch_15 from '../books/python-fundamentals/chapters/15-py-07-file-handling.json';
+import python_ch_16 from '../books/python-fundamentals/chapters/16-py-20-json-csv.json';
+import python_ch_17 from '../books/python-fundamentals/chapters/17-py-12-typing-pytest.json';
+import python_ch_18 from '../books/python-fundamentals/chapters/18-py-10-logging-debugging.json';
+import python_ch_19 from '../books/python-fundamentals/chapters/19-py-21-command-line-programs.json';
+import python_ch_20 from '../books/python-fundamentals/chapters/20-py-11-venv-dependencies.json';
+import python_ch_21 from '../books/python-fundamentals/chapters/21-py-08-http-rest-apis.json';
 import linux_book from '../books/linux-fundamentals/book.json';
 import linux_map from '../books/linux-fundamentals/curriculum-map.json';
 import linux_glossary from '../books/linux-fundamentals/glossary.json';
@@ -71,7 +80,11 @@ export const BUILTIN_PACK_BUNDLES_RAW = [
   {
     manifest: python_book,
     curriculumMap: python_map,
-    chapters: [python_ch_1, python_ch_2, python_ch_3, python_ch_4, python_ch_5, python_ch_6, python_ch_7, python_ch_8, python_ch_9, python_ch_10, python_ch_11, python_ch_12],
+    chapters: [
+      python_ch_1, python_ch_2, python_ch_3, python_ch_4, python_ch_5, python_ch_6, python_ch_7,
+      python_ch_8, python_ch_9, python_ch_10, python_ch_11, python_ch_12, python_ch_13, python_ch_14,
+      python_ch_15, python_ch_16, python_ch_17, python_ch_18, python_ch_19, python_ch_20, python_ch_21,
+    ],
     glossary: python_glossary,
     references: python_refs,
     qualityReport: python_quality,

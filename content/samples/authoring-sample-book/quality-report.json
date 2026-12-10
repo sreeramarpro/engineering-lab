@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sample-resilient-http-clients",
+  "contentVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "lastUpdatedAt": "2026-12-09T14:35:00.000Z",
+  "pedagogicalVerification": "pending_human_review",
+  "checks": [
+    {
+      "name": "Schema & Authoring Audit",
+      "status": "passed",
+      "notes": "Validated structurally as an ILLUSTRATIVE SAMPLE ONLY; NOT approved production curriculum."
+    },
+    {
+      "name": "Human Pedagogical Approval",
+      "status": "pending",
+      "notes": "Remains draft and pending_human_review strictly by Milestone 5 design."
+    }
+  ],
+  "notes": "ILLUSTRATIVE SAMPLE ONLY — Do NOT promote to verified/published or treat as production curriculum."
+}

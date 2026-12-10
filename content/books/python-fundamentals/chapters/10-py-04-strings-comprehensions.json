@@ -1,0 +1,390 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-04-strings-comprehensions",
+  "slug": "strings-formatting-comprehensions",
+  "bookId": "python",
+  "moduleId": "m3-errors-iteration-objects",
+  "moduleTitle": "Module 3: Exceptions, Strings, Comprehensions & OOP",
+  "order": 10,
+  "week": 6,
+  "title": "Strings, Formatting, Comprehensions, and Generators",
+  "shortDescription": "Master immutable string normalization, `split`/`join`, f-strings, list/dict/set comprehensions, and lazy generator expressions.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-15-control-flow",
+    "py-02-control-flow-functions",
+    "py-16-sequences",
+    "py-09-exceptions-validation"
+  ],
+  "prerequisiteConcepts": [
+    "sequences",
+    "iteration",
+    "exceptions"
+  ],
+  "relatedChapters": [
+    "py-19-text-bytes-encodings",
+    "py-07-file-handling"
+  ],
+  "keywords": [
+    "str",
+    "f-string",
+    "split",
+    "join",
+    "comprehension",
+    "generator",
+    "yield",
+    "lazy"
+  ],
+  "objectives": [
+    "Normalize and format text cleanly using immutable `str` methods, `split()`, `join()`, and f-string format specifiers.",
+    "Transform and filter collections with readable list, dict, and set comprehensions without abusing nested one-liners.",
+    "Choose lazy generator expressions (`(x for x in ...)` / `yield`) over eager lists to bound memory usage."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-04-strings-comprehensions-obj-1",
+      "statement": "Normalize and format text cleanly using immutable `str` methods, `split()`, `join()`, and f-string format specifiers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py04-p1",
+        "py04-a1"
+      ]
+    },
+    {
+      "id": "py-04-strings-comprehensions-obj-2",
+      "statement": "Transform and filter collections with readable list, dict, and set comprehensions without abusing nested one-liners.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py04-p2",
+        "py04-a2"
+      ]
+    },
+    {
+      "id": "py-04-strings-comprehensions-obj-3",
+      "statement": "Choose lazy generator expressions (`(x for x in ...)` / `yield`) over eager lists to bound memory usage.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py04-p3",
+        "py04-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Strings Are Immutable Unicode Sequences"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because `str` is immutable, `s.strip()` or `s.lower()` never mutates `s`—it returns a brand-new `str`. Building large strings with `out += chunk` in a loop can copy characters repeatedly; collecting parts in a list and calling `'\\n'.join(parts)` is fast and idiomatic."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Comprehensions vs Generator Expressions"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "`[f(x) for x in items if pred(x)]` eagerly builds a full `list` in RAM. Replacing square brackets with parentheses `(f(x) for x in items if pred(x))` creates a **generator** that yields one item at a time on demand—using O(1) memory inside `sum(...)`, `any(...)`, or `all(...)`."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "raw_lines = [\"  api=200  \", \"\", \" db=500 \", \"cache=200\"]\nparsed = {\n    k: int(v)\n    for line in raw_lines\n    if (clean := line.strip()) and \"=\" in clean\n    for k, v in [clean.split(\"=\", 1)]\n}\nprint(parsed, \"any_500:\", any(code >= 500 for code in parsed.values()))",
+      "caption": "Dict comprehension with strip guard and lazy generator inside any()"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Readability Boundary",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Keep comprehensions to one transform + one filter. If you need nested `try/except` or complex branching, write a clear helper function or standard `for` loop."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-strings-slicing",
+      "title": "Strings & Comprehensions Explorer",
+      "description": "Inspect string immutability, `split`/`join`, and eager vs lazy iteration.",
+      "whatYouAreSeeing": "Inspect string immutability, `split`/`join`, and eager vs lazy iteration."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Strings and comprehensions are Python's primary tools for text normalization and declarative data pipelines."
+    ],
+    "whyItExists": "Declarative comprehensions express map/filter transforms concisely, while generators stream large datasets without blowing memory.",
+    "problemItSolves": "Replaces verbose accumulator-loop boilerplate and O(n^2) string concatenation.",
+    "definitions": [
+      {
+        "term": "Generator Expression",
+        "definition": "A lazy iterator `(expr for x in src)` producing items one at a time via `next()`."
+      },
+      {
+        "term": "`str.join(parts)`",
+        "definition": "Concatenates an iterable of strings in a single pre-sized allocation."
+      }
+    ],
+    "realWorldExamples": [
+      "Streaming 10 GB log files using `sum(1 for line in f if 'ERROR' in line)` uses constant memory."
+    ],
+    "codeExamples": [
+      {
+        "title": "F-string Alignment & Precision",
+        "language": "python",
+        "code": "latency = 12.3456\nprint(f\"p95={latency:6.2f}ms\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`(x * 2 for x in nums)` creates a tuple comprehension.",
+        "reality": "It creates a generator object; use `tuple(x * 2 for x in nums)` if you need a tuple."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Generators compile into resumable frame objects whose instruction pointer suspends at each `YIELD_VALUE`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Generator Exhaustion",
+        "detail": "A generator is single-pass: once exhausted, iterating it a second time yields zero items."
+      }
+    ],
+    "deepDiveNote": "Generators compile into resumable frame objects whose instruction pointer suspends at each `YIELD_VALUE`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-strings-slicing",
+    "title": "Strings, Comprehensions & Generators",
+    "description": "Compare eager list allocation vs lazy generator streaming.",
+    "whatYouAreSeeing": "Compare eager list allocation vs lazy generator streaming."
+  },
+  "experiment": {
+    "title": "Single-Pass Generators & `join()`",
+    "instructions": "Run the experiment to observe generator exhaustion and clean `split`/`join` normalization.",
+    "runtime": "pyodide",
+    "starterCode": "gen = (n * 10 for n in range(3))\nprint(\"first pass:\", list(gen))\nprint(\"second pass (exhausted):\", list(gen))\n\nwords = [\"  Engineering \", \" LAB  \"]\nprint(\"-\".join(w.strip().lower() for w in words))\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "First `list(gen)` prints `[0, 10, 20]`, second prints `[]`, and `join` outputs `'engineering-lab'`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_04_strings_comprehensions.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_04_strings_comprehensions.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py04-p1",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "String Immutability",
+      "prompt": "What does this print?\n```python\ns = \"  py  \"\ns.strip()\nprint(repr(s))\n```",
+      "options": [
+        "'py'",
+        "'  py  '",
+        "None",
+        "AttributeError"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`s.strip()` returns a new string; `s` was not rebound."
+      ],
+      "explanation": "Strings are immutable; you must write `s = s.strip()` to keep the stripped string."
+    },
+    {
+      "id": "py04-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Lazy Memory Savings",
+      "prompt": "Which expression computes the sum of squares up to 1,000,000 WITHOUT allocating a 1,000,000-element list in memory?",
+      "options": [
+        "`sum([x * x for x in range(1_000_000)])`",
+        "`sum(x * x for x in range(1_000_000))`",
+        "`list(x * x for x in range(1_000_000))`",
+        "`[x * x for x in range(1_000_000)]`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Pass a generator expression directly to `sum(...)`."
+      ],
+      "explanation": "`sum(x * x for x in ...)` streams values one at a time in O(1) extra memory."
+    },
+    {
+      "id": "py04-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Slugify & Normalize Tags",
+      "prompt": "Implement `normalize_tags(raw_tags: list[str]) -> list[str]` that strips whitespace, lowercases, replaces internal spaces with `'-'`, drops empty strings, and preserves first-seen order without duplicates.",
+      "starterCode": "def normalize_tags(raw_tags: list[str]) -> list[str]:\n    pass\n",
+      "pythonTestHarness": "assert normalize_tags([\" Python \", \"\", \"web dev\", \"python\", \"  WEB DEV \"]) == [\"python\", \"web-dev\"]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Normalize with `'-'.join(tag.strip().lower().split())` and use `dict.fromkeys(...)` to deduplicate while preserving order."
+      ],
+      "explanation": "`split()` without arguments collapses arbitrary runs of whitespace cleanly.",
+      "solutionCode": "def normalize_tags(raw_tags: list[str]) -> list[str]:\n    cleaned = [\"-\".join(t.strip().lower().split()) for t in raw_tags if t.strip()]\n    return list(dict.fromkeys(cleaned))"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Generator appears empty inside a second loop",
+      "cause": "Generators are single-use iterators.",
+      "fix": "Convert to `list`/`tuple` if multiple passes are needed."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Text normalization and lazy streaming keep ETL scripts clean and memory-bounded.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Chains generator expressions to filter millions of CSV rows before writing results."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer comprehension/generator questions and implement a key-value log parser.",
+    "questions": [
+      {
+        "id": "py04-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "`split()` vs `split(' ')`",
+        "prompt": "How does `'a   b\\tc'.split()` differ from `'a   b\\tc'.split(' ')`?",
+        "options": [
+          "No difference.",
+          "`.split()` collapses runs of any whitespace and trims ends, returning `['a', 'b', 'c']`.",
+          "`.split()` splits every character.",
+          "`.split(' ')` removes tabs too."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "No-arg `split()` uses Python's whitespace algorithm."
+        ],
+        "explanation": "Use `.split()` for human/whitespace-delimited text and `.split(',')` for strict delimiter formats."
+      },
+      {
+        "id": "py04-a2",
+        "questionVersion": "2.0.0",
+        "kind": "fill-code",
+        "title": "Dict Comprehension",
+        "prompt": "Complete the dict comprehension mapping each name to its length.",
+        "codeTemplate": "lengths = { {{BLANK_0}} for name in names }",
+        "blanks": [
+          {
+            "id": "BLANK_0",
+            "acceptedAnswers": [
+              "name: len(name)",
+              "name:len(name)"
+            ]
+          }
+        ],
+        "hints": [
+          "Use `key: value` syntax inside `{...}`."
+        ],
+        "explanation": "Dict comprehensions use `{key_expr: val_expr for ...}`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py04-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Structured Log Key-Value Extractor",
+      "prompt": "Write `extract_kv_logs(lines: list[str], level: str) -> list[dict[str, str]]` that keeps only lines starting with `f'{level} '` (case-sensitive), parses remaining `k=v` whitespace tokens into a dict, and skips malformed tokens without `'='`.",
+      "starterCode": "def extract_kv_logs(lines: list[str], level: str) -> list[dict[str, str]]:\n    pass\n",
+      "pythonTestHarness": "logs = [\"INFO user=ada code=200\", \"ERR user=bob code=500\", \"INFO path=/health\"]\nassert extract_kv_logs(logs, \"INFO\") == [{\"user\": \"ada\", \"code\": \"200\"}, {\"path\": \"/health\"}]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Split tokens on whitespace, verify `tokens[0] == level`, and split each remaining token with `tok.split('=', 1)`."
+      ],
+      "explanation": "Combining `split()`, `split('=', 1)`, and comprehensions turns raw log lines into structured records.",
+      "solutionCode": "def extract_kv_logs(lines: list[str], level: str) -> list[dict[str, str]]:\n    out = []\n    for line in lines:\n        tokens = line.split()\n        if not tokens or tokens[0] != level:\n            continue\n        out.append({k: v for tok in tokens[1:] if \"=\" in tok for k, v in [tok.split(\"=\", 1)]})\n    return out"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

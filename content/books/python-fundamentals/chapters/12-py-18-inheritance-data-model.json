@@ -1,0 +1,376 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-18-inheritance-data-model",
+  "slug": "inheritance-protocols-data-model",
+  "bookId": "python",
+  "moduleId": "m3-errors-iteration-objects",
+  "moduleTitle": "Module 3: Exceptions, Strings, Comprehensions & OOP",
+  "order": 12,
+  "week": 7,
+  "title": "Composition, Inheritance, and Python's Data Model",
+  "shortDescription": "Understand dunder protocols (`__repr__`, `__eq__`, `__len__`, `__iter__`, `__enter__/__exit__`), composition vs inheritance, `super()`, and `abc` / `Protocol`.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-09-exceptions-validation",
+    "py-04-strings-comprehensions",
+    "py-06-oop-basics"
+  ],
+  "prerequisiteConcepts": [
+    "classes",
+    "exceptions",
+    "iteration"
+  ],
+  "relatedChapters": [
+    "py-12-typing-pytest",
+    "py-07-file-handling"
+  ],
+  "keywords": [
+    "dunder",
+    "__repr__",
+    "__eq__",
+    "__iter__",
+    "__enter__",
+    "__exit__",
+    "composition",
+    "super()",
+    "MRO"
+  ],
+  "objectives": [
+    "Implement Python data-model protocols (`__repr__`, `__eq__`, `__len__`, `__iter__`, context managers) so custom classes integrate seamlessly with built-ins.",
+    "Choose composition over deep inheritance hierarchies and use `super()` cleanly when subclassing.",
+    "Build a custom context manager or iterable container obeying Python's dunder contracts."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-18-obj-1",
+      "statement": "Implement Python data-model protocols (`__repr__`, `__eq__`, `__len__`, `__iter__`, context managers) so custom classes integrate seamlessly with built-ins.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py18-p1",
+        "py18-a1"
+      ]
+    },
+    {
+      "id": "py-18-obj-2",
+      "statement": "Choose composition over deep inheritance hierarchies and use `super()` cleanly when subclassing.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py18-p2",
+        "py18-a2"
+      ]
+    },
+    {
+      "id": "py-18-obj-3",
+      "statement": "Build a custom context manager or iterable container obeying Python's dunder contracts.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py18-p3",
+        "py18-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Python's Data Model: How `len()`, `==`, `for`, and `with` Work"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Built-in syntax in Python delegates directly to special ('dunder') methods on your objects: `len(x)` calls `x.__len__()`, `a == b` calls `a.__eq__(b)`, `for item in x:` calls `x.__iter__()`, and `with mgr:` calls `__enter__()` and `__exit__()`."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Prefer Composition Over Inheritance"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Inheritance (`class Sub(Base):`) creates tight coupling along the Method Resolution Order (`Cls.__mro__`). Prefer **composition** ('has-a', e.g., passing a `Storage` object into a `Service`) for code reuse, and reserve inheritance for genuine 'is-a' specialization or `Exception` hierarchies."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class TimerGuard:\n    def __init__(self, log: list[str], label: str) -> None:\n        self.log = log\n        self.label = label\n    def __enter__(self):\n        self.log.append(f\"enter:{self.label}\")\n        return self\n    def __exit__(self, exc_type, exc, tb) -> bool:\n        self.log.append(f\"exit:{self.label}:{exc_type.__name__ if exc_type else 'ok'}\")\n        return False  # Do not suppress exceptions",
+      "caption": "Implementing the context-manager protocol (__enter__ / __exit__)"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-oop",
+      "title": "Data Model & Protocol Dispatch",
+      "description": "Trace how `with`, `len()`, and `==` dispatch to dunder methods.",
+      "whatYouAreSeeing": "Trace how `with`, `len()`, and `==` dispatch to dunder methods."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Python's data model lets user-defined classes behave like first-class built-ins without inheriting from a giant universal base class."
+    ],
+    "whyItExists": "Protocol-driven dispatch (`__iter__`, `__len__`, `__enter__`) decouples algorithms from concrete container classes.",
+    "problemItSolves": "Avoids rigid inheritance trees while enabling `for`, `with`, `==`, and `len()` on custom types.",
+    "definitions": [
+      {
+        "term": "Dunder Method",
+        "definition": "A double-underscore hook method (`__repr__`, `__len__`, `__exit__`) invoked by Python syntax or built-ins."
+      },
+      {
+        "term": "Composition",
+        "definition": "Building complex behavior by holding collaborator objects as attributes rather than subclassing them."
+      }
+    ],
+    "realWorldExamples": [
+      "Database transactions implement `__enter__`/`__exit__` so `with db.tx():` commits on success and rolls back on exception."
+    ],
+    "codeExamples": [
+      {
+        "title": "Debugging `__repr__`",
+        "language": "python",
+        "code": "class Point:\n    def __init__(self, x: int, y: int) -> None:\n        self.x, self.y = x, y\n    def __repr__(self) -> str:\n        return f\"Point(x={self.x!r}, y={self.y!r})\""
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "You must inherit from `object` or a special interface to use `len(x)` or `with x:`.",
+        "reality": "Any class defining `__len__` or `__enter__`/`__exit__` supports those protocols automatically (duck typing)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Special-method lookups for syntax like `len(x)` or `with x:` inspect the type (`type(x).__dict__`) rather than `x.__dict__`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "MRO Search",
+        "detail": "`Cls.__mro__` lists the C3-linearized chain searched by `super()` and attribute lookup."
+      }
+    ],
+    "deepDiveNote": "Special-method lookups for syntax like `len(x)` or `with x:` inspect the type (`type(x).__dict__`) rather than `x.__dict__`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-oop",
+    "title": "Data Model Protocols",
+    "description": "Inspect MRO and dunder method dispatch.",
+    "whatYouAreSeeing": "Inspect MRO and dunder method dispatch."
+  },
+  "experiment": {
+    "title": "Inspect MRO & Custom Context Manager",
+    "instructions": "Run the experiment to see `__mro__` and confirm `__exit__` runs even when an error occurs inside `with`.",
+    "runtime": "pyodide",
+    "starterCode": "events = []\nclass Scope:\n    def __enter__(self):\n        events.append(\"enter\")\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        events.append(f\"exit:{exc_type is not None}\")\n        return False\n\ntry:\n    with Scope():\n        raise RuntimeError(\"boom\")\nexcept RuntimeError:\n    pass\nprint(\"events:\", events)\nprint(\"MRO:\", [c.__name__ for c in Scope.__mro__])\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`events` is `['enter', 'exit:True']` and MRO is `['Scope', 'object']`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_18_inheritance_data_model.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_18_inheritance_data_model.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py18-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "`__exit__` Return Value",
+      "prompt": "What happens if `__exit__` returns `True` when an exception was raised inside a `with` block?",
+      "options": [
+        "The exception is re-raised immediately.",
+        "The exception is suppressed and execution continues after the `with` block.",
+        "Python raises `TypeError`.",
+        "`__enter__` runs again."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Returning truthy from `__exit__` suppresses the exception; returning `False`/`None` propagates it."
+      ],
+      "explanation": "Only return `True` if you intentionally handled the exception; normally return `False`."
+    },
+    {
+      "id": "py18-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Composition vs Inheritance",
+      "prompt": "You are building a `ReportExporter` that needs to write JSON to disk. Which design is cleaner?",
+      "options": [
+        "`class ReportExporter(dict, Path):`",
+        "Give `ReportExporter` a writer/path collaborator attribute (composition).",
+        "Inherit from `json.JSONEncoder`.",
+        "Copy-paste `Path` methods."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "An exporter 'uses' a writer, it 'is not' a `dict` or `Path`."
+      ],
+      "explanation": "Composition avoids brittle multiple inheritance and makes testing with in-memory writers easy."
+    },
+    {
+      "id": "py18-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Iterable `BoundedQueue` with `__len__` and `__iter__`",
+      "prompt": "Implement `BoundedQueue(limit: int)` with `push(item)` (drops oldest item if full, or raises `ValueError` if `limit <= 0`), `__len__`, and `__iter__` (yielding items oldest-to-newest).",
+      "starterCode": "class BoundedQueue:\n    pass\n",
+      "pythonTestHarness": "q = BoundedQueue(2)\nq.push(\"a\")\nq.push(\"b\")\nq.push(\"c\")\nassert len(q) == 2\nassert list(q) == [\"b\", \"c\"]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Back it with `collections.deque(maxlen=limit)` and delegate `__len__` and `__iter__`."
+      ],
+      "explanation": "Implementing `__len__` and `__iter__` makes custom containers work with `len()`, `list()`, `for`, and `in`.",
+      "solutionCode": "from collections import deque\n\nclass BoundedQueue:\n    def __init__(self, limit: int) -> None:\n        if limit <= 0:\n            raise ValueError(\"limit must be positive\")\n        self._items: deque = deque(maxlen=limit)\n\n    def push(self, item) -> None:\n        self._items.append(item)\n\n    def __len__(self) -> int:\n        return len(self._items)\n\n    def __iter__(self):\n        return iter(self._items)"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`list(my_obj)` raises `TypeError: 'MyObj' object is not iterable`",
+      "cause": "Missing `__iter__` method.",
+      "fix": "Define `def __iter__(self): return iter(self._items)` or `yield` items."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Context managers (`with`) and custom iterables are among Python's cleanest tools for resource safety and streaming.",
+    "useCases": [
+      {
+        "role": "Systems Engineer",
+        "scenario": "Writes custom context managers to temporarily set environment state and restore it cleanly in `__exit__`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer data-model questions and implement a transactional list-rollback context manager.",
+    "questions": [
+      {
+        "id": "py18-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "`__repr__` vs `__str__`",
+        "prompt": "If you implement only ONE string-representation dunder method on a diagnostic class, which should it be?",
+        "options": [
+          "`__str__`",
+          "`__repr__` (used by `repr()`, tracebacks, containers, and as fallback for `str()`)",
+          "`__format__`",
+          "`__bytes__`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`str(obj)` falls back to `__repr__` when `__str__` is absent, not vice versa."
+        ],
+        "explanation": "Implementing `__repr__` gives useful debugging output everywhere, including inside lists and logs."
+      },
+      {
+        "id": "py18-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Role of `super()`",
+        "prompt": "Why use `super().__init__(...)` instead of hardcoding `Parent.__init__(self, ...)`?",
+        "options": [
+          "`super()` follows `__mro__` so cooperative inheritance and refactors work cleanly.",
+          "`super()` skips `__init__`.",
+          "`Parent.__init__` is invalid syntax.",
+          "`super()` makes attributes private."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`super()` resolves the next class in the MRO dynamically."
+        ],
+        "explanation": "`super()` avoids brittle hardcoded parent names and supports cooperative MRO."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py18-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Transactional List Guard",
+      "prompt": "Write a context manager `TransactionList(target: list)` that snapshots `target[:]` on `__enter__` (returning `target`), commits changes if the `with` block exits normally, and restores `target[:] = snapshot` if an exception occurs (propagating the exception).",
+      "starterCode": "class TransactionList:\n    pass\n",
+      "pythonTestHarness": "data = [1, 2]\ntry:\n    with TransactionList(data) as buf:\n        buf.append(3)\n        raise RuntimeError(\"abort\")\nexcept RuntimeError:\n    pass\nassert data == [1, 2], data\nwith TransactionList(data) as buf:\n    buf.append(9)\nassert data == [1, 2, 9]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "In `__exit__(self, exc_type, exc, tb)`, if `exc_type is not None`, execute `self._target[:] = self._snapshot` and return `False`."
+      ],
+      "explanation": "Context managers guarantee atomic rollback on exception without scattering `try/except` in callers.",
+      "solutionCode": "class TransactionList:\n    def __init__(self, target: list) -> None:\n        self._target = target\n        self._snapshot: list = []\n\n    def __enter__(self) -> list:\n        self._snapshot = self._target[:]\n        return self._target\n\n    def __exit__(self, exc_type, exc, tb) -> bool:\n        if exc_type is not None:\n            self._target[:] = self._snapshot\n        return False"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

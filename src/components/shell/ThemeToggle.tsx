@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useLearner } from '@/context/LearnerContext';
 import { ThemePreference } from '@/types/curriculum';
@@ -8,19 +8,6 @@ import { ThemePreference } from '@/types/curriculum';
 export function ThemeToggle() {
   const { state, hydrated, setThemePreference } = useLearner();
   const mode: ThemePreference = hydrated ? state.preferences.theme : 'dark';
-
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'color-scheme') {
-        const next: ThemePreference =
-          e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark';
-        const meta = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
-        if (meta) meta.content = next;
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
 
   const applyMode = (next: ThemePreference) => {
     setThemePreference(next);
@@ -50,6 +37,7 @@ export function ThemeToggle() {
             type="button"
             onClick={() => applyMode(opt.value)}
             aria-pressed={active}
+            aria-label={`${opt.label} theme`}
             className="inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors"
             style={{
               backgroundColor: active ? 'var(--bg-surface)' : 'transparent',

@@ -4,14 +4,9 @@ import React, { use, useState } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Clock, Code2 } from 'lucide-react';
-import {
-  COURSES,
-  getBookById,
-  getCourseById,
-  getLessonById,
-  getProblemsForBook,
-} from '@/data/curriculum';
+import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
+import { BookNotInstalledGate } from '@/components/library/BookGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useLearner } from '@/context/LearnerContext';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
@@ -22,17 +17,19 @@ export default function CoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
-  const validIds = COURSES.map((c) => c.id);
-  if (!validIds.includes(courseId)) {
-    notFound();
-  }
-
-  const course = getCourseById(courseId)!;
-  const book = getBookById(courseId);
-  const bookProblems = getProblemsForBook(courseId);
+  const { installedEngine, catalogBooks, libraryHydrated, isBookInstalled } = useLibrary();
   const { state, getLessonStatus, recordCSProblemAttempt, saveCSProblemDraft } = useLearner();
   const [selectedWeek, setSelectedWeek] = useState<number>(0);
 
+  const existsInCatalog = catalogBooks.some((b) => b.bookId === courseId);
+  const installed = libraryHydrated && isBookInstalled(courseId);
+  if (libraryHydrated && !existsInCatalog && !installed) {
+    notFound();
+  }
+
+  const course = installedEngine.getCourseById(courseId);
+  const book = installedEngine.getBookById(courseId);
+  const bookProblems = installedEngine.getProblemsForBook(courseId);
   const problemWeeks = Array.from(new Set(bookProblems.map((p) => p.week))).sort((a, b) => a - b);
   const filteredProblems =
     selectedWeek === 0
@@ -40,8 +37,10 @@ export default function CoursePage({
       : bookProblems.filter((p) => p.week === selectedWeek);
 
   return (
-    <AppShell currentCourseLabel={course.shortTitle.toUpperCase()}>
-      <div className="mx-auto max-w-5xl space-y-8">
+    <BookNotInstalledGate bookId={courseId}>
+      {course && (
+        <AppShell currentCourseLabel={course.shortTitle.toUpperCase()}>
+          <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-2 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex flex-wrap items-center gap-2.5">
             <span
@@ -67,16 +66,56 @@ export default function CoursePage({
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {course.description}
           </p>
+          {(() => {
+            const allLessons = course.modules.flatMap((m) =>
+              m.lessonIds.map((lid) => installedEngine.getLessonById(lid)).filter(Boolean)
+            );
+            const mastered = allLessons.filter((l) => l && getLessonStatus(l) === 'mastered').length;
+            const practiced = allLessons.filter((l) => l && getLessonStatus(l) === 'practiced').length;
+            const inProg = allLessons.filter((l) => l && getLessonStatus(l) === 'in_progress').length;
+            const notStarted = Math.max(0, allLessons.length - mastered - practiced - inProg);
+            const pct = allLessons.length > 0 ? Math.round((mastered / allLessons.length) * 100) : 0;
+            return (
+              <div className="space-y-2 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                  <span style={{ color: 'var(--text-primary)' }}>
+                    <strong>{pct}% mastered</strong> · {mastered}/{allLessons.length} chapters
+                  </span>
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {practiced} practiced · {inProg} in progress · {notStarted} not started
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--progress-track)' }}>
+                  <div
+                    className="h-full transition-all"
+                    style={{ width: `${pct}%`, backgroundColor: 'var(--progress-fill)' }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
         </header>
 
         <div className="space-y-8">
-          {course.modules.map((mod) => (
+          {course.modules.map((mod) => {
+            const modLessons = mod.lessonIds
+              .map((lid) => installedEngine.getLessonById(lid))
+              .filter(Boolean);
+            const modMastered = modLessons.filter((l) => l && getLessonStatus(l) === 'mastered').length;
+            const modStarted = modLessons.filter((l) => l && getLessonStatus(l) !== 'not_started').length;
+            return (
             <section key={mod.id} className="space-y-3">
-              <div>
-                <h2 className="text-lg font-semibold">{mod.title}</h2>
-                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {mod.description}
-                </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold">{mod.title}</h2>
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    {mod.description}
+                  </p>
+                </div>
+                <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {modMastered}/{modLessons.length} mastered
+                  {modStarted > modMastered ? ` · ${modStarted - modMastered} active` : ''}
+                </span>
               </div>
 
               <div
@@ -87,7 +126,7 @@ export default function CoursePage({
                 }}
               >
                 {mod.lessonIds.map((lid) => {
-                  const lesson = getLessonById(lid);
+                  const lesson = installedEngine.getLessonById(lid);
                   if (!lesson) return null;
                   const status = getLessonStatus(lesson);
                   return (
@@ -135,7 +174,8 @@ export default function CoursePage({
                 })}
               </div>
             </section>
-          ))}
+            );
+          })}
         </div>
 
         {/* Book Practice Problem Bank (when book provides weekly/integrated problems) */}
@@ -265,7 +305,9 @@ export default function CoursePage({
             </div>
           </section>
         )}
-      </div>
-    </AppShell>
+          </div>
+        </AppShell>
+      )}
+    </BookNotInstalledGate>
   );
 }

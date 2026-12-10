@@ -17,13 +17,18 @@ import {
   Terminal,
 } from 'lucide-react';
 import { Lesson } from '@/types/curriculum';
-import { getAdjacentLessons, getCourseById, getLessonById } from '@/data/curriculum';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { AppShell } from '@/components/shell/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VisualizationHost } from '@/components/visualizations/VisualizationHost';
 import { CodeLab } from '@/components/lab/CodeLab';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
+import { ChapterAssetsSection } from '@/components/lesson/ChapterAssetsSection';
+import { RichContentRenderer } from '@/components/content/RichContentRenderer';
+import { getBlocksForSection } from '@/lib/content/legacyAdapter';
+import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
+import { useLearningTimeSession } from '@/lib/learning-time/useLearningTimeSession';
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const {
@@ -46,6 +51,17 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     saveNoteDraft,
   } = useLearner();
 
+  const { installedEngine } = useLibrary();
+  const { getAdjacentLessons, getCourseById, getLessonById, lessons: allInstalledLessons } = installedEngine;
+
+  const { signalActivity } = useLearningTimeSession({
+    enabled: true,
+    defaultActivityType: 'reading',
+    bookId: lesson.courseId,
+    chapterId: lesson.id,
+    title: lesson.title,
+  });
+
   const matchingDraft =
     hydrated && state.noteDraft && state.noteDraft.lessonId === lesson.id ? state.noteDraft : null;
   const [titleOverride, setTitleOverride] = useState<string | null>(null);
@@ -64,17 +80,35 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const status = getLessonStatus(lesson);
   const record = state.lessonProgress[lesson.id];
   const course = getCourseById(lesson.courseId);
+  const courseLessons = allInstalledLessons
+    .filter((l) => l.courseId === lesson.courseId)
+    .sort((a, b) => a.order - b.order);
+  const chapterIndex = Math.max(0, courseLessons.findIndex((l) => l.id === lesson.id));
   const { prev, next } = getAdjacentLessons(lesson.id);
   const bookmarked = isBookmarked(lesson.id);
   const isDifficult = state.difficultTopics.includes(lesson.id);
   const lessonNotes = state.notes.filter((n) => n.lessonId === lesson.id);
   const completedSections = record?.completedSections ?? [];
 
-  const solvedPractice = lesson.practice.filter((p) => record?.practiceResults[p.id]?.solved).length;
-  const solvedAssessQs = lesson.assessment.questions.filter(
-    (q) => record?.assessmentResults[q.id]?.solved
+  const solvedPractice = lesson.practice.filter((p) =>
+    isAttemptCurrentForVersion(record?.practiceResults[p.id], p) &&
+    record?.practiceResults[p.id]?.solved
   ).length;
-  const masteryPassed = Boolean(record?.masteryChallengePassed);
+  const solvedAssessQs = lesson.assessment.questions.filter(
+    (q) =>
+      isAttemptCurrentForVersion(record?.assessmentResults[q.id], q) &&
+      record?.assessmentResults[q.id]?.solved
+  ).length;
+  const masteryRec = record?.assessmentResults[lesson.assessment.masteryChallenge.id];
+  const masteryPassed = Boolean(
+    masteryRec
+      ? masteryRec.solved && isAttemptCurrentForVersion(masteryRec, lesson.assessment.masteryChallenge)
+      : record?.masteryChallengePassed
+  );
+
+  const sectionBBlocks = getBlocksForSection(lesson, 'B');
+  const sectionCBlocks = getBlocksForSection(lesson, 'C');
+  const sectionGBlocks = getBlocksForSection(lesson, 'G');
 
   const handleDraftUpdate = (nextTitle: string, nextBody: string, nextQ: boolean) => {
     setTitleOverride(nextTitle);
@@ -175,22 +209,37 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Prerequisites
+                Mandatory Prerequisites
               </div>
               <ul className="space-y-1.5">
                 {lesson.prerequisites.map((pid) => {
                   const p = getLessonById(pid);
-                  if (!p) return null;
+                  if (!p) {
+                    return (
+                      <li key={pid} className="flex items-center justify-between gap-2">
+                        <Link
+                          href="/library"
+                          className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{pid} (Install book)</span>
+                        </Link>
+                      </li>
+                    );
+                  }
+                  const pStatus = getLessonStatus(p);
                   return (
-                    <li key={pid}>
+                    <li key={pid} className="flex items-center justify-between gap-2">
                       <Link
                         href={`/lessons/${pid}`}
-                        className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+                        className="inline-flex min-w-0 items-center gap-1.5 underline-offset-4 hover:underline"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span>{p.title}</span>
+                        <span className="truncate">{p.title}</span>
                       </Link>
+                      <StatusBadge status={pStatus} />
                     </li>
                   );
                 })}
@@ -204,7 +253,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Related Concepts
+                Recommended Related
               </div>
               <ul className="space-y-1.5">
                 {lesson.relatedLessons.map((rid) => {
@@ -315,19 +364,33 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       currentCourseLabel={`${course?.shortTitle ?? lesson.courseId} · Week ${lesson.week}`}
       rightPanel={rightPanel}
     >
-      <article className="mx-auto max-w-4xl space-y-10">
+      <article className="mx-auto min-w-0 max-w-4xl space-y-10">
         {/* A. Introduction */}
         <header className="space-y-4 border-b pb-7" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Link
-              href={`/courses/${lesson.courseId}`}
-              className="font-mono font-medium underline-offset-4 hover:underline"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {course?.title}
-            </Link>
-            <span style={{ color: 'var(--text-secondary)' }}>/</span>
-            <span style={{ color: 'var(--text-secondary)' }}>{lesson.moduleTitle}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/courses/${lesson.courseId}`}
+                className="font-mono font-medium underline-offset-4 hover:underline"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {course?.title}
+              </Link>
+              <span style={{ color: 'var(--text-secondary)' }}>/</span>
+              <span style={{ color: 'var(--text-secondary)' }}>{lesson.moduleTitle}</span>
+            </div>
+            {courseLessons.length > 0 && (
+              <span
+                className="rounded border px-2 py-0.5 font-mono text-[11px]"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Chapter {chapterIndex + 1} of {courseLessons.length}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -340,7 +403,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           </p>
 
           <div
-            className="flex flex-wrap items-center gap-4 font-mono text-xs"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs"
             style={{ color: 'var(--text-secondary)' }}
           >
             <span className="inline-flex items-center gap-1.5">
@@ -348,16 +411,118 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               Est. {lesson.estimatedMinutes} min
             </span>
             <span>Week {lesson.week}</span>
-            {lesson.prerequisites.length > 0 && (
-              <span>
-                Prerequisites:{' '}
-                {lesson.prerequisites
-                  .map((pid) => getLessonById(pid)?.title)
-                  .filter(Boolean)
-                  .join(', ')}
-              </span>
-            )}
+            <span>
+              Practice {solvedPractice}/{lesson.practice.length} · Assessments {solvedAssessQs}/
+              {lesson.assessment.questions.length} · Mastery {masteryPassed ? 'Passed' : 'Pending'}
+            </span>
           </div>
+
+          {/* Mobile / Tablet Quick Actions (since rightPanel hides below xl) */}
+          <div className="flex flex-wrap gap-2 xl:hidden">
+            <button
+              type="button"
+              onClick={() => toggleBookmark(lesson.id, lesson.title, course?.shortTitle)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium"
+              style={{
+                borderColor: bookmarked ? 'var(--text-primary)' : 'var(--border-subtle)',
+                backgroundColor: bookmarked ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+              {bookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleDifficultTopic(lesson.id)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium"
+              style={{
+                borderColor: isDifficult ? 'var(--text-primary)' : 'var(--border-subtle)',
+                backgroundColor: isDifficult ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                color: isDifficult ? 'var(--text-primary)' : 'var(--text-secondary)',
+              }}
+            >
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+              {isDifficult ? 'Flagged Difficult' : 'Flag Difficult'}
+            </button>
+          </div>
+
+          {/* Prerequisites & Related Strip */}
+          {lesson.prerequisites.length > 0 && (
+            <div
+              className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                Prerequisites:
+              </span>
+              {lesson.prerequisites.map((pid) => {
+                const p = getLessonById(pid);
+                if (!p) {
+                  return (
+                    <Link
+                      key={pid}
+                      href="/library"
+                      className="inline-flex items-center gap-1 rounded border border-dashed px-2 py-0.5 font-mono text-[11px]"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    >
+                      {pid} (not installed)
+                    </Link>
+                  );
+                }
+                const pStatus = getLessonStatus(p);
+                return (
+                  <Link
+                    key={pid}
+                    href={`/lessons/${pid}`}
+                    className="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] hover:bg-[var(--bg-elevated)]"
+                    style={{
+                      borderColor: pStatus === 'mastered' ? 'var(--status-success)' : 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <span>{p.title}</span>
+                    <span className="font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                      ({pStatus.replace('_', ' ')})
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Section Table of Contents */}
+          <nav
+            aria-label="Chapter sections"
+            className="flex flex-wrap items-center gap-1.5 pt-1"
+          >
+            {[
+              { id: 'sec-B', key: 'B', label: 'Concepts', done: completedSections.includes('B') },
+              { id: 'sec-C', key: 'C', label: 'Internals', done: completedSections.includes('C') },
+              { id: 'sec-D', key: 'D', label: 'Visual', done: Boolean(record?.visualizationExplored) },
+              { id: 'sec-E', key: 'E', label: 'Experiment', done: Boolean(record?.experimentRun) },
+              { id: 'sec-F', key: 'F', label: `Practice (${solvedPractice}/${lesson.practice.length})`, done: solvedPractice === lesson.practice.length },
+              ...(lesson.troubleshooting && lesson.troubleshooting.length > 0
+                ? [{ id: 'sec-T', key: 'T', label: 'Debug', done: false }]
+                : []),
+              { id: 'sec-G', key: 'G', label: 'Apply', done: completedSections.includes('G') },
+              { id: 'sec-H', key: 'H', label: 'Mastery', done: status === 'mastered' },
+            ].map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[11px] transition-colors hover:bg-[var(--bg-elevated)]"
+                style={{
+                  borderColor: item.done ? 'var(--status-success)' : 'var(--border-subtle)',
+                  backgroundColor: item.done ? 'var(--status-success-bg)' : 'var(--bg-surface)',
+                  color: item.done ? 'var(--status-success)' : 'var(--text-secondary)',
+                }}
+              >
+                <span className="font-bold">{item.key}</span>
+                <span>{item.label}</span>
+              </a>
+            ))}
+          </nav>
 
           <div
             className="border-l-2 pl-4 pt-1"
@@ -378,7 +543,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         </header>
 
         {/* B. The Explanation */}
-        <section className="space-y-6">
+        <section id="sec-B" className="scroll-mt-20 space-y-6">
           <SectionHeading
             tag="B"
             title="The Explanation"
@@ -386,14 +551,25 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             onToggleComplete={() => toggleSectionCompleted(lesson, 'B')}
           />
 
-          <div
-            className="max-w-[72ch] space-y-4 text-[15px] leading-relaxed"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {lesson.explanation.overview.map((p, idx) => (
-              <p key={idx}>{p}</p>
-            ))}
-          </div>
+          {sectionBBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionBBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
+            />
+          )}
+
+          {sectionBBlocks.length === 0 && (
+            <>
+              <div
+                className="max-w-[72ch] space-y-4 text-[15px] leading-relaxed"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {lesson.explanation.overview.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
 
           <div
             className="grid gap-6 border-y py-5 md:grid-cols-2"
@@ -469,7 +645,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               )}
               <pre
                 className="overflow-x-auto p-4 font-mono text-xs leading-relaxed"
-                style={{ backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+                style={{ backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
               >
                 {block.code}
               </pre>
@@ -499,10 +675,10 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                     style={{
                       borderColor: 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-code)',
-                      color: '#f5f5f5',
+                      color: 'var(--code-text)',
                     }}
                   >
-                    <Terminal className="h-3.5 w-3.5 shrink-0 text-[#a3a3a3]" aria-hidden="true" />
+                    <Terminal className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--code-muted)' }} aria-hidden="true" />
                     <span>{cmd.command}</span>
                   </div>
                   <p className="mt-2.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -531,7 +707,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                       style={{
                         borderColor: 'var(--border-subtle)',
                         backgroundColor: 'var(--bg-code)',
-                        color: '#f5f5f5',
+                        color: 'var(--code-text)',
                       }}
                     >
                       {cmd.sampleOutput}
@@ -572,11 +748,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               ))}
             </div>
           )}
+            </>
+          )}
         </section>
 
         {/* C. How It Works Internally */}
         <section
-          className="space-y-5 border-t pt-8"
+          id="sec-C"
+          className="scroll-mt-20 space-y-5 border-t pt-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <SectionHeading
@@ -585,6 +764,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             completed={completedSections.includes('C')}
             onToggleComplete={() => toggleSectionCompleted(lesson, 'C')}
           />
+          {sectionCBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionCBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
+            />
+          )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {lesson.internals.summary}
           </p>
@@ -615,7 +802,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                       style={{
                         borderColor: 'var(--border-subtle)',
                         backgroundColor: 'var(--bg-code)',
-                        color: '#f5f5f5',
+                        color: 'var(--code-text)',
                       }}
                     >
                       {st.memoryOrStateNote}
@@ -640,7 +827,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         {/* D. Visual Exploration */}
         <section
-          className="space-y-4 border-t pt-8"
+          id="sec-D"
+          className="scroll-mt-20 space-y-4 border-t pt-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <SectionHeading
@@ -653,13 +841,15 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             title={lesson.visualization.title}
             description={lesson.visualization.description}
             whatYouAreSeeing={lesson.visualization.whatYouAreSeeing}
-            onExplore={() => markVisualizationExplored(lesson.id, lesson.title)}
+            onExplore={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
           />
+          <ChapterAssetsSection bookId={lesson.courseId} assets={lesson.assets} />
         </section>
 
         {/* E. Experiment */}
         <section
-          className="space-y-4 border-t pt-8"
+          id="sec-E"
+          className="scroll-mt-20 space-y-4 border-t pt-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <SectionHeading
@@ -672,10 +862,19 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             instructions={lesson.experiment.instructions}
             starterCode={lesson.experiment.starterCode}
             value={record?.experimentDraftCode ?? lesson.experiment.starterCode}
-            onChange={(code) => saveExperimentDraft(lesson.id, code)}
+            onChange={(code) => {
+              signalActivity('coding');
+              saveExperimentDraft(lesson.id, code);
+            }}
             runtime={lesson.experiment.runtime}
             localGuide={lesson.experiment.localGuide}
-            onRunComplete={(_, code) => markExperimentRun(lesson.id, lesson.title, code)}
+            onRunStart={() => signalActivity('experiment')}
+            onRunComplete={(res, code) => {
+              signalActivity('experiment');
+              if (!res.cancelled && !res.initFailed) {
+                markExperimentRun(lesson.id, lesson.title, code, lesson);
+              }
+            }}
           />
           <div
             className="grid gap-6 border-y py-4 text-xs md:grid-cols-2"
@@ -704,7 +903,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         {/* F. Practice */}
         <section
-          className="space-y-4 border-t pt-8"
+          id="sec-F"
+          className="scroll-mt-20 space-y-4 border-t pt-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <SectionHeading
@@ -718,18 +918,53 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 key={ex.id}
                 exercise={ex}
                 record={record?.practiceResults[ex.id]}
-                onDraftChange={(exId, code) => saveExerciseDraft(lesson.id, exId, code, false)}
-                onResult={(exId, solved, hintsUsed, lastAnswer) =>
-                  recordPracticeAttempt(lesson, exId, solved, hintsUsed, lastAnswer)
-                }
+                onDraftChange={(exId, code) => {
+                  signalActivity('coding');
+                  saveExerciseDraft(lesson.id, exId, code, false);
+                }}
+                onResult={(exId, solved, hintsUsed, lastAnswer, extra) => {
+                  signalActivity('assessment');
+                  recordPracticeAttempt(lesson, exId, solved, hintsUsed, lastAnswer, extra);
+                }}
               />
             ))}
           </div>
         </section>
 
+        {/* Troubleshooting & Debugging */}
+        {lesson.troubleshooting && lesson.troubleshooting.length > 0 && (
+          <section
+            id="sec-T"
+            className="scroll-mt-20 space-y-4 border-t pt-8"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <SectionHeading tag="T" title="Debugging & Troubleshooting" />
+            <div className="space-y-3">
+              {lesson.troubleshooting.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-1.5 rounded-lg border p-4 text-sm"
+                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                >
+                  <div className="font-semibold">Symptom: {item.symptom}</div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Root Cause: </strong>
+                    {item.cause}
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Fix: </strong>
+                    {item.fix}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* G. Practical Application */}
         <section
-          className="space-y-4 border-t pt-8"
+          id="sec-G"
+          className="scroll-mt-20 space-y-4 border-t pt-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <SectionHeading
@@ -738,6 +973,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             completed={completedSections.includes('G')}
             onToggleComplete={() => toggleSectionCompleted(lesson, 'G')}
           />
+          {sectionGBlocks.length > 0 && (
+            <RichContentRenderer
+              blocks={sectionGBlocks}
+              bookId={lesson.courseId}
+              assets={lesson.assets}
+              onExploreVisualization={() => markVisualizationExplored(lesson.id, lesson.title, lesson)}
+            />
+          )}
           <p className="max-w-[72ch] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {lesson.practicalApplication.summary}
           </p>
@@ -758,7 +1001,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         {/* H. Completion Assessment */}
         <section
-          className="space-y-4 rounded-lg border p-5 sm:p-6"
+          id="sec-H"
+          className="scroll-mt-20 space-y-4 rounded-lg border p-5 sm:p-6"
           style={{
             borderColor: status === 'mastered' ? 'var(--status-success)' : 'var(--border-strong)',
             backgroundColor: 'var(--bg-surface)',
@@ -783,10 +1027,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 exercise={q}
                 badgeLabel="Assessment Check"
                 record={record?.assessmentResults[q.id]}
-                onDraftChange={(qId, code) => saveExerciseDraft(lesson.id, qId, code, true)}
-                onResult={(qId, solved, hintsUsed, lastAnswer) =>
-                  recordAssessmentAttempt(lesson, qId, solved, hintsUsed, lastAnswer)
-                }
+                onDraftChange={(qId, code) => {
+                  signalActivity('coding');
+                  saveExerciseDraft(lesson.id, qId, code, true);
+                }}
+                onResult={(qId, solved, hintsUsed, lastAnswer, extra) => {
+                  signalActivity('assessment');
+                  recordAssessmentAttempt(lesson, qId, solved, hintsUsed, lastAnswer, extra);
+                }}
               />
             ))}
 
@@ -794,10 +1042,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               exercise={lesson.assessment.masteryChallenge}
               badgeLabel="Mastery Implementation Challenge"
               record={record?.assessmentResults[lesson.assessment.masteryChallenge.id]}
-              onDraftChange={(mId, code) => saveExerciseDraft(lesson.id, mId, code, true)}
-              onResult={(_, passed, hintsUsed, code) =>
-                recordMasteryChallenge(lesson, passed, hintsUsed, code)
-              }
+              onDraftChange={(mId, code) => {
+                signalActivity('coding');
+                saveExerciseDraft(lesson.id, mId, code, true);
+              }}
+              onResult={(_, passed, hintsUsed, code, extra) => {
+                signalActivity('assessment');
+                recordMasteryChallenge(lesson, passed, hintsUsed, code, extra);
+              }}
             />
           </div>
         </section>

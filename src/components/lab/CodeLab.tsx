@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
+import { EditorView } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   AlertTriangle,
@@ -16,8 +17,58 @@ import {
   Terminal,
   Cpu,
 } from 'lucide-react';
-import { pyodideRunner, PythonRunResult } from '@/lib/pyodide/runner';
+import {
+  pyodideRunner,
+  PyodideRuntimeStatus,
+  PythonRunResult,
+} from '@/lib/pyodide/runner';
+import {
+  getPyodideCacheStatus,
+  PyodideOfflineCacheStatus,
+} from '@/lib/pyodide/runtimeCache';
+import { OperationStatusPill } from '@/components/ui/LoadingFeedback';
 import { LocalExecutionGuide, RuntimeEnvironment } from '@/types/curriculum';
+
+const themeAwareEditor = EditorView.theme({
+  '&.cm-editor': {
+    color: 'var(--code-text)',
+    backgroundColor: 'var(--bg-code)',
+  },
+  '&.cm-editor .cm-content': {
+    caretColor: 'var(--accent)',
+  },
+  '&.cm-editor .cm-cursor, &.cm-editor .cm-dropCursor': {
+    borderLeftColor: 'var(--accent)',
+  },
+  '&.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-editor .cm-selectionBackground, &.cm-editor .cm-content ::selection':
+    {
+      backgroundColor: 'var(--code-highlight-bg)',
+    },
+  '&.cm-editor .cm-activeLine': {
+    backgroundColor: 'var(--bg-hover)',
+  },
+  '&.cm-editor .cm-gutters': {
+    color: 'var(--code-muted)',
+    backgroundColor: 'var(--bg-code)',
+    borderRight: '1px solid var(--border-subtle)',
+  },
+  '&.cm-editor .cm-activeLineGutter': {
+    color: 'var(--code-text)',
+    backgroundColor: 'var(--bg-selected)',
+  },
+  '&.cm-editor .cm-tooltip': {
+    color: 'var(--text-primary)',
+    backgroundColor: 'var(--bg-surface)',
+    border: '1px solid var(--border-strong)',
+  },
+  '&.cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    color: 'var(--text-primary)',
+    backgroundColor: 'var(--bg-selected)',
+  },
+  '&.cm-editor.cm-focused .cm-matchingBracket, &.cm-editor.cm-focused .cm-nonmatchingBracket': {
+    backgroundColor: 'var(--accent-muted)',
+  },
+}, { dark: true });
 
 interface CodeLabProps {
   title: string;
@@ -25,9 +76,12 @@ interface CodeLabProps {
   starterCode: string;
   runtime?: RuntimeEnvironment;
   pythonTestHarness?: string;
+  timeoutMs?: number;
+  disabled?: boolean;
   localGuide?: LocalExecutionGuide;
   value?: string;
   onChange?: (code: string) => void;
+  onRunStart?: () => void;
   onRunComplete?: (result: PythonRunResult, code: string) => void;
   height?: string;
 }
@@ -38,37 +92,60 @@ export function CodeLab({
   starterCode,
   runtime = 'pyodide',
   pythonTestHarness,
+  timeoutMs = 10000,
+  disabled = false,
   localGuide,
   value,
   onChange,
+  onRunStart,
   onRunComplete,
   height = '240px',
 }: CodeLabProps) {
   const [internalCode, setInternalCode] = useState(starterCode);
   const code = value !== undefined ? value : internalCode;
   const setCode = (next: string) => {
+    if (disabled) return;
     if (onChange) onChange(next);
     else setInternalCode(next);
   };
 
   const [mode, setMode] = useState<'browser' | 'local'>('browser');
-  const [workerStatus, setWorkerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+  const [workerStatus, setWorkerStatus] = useState<PyodideRuntimeStatus>(
     pyodideRunner.getStatus()
   );
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<PythonRunResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [offlineCacheStatus, setOfflineCacheStatus] =
+    useState<PyodideOfflineCacheStatus>('uncached');
 
   useEffect(() => {
-    return pyodideRunner.subscribeStatus(setWorkerStatus);
+    let active = true;
+    void getPyodideCacheStatus().then((res) => {
+      if (active) setOfflineCacheStatus(res.status);
+    });
+    const unsubscribe = pyodideRunner.subscribeStatus((next) => {
+      setWorkerStatus(next);
+      if (next === 'ready') {
+        void getPyodideCacheStatus().then((res) => {
+          if (active) setOfflineCacheStatus(res.status);
+        });
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const isSimulation = runtime !== 'pyodide';
 
   const handleRun = async () => {
+    if (disabled || running) return;
     setRunning(true);
+    onRunStart?.();
     try {
-      const res = await pyodideRunner.run(code, pythonTestHarness);
+      const res = await pyodideRunner.run(code, pythonTestHarness, timeoutMs);
       setResult(res);
       onRunComplete?.(res, code);
     } finally {
@@ -77,6 +154,7 @@ export function CodeLab({
   };
 
   const handleReset = () => {
+    if (disabled) return;
     setCode(starterCode);
     setResult(null);
   };
@@ -86,11 +164,31 @@ export function CodeLab({
     setRunning(false);
     setResult({
       stdout: '',
-      stderr: 'Worker terminated and sandbox reset.',
+      stderr: 'Execution cancelled and Python sandbox reset cleanly.',
       testsPassed: null,
-      testError: null,
+      testError: 'Cancelled',
       durationMs: 0,
+      cancelled: true,
     });
+  };
+
+  const handleRetryInit = async () => {
+    setRunning(true);
+    try {
+      await pyodideRunner.warmup();
+      setResult(null);
+    } catch (err) {
+      setResult({
+        stdout: '',
+        stderr: err instanceof Error ? err.message : String(err),
+        testsPassed: null,
+        testError: 'Initialization failed',
+        durationMs: 0,
+        initFailed: true,
+      });
+    } finally {
+      setRunning(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -149,6 +247,22 @@ export function CodeLab({
           >
             {isSimulation ? 'Simulation' : 'Pyodide Sandbox'}
           </span>
+          {!isSimulation && (
+            <span
+              className="hidden shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+              title="Local Pyodide v0.27.3 runtime cache status"
+            >
+              {offlineCacheStatus === 'cached'
+                ? 'Offline Ready'
+                : offlineCacheStatus === 'partial'
+                  ? 'Partial Cache'
+                  : 'Local Runtime'}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -220,7 +334,8 @@ export function CodeLab({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs transition-colors hover:bg-[var(--bg-surface)]"
+            disabled={disabled}
+            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-45"
             style={{
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-secondary)',
@@ -247,12 +362,23 @@ export function CodeLab({
 
       {mode === 'browser' ? (
         <>
-          <div className="text-sm" style={{ backgroundColor: '#1e1e1e', forcedColorAdjust: 'none' }}>
+          <div
+            className="text-sm"
+            style={{ backgroundColor: 'var(--bg-code)', forcedColorAdjust: 'none' }}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                void handleRun();
+              }
+            }}
+          >
             <CodeMirror
               value={code}
               height={height}
               theme={oneDark}
-              extensions={[python()]}
+              editable={!disabled}
+              readOnly={disabled}
+              extensions={[python(), themeAwareEditor]}
               onChange={(val) => setCode(val)}
               basicSetup={{
                 lineNumbers: true,
@@ -273,24 +399,51 @@ export function CodeLab({
             }}
           >
             <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-              <span>
-                Runtime:{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {workerStatus === 'loading'
-                    ? 'Loading Pyodide WebAssembly…'
-                    : workerStatus === 'ready'
-                      ? 'Web Worker Ready'
+              <OperationStatusPill
+                status={
+                  workerStatus === 'initializing'
+                    ? 'initializing'
+                    : workerStatus === 'executing' || running
+                      ? 'executing'
                       : workerStatus === 'error'
-                        ? 'Runtime Error'
-                        : 'Idle (loads on first Run)'}
-                </strong>
-              </span>
+                        ? 'failed'
+                        : result?.cancelled
+                          ? 'cancelled'
+                          : 'idle'
+                }
+                label={
+                  workerStatus === 'initializing'
+                    ? 'Initializing Pyodide WASM…'
+                    : workerStatus === 'executing' || running
+                      ? pythonTestHarness
+                        ? 'Executing & Verifying…'
+                        : 'Executing Python…'
+                      : workerStatus === 'error'
+                        ? 'Runtime Init Failed'
+                        : workerStatus === 'ready'
+                          ? 'Web Worker Ready'
+                          : 'Idle (loads on first Run)'
+                }
+              />
               {isSimulation && (
                 <span>· Simulates logic only; local OS and Git repo untouched</span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {workerStatus === 'error' && !running && (
+                <button
+                  type="button"
+                  onClick={() => void handleRetryInit()}
+                  className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-surface)]"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Retry Runtime
+                </button>
+              )}
               {running && (
                 <button
                   type="button"
@@ -301,21 +454,35 @@ export function CodeLab({
                     color: 'var(--status-error)',
                   }}
                 >
-                  Stop Worker
+                  {workerStatus === 'initializing' ? 'Cancel Init' : 'Cancel Execution'}
                 </button>
               )}
               <button
                 type="button"
-                onClick={handleRun}
-                disabled={running}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-60"
+                onClick={() => void handleRun()}
+                disabled={running || disabled}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--btn-primary-bg)',
                   color: 'var(--btn-primary-fg)',
                 }}
+                title="Run Python code (Ctrl+Enter / Cmd+Enter)"
               >
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                <span>{running ? 'Running…' : pythonTestHarness ? 'Run & Verify' : 'Run Code'}</span>
+                <span>
+                  {running
+                    ? workerStatus === 'initializing'
+                      ? 'Initializing…'
+                      : 'Executing…'
+                    : pythonTestHarness
+                      ? 'Run & Verify'
+                      : 'Run Code'}
+                </span>
+                {!running && (
+                  <span className="hidden font-mono text-[10px] opacity-75 sm:inline">
+                    Ctrl+↵
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -323,51 +490,62 @@ export function CodeLab({
           {/* Output Console */}
           {result && (
             <div
-              className="border-t p-3.5 font-mono text-xs"
+              className="max-h-72 overflow-y-auto border-t p-3.5 font-mono text-xs"
               style={{
                 borderColor: 'var(--border-subtle)',
-                backgroundColor: '#111111',
-                color: '#f5f5f5',
+                backgroundColor: 'var(--bg-code)',
+                color: 'var(--code-text)',
               }}
               aria-live="polite"
             >
-              <div className="mb-2 flex items-center justify-between text-[11px]" style={{ color: '#a3a3a3' }}>
+              <div className="mb-2 flex items-center justify-between text-[11px]" style={{ color: 'var(--code-muted)' }}>
                 <span className="flex items-center gap-1.5">
-                  {result.testsPassed === true && (
-                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#4ade80' }}>
+                  {result.cancelled ? (
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                      Execution cancelled
+                    </span>
+                  ) : result.initFailed ? (
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-error)' }}>
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      Python runtime initialization failed {localGuide ? '— try Retry Runtime or switch to Local Mode' : ''}
+                    </span>
+                  ) : result.testsPassed === true ? (
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-success)' }}>
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       All tests passed
                     </span>
-                  )}
-                  {result.testsPassed === false && (
-                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: '#f87171' }}>
+                  ) : result.testsPassed === false ? (
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-error)' }}>
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Verification failed
+                      {result.timedOut ? 'Execution timed out' : 'Verification failed'}
                     </span>
+                  ) : (
+                    <span>Console Output</span>
                   )}
-                  {result.testsPassed === null && <span>Console Output</span>}
                 </span>
                 <span>{result.durationMs} ms</span>
               </div>
 
               {result.stdout && (
-                <pre className="whitespace-pre-wrap break-words text-[#f5f5f5]">{result.stdout}</pre>
+                <pre className="whitespace-pre-wrap break-words" style={{ color: 'var(--code-text)' }}>
+                  {result.stdout}
+                </pre>
               )}
 
               {result.stderr && (
-                <pre className="mt-2 whitespace-pre-wrap break-words text-[#f87171]">
+                <pre className="mt-2 whitespace-pre-wrap break-words" style={{ color: 'var(--status-error)' }}>
                   {result.stderr}
                 </pre>
               )}
 
               {result.testError && result.testError !== result.stderr && (
-                <pre className="mt-2 whitespace-pre-wrap break-words text-[#f87171]">
+                <pre className="mt-2 whitespace-pre-wrap break-words" style={{ color: 'var(--status-error)' }}>
                   {result.testError}
                 </pre>
               )}
 
               {!result.stdout && !result.stderr && !result.testError && (
-                <span className="text-[#a3a3a3]">(No stdout produced — exit 0)</span>
+                <span style={{ color: 'var(--code-muted)' }}>(No stdout produced — exit 0)</span>
               )}
             </div>
           )}
@@ -402,16 +580,16 @@ export function CodeLab({
               className="rounded-md border p-3 font-mono text-xs"
               style={{
                 borderColor: 'var(--border-subtle)',
-                backgroundColor: '#111111',
-                color: '#f5f5f5',
+                backgroundColor: 'var(--bg-code)',
+                color: 'var(--code-text)',
               }}
             >
-              <div className="mb-1.5 text-[11px] uppercase tracking-wider text-[#a3a3a3]">
+              <div className="mb-1.5 text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
                 Terminal Commands
               </div>
               {localGuide.terminalCommands.map((cmd, idx) => (
                 <div key={idx} className="py-0.5">
-                  <span className="select-none text-[#737373]">$ </span>
+                  <span className="select-none" style={{ color: 'var(--code-muted)' }}>$ </span>
                   {cmd}
                 </div>
               ))}

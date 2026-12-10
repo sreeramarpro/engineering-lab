@@ -1,0 +1,386 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-10-logging-debugging",
+  "slug": "logging-and-debugging",
+  "bookId": "python",
+  "moduleId": "m5-engineering-practice",
+  "moduleTitle": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
+  "order": 18,
+  "week": 8,
+  "title": "Structured Logging, Tracebacks, and Debugging",
+  "shortDescription": "Replace ad-hoc `print()` debugging with Python's `logging` module (levels, handlers, formatters, `logger.exception`), reading tracebacks bottom-up, and `pdb`/`breakpoint()`.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-09-exceptions-validation",
+    "py-05-modules-packages",
+    "py-12-typing-pytest"
+  ],
+  "prerequisiteConcepts": [
+    "exceptions",
+    "modules",
+    "testing"
+  ],
+  "relatedChapters": [
+    "py-21-command-line-programs",
+    "py-08-http-rest-apis"
+  ],
+  "keywords": [
+    "logging",
+    "DEBUG",
+    "INFO",
+    "WARNING",
+    "ERROR",
+    "traceback",
+    "pdb",
+    "breakpoint"
+  ],
+  "objectives": [
+    "Configure `logging.getLogger(__name__)` with appropriate severity levels (`DEBUG`, `INFO`, `WARNING`, `ERROR`) instead of `print()`.",
+    "Read Python tracebacks bottom-up (exception type/message first, then your frame in the call stack) and log stack traces via `logger.exception()`.",
+    "Build a structured, level-filtered log formatter/collector without mutating global root logging state."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-10-logging-debugging-obj-1",
+      "statement": "Configure `logging.getLogger(__name__)` with appropriate severity levels (`DEBUG`, `INFO`, `WARNING`, `ERROR`) instead of `print()`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py10-p1",
+        "py10-a1"
+      ]
+    },
+    {
+      "id": "py-10-logging-debugging-obj-2",
+      "statement": "Read Python tracebacks bottom-up (exception type/message first, then your frame in the call stack) and log stack traces via `logger.exception()`.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py10-p2",
+        "py10-a2"
+      ]
+    },
+    {
+      "id": "py-10-logging-debugging-obj-3",
+      "statement": "Build a structured, level-filtered log formatter/collector without mutating global root logging state.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py10-p3",
+        "py10-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why `logging` Beats `print()` in Real Software"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "`print()` has no severity level, no timestamps, no module origin, and cannot be toggled off in production without editing code. Python's `logging` module routes structured records through loggers -> handlers -> formatters so operators can set `INFO` in production and `DEBUG` during incident investigation."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Reading Tracebacks Bottom-Up"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a crash prints a traceback, start at the **bottom line** (the exception type and message, e.g., `KeyError: 'port'`), then scan upward for the first frame inside **your own code** rather than third-party library frames."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, logging\n\nbuf = io.StringIO()\nlogger = logging.getLogger(\"lab.demo\")\nlogger.setLevel(logging.INFO)\nhandler = logging.StreamHandler(buf)\nhandler.setFormatter(logging.Formatter(\"%(levelname)s:%(name)s:%(message)s\"))\nlogger.handlers = [handler]\nlogger.propagate = False\n\nlogger.debug(\"hidden noise\")\nlogger.info(\"started port=%d\", 8080)\nprint(buf.getvalue().strip())",
+      "caption": "Isolated logger with StreamHandler and lazy % formatting"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Never Log Secrets or Passwords",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Strip `Authorization` headers, API keys, and tokens before calling `logger.info` or `logger.error`."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-logging-debug",
+      "title": "Logging Levels & Traceback Reader",
+      "description": "Filter log levels and inspect traceback frames bottom-up.",
+      "whatYouAreSeeing": "Filter log levels and inspect traceback frames bottom-up."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Observability means knowing why a program failed in production without attaching a live IDE debugger."
+    ],
+    "whyItExists": "Separates event emission (`logger.info`) from filtering and destination formatting (`Handler`).",
+    "problemItSolves": "Eliminates scattered `print('HERE 1')` calls and captures full failure context with `logger.exception()`.",
+    "definitions": [
+      {
+        "term": "Severity Level",
+        "definition": "`DEBUG (10) < INFO (20) < WARNING (30) < ERROR (40) < CRITICAL (50)`."
+      },
+      {
+        "term": "`logger.exception(msg)`",
+        "definition": "Logs at `ERROR` level and automatically attaches the active exception traceback."
+      }
+    ],
+    "realWorldExamples": [
+      "Background workers log `INFO` per job and `logger.exception` on unexpected failures to structured log files."
+    ],
+    "codeExamples": [
+      {
+        "title": "Lazy Formatting in `logging`",
+        "language": "python",
+        "code": "logger.debug(\"Loaded %d rows from %s\", count, path)  # Skips formatting if DEBUG is off"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Using f-strings inside `logger.debug(f'...')` is free when DEBUG is disabled.",
+        "reality": "Python evaluates f-strings BEFORE calling `logger.debug()`; use `logger.debug('x=%s', x)` so formatting is skipped when filtered out."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "A `Logger` creates a `LogRecord` only if `record_level >= logger.getEffectiveLevel()`, then passes it to attached `Handler`s and optionally parent loggers.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Level Gate",
+        "detail": "Checks `logger.isEnabledFor(level)` before constructing a `LogRecord`."
+      }
+    ],
+    "deepDiveNote": "A `Logger` creates a `LogRecord` only if `record_level >= logger.getEffectiveLevel()`, then passes it to attached `Handler`s and optionally parent loggers."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-logging-debug",
+    "title": "Logging & Debugging Flow",
+    "description": "Inspect logger hierarchy, level thresholds, and tracebacks.",
+    "whatYouAreSeeing": "Inspect logger hierarchy, level thresholds, and tracebacks."
+  },
+  "experiment": {
+    "title": "Capture `logging` & `logger.exception()` into `StringIO`",
+    "instructions": "Run the experiment to verify level filtering and automatic traceback capture inside `except`.",
+    "runtime": "pyodide",
+    "starterCode": "import io, logging\n\nbuf = io.StringIO()\nlog = logging.getLogger(\"exp.logger\")\nlog.setLevel(logging.WARNING)\nh = logging.StreamHandler(buf)\nh.setFormatter(logging.Formatter(\"%(levelname)s|%(message)s\"))\nlog.handlers = [h]\nlog.propagate = False\n\nlog.info(\"ignored info\")\ntry:\n    1 / 0\nexcept ZeroDivisionError:\n    log.exception(\"division failed\")\n\nprint(buf.getvalue())\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`INFO` is filtered out, while `ERROR|division failed` appears with the full `ZeroDivisionError` traceback.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_10_logging_debugging.py",
+      "terminalCommands": [
+        "Locally, insert `breakpoint()` to drop into `pdb` (`n` next, `p var` print, `c` continue).",
+        "py -3.14 py_10_logging_debugging.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py10-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Severity Threshold Filtering",
+      "prompt": "If a logger's level is `logging.WARNING`, which messages are emitted?",
+      "options": [
+        "Only `DEBUG` and `INFO`",
+        "`WARNING`, `ERROR`, and `CRITICAL`",
+        "Only `WARNING`",
+        "All 5 levels"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Higher numeric levels (`30`, `40`, `50`) pass a `WARNING (30)` threshold."
+      ],
+      "explanation": "A logger emits messages at or above its configured threshold."
+    },
+    {
+      "id": "py10-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Reading a Traceback",
+      "prompt": "Where do you look FIRST in a multi-frame Python traceback to find the exception type and error message?",
+      "options": [
+        "Line 1 (`Traceback (most recent call last):`)",
+        "The very bottom line of the traceback",
+        "Inside `__pycache__`",
+        "In `sys.path`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Python prints the oldest caller at the top and the failing line + exception at the bottom."
+      ],
+      "explanation": "Read tracebacks bottom-up: exception class/message first, then your nearest stack frame."
+    },
+    {
+      "id": "py10-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Redact Secrets in Log Helper",
+      "prompt": "Implement `format_safe_event(event: dict[str, str], secret_keys: set[str]) -> str` returning sorted `'k=v'` pairs joined by `' '` where any key in `secret_keys` has its value replaced by `'***'`.",
+      "starterCode": "def format_safe_event(event: dict[str, str], secret_keys: set[str]) -> str:\n    pass\n",
+      "pythonTestHarness": "ev = {\"user\": \"ada\", \"api_key\": \"secret123\", \"status\": \"200\"}\nassert format_safe_event(ev, {\"api_key\", \"token\"}) == \"api_key=*** status=200 user=ada\"\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Iterate `for k in sorted(event):` and mask `v` if `k in secret_keys`."
+      ],
+      "explanation": "Centralizing log formatting makes secret redaction consistent across modules.",
+      "solutionCode": "def format_safe_event(event: dict[str, str], secret_keys: set[str]) -> str:\n    parts = [\n        f\"{k}={'***' if k in secret_keys else event[k]}\"\n        for k in sorted(event)\n    ]\n    return \" \".join(parts)"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Every `logger.info()` prints twice",
+      "cause": "Both a child handler and the root logger handler emitted the propagated record.",
+      "fix": "Avoid attaching duplicate handlers on module loggers if `basicConfig()` already configured root, or set `propagate = False`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Structured logging + bottom-up traceback triage cut debugging time from hours to minutes.",
+    "useCases": [
+      {
+        "role": "Operations Engineer",
+        "scenario": "Uses `logging` levels and `traceback` diagnostics to isolate failing worker jobs without re-running them blindly."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer logging/debugging questions and pass the structured log-collector mastery challenge.",
+    "questions": [
+      {
+        "id": "py10-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "`logger.exception` Usage",
+        "prompt": "Where should `logger.exception('Failed to parse')` be called?",
+        "options": [
+          "Outside any `try/except` block",
+          "Inside an `except` handler while an active exception is being handled",
+          "Only inside `__init__`",
+          "Before `import logging`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`logger.exception` reads the currently handled exception from `sys.exc_info()`."
+        ],
+        "explanation": "Calling `logger.exception` inside `except` attaches the full stack trace automatically."
+      },
+      {
+        "id": "py10-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Lazy Formatting Benefit",
+        "prompt": "Why is `logger.debug('item=%r', item)` preferred over `logger.debug(f'item={item!r}')`?",
+        "options": [
+          "`%r` is newer syntax than f-strings.",
+          "If `DEBUG` is disabled, `%r` avoids converting `item` to a string at all.",
+          "f-strings raise `ValueError` in `logging`.",
+          "`%r` encrypts logs."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Argument evaluation happens before a function call; string formatting happens inside `logging` only if emitted."
+        ],
+        "explanation": "Deferred formatting saves CPU when verbose `DEBUG` logs are disabled."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py10-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: In-Memory Structured `logging` Capture",
+      "prompt": "Write `run_with_capture(fn, level: int = logging.INFO) -> str` that creates an isolated logger (`logging.getLogger('mastery.capture')`), attaches a fresh `StringIO` `StreamHandler` formatted as `'%(levelname)s:%(message)s'`, sets `propagate = False`, calls `fn(logger)`, detaches the handler cleanly in `finally:`, and returns the captured text.",
+      "starterCode": "import io, logging\n\ndef run_with_capture(fn, level: int = logging.INFO) -> str:\n    pass\n",
+      "pythonTestHarness": "def work(log):\n    log.debug(\"skip\")\n    log.info(\"ok\")\n    log.error(\"fail\")\nout = run_with_capture(work, logging.INFO)\nassert out.strip().splitlines() == [\"INFO:ok\", \"ERROR:fail\"], out\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Remember `logger.removeHandler(handler)` in `finally:` so repeated calls don't accumulate stale handlers."
+      ],
+      "explanation": "Isolating handlers in `finally:` prevents duplicate log lines across tests.",
+      "solutionCode": "import io, logging\n\ndef run_with_capture(fn, level: int = logging.INFO) -> str:\n    buf = io.StringIO()\n    logger = logging.getLogger(\"mastery.capture\")\n    logger.setLevel(level)\n    logger.propagate = False\n    handler = logging.StreamHandler(buf)\n    handler.setFormatter(logging.Formatter(\"%(levelname)s:%(message)s\"))\n    logger.addHandler(handler)\n    try:\n        fn(logger)\n    finally:\n        logger.removeHandler(handler)\n    return buf.getvalue()"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

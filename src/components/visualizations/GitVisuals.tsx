@@ -149,28 +149,33 @@ function MergeRebaseVisual({ onInteract }: { onInteract: () => void }) {
       </div>
       <div
         className="rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
         {resolved === 'none' ? (
           <>
-            <div className="text-[#f87171]">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</div>
+            <div style={{ color: 'var(--status-error)' }}>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</div>
             <div>TIMEOUT = 10</div>
-            <div className="text-[#a3a3a3]">=======</div>
+            <div style={{ color: 'var(--code-muted)' }}>=======</div>
             <div>TIMEOUT = 15</div>
-            <div className="text-[#d4d4d4]">&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</div>
+            <div style={{ color: 'var(--code-string)' }}>&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</div>
             <button
               type="button"
               onClick={() => {
                 setResolved('combined');
                 onInteract();
               }}
-              className="mt-2 rounded border border-[#525252] bg-[#f5f5f5] px-2.5 py-1 text-[11px] font-semibold text-[#171717]"
+              className="mt-2 rounded border px-2.5 py-1 text-[11px] font-semibold"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--btn-primary-bg)',
+                color: 'var(--btn-primary-fg)',
+              }}
             >
               Resolve Conflict (Use TIMEOUT = 15 &amp; remove markers)
             </button>
           </>
         ) : (
-          <div className="text-[#4ade80]">TIMEOUT = 15  # Clean! Ready for git add &amp;&amp; git commit</div>
+          <div style={{ color: 'var(--status-success)' }}>TIMEOUT = 15  # Clean! Ready for git add &amp;&amp; git commit</div>
         )}
       </div>
     </div>

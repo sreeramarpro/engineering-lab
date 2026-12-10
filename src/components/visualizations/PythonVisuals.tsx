@@ -198,7 +198,7 @@ function ControlFlowVisual({ onInteract }: { onInteract: () => void }) {
       <div className="grid gap-3 md:grid-cols-2">
         <pre
           className="rounded-md border p-3 font-mono text-xs"
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
         >
 {`def find_err(logs):
   for i, val in enumerate(logs):  # i=${idx}, val="${items[idx]}"
@@ -549,7 +549,7 @@ function FilesVisual({ onInteract }: { onInteract: () => void }) {
       </div>
       <pre
         className="rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
         {winNewlineBug
           ? 'city,temp_c\\r\\r\\n\n\nTokyo,21.5\\r\\r\\n   <-- Blank rows inserted in Excel!'

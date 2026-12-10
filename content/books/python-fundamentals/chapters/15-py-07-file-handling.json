@@ -1,0 +1,375 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-07-file-handling",
+  "slug": "file-handling-pathlib-io",
+  "bookId": "python",
+  "moduleId": "m4-modules-data",
+  "moduleTitle": "Module 4: Modules, Encodings, Files & Structured Data",
+  "order": 15,
+  "week": 8,
+  "title": "File Handling, `pathlib.Path`, and Streaming I/O",
+  "shortDescription": "Work safely with cross-platform file paths via `pathlib.Path`, `with open(...)` context managers, streaming line iteration, and atomic writes.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-09-exceptions-validation",
+    "py-04-strings-comprehensions",
+    "py-19-text-bytes-encodings"
+  ],
+  "prerequisiteConcepts": [
+    "context-managers",
+    "encodings",
+    "exceptions"
+  ],
+  "relatedChapters": [
+    "py-20-json-csv",
+    "linux-02-filesystem-navigation"
+  ],
+  "keywords": [
+    "pathlib",
+    "Path",
+    "open",
+    "with",
+    "encoding",
+    "utf-8",
+    "streaming",
+    "atomic write"
+  ],
+  "objectives": [
+    "Construct cross-platform Windows/Linux paths safely using `pathlib.Path` instead of string concatenation.",
+    "Manage file handles deterministically with `with open(..., encoding='utf-8')` and stream large files line by line.",
+    "Implement safe, line-streaming file processors and atomic-replace file writers."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-07-file-handling-obj-1",
+      "statement": "Construct cross-platform Windows/Linux paths safely using `pathlib.Path` instead of string concatenation.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py07-p1",
+        "py07-a1"
+      ]
+    },
+    {
+      "id": "py-07-file-handling-obj-2",
+      "statement": "Manage file handles deterministically with `with open(..., encoding='utf-8')` and stream large files line by line.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py07-p2",
+        "py07-a2"
+      ]
+    },
+    {
+      "id": "py-07-file-handling-obj-3",
+      "statement": "Implement safe, line-streaming file processors and atomic-replace file writers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py07-p3",
+        "py07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. `pathlib.Path` Over Fragile String Paths"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Hardcoding `'data\\\\report.txt'` breaks on Linux/WSL2, while `'data/' + name` mishandles trailing slashes. `pathlib.Path('data') / 'report.txt'` builds portable path objects, checks `.exists()`, creates parent folders with `.mkdir(parents=True, exist_ok=True)`, and reads/writes UTF-8 text cleanly."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Context Managers & Streaming Line by Line"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Open files with `with path.open('r', encoding='utf-8') as f:` so `__exit__` flushes buffers and closes the OS file descriptor even if an exception occurs. Never call `f.read()` on a 2 GB log file—iterate `for line in f:` so Python streams one buffered line at a time in O(1) memory."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from pathlib import Path\n\nout = Path(\"scratch_demo.txt\")\nout.write_text(\"line 1\\nline 2\\n\", encoding=\"utf-8\")\nwith out.open(\"r\", encoding=\"utf-8\") as f:\n    for idx, line in enumerate(f, start=1):\n        print(idx, line.rstrip(\"\\n\"))",
+      "caption": "Portable pathlib I/O with explicit UTF-8 and line streaming"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-files",
+      "title": "File Handling & Buffering Explorer",
+      "description": "Inspect `Path`, `TextIOWrapper`, and line-by-line streaming.",
+      "whatYouAreSeeing": "Inspect `Path`, `TextIOWrapper`, and line-by-line streaming."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Modern Python uses `pathlib.Path` for paths, `with` blocks for deterministic file closing, explicit `encoding='utf-8'`, and line iteration for bounded memory."
+    ],
+    "whyItExists": "Leaked file descriptors exhaust OS limits (`EMFILE`) and unbuffered `read()` calls crash on large files.",
+    "problemItSolves": "Makes file I/O portable across Windows and Linux, leak-free, and memory-safe.",
+    "definitions": [
+      {
+        "term": "File Descriptor",
+        "definition": "An integer handle held by the OS kernel representing an open file or socket."
+      },
+      {
+        "term": "Atomic Write",
+        "definition": "Writing to a temporary sibling file, flushing, and calling `os.replace(tmp, target)` so readers never observe half-written files."
+      }
+    ],
+    "realWorldExamples": [
+      "Log analyzers stream gigabyte access logs line by line using `with path.open(encoding='utf-8') as f:`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Atomic Write Helper",
+        "language": "python",
+        "code": "import os\nfrom pathlib import Path\n\ndef atomic_write_text(target: Path, text: str) -> None:\n    tmp = target.with_suffix(target.suffix + \".tmp\")\n    tmp.write_text(text, encoding=\"utf-8\")\n    os.replace(tmp, target)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`f = open(...)` without `with` always closes immediately when the function ends.",
+        "reality": "If an exception leaves references in tracebacks or non-CPython runtimes, descriptors can remain open and buffers unflushed."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`open()` builds a layered stack: `TextIOWrapper` -> `BufferedReader`/`BufferedWriter` -> `FileIO` -> OS `open`/`read`/`write` syscalls.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Buffered Writes",
+        "detail": "Writes collect in an 8 KB user-space buffer until full, `flush()`, or `__exit__` closes the stream."
+      }
+    ],
+    "deepDiveNote": "`open()` builds a layered stack: `TextIOWrapper` -> `BufferedReader`/`BufferedWriter` -> `FileIO` -> OS `open`/`read`/`write` syscalls."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-files",
+    "title": "File I/O & `pathlib`",
+    "description": "Explore `Path` operations and buffered file descriptors.",
+    "whatYouAreSeeing": "Explore `Path` operations and buffered file descriptors."
+  },
+  "experiment": {
+    "title": "Pathlib, In-Memory `StringIO`, and Streaming",
+    "instructions": "Run the experiment using `io.StringIO` and `Path` in the sandbox to observe portable path building and line iteration.",
+    "runtime": "pyodide",
+    "starterCode": "import io\nfrom pathlib import Path\n\np = Path(\"logs\") / \"2026\" / \"app.log\"\nprint(\"name:\", p.name, \"stem:\", p.stem, \"suffix:\", p.suffix, \"parent:\", p.parent)\n\nstream = io.StringIO(\"INFO boot\\nERROR disk full\\nINFO ok\\n\")\nerrors = [line.strip() for line in stream if line.startswith(\"ERROR\")]\nprint(\"Streamed errors:\", errors)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`Path` decomposes `name`, `stem`, `suffix`, and `parent` cleanly, and line iteration filters `stream` in one pass.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_07_file_handling.py",
+      "terminalCommands": [
+        "Test `Path('demo.txt').write_text('hi', encoding='utf-8')` in local Python 3.14.",
+        "py -3.14 py_07_file_handling.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py07-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Portable Path Joining",
+      "prompt": "Which expression builds `reports/2026/summary.csv` portably on both Windows and Linux?",
+      "options": [
+        "`'reports\\\\2026\\\\' + 'summary.csv'`",
+        "`Path('reports') / '2026' / 'summary.csv'`",
+        "`Path('reports' + '2026' + 'summary.csv')`",
+        "`os.getcwd() + '/summary.csv'`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`pathlib.Path` overloads `/` to join path segments with the host OS separator."
+      ],
+      "explanation": "`Path('reports') / '2026' / 'summary.csv'` works identically on Windows and POSIX."
+    },
+    {
+      "id": "py07-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Why `with open(...)` Matters",
+      "prompt": "What does `with open(path, 'w', encoding='utf-8') as f:` guarantee even if an exception occurs inside the block?",
+      "options": [
+        "It rolls back written bytes automatically.",
+        "It automatically flushes and closes `f` via `__exit__`.",
+        "It catches all `OSError` exceptions silently.",
+        "It locks the entire disk."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Context managers ensure cleanup (`__exit__`) runs on normal exit or exception."
+      ],
+      "explanation": "Deterministic closing prevents leaked OS file handles and truncated buffered writes."
+    },
+    {
+      "id": "py07-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Streaming Line Filter (Works on Any Text Stream)",
+      "prompt": "Implement `count_matching_lines(stream, prefix: str) -> int` that iterates `stream` line-by-line (without `.read()` or `.readlines()`) and counts stripped lines starting with `prefix`.",
+      "starterCode": "def count_matching_lines(stream, prefix: str) -> int:\n    pass\n",
+      "pythonTestHarness": "import io\ns = io.StringIO(\"  ERROR: a\\nINFO: b\\nERROR: c\\n\")\nassert count_matching_lines(s, \"ERROR:\") == 2\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Iterate `for line in stream:` and check `line.lstrip().startswith(prefix)`."
+      ],
+      "explanation": "Accepting any file-like stream lets the same streaming function work on real files and `io.StringIO` in tests.",
+      "solutionCode": "def count_matching_lines(stream, prefix: str) -> int:\n    count = 0\n    for line in stream:\n        if line.lstrip().startswith(prefix):\n            count += 1\n    return count"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`FileNotFoundError` when writing into a new subdirectory",
+      "cause": "`open()` does not create missing parent directories.",
+      "fix": "Call `path.parent.mkdir(parents=True, exist_ok=True)` before writing."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Accepting file-like streams and using `Path` makes file-processing utilities portable and trivially unit-testable.",
+    "useCases": [
+      {
+        "role": "Data / CLI Engineer",
+        "scenario": "Writes atomic config savers and streaming log filters tested with `io.StringIO` and `tmp_path`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer file-handling questions and pass the streaming log-summary mastery challenge.",
+    "questions": [
+      {
+        "id": "py07-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Ensuring Parent Directories Exist",
+        "prompt": "Which `pathlib.Path` call safely creates `out/2026/` without failing if it already exists?",
+        "options": [
+          "`Path('out/2026').mkdir()`",
+          "`Path('out/2026').mkdir(parents=True, exist_ok=True)`",
+          "`Path('out/2026').touch()`",
+          "`open('out/2026/a.txt', 'w')`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Both `parents=True` and `exist_ok=True` are needed for nested idempotent directory creation."
+        ],
+        "explanation": "`mkdir(parents=True, exist_ok=True)` creates missing parents and succeeds if the directory already exists."
+      },
+      {
+        "id": "py07-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Memory-Safe Log Reading",
+        "prompt": "Which pattern reads a 4 GB text log file in O(1) memory?",
+        "options": [
+          "`lines = f.readlines()`",
+          "`text = f.read().splitlines()`",
+          "`for line in f:`",
+          "`list(f)`"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Iterating the file object directly yields one line at a time."
+        ],
+        "explanation": "`for line in f:` streams lines without loading the entire file into RAM."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py07-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Streaming File Path & Line Summarizer",
+      "prompt": "Write `summarize_stream(stream) -> dict[str, int]` that streams lines from a text file-like object and returns `{'total_lines': ..., 'non_empty': ..., 'comment_lines': ...}` where `comment_lines` are lines whose `.strip()` starts with `'#'` (non-empty lines include comment lines).",
+      "starterCode": "def summarize_stream(stream) -> dict[str, int]:\n    pass\n",
+      "pythonTestHarness": "import io\ns = io.StringIO(\"# header\\n\\nkey=1\\n  # note\\n\")\nassert summarize_stream(s) == {\"total_lines\": 4, \"non_empty\": 3, \"comment_lines\": 2}\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Initialize counters to `0` and inspect `stripped = line.strip()` once per line in `for line in stream:`."
+      ],
+      "explanation": "Single-pass streaming counters process arbitrarily large files with constant memory.",
+      "solutionCode": "def summarize_stream(stream) -> dict[str, int]:\n    total = 0\n    non_empty = 0\n    comments = 0\n    for line in stream:\n        total += 1\n        stripped = line.strip()\n        if stripped:\n            non_empty += 1\n            if stripped.startswith(\"#\"):\n                comments += 1\n    return {\"total_lines\": total, \"non_empty\": non_empty, \"comment_lines\": comments}"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

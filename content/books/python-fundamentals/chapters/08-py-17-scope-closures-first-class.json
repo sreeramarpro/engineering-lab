@@ -1,0 +1,401 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-17-scope-closures-first-class",
+  "slug": "scope-closures-first-class-functions",
+  "bookId": "python",
+  "moduleId": "m2-functions-data-structures",
+  "moduleTitle": "Module 2: Functions, Sequences & Core Collections",
+  "order": 8,
+  "week": 5,
+  "title": "Scope (LEGB), Closures, and First-Class Functions",
+  "shortDescription": "Master Python's LEGB name resolution, `UnboundLocalError`, closures, `nonlocal`, `lambda`, and passing functions as data (`sorted(..., key=...)`, decorators).",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-02-control-flow-functions",
+    "py-16-sequences",
+    "py-03-collections"
+  ],
+  "prerequisiteConcepts": [
+    "stack-frames",
+    "functions",
+    "collections"
+  ],
+  "relatedChapters": [
+    "py-18-inheritance-data-model",
+    "py-10-logging-debugging"
+  ],
+  "keywords": [
+    "LEGB",
+    "scope",
+    "closure",
+    "nonlocal",
+    "global",
+    "UnboundLocalError",
+    "lambda",
+    "first-class",
+    "decorator"
+  ],
+  "objectives": [
+    "Trace Python's LEGB (Local, Enclosing, Global, Built-in) name-resolution order and diagnose `UnboundLocalError`.",
+    "Build stateful or parameterized closures using nested functions and `nonlocal` without global state.",
+    "Pass functions as first-class objects (`key=` sorting, callbacks, lightweight wrappers/decorators)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-17-obj-1",
+      "statement": "Trace Python's LEGB (Local, Enclosing, Global, Built-in) name-resolution order and diagnose `UnboundLocalError`.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py17-p1",
+        "py17-a1"
+      ]
+    },
+    {
+      "id": "py-17-obj-2",
+      "statement": "Build stateful or parameterized closures using nested functions and `nonlocal` without global state.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py17-p2",
+        "py17-a2"
+      ]
+    },
+    {
+      "id": "py-17-obj-3",
+      "statement": "Pass functions as first-class objects (`key=` sorting, callbacks, lightweight wrappers/decorators).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py17-p3",
+        "py17-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. LEGB Name Resolution"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When Python reads an unqualified name like `len` or `count`, it searches four scopes in strict order: **L**ocal (current function), **E**nclosing (any outer functions), **G**lobal (module level), and **B**uilt-in (`builtins` like `len`, `int`)."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Why `x += 1` Inside a Function Causes `UnboundLocalError`",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CPython decides at **compile time** which names are local: any assignment (`x = ...` or `x += ...`) anywhere in the function body marks `x` as local for the *entire* function. Reading `x` before assigning it locally raises `UnboundLocalError`."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Closures & First-Class Functions"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Functions in Python are heap objects just like strings or lists: you can store them in dictionaries, pass them to `sorted(items, key=...)`, or return an inner function from an outer factory. When an inner function references an enclosing variable, Python keeps that binding alive in a **closure cell** even after the outer function returns."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/call-stack-frames.svg",
+      "title": "Closure cell shared across stack frames",
+      "altText": "Closure cell shared across stack frames",
+      "caption": "An inner function reads and updates the heap cell object created by its enclosing call."
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def make_rate_limiter(max_calls: int):\n    calls = 0\n    def allow() -> bool:\n        nonlocal calls\n        if calls >= max_calls:\n            return False\n        calls += 1\n        return True\n    return allow\n\ncheck = make_rate_limiter(2)\nprint(check(), check(), check())  # True True False",
+      "caption": "Closure with nonlocal state"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Understanding LEGB scope rules and closures explains both common runtime errors (`UnboundLocalError`) and Python's clean functional patterns (`sorted(..., key=...)`, function factories, and decorators)."
+    ],
+    "whyItExists": "First-class functions and lexical closures eliminate boilerplate single-method classes for callbacks, custom sort keys, and wrappers.",
+    "problemItSolves": "Lets you parameterize behavior cleanly without polluting module globals.",
+    "definitions": [
+      {
+        "term": "LEGB",
+        "definition": "Local -> Enclosing -> Global -> Built-in lookup order for unqualified names."
+      },
+      {
+        "term": "Closure",
+        "definition": "A function bundled with cell references to enclosing-scope variables that outlive the outer function call."
+      }
+    ],
+    "realWorldExamples": [
+      "`sorted(records, key=lambda r: (r['priority'], r['created_at']))` passes a function as data.",
+      "Web frameworks use `@app.route(...)` decorators—functions that wrap functions."
+    ],
+    "codeExamples": [
+      {
+        "title": "Dispatch Table with Functions",
+        "language": "python",
+        "code": "OPS = {\"add\": lambda a, b: a + b, \"mul\": lambda a, b: a * b}\nprint(OPS[\"mul\"](3, 4))"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A closure captures the *value* of a loop variable at definition time.",
+        "reality": "Closures capture the *cell binding*; use default arguments `lambda x=i: x` if creating closures inside a loop."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Enclosing variables referenced by inner functions are compiled as `LOAD_DEREF`/`STORE_DEREF` targeting `PyCellObject` slots in `fn.__closure__`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Compile-Time Scope Analysis",
+        "detail": "Any assignment inside `def` tags the name in `co_varnames` (local) unless declared `global` or `nonlocal`."
+      },
+      {
+        "step": 2,
+        "title": "Cell Allocation",
+        "detail": "Shared enclosing names live in heap `cell` objects pointed to by `inner.__closure__`."
+      }
+    ],
+    "deepDiveNote": "Enclosing variables referenced by inner functions are compiled as `LOAD_DEREF`/`STORE_DEREF` targeting `PyCellObject` slots in `fn.__closure__`."
+  },
+  "assets": [
+    {
+      "id": "py-17-scope-closures-first-class-call-stack-frames",
+      "type": "diagram",
+      "title": "Closure cell shared across stack frames",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/call-stack-frames.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-control-flow",
+    "title": "LEGB & Closure Cells",
+    "description": "Observe local vs enclosing cell lookup across function calls.",
+    "whatYouAreSeeing": "Observe local vs enclosing cell lookup across function calls."
+  },
+  "experiment": {
+    "title": "Inspect `__closure__` & `UnboundLocalError`",
+    "instructions": "Run the experiment to inspect a closure cell's contents and trigger/catch `UnboundLocalError`.",
+    "runtime": "pyodide",
+    "starterCode": "def make_multiplier(factor: int):\n    def multiply(n: int) -> int:\n        return n * factor\n    return multiply\n\ntimes3 = make_multiplier(3)\nprint(\"times3(7):\", times3(7), \"cell:\", times3.__closure__[0].cell_contents)\n\ncount = 10\ndef broken():\n    count += 1\ntry:\n    broken()\nexcept UnboundLocalError as e:\n    print(\"Caught:\", e)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`times3(7)` prints `21`, the closure cell holds `3`, and `broken()` raises `UnboundLocalError`.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_17_scope_closures_first_class.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_17_scope_closures_first_class.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py17-p1",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "Diagnose `UnboundLocalError`",
+      "prompt": "What happens when `run()` executes?\n```python\nlimit = 5\ndef run():\n    if limit > 0:\n        limit = 10\nrun()\n```",
+      "options": [
+        "Prints nothing and sets global `limit` to `10`.",
+        "Raises `UnboundLocalError` because `limit = 10` marks `limit` as local for all of `run()`.",
+        "Raises `SyntaxError`.",
+        "Leaves global `limit` at `5`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Assignment anywhere in `run()` makes `limit` local from line 1 of `run()`."
+      ],
+      "explanation": "Reading `limit > 0` before `limit = 10` executes raises `UnboundLocalError`."
+    },
+    {
+      "id": "py17-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Updating an Enclosing Variable",
+      "prompt": "Which keyword lets a nested function rebind a variable defined in its enclosing function (not module global)?",
+      "options": [
+        "`global`",
+        "`nonlocal`",
+        "`enclosing`",
+        "`static`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`global` targets module scope; we want the enclosing function scope."
+      ],
+      "explanation": "`nonlocal` binds the name to the enclosing function's closure cell."
+    },
+    {
+      "id": "py17-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Sort Records with Key Function",
+      "prompt": "Implement `sort_tasks(tasks: list[dict]) -> list[dict]` returning a new list sorted by `priority` ascending, breaking ties by `name` alphabetically (case-insensitive).",
+      "starterCode": "def sort_tasks(tasks: list[dict]) -> list[dict]:\n    pass\n",
+      "pythonTestHarness": "items = [{\"name\": \"zeta\", \"priority\": 2}, {\"name\": \"Beta\", \"priority\": 1}, {\"name\": \"alpha\", \"priority\": 1}]\nout = sort_tasks(items)\nassert [x[\"name\"] for x in out] == [\"alpha\", \"Beta\", \"zeta\"]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Pass `key=lambda t: (t['priority'], t['name'].lower())` to `sorted()`."
+      ],
+      "explanation": "Returning a tuple from the `key` function sorts cleanly by primary and secondary criteria.",
+      "solutionCode": "def sort_tasks(tasks: list[dict]) -> list[dict]:\n    return sorted(tasks, key=lambda t: (t[\"priority\"], t[\"name\"].lower()))"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "All lambdas created in a `for i in range(3)` loop return `2`",
+      "cause": "Late binding: each lambda shares the single loop cell `i`.",
+      "fix": "Bind the current value as a default parameter: `lambda i=i: i`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Closures, dispatch dictionaries, and `key=` functions replace repetitive conditionals across sorting, middleware, and event handlers.",
+    "useCases": [
+      {
+        "role": "Platform Engineer",
+        "scenario": "Uses a `@retry` decorator closure to add backoff behavior cleanly around API calls."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Demonstrate LEGB mastery and build a closure-based predicate filter.",
+    "questions": [
+      {
+        "id": "py17-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Shadowing Built-ins",
+        "prompt": "If you write `list = [1, 2, 3]` in module global scope and later call `list('abc')`, why does Python raise `TypeError: 'list' object is not callable`?",
+        "options": [
+          "Global (`G`) shadows Built-in (`B`) in LEGB lookup.",
+          "Built-ins are deleted after first use.",
+          "`list` is a reserved keyword.",
+          "Strings cannot be converted to lists."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "LEGB checks Global before Built-in."
+        ],
+        "explanation": "Rebinding `list` in G hides the built-in `list` type in B."
+      },
+      {
+        "id": "py17-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Late-Binding Loop Closure",
+        "prompt": "What does `[f() for f in [lambda: i for i in range(3)]]` evaluate to?",
+        "options": [
+          "`[0, 1, 2]`",
+          "`[2, 2, 2]`",
+          "`[0, 0, 0]`",
+          "`NameError`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Each lambda looks up `i` when called, after the loop finished at `2`."
+        ],
+        "explanation": "Without `i=i`, all three lambdas read the final value `2`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py17-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Closure Call Counter Wrapper",
+      "prompt": "Write `track_calls(fn)` that accepts a function `fn` and returns a wrapper function `wrapped(*args, **kwargs)` that increments a `nonlocal` counter each time it is called, appends an attribute `wrapped.count = lambda: count` (a getter returning the call count), and returns `fn(*args, **kwargs)`.",
+      "starterCode": "def track_calls(fn):\n    pass\n",
+      "pythonTestHarness": "def mul(a, b):\n    return a * b\nw = track_calls(mul)\nassert w.count() == 0\nassert w(3, 4) == 12\nassert w(2, b=5) == 10\nassert w.count() == 2\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Maintain `count = 0` in `track_calls`, use `nonlocal count` inside `wrapped`, and attach `wrapped.count = lambda: count`."
+      ],
+      "explanation": "First-class functions can both close over `nonlocal` state and carry helper attributes for callers and tests.",
+      "solutionCode": "def track_calls(fn):\n    count = 0\n    def wrapped(*args, **kwargs):\n        nonlocal count\n        count += 1\n        return fn(*args, **kwargs)\n    wrapped.count = lambda: count\n    return wrapped"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

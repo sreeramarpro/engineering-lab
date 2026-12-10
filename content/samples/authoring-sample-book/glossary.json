@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sample-resilient-http-clients",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "sample-term-idempotency",
+      "term": "Idempotency",
+      "courseId": "sample-resilient-http-clients",
+      "shortDef": "A property of an operation such that applying it multiple times produces the same server state as applying it once.",
+      "engineeringContext": "GET and DELETE are naturally idempotent in HTTP; POST requires an explicit Idempotency-Key header before retrying safely after timeouts.",
+      "relatedLessonId": "sample-http-01-timeouts-retries"
+    },
+    {
+      "id": "sample-term-jitter",
+      "term": "Backoff Jitter",
+      "courseId": "sample-resilient-http-clients",
+      "shortDef": "Deliberate bounded randomness added to retry wait times to desynchronize clients after an outage.",
+      "engineeringContext": "Prevents thundering herd traffic spikes when hundreds of clients hit a timeout simultaneously and otherwise retry on the exact same millisecond.",
+      "relatedLessonId": "sample-http-01-timeouts-retries"
+    }
+  ]
+}

@@ -138,12 +138,16 @@ function FilesystemVisual({ onInteract }: { onInteract: () => void }) {
       </div>
       <div
         className="rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
-        <div className="text-[#a3a3a3]">student@wsl:{cwd}$ ls {showHidden ? '-la' : '-l'}</div>
+        <div style={{ color: 'var(--code-muted)' }}>student@wsl:{cwd}$ ls {showHidden ? '-la' : '-l'}</div>
         <div className="mt-2 flex flex-wrap gap-3">
           {visible.map((entry) => (
-            <span key={entry} className={entry.endsWith('/') ? 'font-semibold text-white' : 'text-[#d4d4d4]'}>
+            <span
+              key={entry}
+              className={entry.endsWith('/') ? 'font-semibold' : undefined}
+              style={{ color: entry.endsWith('/') ? 'var(--code-keyword)' : 'var(--code-string)' }}
+            >
               {entry}
             </span>
           ))}
@@ -191,12 +195,12 @@ function PermissionsVisual({ onInteract }: { onInteract: () => void }) {
       </div>
       <div
         className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
         <span>Symbolic: <strong>-{sym}</strong></span>
         <span>Command: <strong>chmod {octal} file</strong></span>
-        {octal === '777' && <span className="text-[#f87171]">WARNING: World-writable! Avoid 777.</span>}
-        {octal === '600' && <span className="text-[#4ade80]">Safe for ~/.ssh/id_ed25519 &amp; .env</span>}
+        {octal === '777' && <span style={{ color: 'var(--status-error)' }}>WARNING: World-writable! Avoid 777.</span>}
+        {octal === '600' && <span style={{ color: 'var(--status-success)' }}>Safe for ~/.ssh/id_ed25519 &amp; .env</span>}
       </div>
     </div>
   );
@@ -323,12 +327,12 @@ function CliPipelineVisual({ onInteract }: { onInteract: () => void }) {
       </label>
       <div
         className="rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
-        <div className="text-[#a3a3a3]">
+        <div style={{ color: 'var(--code-muted)' }}>
           curl -sS /health {filterErr ? '| grep "50" ' : ''}| jq -r &apos;.svc&apos;
         </div>
-        <div className="mt-2 whitespace-pre-wrap text-white">
+        <div className="mt-2 whitespace-pre-wrap" style={{ color: 'var(--code-keyword)' }}>
           {afterGrep.map((r) => `${r.svc} (${r.code})`).join('\n')}
         </div>
       </div>

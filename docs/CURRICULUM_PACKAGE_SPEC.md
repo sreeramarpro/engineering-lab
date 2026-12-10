@@ -102,6 +102,8 @@ content/
 
 When distributed as a standalone bundle, a pack may also colocate its referenced books directly under `<pack-root>/books/<book-slug>/` (e.g. `./books/python-fundamentals`), resolved relative to `pack.json`. Both layouts resolve cleanly without absolute filesystem paths.
 
+For ZIP packaging and browser offline extraction rules, security caps, and reproducible build instructions (`npm run build:packages`), see [ZIP_INSTALLER_AND_SECURITY.md](file:///c:/Users/ayith/OneDrive/Desktop/learning/docs/ZIP_INSTALLER_AND_SECURITY.md).
+
 ---
 
 ## 5. Safe Relative Asset Referencing

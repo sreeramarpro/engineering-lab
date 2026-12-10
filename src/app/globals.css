@@ -3,65 +3,122 @@
 :root {
   color-scheme: light dark;
 
-  /* Light Monochrome Tokens */
-  --bg-canvas-light: #ffffff;
+  /* ==========================================================================
+     Theme 1 (Default): Midnight Observatory
+     #111827 | #263449 | #52677D | #A7B8C8 | #E6B566
+     ========================================================================== */
+  --bg-canvas-light: #f4f6f9;
   --bg-surface-light: #ffffff;
-  --bg-elevated-light: #f5f5f5;
-  --bg-code-light: #171717;
+  --bg-elevated-light: #eaeff5;
+  --bg-code-light: #111827;
+  --bg-hover-light: #e2e9f1;
+  --bg-selected-light: #d7e2ee;
 
-  --border-subtle-light: #e5e5e5;
-  --border-strong-light: #a3a3a3;
+  --border-subtle-light: #d2dce6;
+  --border-strong-light: #52677d;
 
-  --text-primary-light: #171717;
-  --text-secondary-light: #737373;
-  --text-muted-light: #525252;
+  --text-primary-light: #111827;
+  --text-secondary-light: #415368;
+  --text-muted-light: #52677d;
 
-  --btn-primary-bg-light: #171717;
-  --btn-primary-fg-light: #ffffff;
+  --btn-primary-bg-light: #111827;
+  --btn-primary-fg-light: #f4f6f9;
 
-  /* Dark Monochrome Tokens */
-  --bg-canvas-dark: #111111;
-  --bg-surface-dark: #171717;
-  --bg-elevated-dark: #262626;
-  --bg-code-dark: #0e0e0e;
+  --accent-light: #9a6b1e;
+  --accent-fg-light: #ffffff;
+  --accent-secondary-light: #263449;
+  --accent-muted-light: rgba(230, 181, 102, 0.18);
 
-  --border-subtle-dark: #404040;
-  --border-strong-dark: #737373;
+  --progress-track-light: #d2dce6;
+  --progress-fill-light: #263449;
 
-  --text-primary-dark: #f5f5f5;
-  --text-secondary-dark: #a3a3a3;
-  --text-muted-dark: #a3a3a3;
+  --chart-1-light: #263449;
+  --chart-2-light: #52677d;
+  --chart-3-light: #b8862d;
+  --chart-4-light: #a7b8c8;
 
-  --btn-primary-bg-dark: #f5f5f5;
-  --btn-primary-fg-dark: #171717;
+  --focus-ring-light: #263449;
 
-  /* Monochrome Interactive Tokens */
-  --accent-light: #171717;
-  --accent-dark: #f5f5f5;
-  --accent-muted-light: #f5f5f5;
-  --accent-muted-dark: #262626;
+  --code-text-light: #edf2f7;
+  --code-muted-light: #94a3b8;
+  --code-keyword-light: #f8fafc;
+  --code-string-light: #cbd5e1;
+  --code-number-light: #e6b566;
+  --code-builtin-light: #a7b8c8;
+  --code-comment-light: #7c8ba1;
+  --code-highlight-bg-light: rgba(255, 255, 255, 0.09);
 
-  /* Restrained Semantic Status Tokens (used strictly for pass/fail/warning states) */
+  --scrollbar-track-light: #eaeff5;
+  --scrollbar-thumb-light: #52677d;
+
+  /* Dark Mode — Midnight Observatory */
+  --bg-canvas-dark: #0d1320;
+  --bg-surface-dark: #111827;
+  --bg-elevated-dark: #1d283a;
+  --bg-code-dark: #0a0f1a;
+  --bg-hover-dark: #1f2c40;
+  --bg-selected-dark: #263449;
+
+  --border-subtle-dark: #263449;
+  --border-strong-dark: #52677d;
+
+  --text-primary-dark: #edf2f7;
+  --text-secondary-dark: #a7b8c8;
+  --text-muted-dark: #8296ab;
+
+  --btn-primary-bg-dark: #e6b566;
+  --btn-primary-fg-dark: #111827;
+
+  --accent-dark: #e6b566;
+  --accent-fg-dark: #111827;
+  --accent-secondary-dark: #a7b8c8;
+  --accent-muted-dark: rgba(230, 181, 102, 0.15);
+
+  --progress-track-dark: #263449;
+  --progress-fill-dark: #e6b566;
+
+  --chart-1-dark: #e6b566;
+  --chart-2-dark: #a7b8c8;
+  --chart-3-dark: #52677d;
+  --chart-4-dark: #263449;
+
+  --focus-ring-dark: #e6b566;
+
+  --code-text-dark: #edf2f7;
+  --code-muted-dark: #94a3b8;
+  --code-keyword-dark: #f8fafc;
+  --code-string-dark: #cbd5e1;
+  --code-number-dark: #e6b566;
+  --code-builtin-dark: #a7b8c8;
+  --code-comment-dark: #7c8ba1;
+  --code-highlight-bg-dark: rgba(255, 255, 255, 0.09);
+
+  --scrollbar-track-dark: #111827;
+  --scrollbar-thumb-dark: #52677d;
+
+  /* Semantic Status Tokens (distinct & accessible across all themes) */
   --status-success-light: #15803d;
   --status-success-dark: #4ade80;
-  --status-success-bg-light: rgba(21, 128, 61, 0.08);
-  --status-success-bg-dark: rgba(74, 222, 128, 0.1);
+  --status-success-bg-light: rgba(21, 128, 61, 0.09);
+  --status-success-bg-dark: rgba(74, 222, 128, 0.12);
 
   --status-warning-light: #a16207;
-  --status-warning-dark: #e5e5e5;
-  --status-warning-bg-light: rgba(161, 98, 7, 0.08);
-  --status-warning-bg-dark: rgba(255, 255, 255, 0.08);
+  --status-warning-dark: #fbbf24;
+  --status-warning-bg-light: rgba(161, 98, 7, 0.1);
+  --status-warning-bg-dark: rgba(251, 191, 36, 0.12);
 
   --status-error-light: #b91c1c;
   --status-error-dark: #f87171;
-  --status-error-bg-light: rgba(185, 28, 28, 0.08);
-  --status-error-bg-dark: rgba(248, 113, 113, 0.12);
+  --status-error-bg-light: rgba(185, 28, 28, 0.09);
+  --status-error-bg-dark: rgba(248, 113, 113, 0.14);
 
   /* Active Defaults (Dark-first fallback for browsers without light-dark()) */
   --bg-canvas: var(--bg-canvas-dark);
   --bg-surface: var(--bg-surface-dark);
   --bg-elevated: var(--bg-elevated-dark);
   --bg-code: var(--bg-code-dark);
+  --bg-hover: var(--bg-hover-dark);
+  --bg-selected: var(--bg-selected-dark);
   --border-subtle: var(--border-subtle-dark);
   --border-strong: var(--border-strong-dark);
   --text-primary: var(--text-primary-dark);
@@ -70,26 +127,44 @@
   --btn-primary-bg: var(--btn-primary-bg-dark);
   --btn-primary-fg: var(--btn-primary-fg-dark);
   --accent: var(--accent-dark);
+  --accent-fg: var(--accent-fg-dark);
+  --accent-secondary: var(--accent-secondary-dark);
   --accent-muted: var(--accent-muted-dark);
+  --progress-track: var(--progress-track-dark);
+  --progress-fill: var(--progress-fill-dark);
+  --chart-1: var(--chart-1-dark);
+  --chart-2: var(--chart-2-dark);
+  --chart-3: var(--chart-3-dark);
+  --chart-4: var(--chart-4-dark);
+  --focus-ring: var(--focus-ring-dark);
+  --code-text: var(--code-text-dark);
+  --code-muted: var(--code-muted-dark);
+  --code-keyword: var(--code-keyword-dark);
+  --code-string: var(--code-string-dark);
+  --code-number: var(--code-number-dark);
+  --code-builtin: var(--code-builtin-dark);
+  --code-comment: var(--code-comment-dark);
+  --code-highlight-bg: var(--code-highlight-bg-dark);
   --status-success: var(--status-success-dark);
   --status-success-bg: var(--status-success-bg-dark);
   --status-warning: var(--status-warning-dark);
   --status-warning-bg: var(--status-warning-bg-dark);
   --status-error: var(--status-error-dark);
   --status-error-bg: var(--status-error-bg-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
 
   --emerald: var(--status-success);
   --amber: var(--status-warning);
   --rose: var(--status-error);
-
-  --scrollbar-track: #171717;
-  --scrollbar-thumb: #525252;
 
   @media (prefers-color-scheme: light) {
     --bg-canvas: var(--bg-canvas-light);
     --bg-surface: var(--bg-surface-light);
     --bg-elevated: var(--bg-elevated-light);
     --bg-code: var(--bg-code-light);
+    --bg-hover: var(--bg-hover-light);
+    --bg-selected: var(--bg-selected-light);
     --border-subtle: var(--border-subtle-light);
     --border-strong: var(--border-strong-light);
     --text-primary: var(--text-primary-light);
@@ -98,15 +173,32 @@
     --btn-primary-bg: var(--btn-primary-bg-light);
     --btn-primary-fg: var(--btn-primary-fg-light);
     --accent: var(--accent-light);
+    --accent-fg: var(--accent-fg-light);
+    --accent-secondary: var(--accent-secondary-light);
     --accent-muted: var(--accent-muted-light);
+    --progress-track: var(--progress-track-light);
+    --progress-fill: var(--progress-fill-light);
+    --chart-1: var(--chart-1-light);
+    --chart-2: var(--chart-2-light);
+    --chart-3: var(--chart-3-light);
+    --chart-4: var(--chart-4-light);
+    --focus-ring: var(--focus-ring-light);
+    --code-text: var(--code-text-light);
+    --code-muted: var(--code-muted-light);
+    --code-keyword: var(--code-keyword-light);
+    --code-string: var(--code-string-light);
+    --code-number: var(--code-number-light);
+    --code-builtin: var(--code-builtin-light);
+    --code-comment: var(--code-comment-light);
+    --code-highlight-bg: var(--code-highlight-bg-light);
     --status-success: var(--status-success-light);
     --status-success-bg: var(--status-success-bg-light);
     --status-warning: var(--status-warning-light);
     --status-warning-bg: var(--status-warning-bg-light);
     --status-error: var(--status-error-light);
     --status-error-bg: var(--status-error-bg-light);
-    --scrollbar-track: #f5f5f5;
-    --scrollbar-thumb: #a3a3a3;
+    --scrollbar-track: var(--scrollbar-track-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
   }
 
   @supports (color: light-dark(white, black)) {
@@ -114,6 +206,8 @@
     --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
     --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
     --bg-code: light-dark(var(--bg-code-light), var(--bg-code-dark));
+    --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+    --bg-selected: light-dark(var(--bg-selected-light), var(--bg-selected-dark));
     --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
     --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
     --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
@@ -122,15 +216,32 @@
     --btn-primary-bg: light-dark(var(--btn-primary-bg-light), var(--btn-primary-bg-dark));
     --btn-primary-fg: light-dark(var(--btn-primary-fg-light), var(--btn-primary-fg-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+    --accent-secondary: light-dark(var(--accent-secondary-light), var(--accent-secondary-dark));
     --accent-muted: light-dark(var(--accent-muted-light), var(--accent-muted-dark));
+    --progress-track: light-dark(var(--progress-track-light), var(--progress-track-dark));
+    --progress-fill: light-dark(var(--progress-fill-light), var(--progress-fill-dark));
+    --chart-1: light-dark(var(--chart-1-light), var(--chart-1-dark));
+    --chart-2: light-dark(var(--chart-2-light), var(--chart-2-dark));
+    --chart-3: light-dark(var(--chart-3-light), var(--chart-3-dark));
+    --chart-4: light-dark(var(--chart-4-light), var(--chart-4-dark));
+    --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
+    --code-text: light-dark(var(--code-text-light), var(--code-text-dark));
+    --code-muted: light-dark(var(--code-muted-light), var(--code-muted-dark));
+    --code-keyword: light-dark(var(--code-keyword-light), var(--code-keyword-dark));
+    --code-string: light-dark(var(--code-string-light), var(--code-string-dark));
+    --code-number: light-dark(var(--code-number-light), var(--code-number-dark));
+    --code-builtin: light-dark(var(--code-builtin-light), var(--code-builtin-dark));
+    --code-comment: light-dark(var(--code-comment-light), var(--code-comment-dark));
+    --code-highlight-bg: light-dark(var(--code-highlight-bg-light), var(--code-highlight-bg-dark));
     --status-success: light-dark(var(--status-success-light), var(--status-success-dark));
     --status-success-bg: light-dark(var(--status-success-bg-light), var(--status-success-bg-dark));
     --status-warning: light-dark(var(--status-warning-light), var(--status-warning-dark));
     --status-warning-bg: light-dark(var(--status-warning-bg-light), var(--status-warning-bg-dark));
     --status-error: light-dark(var(--status-error-light), var(--status-error-dark));
     --status-error-bg: light-dark(var(--status-error-bg-light), var(--status-error-bg-dark));
-    --scrollbar-track: light-dark(#f5f5f5, #171717);
-    --scrollbar-thumb: light-dark(#a3a3a3, #525252);
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
   }
 
   accent-color: var(--accent);
@@ -138,13 +249,303 @@
   scrollbar-width: thin;
 }
 
+/* ============================================================================
+   Theme 2: Nordic Earth
+   #F3F0E7 | #D9DDCC | #A8B49A | #64745B | #354638
+   ============================================================================ */
+:root[data-color-theme="nordic-earth"] {
+  --bg-canvas-light: #f3f0e7;
+  --bg-surface-light: #faf8f3;
+  --bg-elevated-light: #e8ead9;
+  --bg-code-light: #243127;
+  --bg-hover-light: #e1e5d5;
+  --bg-selected-light: #d9ddcc;
+  --border-subtle-light: #d9ddcc;
+  --border-strong-light: #8a997e;
+  --text-primary-light: #222e24;
+  --text-secondary-light: #4c5b46;
+  --text-muted-light: #5d6d55;
+  --btn-primary-bg-light: #354638;
+  --btn-primary-fg-light: #f3f0e7;
+  --accent-light: #354638;
+  --accent-fg-light: #f3f0e7;
+  --accent-secondary-light: #64745b;
+  --accent-muted-light: rgba(100, 116, 91, 0.14);
+  --progress-track-light: #d9ddcc;
+  --progress-fill-light: #354638;
+  --chart-1-light: #354638;
+  --chart-2-light: #64745b;
+  --chart-3-light: #88997b;
+  --chart-4-light: #a8b49a;
+  --focus-ring-light: #354638;
+  --code-text-light: #f3f0e7;
+  --code-keyword-light: #ffffff;
+  --code-string-light: #d9ddcc;
+  --code-number-light: #c9d6b8;
+  --code-builtin-light: #a8b49a;
+  --code-comment-light: #8da086;
+  --scrollbar-track-light: #e8ead9;
+  --scrollbar-thumb-light: #8a997e;
+
+  --bg-canvas-dark: #1a241c;
+  --bg-surface-dark: #233026;
+  --bg-elevated-dark: #2e3e31;
+  --bg-code-dark: #131b15;
+  --bg-hover-dark: #314235;
+  --bg-selected-dark: #354638;
+  --border-subtle-dark: #354638;
+  --border-strong-dark: #64745b;
+  --text-primary-dark: #f3f0e7;
+  --text-secondary-dark: #c6cebb;
+  --text-muted-dark: #a8b49a;
+  --btn-primary-bg-dark: #d9ddcc;
+  --btn-primary-fg-dark: #1a241c;
+  --accent-dark: #a8b49a;
+  --accent-fg-dark: #1a241c;
+  --accent-secondary-dark: #d9ddcc;
+  --accent-muted-dark: rgba(168, 180, 154, 0.16);
+  --progress-track-dark: #354638;
+  --progress-fill-dark: #a8b49a;
+  --chart-1-dark: #d9ddcc;
+  --chart-2-dark: #a8b49a;
+  --chart-3-dark: #64745b;
+  --chart-4-dark: #475a4b;
+  --focus-ring-dark: #d9ddcc;
+  --code-text-dark: #f3f0e7;
+  --code-keyword-dark: #ffffff;
+  --code-string-dark: #d9ddcc;
+  --code-number-dark: #c9d6b8;
+  --code-builtin-dark: #a8b49a;
+  --code-comment-dark: #8da086;
+  --scrollbar-track-dark: #233026;
+  --scrollbar-thumb-dark: #64745b;
+}
+
+/* ============================================================================
+   Theme 3: Kyoto After Rain
+   #24232B | #484354 | #81748C | #C5A6A0 | #E8DCCB
+   ============================================================================ */
+:root[data-color-theme="kyoto-after-rain"] {
+  --bg-canvas-light: #f5efe7;
+  --bg-surface-light: #fbf8f4;
+  --bg-elevated-light: #e8dccb;
+  --bg-code-light: #24232b;
+  --bg-hover-light: #efe4d6;
+  --bg-selected-light: #e4d5c4;
+  --border-subtle-light: #d8c9bb;
+  --border-strong-light: #81748c;
+  --text-primary-light: #24232b;
+  --text-secondary-light: #484354;
+  --text-muted-light: #665b70;
+  --btn-primary-bg-light: #24232b;
+  --btn-primary-fg-light: #e8dccb;
+  --accent-light: #6d5163;
+  --accent-fg-light: #fbf8f4;
+  --accent-secondary-light: #484354;
+  --accent-muted-light: rgba(129, 116, 140, 0.14);
+  --progress-track-light: #dfd2c3;
+  --progress-fill-light: #484354;
+  --chart-1-light: #484354;
+  --chart-2-light: #81748c;
+  --chart-3-light: #9f7b75;
+  --chart-4-light: #c5a6a0;
+  --focus-ring-light: #484354;
+  --code-text-light: #e8dccb;
+  --code-keyword-light: #fbf8f4;
+  --code-string-light: #c5a6a0;
+  --code-number-light: #e8dccb;
+  --code-builtin-light: #b8abc4;
+  --code-comment-light: #978ba2;
+  --scrollbar-track-light: #e8dccb;
+  --scrollbar-thumb-light: #81748c;
+
+  --bg-canvas-dark: #1c1b22;
+  --bg-surface-dark: #24232b;
+  --bg-elevated-dark: #33303e;
+  --bg-code-dark: #16151b;
+  --bg-hover-dark: #3a3646;
+  --bg-selected-dark: #484354;
+  --border-subtle-dark: #484354;
+  --border-strong-dark: #81748c;
+  --text-primary-dark: #e8dccb;
+  --text-secondary-dark: #c5a6a0;
+  --text-muted-dark: #a69bae;
+  --btn-primary-bg-dark: #e8dccb;
+  --btn-primary-fg-dark: #24232b;
+  --accent-dark: #c5a6a0;
+  --accent-fg-dark: #24232b;
+  --accent-secondary-dark: #e8dccb;
+  --accent-muted-dark: rgba(197, 166, 160, 0.15);
+  --progress-track-dark: #484354;
+  --progress-fill-dark: #c5a6a0;
+  --chart-1-dark: #e8dccb;
+  --chart-2-dark: #c5a6a0;
+  --chart-3-dark: #81748c;
+  --chart-4-dark: #484354;
+  --focus-ring-dark: #e8dccb;
+  --code-text-dark: #e8dccb;
+  --code-keyword-dark: #fbf8f4;
+  --code-string-dark: #c5a6a0;
+  --code-number-dark: #e8dccb;
+  --code-builtin-dark: #b8abc4;
+  --code-comment-dark: #978ba2;
+  --scrollbar-track-dark: #24232b;
+  --scrollbar-thumb-dark: #81748c;
+}
+
+/* ============================================================================
+   Theme 4: Mediterranean Studio
+   #F5EBDD | #D9BFA3 | #C47B58 | #718477 | #344D50
+   ============================================================================ */
+:root[data-color-theme="mediterranean-studio"] {
+  --bg-canvas-light: #f5ebdd;
+  --bg-surface-light: #fbf6ee;
+  --bg-elevated-light: #ede0ce;
+  --bg-code-light: #243638;
+  --bg-hover-light: #e7d7c2;
+  --bg-selected-light: #dec9b0;
+  --border-subtle-light: #d9bfa3;
+  --border-strong-light: #9c846b;
+  --text-primary-light: #223436;
+  --text-secondary-light: #4a5d57;
+  --text-muted-light: #5b6d63;
+  --btn-primary-bg-light: #344d50;
+  --btn-primary-fg-light: #f5ebdd;
+  --accent-light: #a35735;
+  --accent-fg-light: #fbf6ee;
+  --accent-secondary-light: #344d50;
+  --accent-muted-light: rgba(196, 123, 88, 0.16);
+  --progress-track-light: #d9bfa3;
+  --progress-fill-light: #c47b58;
+  --chart-1-light: #344d50;
+  --chart-2-light: #c47b58;
+  --chart-3-light: #718477;
+  --chart-4-light: #d9bfa3;
+  --focus-ring-light: #344d50;
+  --code-text-light: #f5ebdd;
+  --code-keyword-light: #fbf6ee;
+  --code-string-light: #d9bfa3;
+  --code-number-light: #e5a384;
+  --code-builtin-light: #a6bcb0;
+  --code-comment-light: #8da19a;
+  --scrollbar-track-light: #ede0ce;
+  --scrollbar-thumb-light: #9c846b;
+
+  --bg-canvas-dark: #1a2729;
+  --bg-surface-dark: #233437;
+  --bg-elevated-dark: #2e4447;
+  --bg-code-dark: #131e1f;
+  --bg-hover-dark: #31494c;
+  --bg-selected-dark: #3a5458;
+  --border-subtle-dark: #344d50;
+  --border-strong-dark: #718477;
+  --text-primary-dark: #f5ebdd;
+  --text-secondary-dark: #d9bfa3;
+  --text-muted-dark: #a7b8ae;
+  --btn-primary-bg-dark: #f5ebdd;
+  --btn-primary-fg-dark: #1a2729;
+  --accent-dark: #d68d6a;
+  --accent-fg-dark: #1a2729;
+  --accent-secondary-dark: #d9bfa3;
+  --accent-muted-dark: rgba(196, 123, 88, 0.18);
+  --progress-track-dark: #344d50;
+  --progress-fill-dark: #c47b58;
+  --chart-1-dark: #d68d6a;
+  --chart-2-dark: #d9bfa3;
+  --chart-3-dark: #718477;
+  --chart-4-dark: #476468;
+  --focus-ring-dark: #d9bfa3;
+  --code-text-dark: #f5ebdd;
+  --code-keyword-dark: #fbf6ee;
+  --code-string-dark: #d9bfa3;
+  --code-number-dark: #e5a384;
+  --code-builtin-dark: #a6bcb0;
+  --code-comment-dark: #8da19a;
+  --scrollbar-track-dark: #233437;
+  --scrollbar-thumb-dark: #718477;
+}
+
+/* ============================================================================
+   Theme 5: Electric Blueprint
+   #101820 | #1D3545 | #236477 | #36A6A0 | #E8C547
+   ============================================================================ */
+:root[data-color-theme="electric-blueprint"] {
+  --bg-canvas-light: #f2f6f8;
+  --bg-surface-light: #ffffff;
+  --bg-elevated-light: #e4edf2;
+  --bg-code-light: #101820;
+  --bg-hover-light: #dbe7ee;
+  --bg-selected-light: #cee0ea;
+  --border-subtle-light: #c7d8e2;
+  --border-strong-light: #236477;
+  --text-primary-light: #101820;
+  --text-secondary-light: #1d3545;
+  --text-muted-light: #3d5b6d;
+  --btn-primary-bg-light: #1d3545;
+  --btn-primary-fg-light: #ffffff;
+  --accent-light: #1a5363;
+  --accent-fg-light: #ffffff;
+  --accent-secondary-light: #236477;
+  --accent-muted-light: rgba(54, 166, 160, 0.14);
+  --progress-track-light: #c7d8e2;
+  --progress-fill-light: #236477;
+  --chart-1-light: #236477;
+  --chart-2-light: #36a6a0;
+  --chart-3-light: #c49b1a;
+  --chart-4-light: #1d3545;
+  --focus-ring-light: #236477;
+  --code-text-light: #eaf3f5;
+  --code-keyword-light: #ffffff;
+  --code-string-light: #8fd6d1;
+  --code-number-light: #e8c547;
+  --code-builtin-light: #36a6a0;
+  --code-comment-light: #7a96a8;
+  --scrollbar-track-light: #e4edf2;
+  --scrollbar-thumb-light: #236477;
+
+  --bg-canvas-dark: #0b1117;
+  --bg-surface-dark: #101820;
+  --bg-elevated-dark: #182a37;
+  --bg-code-dark: #080d12;
+  --bg-hover-dark: #1d3545;
+  --bg-selected-dark: #214556;
+  --border-subtle-dark: #1d3545;
+  --border-strong-dark: #236477;
+  --text-primary-dark: #eaf3f5;
+  --text-secondary-dark: #9ec3c7;
+  --text-muted-dark: #7ea6ac;
+  --btn-primary-bg-dark: #e8c547;
+  --btn-primary-fg-dark: #101820;
+  --accent-dark: #36a6a0;
+  --accent-fg-dark: #0b1117;
+  --accent-secondary-dark: #e8c547;
+  --accent-muted-dark: rgba(54, 166, 160, 0.16);
+  --progress-track-dark: #1d3545;
+  --progress-fill-dark: #36a6a0;
+  --chart-1-dark: #36a6a0;
+  --chart-2-dark: #e8c547;
+  --chart-3-dark: #236477;
+  --chart-4-dark: #1d3545;
+  --focus-ring-dark: #e8c547;
+  --code-text-dark: #eaf3f5;
+  --code-keyword-dark: #ffffff;
+  --code-string-dark: #8fd6d1;
+  --code-number-dark: #e8c547;
+  --code-builtin-dark: #36a6a0;
+  --code-comment-dark: #7a96a8;
+  --scrollbar-track-dark: #101820;
+  --scrollbar-thumb-dark: #236477;
+}
+
 /* Top-level explicit theme overrides when user chooses Dark or Light instead of System */
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+:root[data-appearance="dark"] {
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
   --bg-surface: var(--bg-surface-dark);
   --bg-elevated: var(--bg-elevated-dark);
   --bg-code: var(--bg-code-dark);
+  --bg-hover: var(--bg-hover-dark);
+  --bg-selected: var(--bg-selected-dark);
   --border-subtle: var(--border-subtle-dark);
   --border-strong: var(--border-strong-dark);
   --text-primary: var(--text-primary-dark);
@@ -153,23 +554,42 @@
   --btn-primary-bg: var(--btn-primary-bg-dark);
   --btn-primary-fg: var(--btn-primary-fg-dark);
   --accent: var(--accent-dark);
+  --accent-fg: var(--accent-fg-dark);
+  --accent-secondary: var(--accent-secondary-dark);
   --accent-muted: var(--accent-muted-dark);
+  --progress-track: var(--progress-track-dark);
+  --progress-fill: var(--progress-fill-dark);
+  --chart-1: var(--chart-1-dark);
+  --chart-2: var(--chart-2-dark);
+  --chart-3: var(--chart-3-dark);
+  --chart-4: var(--chart-4-dark);
+  --focus-ring: var(--focus-ring-dark);
+  --code-text: var(--code-text-dark);
+  --code-muted: var(--code-muted-dark);
+  --code-keyword: var(--code-keyword-dark);
+  --code-string: var(--code-string-dark);
+  --code-number: var(--code-number-dark);
+  --code-builtin: var(--code-builtin-dark);
+  --code-comment: var(--code-comment-dark);
+  --code-highlight-bg: var(--code-highlight-bg-dark);
   --status-success: var(--status-success-dark);
   --status-success-bg: var(--status-success-bg-dark);
   --status-warning: var(--status-warning-dark);
   --status-warning-bg: var(--status-warning-bg-dark);
   --status-error: var(--status-error-dark);
   --status-error-bg: var(--status-error-bg-dark);
-  --scrollbar-track: #171717;
-  --scrollbar-thumb: #525252;
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root[data-appearance="light"] {
   color-scheme: light;
   --bg-canvas: var(--bg-canvas-light);
   --bg-surface: var(--bg-surface-light);
   --bg-elevated: var(--bg-elevated-light);
   --bg-code: var(--bg-code-light);
+  --bg-hover: var(--bg-hover-light);
+  --bg-selected: var(--bg-selected-light);
   --border-subtle: var(--border-subtle-light);
   --border-strong: var(--border-strong-light);
   --text-primary: var(--text-primary-light);
@@ -178,15 +598,32 @@
   --btn-primary-bg: var(--btn-primary-bg-light);
   --btn-primary-fg: var(--btn-primary-fg-light);
   --accent: var(--accent-light);
+  --accent-fg: var(--accent-fg-light);
+  --accent-secondary: var(--accent-secondary-light);
   --accent-muted: var(--accent-muted-light);
+  --progress-track: var(--progress-track-light);
+  --progress-fill: var(--progress-fill-light);
+  --chart-1: var(--chart-1-light);
+  --chart-2: var(--chart-2-light);
+  --chart-3: var(--chart-3-light);
+  --chart-4: var(--chart-4-light);
+  --focus-ring: var(--focus-ring-light);
+  --code-text: var(--code-text-light);
+  --code-muted: var(--code-muted-light);
+  --code-keyword: var(--code-keyword-light);
+  --code-string: var(--code-string-light);
+  --code-number: var(--code-number-light);
+  --code-builtin: var(--code-builtin-light);
+  --code-comment: var(--code-comment-light);
+  --code-highlight-bg: var(--code-highlight-bg-light);
   --status-success: var(--status-success-light);
   --status-success-bg: var(--status-success-bg-light);
   --status-warning: var(--status-warning-light);
   --status-warning-bg: var(--status-warning-bg-light);
   --status-error: var(--status-error-light);
   --status-error-bg: var(--status-error-bg-light);
-  --scrollbar-track: #f5f5f5;
-  --scrollbar-thumb: #a3a3a3;
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
 }
 
 @supports not (scrollbar-color: auto) {
@@ -269,7 +706,7 @@ dialog::backdrop {
 
 /* Focus visibility */
 :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -300,8 +737,43 @@ dialog::backdrop {
   padding: 0.5rem 0.9rem;
   background: var(--bg-surface);
   color: var(--text-primary);
-  border: 2px solid var(--text-primary);
+  border: 2px solid var(--focus-ring);
   border-radius: 6px;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+/* Subtle skeleton & restrained status motion */
+@keyframes el-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.el-skeleton {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  animation: el-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-skeleton {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .animate-spin {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

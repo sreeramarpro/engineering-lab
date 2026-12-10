@@ -53,8 +53,17 @@ export interface ValidationIssue {
     | 'ORDER_INVALID'
     | 'MISSING_ASSET'
     | 'PACK_BOOK_MISMATCH'
-    | 'QUALITY_POLICY_WARNING';
+    | 'QUALITY_POLICY_WARNING'
+    | 'INVALID_LIFECYCLE'
+    | 'INCOMPLETE_EXERCISE'
+    | 'INCOMPLETE_ASSESSMENT'
+    | 'COVERAGE_MISMATCH'
+    | 'MISSING_METADATA'
+    | 'REPRODUCIBILITY_ERROR';
   scope: string;
+  bookId?: string;
+  chapterId?: string;
+  field?: string;
   message: string;
 }
 
@@ -185,13 +194,22 @@ export function validateBookPackage(
     });
   }
 
-  // Quality lifecycle safeguard: never allow unreviewed/auto-migrated verified claims without review attribution
-  if (qualityReport.lifecycleStatus === 'verified' && qualityReport.pedagogicalVerification !== 'verified') {
+  // Quality lifecycle safeguard: never allow unreviewed/auto-migrated verified or published claims without human review attribution
+  if (
+    (qualityReport.lifecycleStatus === 'verified' ||
+      qualityReport.lifecycleStatus === 'published' ||
+      manifest.lifecycleStatus === 'verified' ||
+      manifest.lifecycleStatus === 'published') &&
+    (qualityReport.pedagogicalVerification !== 'verified' || !qualityReport.reviewedBy?.trim())
+  ) {
     issues.push({
       level: 'error',
       code: 'QUALITY_POLICY_WARNING',
       scope: `book:${manifest.id}:quality-report`,
-      message: 'Book lifecycleStatus cannot be "verified" while pedagogicalVerification is not "verified"',
+      bookId: manifest.id,
+      field: 'pedagogicalVerification',
+      message:
+        'Book lifecycleStatus cannot be "verified" or "published" without pedagogicalVerification === "verified" and reviewedBy attribution',
     });
   }
 

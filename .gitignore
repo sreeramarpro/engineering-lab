@@ -25,3 +25,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated package distribution zips
+/dist/
+/public/downloads/*.zip
+
+# Local working snapshots
+/currentstate/
+/currentstate.zip

@@ -1,0 +1,318 @@
+import path from 'node:path';
+import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Code2,
+  FlaskConical,
+  FolderKanban,
+  ListChecks,
+  Package,
+} from 'lucide-react';
+import { PublicCatalogShell } from '@/components/catalog/PublicCatalogShell';
+import { DownloadPackageCard } from '@/components/catalog/DownloadPackageCard';
+import { defaultPublicCatalog } from '@/lib/catalog';
+import { inspectDistributedArtifact } from '@/lib/catalog/serverArtifacts';
+
+export function generateStaticParams() {
+  return defaultPublicCatalog.getPublishedBooks().map((b) => ({ bookId: b.id }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ bookId: string }>;
+}): Promise<Metadata> {
+  const { bookId } = await params;
+  const book = defaultPublicCatalog.getPublishedBookById(bookId);
+  if (!book) {
+    return { title: 'Book Not Found — Engineering Lab' };
+  }
+  return {
+    title: `${book.title} (v${book.version}) — Engineering Lab Catalog`,
+    description: book.shortDescription,
+    openGraph: {
+      title: book.title,
+      description: book.shortDescription,
+      type: 'article',
+    },
+    alternates: {
+      canonical: `/catalog/books/${book.id}`,
+    },
+  };
+}
+
+export default async function BookDetailPage({
+  params,
+}: {
+  params: Promise<{ bookId: string }>;
+}) {
+  const { bookId } = await params;
+  const book = defaultPublicCatalog.getPublishedBookById(bookId);
+  if (!book) {
+    notFound();
+  }
+
+  const allBooks = defaultPublicCatalog.getPublishedBooks();
+  const booksById = new Map(allBooks.map((b) => [b.id, b]));
+  const packsContainingBook = defaultPublicCatalog.getPacksForBook(book.id);
+
+  const publicDir = path.join(process.cwd(), 'public');
+  const artifactCheck = inspectDistributedArtifact(publicDir, book.packageArtifact);
+
+  return (
+    <PublicCatalogShell activeNav="books">
+      <div className="space-y-8">
+        <div>
+          <Link
+            href="/catalog/books"
+            className="inline-flex items-center gap-1.5 font-mono text-xs underline-offset-4 hover:underline"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            All Published Books
+          </Link>
+        </div>
+
+        <header className="space-y-3 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <Link
+              href={`/catalog/subjects/${book.subjectId}`}
+              className="uppercase underline-offset-4 hover:underline"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {book.subjectTitle}
+            </Link>
+            <span>·</span>
+            <span>v{book.version}</span>
+            <span>·</span>
+            <span className="capitalize">{book.difficulty}</span>
+            <span>·</span>
+            <span>{book.chapterCount} Chapters · ~{book.estimatedHours}h</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{book.title}</h1>
+          <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {book.detailedDescription}
+          </p>
+        </header>
+
+        <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+          <div className="space-y-8">
+            {/* Intended Audience & Prerequisites */}
+            <section className="grid gap-4 sm:grid-cols-2">
+              <div
+                className="space-y-1.5 rounded-lg border p-4"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  Intended Audience
+                </h2>
+                <p className="text-sm leading-relaxed">{book.intendedAudience}</p>
+              </div>
+              <div
+                className="space-y-1.5 rounded-lg border p-4"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  Prerequisites
+                </h2>
+                {book.prerequisites.length === 0 ? (
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    No prerequisite Engineering Lab books required to start.
+                  </p>
+                ) : (
+                  <ul className="space-y-1 text-sm">
+                    {book.prerequisites.map((preId) => {
+                      const preBook = booksById.get(preId);
+                      return (
+                        <li key={preId}>
+                          {preBook ? (
+                            <Link href={`/catalog/books/${preBook.id}`} className="underline underline-offset-4">
+                              {preBook.title}
+                            </Link>
+                          ) : (
+                            <span>{preId}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {/* Structure Summary: Exercises, Experiments, Assessments, Glossary */}
+            <section
+              aria-label="Instructional structure breakdown"
+              className="grid grid-cols-2 divide-y rounded-lg border sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              <div className="p-4">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Practice</span>
+                </div>
+                <div className="mt-1 font-mono text-xl font-semibold">{book.practicalExercisesCount}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Guided exercises
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                  <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Experiments</span>
+                </div>
+                <div className="mt-1 font-mono text-xl font-semibold">{book.interactiveExperimentsCount}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Interactive labs
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                  <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Assessment</span>
+                </div>
+                <div className="mt-1 font-mono text-xl font-semibold">{book.assessmentQuestionsCount}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Checks &amp; challenges
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Glossary</span>
+                </div>
+                <div className="mt-1 font-mono text-xl font-semibold">{book.glossaryTermsCount}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                  Technical definitions
+                </div>
+              </div>
+            </section>
+
+            {/* Learning Outcomes */}
+            <section className="space-y-2">
+              <h2 className="text-lg font-semibold">Learning Outcomes</h2>
+              <ul className="space-y-2 text-sm">
+                {book.learningOutcomes.map((lo) => (
+                  <li
+                    key={lo.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 rounded border px-3.5 py-2.5"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                  >
+                    <span>{lo.statement}</span>
+                    <span className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                      {lo.bloomLevel}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Complete Chapter Syllabus */}
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">Complete Chapter Breakdown ({book.chapters.length})</h2>
+              <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+                {book.chapters.map((ch) => (
+                  <div key={ch.id} className="space-y-1.5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                          {String(ch.order).padStart(2, '0')}
+                        </span>
+                        <h3 className="text-sm font-semibold">{ch.title}</h3>
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        Week {ch.week} · {ch.estimatedMinutes}m
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {ch.shortDescription}
+                    </p>
+                    <div className="flex flex-wrap gap-3 font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                      <span>Lab: {ch.experimentTitle} ({ch.experimentRuntime})</span>
+                      <span>·</span>
+                      <span>{ch.practiceCount} practice</span>
+                      <span>·</span>
+                      <span>{ch.assessmentQuestionCount} assessment items</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Projects & Capstones */}
+            {book.projects.length > 0 && (
+              <section className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold">Projects &amp; Capstones</h2>
+                </div>
+                <div className="space-y-3">
+                  {book.projects.map((p) => (
+                    <div
+                      key={p.id}
+                      className="space-y-1 rounded-lg border p-4"
+                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                    >
+                      <h3 className="text-sm font-semibold">{p.title}</h3>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        {p.summary}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Included in Packs */}
+            {packsContainingBook.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-lg font-semibold">Included in Curriculum Packs</h2>
+                <div className="grid gap-3">
+                  {packsContainingBook.map((pack) => (
+                    <Link
+                      key={pack.id}
+                      href={`/catalog/packs/${pack.id}`}
+                      className="flex items-center justify-between gap-4 rounded-lg border p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                          <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Pack v{pack.version} · {pack.totalBooks} books</span>
+                        </div>
+                        <div className="text-sm font-semibold">{pack.title}</div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div className="lg:sticky lg:top-20 lg:self-start">
+            <DownloadPackageCard
+              title={book.title}
+              version={book.version}
+              lastUpdated={book.lastUpdated}
+              artifact={book.packageArtifact}
+              artifactAvailableOnDisk={artifactCheck.status === 'AVAILABLE'}
+              compatibility={book.compatibility}
+              technicalVerification={book.technicalVerification}
+              pedagogicalVerification={book.pedagogicalVerification}
+              curriculumLifecycleStatus={book.curriculumLifecycleStatus}
+            />
+          </div>
+        </div>
+      </div>
+    </PublicCatalogShell>
+  );
+}

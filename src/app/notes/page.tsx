@@ -6,18 +6,81 @@ import { useSearchParams } from 'next/navigation';
 import { Bookmark, BookOpen, Flag, HelpCircle, Plus, Search, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
-import { GLOSSARY_TERMS, getLessonById } from '@/data/curriculum';
+import { useLibrary } from '@/context/LibraryContext';
+import { deriveRevisionQueue } from '@/lib/revision/scheduler';
 
 function NotesContent() {
   const searchParams = useSearchParams();
-  const { state, addNote, saveNoteDraft, deleteNote, toggleBookmark, toggleDifficultTopic } =
-    useLearner();
+  const {
+    state,
+    addNote,
+    saveNoteDraft,
+    deleteNote,
+    toggleBookmark,
+    toggleDifficultTopic,
+    recordRevisionReview,
+    deferRevisionReview,
+  } = useLearner();
+  const { installedEngine } = useLibrary();
+  const installedGlossary = installedEngine.glossaryTerms;
   const paramTab = searchParams.get('tab');
   const paramQ = searchParams.get('q');
-  const [tab, setTab] = useState<'notes' | 'bookmarks' | 'glossary'>(() =>
-    paramTab === 'glossary' || paramTab === 'bookmarks' || paramTab === 'notes' ? paramTab : 'notes'
+  const [tab, setTab] = useState<'notes' | 'bookmarks' | 'revision' | 'glossary'>(() =>
+    paramTab === 'glossary' ||
+    paramTab === 'bookmarks' ||
+    paramTab === 'notes' ||
+    paramTab === 'revision'
+      ? paramTab
+      : 'notes'
   );
   const [glossaryQuery, setGlossaryQuery] = useState(() => paramQ ?? '');
+
+  const scheduledRevisionItems = useMemo(
+    () => deriveRevisionQueue(state, installedEngine.lessons),
+    [installedEngine.lessons, state]
+  );
+  const dueOrOverdueCount = scheduledRevisionItems.filter((i) => i.status !== 'upcoming').length;
+
+  const revisionQueue = useMemo(() => {
+    const incorrectExercises: { lessonId: string; lessonTitle: string; exId: string; exTitle: string; attempts: number }[] = [];
+    for (const [lessonId, rec] of Object.entries(state.lessonProgress)) {
+      const lesson = installedEngine.getLessonById(lessonId);
+      const lessonTitle = lesson?.title ?? lessonId;
+      for (const [exId, attempt] of Object.entries(rec.practiceResults)) {
+        if (attempt.attempts > 0 && !attempt.solved) {
+          const ex = lesson?.practice.find((p) => p.id === exId);
+          incorrectExercises.push({
+            lessonId,
+            lessonTitle,
+            exId,
+            exTitle: ex?.title ?? exId,
+            attempts: attempt.attempts,
+          });
+        }
+      }
+      for (const [exId, attempt] of Object.entries(rec.assessmentResults)) {
+        if (attempt.attempts > 0 && !attempt.solved) {
+          const ex =
+            lesson?.assessment.questions.find((q) => q.id === exId) ??
+            (lesson?.assessment.masteryChallenge.id === exId ? lesson.assessment.masteryChallenge : undefined);
+          incorrectExercises.push({
+            lessonId,
+            lessonTitle,
+            exId,
+            exTitle: ex?.title ?? exId,
+            attempts: attempt.attempts,
+          });
+        }
+      }
+    }
+    const openQuestions = state.notes.filter((n) => n.isQuestion);
+    return {
+      incorrectExercises,
+      difficultTopics: state.difficultTopics,
+      openQuestions,
+      totalCount: incorrectExercises.length + state.difficultTopics.length + openQuestions.length,
+    };
+  }, [installedEngine, state.difficultTopics, state.lessonProgress, state.notes]);
 
   const generalDraft = state.noteDraft && !state.noteDraft.lessonId ? state.noteDraft : null;
   const [noteTitle, setNoteTitle] = useState(() => generalDraft?.title ?? '');
@@ -42,14 +105,14 @@ function NotesContent() {
 
   const filteredGlossary = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
-    if (!q) return GLOSSARY_TERMS;
-    return GLOSSARY_TERMS.filter(
+    if (!q) return installedGlossary;
+    return installedGlossary.filter(
       (g) =>
         g.term.toLowerCase().includes(q) ||
         g.shortDef.toLowerCase().includes(q) ||
         g.engineeringContext.toLowerCase().includes(q)
     );
-  }, [glossaryQuery]);
+  }, [glossaryQuery, installedGlossary]);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,10 +145,14 @@ function NotesContent() {
             [
               { id: 'notes', label: `Notes & Questions (${state.notes.length})` },
               {
+                id: 'revision',
+                label: `Revision Queue (${dueOrOverdueCount} due · ${scheduledRevisionItems.length} total)`,
+              },
+              {
                 id: 'bookmarks',
                 label: `Bookmarks & Difficult (${state.bookmarks.length + state.difficultTopics.length})`,
               },
-              { id: 'glossary', label: `Technical Glossary (${GLOSSARY_TERMS.length})` },
+              { id: 'glossary', label: `Technical Glossary (${installedGlossary.length})` },
             ] as const
           ).map((t) => (
             <button
@@ -172,7 +239,9 @@ function NotesContent() {
                 </div>
               ) : (
                 state.notes.map((note) => {
-                  const linkedLesson = note.lessonId ? getLessonById(note.lessonId) : null;
+                  const linkedLesson = note.lessonId
+                    ? installedEngine.getLessonById(note.lessonId)
+                    : null;
                   return (
                     <div
                       key={note.id}
@@ -205,20 +274,232 @@ function NotesContent() {
                       >
                         {note.content}
                       </p>
-                      {linkedLesson && (
+                      {note.lessonId && (
                         <Link
-                          href={`/lessons/${linkedLesson.id}`}
+                          href={`/lessons/${note.lessonId}`}
                           className="mt-2 inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
                           style={{ color: 'var(--text-primary)' }}
                         >
                           <BookOpen className="h-3 w-3" aria-hidden="true" />
-                          {linkedLesson.title}
+                          {linkedLesson
+                            ? linkedLesson.title
+                            : `${note.lessonId} (book currently uninstalled)`}
                         </Link>
                       )}
                     </div>
                   );
                 })
               )}
+            </div>
+          </div>
+        )}
+
+        {tab === 'revision' && (
+          <div className="space-y-6">
+            <div
+              className="rounded-lg border p-4 text-xs leading-relaxed"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
+            >
+              Local-first spaced-repetition queue derived from your unsolved attempts, flagged difficult topics, solved mastery refreshers, bookmarks, and open questions. Historical attempts are always preserved.
+            </div>
+
+            {/* Spaced-Repetition Scheduled Topics */}
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold">
+                  Scheduled Concept Reviews ({scheduledRevisionItems.length})
+                </h2>
+                <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {scheduledRevisionItems.filter((i) => i.status === 'overdue').length} overdue ·{' '}
+                  {scheduledRevisionItems.filter((i) => i.status === 'due').length} due ·{' '}
+                  {scheduledRevisionItems.filter((i) => i.status === 'upcoming').length} upcoming
+                </span>
+              </div>
+
+              {scheduledRevisionItems.length === 0 ? (
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  Visit or solve any chapter, bookmark a concept, or flag a difficult topic to populate your spaced-repetition schedule.
+                </p>
+              ) : (
+                <ul className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+                  {scheduledRevisionItems.map((item) => (
+                    <li key={item.lessonId} className="space-y-2.5 p-4 text-xs">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                              style={{
+                                borderColor:
+                                  item.status === 'overdue'
+                                    ? 'var(--status-error)'
+                                    : item.status === 'due'
+                                      ? 'var(--status-warning)'
+                                      : 'var(--border-subtle)',
+                                color:
+                                  item.status === 'overdue'
+                                    ? 'var(--status-error)'
+                                    : item.status === 'due'
+                                      ? 'var(--status-warning)'
+                                      : 'var(--text-secondary)',
+                              }}
+                            >
+                              {item.status}
+                            </span>
+                            <Link
+                              href={`/lessons/${item.lessonId}`}
+                              className="text-sm font-semibold underline-offset-4 hover:underline"
+                            >
+                              {item.lessonTitle}
+                            </Link>
+                          </div>
+                          <div style={{ color: 'var(--text-secondary)' }}>
+                            <strong style={{ color: 'var(--text-primary)' }}>Why:</strong> {item.reason} · Interval {item.intervalDays}d · Next:{' '}
+                            {new Date(item.dueAt).toLocaleDateString()}
+                          </div>
+                        </div>
+
+                        <Link
+                          href={item.unsolvedCount > 0 ? `/lessons/${item.lessonId}#sec-F` : `/lessons/${item.lessonId}`}
+                          className="shrink-0 rounded border px-2.5 py-1 font-mono text-[11px] hover:bg-[var(--bg-elevated)]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        >
+                          Open Chapter →
+                        </Link>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-1 font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                          Mark reviewed:
+                        </span>
+                        {(
+                          [
+                            { id: 'again', label: 'Again (1d)' },
+                            { id: 'hard', label: 'Hard' },
+                            { id: 'good', label: 'Good' },
+                            { id: 'easy', label: 'Easy' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => recordRevisionReview(item.lessonId, opt.id)}
+                            className="min-h-[30px] rounded border px-2.5 py-1 font-mono text-[11px] hover:bg-[var(--bg-elevated)]"
+                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => deferRevisionReview(item.lessonId, 2)}
+                          className="min-h-[30px] rounded border px-2.5 py-1 font-mono text-[11px] hover:bg-[var(--bg-elevated)]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                        >
+                          Defer +2d
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <section className="space-y-3">
+                <h2 className="text-base font-semibold">
+                  Exercises to Revisit ({revisionQueue.incorrectExercises.length})
+                </h2>
+                {revisionQueue.incorrectExercises.length === 0 ? (
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    No unsolved exercise attempts currently queued.
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+                    {revisionQueue.incorrectExercises.map((item) => (
+                      <li key={`${item.lessonId}:${item.exId}`} className="flex items-center justify-between gap-3 p-3.5 text-xs">
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{item.exTitle}</div>
+                          <div className="truncate" style={{ color: 'var(--text-secondary)' }}>
+                            {item.lessonTitle} · {item.attempts} attempt{item.attempts > 1 ? 's' : ''}
+                          </div>
+                        </div>
+                        <Link
+                          href={`/lessons/${item.lessonId}#sec-F`}
+                          className="shrink-0 rounded border px-2.5 py-1 font-mono text-[11px] hover:bg-[var(--bg-elevated)]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        >
+                          Retry →
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="space-y-3">
+                <h2 className="text-base font-semibold">
+                  Difficult Topics &amp; Open Questions ({revisionQueue.difficultTopics.length + revisionQueue.openQuestions.length})
+                </h2>
+                {revisionQueue.difficultTopics.length === 0 && revisionQueue.openQuestions.length === 0 ? (
+                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    No topics flagged difficult or open questions saved.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {revisionQueue.difficultTopics.map((lid) => {
+                      const lesson = installedEngine.getLessonById(lid);
+                      return (
+                        <div
+                          key={lid}
+                          className="flex items-center justify-between gap-2 rounded-lg border p-3.5 text-xs"
+                          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                              Difficult Topic
+                            </div>
+                            <Link href={`/lessons/${lid}`} className="truncate font-semibold underline-offset-4 hover:underline">
+                              {lesson?.title ?? lid}
+                            </Link>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleDifficultTopic(lid)}
+                            className="shrink-0 text-xs"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {revisionQueue.openQuestions.map((q) => (
+                      <div
+                        key={q.id}
+                        className="rounded-lg border p-3.5 text-xs"
+                        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                      >
+                        <div className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                          Open Question
+                        </div>
+                        <div className="mt-0.5 font-semibold">{q.title}</div>
+                        <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>
+                          {q.content}
+                        </p>
+                        {q.lessonId && (
+                          <Link
+                            href={`/lessons/${q.lessonId}`}
+                            className="mt-2 inline-block font-mono text-[11px] underline-offset-4 hover:underline"
+                          >
+                            Review lesson →
+                          </Link>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           </div>
         )}
@@ -274,8 +555,7 @@ function NotesContent() {
                 </p>
               ) : (
                 state.difficultTopics.map((lid) => {
-                  const l = getLessonById(lid);
-                  if (!l) return null;
+                  const l = installedEngine.getLessonById(lid);
                   return (
                     <div
                       key={lid}
@@ -289,7 +569,7 @@ function NotesContent() {
                         href={`/lessons/${lid}`}
                         className="text-sm font-medium underline-offset-4 hover:underline"
                       >
-                        {l.title}
+                        {l ? l.title : `${lid} (book currently uninstalled)`}
                       </Link>
                       <button
                         type="button"
@@ -328,7 +608,20 @@ function NotesContent() {
             </div>
 
             <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
-              {filteredGlossary.map((g) => (
+              {installedGlossary.length === 0 ? (
+                <div className="p-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No books are currently installed in your bookshelf.{' '}
+                  <Link href="/library" className="underline" style={{ color: 'var(--text-primary)' }}>
+                    Install books from the Bookshelf
+                  </Link>{' '}
+                  to browse their technical glossary terms.
+                </div>
+              ) : filteredGlossary.length === 0 ? (
+                <div className="p-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  No glossary terms matched your search.
+                </div>
+              ) : (
+                filteredGlossary.map((g) => (
                 <div key={g.id} className="space-y-1.5 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-mono text-sm font-semibold">{g.term}</h3>
@@ -356,7 +649,8 @@ function NotesContent() {
                     </Link>
                   )}
                 </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}

@@ -13,6 +13,7 @@ import {
   FolderKanban,
   Globe,
   LayoutDashboard,
+  Library,
   Menu,
   Search,
   Settings,
@@ -20,11 +21,14 @@ import {
   Code2,
   X,
 } from 'lucide-react';
-import { ALL_LESSONS, COURSES } from '@/data/curriculum';
 import { useLearner } from '@/context/LearnerContext';
+import { useLibrary } from '@/context/LibraryContext';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { SearchDialog } from '@/components/shell/SearchDialog';
 import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
+import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
+import { deriveStartupReadiness } from '@/lib/loading/loadingState';
+import { registerEngineeringLabSW } from '@/lib/pyodide/runtimeCache';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -52,17 +56,46 @@ function getBookIcon(iconKey?: string, id?: string): React.ReactNode {
 
 export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellProps) {
   const pathname = usePathname();
-  const { getLessonStatus, recoveryNotice, dismissRecoveryNotice } = useLearner();
+  const { hydrated: learnerHydrated, getLessonStatus, recoveryNotice, dismissRecoveryNotice } =
+    useLearner();
+  const {
+    libraryHydrated,
+    storageAvailable,
+    libraryError,
+    refreshLibrary,
+    installedBooks,
+    catalogBooks,
+    installedEngine,
+  } = useLibrary();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
+  const [bypassStartupError, setBypassStartupError] = useState(false);
   const mobileNavOpen = mobileNavPath === pathname;
 
+  const startupSummary = useMemo(
+    () =>
+      deriveStartupReadiness({
+        learnerHydrated,
+        libraryHydrated,
+        libraryErrorMessage: libraryError?.message ?? null,
+        storageAvailable,
+      }),
+    [learnerHydrated, libraryHydrated, libraryError?.message, storageAvailable]
+  );
+
+  const installedCourses = installedEngine.courses;
+  const installedLessons = installedEngine.lessons;
+
   const masteryStats = useMemo(() => {
-    const total = ALL_LESSONS.length;
-    const mastered = ALL_LESSONS.filter((l) => getLessonStatus(l) === 'mastered').length;
+    const total = installedLessons.length;
+    const mastered = installedLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
     const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
     return { total, mastered, pct };
-  }, [getLessonStatus]);
+  }, [getLessonStatus, installedLessons]);
+
+  useEffect(() => {
+    void registerEngineeringLabSW();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -108,6 +141,19 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             label="Dashboard"
           />
           <SidebarLink
+            href="/library"
+            active={pathname.startsWith('/library')}
+            icon={<Library className="h-4 w-4" aria-hidden="true" />}
+            label="Bookshelf"
+            badge={libraryHydrated ? `${installedBooks.length}/${catalogBooks.length}` : undefined}
+          />
+          <SidebarLink
+            href="/catalog"
+            active={pathname.startsWith('/catalog')}
+            icon={<Globe className="h-4 w-4" aria-hidden="true" />}
+            label="Public catalog"
+          />
+          <SidebarLink
             href="/learning-paths"
             active={pathname.startsWith('/learning-paths')}
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}
@@ -120,30 +166,43 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             className="px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Curriculum
+            My Bookshelf
           </div>
-          <nav aria-label="Courses navigation" className="space-y-0.5">
-            {COURSES.map((course) => {
-              const active =
-                pathname === `/courses/${course.id}` ||
-                (pathname.startsWith('/lessons/') &&
-                  ALL_LESSONS.some(
-                    (l) => pathname === `/lessons/${l.id}` && l.courseId === course.id
-                  ));
-              const courseLessons = ALL_LESSONS.filter((l) => l.courseId === course.id);
-              const done = courseLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
-              return (
-                <SidebarLink
-                  key={course.id}
-                  href={`/courses/${course.id}`}
-                  active={active}
-                  icon={getBookIcon(course.iconKey, course.id)}
-                  label={course.shortTitle}
-                  badge={`${done}/${courseLessons.length}`}
-                />
-              );
-            })}
-          </nav>
+          {installedCourses.length === 0 ? (
+            <Link
+              href="/library"
+              className="block rounded-md border border-dashed px-2.5 py-2 text-xs transition-colors hover:bg-[var(--bg-elevated)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {libraryHydrated ? 'No books installed — browse library →' : 'Loading library…'}
+            </Link>
+          ) : (
+            <nav aria-label="Installed books navigation" className="space-y-0.5">
+              {installedCourses.map((course) => {
+                const active =
+                  pathname === `/courses/${course.id}` ||
+                  (pathname.startsWith('/lessons/') &&
+                    installedLessons.some(
+                      (l) => pathname === `/lessons/${l.id}` && l.courseId === course.id
+                    ));
+                const courseLessons = installedLessons.filter((l) => l.courseId === course.id);
+                const done = courseLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
+                return (
+                  <SidebarLink
+                    key={course.id}
+                    href={`/courses/${course.id}`}
+                    active={active}
+                    icon={getBookIcon(course.iconKey, course.id)}
+                    label={course.shortTitle}
+                    badge={`${done}/${courseLessons.length}`}
+                  />
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -188,13 +247,13 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
         </div>
         <div
           className="mt-2 h-1.5 w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: 'var(--bg-elevated)' }}
+          style={{ backgroundColor: 'var(--progress-track)' }}
         >
           <div
             className="h-full rounded-full"
             style={{
               width: `${masteryStats.pct}%`,
-              backgroundColor: 'var(--text-primary)',
+              backgroundColor: 'var(--progress-fill)',
             }}
           />
         </div>
@@ -205,6 +264,17 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
     </div>
   );
 
+  const isSettingsRecoveryRoute = pathname.startsWith('/settings');
+  if (!startupSummary.ready && !bypassStartupError && !(startupSummary.hasBlockingError && isSettingsRecoveryRoute)) {
+    return (
+      <StartupLoadingScreen
+        summary={startupSummary}
+        onRetry={() => void refreshLibrary()}
+        onContinueLimited={() => setBypassStartupError(true)}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-dvh flex-col" style={{ backgroundColor: 'var(--bg-canvas)' }}>
       <a href="#main-content" className="skip-link visually-hidden">
@@ -213,19 +283,19 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
 
       {/* Top Navigation */}
       <header
-        className="sticky top-0 z-30 border-b px-4 py-2.5"
+        className="sticky top-0 z-30 border-b px-2.5 py-2.5 sm:px-4"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-surface)',
         }}
       >
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavPath(pathname)}
               aria-label="Open navigation menu"
-              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border lg:hidden"
+              className="inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-md border sm:min-h-[34px] sm:min-w-[34px] lg:hidden"
               style={{
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
@@ -235,7 +305,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             </button>
             <div className="flex min-w-0 items-center gap-2">
               <span
-                className="whitespace-nowrap font-mono text-xs font-semibold tracking-tight"
+                className="max-w-[84px] truncate font-mono text-xs font-semibold tracking-tight sm:max-w-none"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {currentCourseLabel ?? 'PHASE 1'}
@@ -249,11 +319,12 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex min-h-[32px] w-full max-w-[260px] items-center justify-between gap-2 rounded-md border px-2.5 text-xs transition-colors hover:border-[var(--border-strong)]"
+              aria-label="Search curriculum"
+              className="flex min-h-[32px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:w-full sm:max-w-[260px] sm:shrink sm:justify-between sm:gap-2 sm:px-2.5"
               style={{
                 borderColor: 'var(--border-subtle)',
                 backgroundColor: 'var(--bg-elevated)',
@@ -262,7 +333,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Search…</span>
+                <span className="hidden truncate sm:inline">Search…</span>
               </span>
               <kbd
                 className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"

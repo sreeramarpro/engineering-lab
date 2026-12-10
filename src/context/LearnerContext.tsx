@@ -10,15 +10,25 @@ import React, {
 } from 'react';
 import {
   BookmarkEntry,
+  ColorThemeId,
   LearnerState,
   Lesson,
   NoteDraft,
   NoteEntry,
+  RevisionConfidence,
   SaveErrorInfo,
   SaveStatus,
   ThemePreference,
   TopicStatus,
 } from '@/types/curriculum';
+import {
+  APPEARANCE_STORAGE_KEY,
+  applyThemeRootAttributes,
+  COLOR_THEME_STORAGE_KEY,
+  DEFAULT_COLOR_THEME,
+  isValidColorTheme,
+  resolveColorTheme,
+} from '@/lib/theme/themes';
 import {
   appendActivity,
   computeTopicStatus,
@@ -26,13 +36,26 @@ import {
   createInitialLearnerState,
   createNoteEntry,
   ensureLessonRecord,
+  LearnerDirtyMask,
   loadLearnerStateWithRecovery,
+  mergeLearnerStates,
   migrateLearnerState,
+  saveLearnerStateMergedSafe,
   saveLearnerStateSafe,
   STORAGE_KEY,
   upsertExerciseAttempt,
 } from '@/lib/storage/learnerStore';
-import { getLessonById } from '@/data/curriculum';
+import {
+  getEffectiveGradingMode,
+  getQuestionVersion,
+  isAttemptCurrentForVersion,
+} from '@/lib/assessment/evaluator';
+import { useOptionalLibrary } from '@/context/LibraryContext';
+import {
+  ActiveLearningSession,
+  applyLearningDelta,
+} from '@/lib/learning-time/tracker';
+import { deferReviewByDays, scheduleNextReview } from '@/lib/revision/scheduler';
 
 const TEXT_DEBOUNCE_MS = 350;
 
@@ -49,15 +72,16 @@ interface LearnerContextValue {
   getLessonStatus: (lesson: Lesson) => TopicStatus;
   markVisited: (lessonId: string) => void;
   toggleSectionCompleted: (lesson: Lesson, sectionTag: string) => void;
-  markVisualizationExplored: (lessonId: string, title: string) => void;
-  markExperimentRun: (lessonId: string, title: string, code?: string) => void;
+  markVisualizationExplored: (lessonId: string, title: string, lesson?: Lesson) => void;
+  markExperimentRun: (lessonId: string, title: string, code?: string, lesson?: Lesson) => void;
   saveExperimentDraft: (lessonId: string, code: string) => void;
   recordPracticeAttempt: (
     lesson: Lesson,
     exerciseId: string,
     solved: boolean,
     hintsUsed: number,
-    lastAnswer?: string
+    lastAnswer?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   saveExerciseDraft: (lessonId: string, exerciseId: string, code: string, isAssessment?: boolean) => void;
   recordAssessmentAttempt: (
@@ -65,13 +89,15 @@ interface LearnerContextValue {
     questionId: string,
     solved: boolean,
     hintsUsed: number,
-    lastAnswer?: string
+    lastAnswer?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   recordMasteryChallenge: (
     lesson: Lesson,
     passed: boolean,
     hintsUsed: number,
-    code?: string
+    code?: string,
+    extra?: { pendingHumanReview?: boolean }
   ) => void;
   recordCSProblemAttempt: (
     problemId: string,
@@ -100,27 +126,70 @@ interface LearnerContextValue {
   toggleBookmark: (lessonId: string, label: string, section?: string) => void;
   isBookmarked: (lessonId: string) => boolean;
   toggleDifficultTopic: (lessonId: string) => void;
+  recordLearningTimeDelta: (params: {
+    session: ActiveLearningSession;
+    deltaSeconds: number;
+    dateKey: string;
+    endedAtMs: number;
+  }) => void;
+  recordRevisionReview: (lessonId: string, confidence: RevisionConfidence) => void;
+  deferRevisionReview: (lessonId: string, days: number) => void;
   setThemePreference: (theme: ThemePreference) => void;
+  setColorThemePreference: (colorTheme: ColorThemeId) => void;
   importLearnerState: (nextState: LearnerState) => boolean;
   resetAllProgress: () => boolean;
 }
 
 const LearnerContext = createContext<LearnerContextValue | null>(null);
 
-function syncThemeDom(theme: ThemePreference) {
+function syncThemeDom(theme: ThemePreference, colorTheme?: ColorThemeId) {
   if (typeof document === 'undefined') return;
   const meta = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
   if (meta) {
     meta.content = theme;
   }
+  const resolvedColorTheme = resolveColorTheme(colorTheme);
+  applyThemeRootAttributes(document.documentElement, theme, resolvedColorTheme);
   try {
-    window.localStorage.setItem('color-scheme', theme);
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, theme);
+    if (colorTheme !== undefined) {
+      window.localStorage.setItem(COLOR_THEME_STORAGE_KEY, resolvedColorTheme);
+    }
   } catch {
     // Theme still applies visually even if storage is blocked
   }
 }
 
+interface MutableDirtyMask {
+  noteDraftDirty: boolean;
+  experimentDraftLessonIds: Set<string>;
+  practiceDraftKeys: Set<string>;
+  assessmentDraftKeys: Set<string>;
+  csProblemDraftIds: Set<string>;
+  capstoneCodeDraftIds: Set<string>;
+  deletedNoteIds: Set<string>;
+  deletedBookmarkLessonIds: Set<string>;
+  removedDifficultTopicIds: Set<string>;
+  themeChanged: boolean;
+}
+
+function createEmptyDirtyMask(): MutableDirtyMask {
+  return {
+    noteDraftDirty: false,
+    experimentDraftLessonIds: new Set<string>(),
+    practiceDraftKeys: new Set<string>(),
+    assessmentDraftKeys: new Set<string>(),
+    csProblemDraftIds: new Set<string>(),
+    capstoneCodeDraftIds: new Set<string>(),
+    deletedNoteIds: new Set<string>(),
+    deletedBookmarkLessonIds: new Set<string>(),
+    removedDifficultTopicIds: new Set<string>(),
+    themeChanged: false,
+  };
+}
+
 export function LearnerProvider({ children }: { children: React.ReactNode }) {
+  const library = useOptionalLibrary();
   const [state, setState] = useState<LearnerState>(createInitialLearnerState);
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
@@ -132,55 +201,127 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasPendingWriteRef = useRef(false);
   const hydratedRef = useRef(false);
+  const lastSyncedAtRef = useRef<string | null>(null);
+  const dirtyMaskRef = useRef<MutableDirtyMask>(createEmptyDirtyMask());
 
-  const persistNow = useCallback((targetState: LearnerState): boolean => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-    hasPendingWriteRef.current = false;
-    setSaveStatus('saving');
-
-    const res = saveLearnerStateSafe(targetState);
-    if (res.ok) {
-      latestStateRef.current = {
-        ...targetState,
-        lastSavedAt: res.savedAt,
-      };
-      setSaveStatus('saved');
-      setLastSavedAt(res.savedAt);
-      setSaveError(null);
-      return true;
-    }
-
-    setSaveStatus('error');
-    setSaveError(res.error);
-    return false;
+  const clearDirtyMask = useCallback(() => {
+    dirtyMaskRef.current = createEmptyDirtyMask();
   }, []);
+
+  const getDirtySnapshot = useCallback((): LearnerDirtyMask => {
+    const d = dirtyMaskRef.current;
+    return {
+      noteDraftDirty: d.noteDraftDirty,
+      experimentDraftLessonIds: Array.from(d.experimentDraftLessonIds),
+      practiceDraftKeys: Array.from(d.practiceDraftKeys),
+      assessmentDraftKeys: Array.from(d.assessmentDraftKeys),
+      csProblemDraftIds: Array.from(d.csProblemDraftIds),
+      capstoneCodeDraftIds: Array.from(d.capstoneCodeDraftIds),
+      deletedNoteIds: Array.from(d.deletedNoteIds),
+      deletedBookmarkLessonIds: Array.from(d.deletedBookmarkLessonIds),
+      removedDifficultTopicIds: Array.from(d.removedDifficultTopicIds),
+      themeChanged: d.themeChanged,
+    };
+  }, []);
+
+  const resolveLesson = useCallback(
+    (lessonId: string, explicit?: Lesson): Lesson | null => {
+      return explicit ?? library?.installedEngine.getLessonById(lessonId) ?? null;
+    },
+    [library]
+  );
+
+  const persistNow = useCallback(
+    (targetState: LearnerState, options?: { bypassMerge?: boolean }): boolean => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      hasPendingWriteRef.current = false;
+      setSaveStatus('saving');
+
+      if (options?.bypassMerge) {
+        const res = saveLearnerStateSafe(targetState);
+        if (res.ok) {
+          clearDirtyMask();
+          const committed: LearnerState = {
+            ...targetState,
+            lastSavedAt: res.savedAt,
+          };
+          latestStateRef.current = committed;
+          lastSyncedAtRef.current = res.savedAt;
+          setState(committed);
+          setSaveStatus('saved');
+          setLastSavedAt(res.savedAt);
+          setSaveError(null);
+          return true;
+        }
+        setSaveStatus('error');
+        setSaveError(res.error);
+        return false;
+      }
+
+      const res = saveLearnerStateMergedSafe(
+        targetState,
+        getDirtySnapshot(),
+        lastSyncedAtRef.current
+      );
+      if (res.ok) {
+        clearDirtyMask();
+        latestStateRef.current = res.state;
+        lastSyncedAtRef.current = res.savedAt;
+        setState(res.state);
+        setSaveStatus('saved');
+        setLastSavedAt(res.savedAt);
+        setSaveError(null);
+        return true;
+      }
+
+      setSaveStatus('error');
+      setSaveError(res.error);
+      return false;
+    },
+    [clearDirtyMask, getDirtySnapshot]
+  );
 
   const ensureHydratedSync = useCallback(() => {
     if (hydratedRef.current || typeof window === 'undefined') return;
     const loaded = loadLearnerStateWithRecovery();
     let initialState = loaded.state;
 
-    // If no stored learner record yet, adopt any existing DOM/localStorage color-scheme
+    // If no stored learner record yet, adopt any existing DOM/localStorage color-scheme & colorTheme
     if (!loaded.hasStoredData) {
       try {
-        const savedTheme = window.localStorage.getItem('color-scheme');
-        if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'light dark') {
-          initialState = {
-            ...initialState,
-            preferences: { ...initialState.preferences, theme: savedTheme },
-          };
-        }
+        const savedTheme = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
+        const savedColorTheme = window.localStorage.getItem(COLOR_THEME_STORAGE_KEY);
+        const nextTheme =
+          savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'light dark'
+            ? savedTheme
+            : initialState.preferences.theme;
+        const nextColorTheme = isValidColorTheme(savedColorTheme)
+          ? savedColorTheme
+          : initialState.preferences.colorTheme ?? DEFAULT_COLOR_THEME;
+        initialState = {
+          ...initialState,
+          preferences: {
+            ...initialState.preferences,
+            theme: nextTheme,
+            colorTheme: nextColorTheme,
+          },
+        };
+        syncThemeDom(nextTheme, nextColorTheme);
       } catch {
         // Ignore storage read error
       }
-    } else if (initialState.preferences?.theme) {
-      syncThemeDom(initialState.preferences.theme);
+    } else if (initialState.preferences) {
+      syncThemeDom(
+        initialState.preferences.theme,
+        resolveColorTheme(initialState.preferences.colorTheme)
+      );
     }
 
     latestStateRef.current = initialState;
+    lastSyncedAtRef.current = initialState.lastSavedAt ?? null;
     setState(initialState);
     setLastSavedAt(initialState.lastSavedAt ?? null);
     hydratedRef.current = true;
@@ -201,7 +342,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       setSaveError(loaded.error);
     } else if (loaded.migratedFromVersion) {
       // Persist upgraded schema cleanly without overwriting user data
-      persistNow(initialState);
+      persistNow(initialState, { bypassMerge: true });
     }
   }, [persistNow]);
 
@@ -247,10 +388,35 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     };
   }, [flushPendingSave]);
 
-  // Sync changes made in other browser tabs safely
+  // Sync changes made in other browser tabs safely without overwriting uncommitted local drafts
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      if (e.key === COLOR_THEME_STORAGE_KEY) {
+        const nextColorTheme = resolveColorTheme(e.newValue);
+        if (typeof document !== 'undefined') {
+          document.documentElement.dataset.colorTheme = nextColorTheme;
+        }
+        return;
+      }
+      if (e.key !== STORAGE_KEY) return;
+      if (!e.newValue) {
+        if (debounceTimerRef.current) {
+          clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = null;
+        }
+        hasPendingWriteRef.current = false;
+        clearDirtyMask();
+        const theme = latestStateRef.current.preferences?.theme ?? 'dark';
+        const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+        const resetState = createInitialLearnerState(theme, colorTheme);
+        latestStateRef.current = resetState;
+        lastSyncedAtRef.current = null;
+        setState(resetState);
+        setLastSavedAt(null);
+        setSaveStatus('saved');
+        setSaveError(null);
+        return;
+      }
       try {
         const parsed = JSON.parse(e.newValue) as unknown;
         const { state: incoming } = migrateLearnerState(parsed);
@@ -258,14 +424,32 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
           ? Date.parse(latestStateRef.current.lastSavedAt)
           : 0;
         const nextTime = incoming.lastSavedAt ? Date.parse(incoming.lastSavedAt) : 0;
+
+        if (hasPendingWriteRef.current) {
+          const merged = mergeLearnerStates(
+            incoming,
+            latestStateRef.current,
+            getDirtySnapshot()
+          );
+          latestStateRef.current = merged;
+          lastSyncedAtRef.current = incoming.lastSavedAt ?? lastSyncedAtRef.current;
+          setState(merged);
+          setLastSavedAt(incoming.lastSavedAt ?? null);
+          return;
+        }
+
         if (nextTime >= curTime) {
           latestStateRef.current = incoming;
+          lastSyncedAtRef.current = incoming.lastSavedAt ?? null;
           setState(incoming);
           setLastSavedAt(incoming.lastSavedAt ?? null);
           setSaveStatus('saved');
           setSaveError(null);
           if (incoming.preferences?.theme) {
-            syncThemeDom(incoming.preferences.theme);
+            syncThemeDom(
+              incoming.preferences.theme,
+              resolveColorTheme(incoming.preferences.colorTheme)
+            );
           }
         }
       } catch {
@@ -274,7 +458,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [clearDirtyMask, getDirtySnapshot]);
 
   const commitImmediate = useCallback(
     (updater: (prev: LearnerState) => LearnerState) => {
@@ -379,11 +563,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const markVisualizationExplored = useCallback(
-    (lessonId: string, title: string) => {
+    (lessonId: string, title: string, explicitLesson?: Lesson) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lessonId);
         if (rec.visualizationExplored) return prev;
-        const lesson = getLessonById(lessonId);
+        const lesson = resolveLesson(lessonId, explicitLesson);
         const sections = new Set(rec.completedSections ?? []);
         sections.add('D');
         const updatedRec = {
@@ -409,16 +593,19 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    [commitImmediate]
+    [commitImmediate, resolveLesson]
   );
 
   const markExperimentRun = useCallback(
-    (lessonId: string, title: string, code?: string) => {
+    (lessonId: string, title: string, code?: string, explicitLesson?: Lesson) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lessonId);
-        const lesson = getLessonById(lessonId);
+        const lesson = resolveLesson(lessonId, explicitLesson);
         const sections = new Set(rec.completedSections ?? []);
         sections.add('E');
+        if (code !== undefined) {
+          dirtyMaskRef.current.experimentDraftLessonIds.add(lessonId);
+        }
         const updatedRec = {
           ...rec,
           experimentRun: true,
@@ -447,11 +634,12 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    [commitImmediate]
+    [commitImmediate, resolveLesson]
   );
 
   const saveExperimentDraft = useCallback(
     (lessonId: string, code: string) => {
+      dirtyMaskRef.current.experimentDraftLessonIds.add(lessonId);
       commitDebounced((prev) => {
         const rec = ensureLessonRecord(prev, lessonId);
         if (rec.experimentDraftCode === code) return prev;
@@ -462,6 +650,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
             [lessonId]: {
               ...rec,
               experimentDraftCode: code,
+              lastVisitedAt: new Date().toISOString(),
             },
           },
         };
@@ -472,6 +661,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const saveExerciseDraft = useCallback(
     (lessonId: string, exerciseId: string, code: string, isAssessment = false) => {
+      if (isAssessment) {
+        dirtyMaskRef.current.assessmentDraftKeys.add(`${lessonId}::${exerciseId}`);
+      } else {
+        dirtyMaskRef.current.practiceDraftKeys.add(`${lessonId}::${exerciseId}`);
+      }
       commitDebounced((prev) => {
         const rec = ensureLessonRecord(prev, lessonId);
         const map = isAssessment ? rec.assessmentResults : rec.practiceResults;
@@ -483,6 +677,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
             attempts: existing?.attempts ?? 0,
             solved: Boolean(existing?.solved),
             hintsUsed: existing?.hintsUsed ?? 0,
+            ...(existing?.recordedQuestionVersion
+              ? { recordedQuestionVersion: existing.recordedQuestionVersion }
+              : {}),
+            ...(existing?.gradingMode ? { gradingMode: existing.gradingMode } : {}),
+            ...(existing?.pendingHumanReview !== undefined
+              ? { pendingHumanReview: existing.pendingHumanReview }
+              : {}),
             lastAnswer: code,
             lastUpdatedAt: new Date().toISOString(),
           },
@@ -508,17 +709,28 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       exerciseId: string,
       solved: boolean,
       hintsUsed: number,
-      lastAnswer?: string
+      lastAnswer?: string,
+      extra?: { pendingHumanReview?: boolean }
     ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
-        const wasSolved = rec.practiceResults[exerciseId]?.solved;
+        const targetEx = lesson.practice.find((p) => p.id === exerciseId);
+        const wasSolved =
+          Boolean(rec.practiceResults[exerciseId]?.solved) &&
+          (!targetEx || isAttemptCurrentForVersion(rec.practiceResults[exerciseId], targetEx));
         const nextPractice = upsertExerciseAttempt(
           rec.practiceResults,
           exerciseId,
           solved,
           hintsUsed,
-          lastAnswer
+          lastAnswer,
+          targetEx
+            ? {
+                questionVersion: getQuestionVersion(targetEx),
+                gradingMode: getEffectiveGradingMode(targetEx),
+                pendingHumanReview: extra?.pendingHumanReview,
+              }
+            : { pendingHumanReview: extra?.pendingHumanReview }
         );
         const sections = new Set(rec.completedSections ?? []);
         if (lesson.practice.every((p) => nextPractice[p.id]?.solved)) {
@@ -557,17 +769,28 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       questionId: string,
       solved: boolean,
       hintsUsed: number,
-      lastAnswer?: string
+      lastAnswer?: string,
+      extra?: { pendingHumanReview?: boolean }
     ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
-        const wasSolved = rec.assessmentResults[questionId]?.solved;
+        const targetQ = lesson.assessment.questions.find((q) => q.id === questionId);
+        const wasSolved =
+          Boolean(rec.assessmentResults[questionId]?.solved) &&
+          (!targetQ || isAttemptCurrentForVersion(rec.assessmentResults[questionId], targetQ));
         const nextAssessment = upsertExerciseAttempt(
           rec.assessmentResults,
           questionId,
           solved,
           hintsUsed,
-          lastAnswer
+          lastAnswer,
+          targetQ
+            ? {
+                questionVersion: getQuestionVersion(targetQ),
+                gradingMode: getEffectiveGradingMode(targetQ),
+                pendingHumanReview: extra?.pendingHumanReview,
+              }
+            : { pendingHumanReview: extra?.pendingHumanReview }
         );
         const updatedRec = {
           ...rec,
@@ -610,20 +833,38 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const recordMasteryChallenge = useCallback(
-    (lesson: Lesson, passed: boolean, hintsUsed: number, code?: string) => {
+    (
+      lesson: Lesson,
+      passed: boolean,
+      hintsUsed: number,
+      code?: string,
+      extra?: { pendingHumanReview?: boolean }
+    ) => {
       commitImmediate((prev) => {
         const rec = ensureLessonRecord(prev, lesson.id);
+        const challenge = lesson.assessment.masteryChallenge;
+        const wasSolved =
+          Boolean(rec.assessmentResults[challenge.id]?.solved) &&
+          isAttemptCurrentForVersion(rec.assessmentResults[challenge.id], challenge);
         const nextAssessment = upsertExerciseAttempt(
           rec.assessmentResults,
-          lesson.assessment.masteryChallenge.id,
+          challenge.id,
           passed,
           hintsUsed,
-          code
+          code,
+          {
+            questionVersion: getQuestionVersion(challenge),
+            gradingMode: getEffectiveGradingMode(challenge),
+            pendingHumanReview: extra?.pendingHumanReview,
+          }
         );
+        const nextMasteryCurrent =
+          Boolean(nextAssessment[challenge.id]?.solved) &&
+          isAttemptCurrentForVersion(nextAssessment[challenge.id], challenge);
         const updatedRec = {
           ...rec,
           assessmentResults: nextAssessment,
-          masteryChallengePassed: Boolean(rec.masteryChallengePassed || passed),
+          masteryChallengePassed: nextMasteryCurrent,
           lastVisitedAt: new Date().toISOString(),
         };
         const nextStatus = computeTopicStatus(lesson, updatedRec);
@@ -648,7 +889,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
                 title: `Mastered ${lesson.title}`,
                 lessonId: lesson.id,
               })
-            : passed
+            : passed && !wasSolved
               ? appendActivity(prev, {
                   type: 'assessment',
                   title: `Completed mastery challenge for ${lesson.title}`,
@@ -694,6 +935,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const saveCSProblemDraft = useCallback(
     (problemId: string, code: string) => {
+      dirtyMaskRef.current.csProblemDraftIds.add(problemId);
       commitDebounced((prev) => {
         const existing = prev.csProblemResults[problemId];
         if (existing?.lastAnswer === code) return prev;
@@ -705,6 +947,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
               attempts: existing?.attempts ?? 0,
               solved: Boolean(existing?.solved),
               hintsUsed: existing?.hintsUsed ?? 0,
+              ...(existing?.recordedQuestionVersion
+                ? { recordedQuestionVersion: existing.recordedQuestionVersion }
+                : {}),
+              ...(existing?.gradingMode ? { gradingMode: existing.gradingMode } : {}),
+              ...(existing?.pendingHumanReview !== undefined
+                ? { pendingHumanReview: existing.pendingHumanReview }
+                : {}),
               lastAnswer: code,
               lastUpdatedAt: new Date().toISOString(),
             },
@@ -756,6 +1005,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const saveCapstoneCode = useCallback(
     (milestoneId: string, code: string) => {
+      dirtyMaskRef.current.capstoneCodeDraftIds.add(milestoneId);
       commitDebounced((prev) => {
         const existing = prev.capstoneMilestones[milestoneId] ?? {
           completed: false,
@@ -788,6 +1038,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       isQuestion: boolean;
       isDifficult: boolean;
     }) => {
+      dirtyMaskRef.current.noteDraftDirty = false;
       commitImmediate((prev) => {
         const note = createNoteEntry(params);
         return {
@@ -811,6 +1062,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const updateNote = useCallback(
     (id: string, patch: Partial<NoteEntry>) => {
+      dirtyMaskRef.current.deletedNoteIds.delete(id);
       commitDebounced((prev) => ({
         ...prev,
         notes: prev.notes.map((n) =>
@@ -823,6 +1075,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const deleteNote = useCallback(
     (id: string) => {
+      dirtyMaskRef.current.deletedNoteIds.add(id);
       commitImmediate((prev) => ({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== id),
@@ -833,6 +1086,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const saveNoteDraft = useCallback(
     (draft: NoteDraft | null) => {
+      dirtyMaskRef.current.noteDraftDirty = true;
       commitDebounced((prev) => ({
         ...prev,
         noteDraft: draft,
@@ -845,6 +1099,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     (lessonId: string, label: string, section?: string) => {
       commitImmediate((prev) => {
         const exists = prev.bookmarks.some((b) => b.lessonId === lessonId);
+        if (exists) {
+          dirtyMaskRef.current.deletedBookmarkLessonIds.add(lessonId);
+        } else {
+          dirtyMaskRef.current.deletedBookmarkLessonIds.delete(lessonId);
+        }
         const nextBookmarks: BookmarkEntry[] = exists
           ? prev.bookmarks.filter((b) => b.lessonId !== lessonId)
           : [createBookmarkEntry(lessonId, label, section), ...prev.bookmarks];
@@ -866,6 +1125,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     (lessonId: string) => {
       commitImmediate((prev) => {
         const exists = prev.difficultTopics.includes(lessonId);
+        if (exists) {
+          dirtyMaskRef.current.removedDifficultTopicIds.add(lessonId);
+        } else {
+          dirtyMaskRef.current.removedDifficultTopicIds.delete(lessonId);
+        }
         return {
           ...prev,
           difficultTopics: exists
@@ -879,11 +1143,77 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const setThemePreference = useCallback(
     (theme: ThemePreference) => {
-      syncThemeDom(theme);
+      dirtyMaskRef.current.themeChanged = true;
+      const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+      syncThemeDom(theme, colorTheme);
       commitImmediate((prev) => ({
         ...prev,
         preferences: { ...prev.preferences, theme },
       }));
+    },
+    [commitImmediate]
+  );
+
+  const setColorThemePreference = useCallback(
+    (colorTheme: ColorThemeId) => {
+      const resolved = resolveColorTheme(colorTheme);
+      dirtyMaskRef.current.themeChanged = true;
+      const theme = latestStateRef.current.preferences?.theme ?? 'dark';
+      syncThemeDom(theme, resolved);
+      commitImmediate((prev) => ({
+        ...prev,
+        preferences: { ...prev.preferences, colorTheme: resolved },
+      }));
+    },
+    [commitImmediate]
+  );
+
+  const recordLearningTimeDelta = useCallback(
+    (params: {
+      session: ActiveLearningSession;
+      deltaSeconds: number;
+      dateKey: string;
+      endedAtMs: number;
+    }) => {
+      if (params.deltaSeconds <= 0) return;
+      commitImmediate((prev) => ({
+        ...prev,
+        learningTime: applyLearningDelta(prev.learningTime, params),
+      }));
+    },
+    [commitImmediate]
+  );
+
+  const recordRevisionReview = useCallback(
+    (lessonId: string, confidence: RevisionConfidence) => {
+      commitImmediate((prev) => {
+        const prevSched = prev.revisionSchedules?.[lessonId];
+        const nextSched = scheduleNextReview(prevSched, lessonId, confidence);
+        return {
+          ...prev,
+          revisionSchedules: {
+            ...(prev.revisionSchedules ?? {}),
+            [lessonId]: nextSched,
+          },
+        };
+      });
+    },
+    [commitImmediate]
+  );
+
+  const deferRevisionReview = useCallback(
+    (lessonId: string, days: number) => {
+      commitImmediate((prev) => {
+        const prevSched = prev.revisionSchedules?.[lessonId];
+        const nextSched = deferReviewByDays(prevSched, lessonId, days);
+        return {
+          ...prev,
+          revisionSchedules: {
+            ...(prev.revisionSchedules ?? {}),
+            [lessonId]: nextSched,
+          },
+        };
+      });
     },
     [commitImmediate]
   );
@@ -894,8 +1224,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       latestStateRef.current = nextState;
       setState(nextState);
       setRecoveryNotice(null);
-      syncThemeDom(nextState.preferences?.theme ?? 'dark');
-      return persistNow(nextState);
+      syncThemeDom(
+        nextState.preferences?.theme ?? 'dark',
+        resolveColorTheme(nextState.preferences?.colorTheme)
+      );
+      return persistNow(nextState, { bypassMerge: true });
     },
     [ensureHydratedSync, persistNow]
   );
@@ -903,12 +1236,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const resetAllProgress = useCallback((): boolean => {
     ensureHydratedSync();
     const theme = latestStateRef.current.preferences?.theme ?? 'dark';
-    const empty = createInitialLearnerState(theme);
+    const colorTheme = resolveColorTheme(latestStateRef.current.preferences?.colorTheme);
+    const empty = createInitialLearnerState(theme, colorTheme);
     latestStateRef.current = empty;
     setState(empty);
     setRecoveryNotice(null);
-    syncThemeDom(theme);
-    return persistNow(empty);
+    syncThemeDom(theme, colorTheme);
+    return persistNow(empty, { bypassMerge: true });
   }, [ensureHydratedSync, persistNow]);
 
   return (
@@ -944,7 +1278,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         toggleBookmark,
         isBookmarked,
         toggleDifficultTopic,
+        recordLearningTimeDelta,
+        recordRevisionReview,
+        deferRevisionReview,
         setThemePreference,
+        setColorThemePreference,
         importLearnerState,
         resetAllProgress,
       }}

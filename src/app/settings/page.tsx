@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { ThemeSelector } from '@/components/settings/ThemeSelector';
 import { useLearner } from '@/context/LearnerContext';
 import {
   BackupImportValidation,
@@ -176,17 +177,25 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-lg font-semibold">Appearance</h2>
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Switch between monochrome dark, monochrome light, or system preference.
+              Choose a color palette and switch independently between Dark, Light, or System
+              appearance.
             </p>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-lg border p-4" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+          <div
+            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+          >
             <div>
-              <div className="text-sm font-medium">Color Scheme</div>
+              <div className="text-sm font-medium">Appearance Mode</div>
               <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 Applied immediately and stored locally.
               </div>
             </div>
             <ThemeToggle />
+          </div>
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Color Theme</div>
+            <ThemeSelector />
           </div>
         </section>
 

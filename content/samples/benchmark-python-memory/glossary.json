@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "benchmark-python-memory",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "bench-term-binding",
+      "term": "Name Binding",
+      "courseId": "benchmark-python-memory",
+      "shortDef": "Associating an identifier in a Python namespace with a pointer to an existing PyObject on the heap.",
+      "engineeringContext": "Assignment (`x = expr`) binds the name `x` without copying object bytes.",
+      "relatedLessonId": "py-bench-variables-objects-memory"
+    },
+    {
+      "id": "bench-term-aliasing",
+      "term": "Aliasing",
+      "courseId": "benchmark-python-memory",
+      "shortDef": "Two or more active variable names or container slots referencing the exact same mutable object in memory.",
+      "engineeringContext": "In-place mutation via one alias immediately affects every other alias pointing to that heap address.",
+      "relatedLessonId": "py-bench-variables-objects-memory"
+    },
+    {
+      "id": "bench-term-shallow-copy",
+      "term": "Shallow Copy",
+      "courseId": "benchmark-python-memory",
+      "shortDef": "A new outer container populated with references to the same inner objects rather than recursively duplicated inner containers.",
+      "engineeringContext": "`list.copy()`, `dict.copy()`, and slicing `seq[:]` create shallow copies.",
+      "relatedLessonId": "py-bench-variables-objects-memory"
+    }
+  ]
+}

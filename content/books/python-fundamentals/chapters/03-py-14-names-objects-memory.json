@@ -1,0 +1,425 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-14-names-objects-memory",
+  "slug": "names-objects-memory",
+  "bookId": "python",
+  "moduleId": "m1-object-model",
+  "moduleTitle": "Module 1: Programs, Runtime & Object Model",
+  "order": 3,
+  "week": 2,
+  "title": "Names, Objects, References, and Mutability",
+  "shortDescription": "Replace the 'variable-as-box' myth with Python's true name-to-object reference model, aliasing, mutation vs rebinding, and shallow vs deep copies.",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "py-01-variables-types"
+  ],
+  "prerequisiteConcepts": [
+    "scalar-types",
+    "identity-vs-equality"
+  ],
+  "relatedChapters": [
+    "py-16-sequences",
+    "py-03-collections",
+    "cs-06-memory-cpu-storage"
+  ],
+  "keywords": [
+    "reference",
+    "aliasing",
+    "mutability",
+    "rebinding",
+    "copy",
+    "deepcopy",
+    "id()",
+    "refcount"
+  ],
+  "objectives": [
+    "Contrast variable rebinding (`x = x + 1`) with in-place object mutation (`items.append(4)`) using heap references.",
+    "Predict aliasing side effects across shared mutable containers and distinguish shallow copies from `copy.deepcopy()`.",
+    "Write defensive code that isolates nested configuration structures without unintended shared-state mutation."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-14-obj-1",
+      "statement": "Contrast variable rebinding (`x = x + 1`) with in-place object mutation (`items.append(4)`) using heap references.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py14-p1",
+        "py14-a1"
+      ]
+    },
+    {
+      "id": "py-14-obj-2",
+      "statement": "Predict aliasing side effects across shared mutable containers and distinguish shallow copies from `copy.deepcopy()`.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "py14-p2",
+        "py14-a2"
+      ]
+    },
+    {
+      "id": "py-14-obj-3",
+      "statement": "Write defensive code that isolates nested configuration structures without unintended shared-state mutation.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py14-p3",
+        "py14-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Names Are Labels, Objects Live on the Heap"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In C, assigning `int b = a;` copies bytes into a separate stack slot. In Python, `b = a` copies only the pointer (reference) to the same `PyObject` on the heap. Neither `a` nor `b` owns the object; both names simply point to it."
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/names-objects-rebinding.svg",
+      "title": "Python names, references, and heap objects",
+      "altText": "Python names, references, and heap objects",
+      "caption": "Rebinding `a = 501` moves name `a` to a new PyObject while `b` still points to `500`."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Rebinding vs In-Place Mutation"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because `int`, `str`, and `tuple` are immutable, `a = a + 1` allocates a brand-new `int` and rebinds `a`, leaving `b` unchanged. By contrast, `list` and `dict` are mutable: `xs.append(4)` mutates the single shared object in place, so every alias sees the new element immediately."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import copy\n\nbase = {\"ports\": [80, 443]}\nshallow = base.copy()          # New outer dict, SAME inner list!\ndeep = copy.deepcopy(base)     # Independent inner list too\n\nshallow[\"ports\"].append(8080)\nprint(\"base:\", base[\"ports\"])  # [80, 443, 8080] -- leaked!\nprint(\"deep:\", deep[\"ports\"])  # [80, 443]       -- isolated",
+      "caption": "Shallow copy shares nested mutable children; deepcopy isolates them"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/shallow-vs-deep-aliasing.svg",
+      "title": "Shallow vs deep copy aliasing",
+      "altText": "Shallow vs deep copy aliasing",
+      "caption": "Shallow copying duplicates only the top-level container; nested lists remain aliased unless deep-copied."
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "The Mutable Default Argument Trap",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Defining `def add_item(x, items=[]):` creates ONE list at function-definition time (`def`), not per call! Always use `items=None` and `if items is None: items = []`."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-variables",
+      "title": "Object Identity & Aliasing Visualizer",
+      "description": "Observe `id()`, reference sharing, and copy boundaries.",
+      "whatYouAreSeeing": "Observe `id()`, reference sharing, and copy boundaries."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Python passes and assigns object references. Understanding whether an operation rebinds a name or mutates an object in place eliminates an entire class of 'spooky action at a distance' bugs."
+    ],
+    "whyItExists": "Uniform reference semantics avoid copying huge lists or dictionaries on every assignment or function call.",
+    "problemItSolves": "Makes passing large objects O(1) while giving programmers explicit control (`list.copy()`, `copy.deepcopy()`) when isolation is required.",
+    "definitions": [
+      {
+        "term": "Aliasing",
+        "definition": "Two or more names or container slots pointing to the exact same mutable object in memory."
+      },
+      {
+        "term": "Shallow Copy",
+        "definition": "A new outer container whose slots still reference the same inner child objects (`xs.copy()`, `xs[:]`)."
+      },
+      {
+        "term": "Deep Copy",
+        "definition": "Recursively cloning an outer container and every mutable nested object inside it (`copy.deepcopy(x)`)."
+      }
+    ],
+    "realWorldExamples": [
+      "Default config templates are deep-copied per tenant so mutating one tenant's feature flags never corrupts another tenant."
+    ],
+    "codeExamples": [
+      {
+        "title": "Safe None Default Pattern",
+        "language": "python",
+        "code": "def append_tag(tag: str, tags: list[str] | None = None) -> list[str]:\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`b = a.copy()` always prevents changes in `b` from affecting `a`.",
+        "reality": "`copy()` is shallow; nested lists or dicts inside `b` are still shared with `a`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Every `PyObject` maintains `ob_refcnt`; assigning a name increments the refcount, and deleting/rebinding decrements it.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Pointer Copy",
+        "detail": "`b = a` copies the `PyObject*` address into slot `b` and increments `ob_refcnt`."
+      },
+      {
+        "step": 2,
+        "title": "In-Place `+=` on List",
+        "detail": "`xs += [4]` calls `list.__iadd__`, mutating `xs` in place rather than creating a new list."
+      }
+    ],
+    "deepDiveNote": "Every `PyObject` maintains `ob_refcnt`; assigning a name increments the refcount, and deleting/rebinding decrements it."
+  },
+  "assets": [
+    {
+      "id": "py-14-names-objects-memory-names-objects-rebinding",
+      "type": "diagram",
+      "title": "Python names, references, and heap objects",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/names-objects-rebinding.svg"
+    },
+    {
+      "id": "py-14-names-objects-memory-shallow-vs-deep-aliasing",
+      "type": "diagram",
+      "title": "Shallow vs deep copy aliasing",
+      "mimeType": "image/svg+xml",
+      "relativePath": "assets/shallow-vs-deep-aliasing.svg"
+    }
+  ],
+  "visualization": {
+    "id": "python-variables",
+    "title": "References & Aliasing",
+    "description": "Compare rebinding, in-place mutation, shallow copy, and deepcopy.",
+    "whatYouAreSeeing": "Compare rebinding, in-place mutation, shallow copy, and deepcopy."
+  },
+  "experiment": {
+    "title": "Expose Shallow vs Deep Aliasing",
+    "instructions": "Run the code to compare `id()` before and after `+=` on an `int` vs a `list`, and observe shallow-copy leakage.",
+    "runtime": "pyodide",
+    "starterCode": "import copy\n\nn = 500\nn_before = id(n)\nn += 1\nprint(\"int id changed:\", id(n) != n_before)\n\nxs = [1, 2]\nxs_before = id(xs)\nxs += [3]\nprint(\"list id unchanged:\", id(xs) == xs_before)\n\ngrid = [[0, 0]] * 2\ngrid[0][0] = 99\nprint(\"multiplied rows leaked:\", grid)\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`int` gets a new `id`, `list +=` keeps the same `id`, and `[[0, 0]] * 2` mutates both rows because both slots alias the same inner list.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_14_names_objects_memory.py",
+      "terminalCommands": [
+        "Run `py -3.14` interactively or save to a `.py` file to verify `id()` behavior.",
+        "py -3.14 py_14_names_objects_memory.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py14-p1",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "Rebinding vs Mutation",
+      "prompt": "What does this print?\n```python\na = [1, 2]\nb = a\na = a + [3]\nprint(a, b)\n```",
+      "options": [
+        "`[1, 2, 3] [1, 2, 3]`",
+        "`[1, 2, 3] [1, 2]`",
+        "`[1, 2] [1, 2, 3]`",
+        "`TypeError`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`a + [3]` creates a NEW list and rebinds `a`; `b` still points to `[1, 2]`."
+      ],
+      "explanation": "Unlike `a.append(3)` or `a += [3]`, `a = a + [3]` builds a new list object and rebinds `a`."
+    },
+    {
+      "id": "py14-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Fixing `[[0] * 3] * 2`",
+      "prompt": "Why does `grid = [[0] * 3] * 2` fail as an independent 2x3 matrix?",
+      "options": [
+        "List multiplication is forbidden on nested lists.",
+        "Both outer elements reference the exact same inner `[0, 0, 0]` list object.",
+        "Integers inside lists become mutable.",
+        "Python flattens 2D lists automatically."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`[x] * 2` repeats the reference `x`, it does not copy `x`."
+      ],
+      "explanation": "Use a comprehension `[[0] * 3 for _ in range(2)]` so each row is a distinct list object."
+    },
+    {
+      "id": "py14-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Build Independent Grid & Safe Clone",
+      "prompt": "Implement `clone_and_tag(config: dict, env: str) -> dict` that returns a deep copy of `config` with `env` appended to `result['tags']` without mutating `config`.",
+      "starterCode": "import copy\n\ndef clone_and_tag(config: dict, env: str) -> dict:\n    pass\n",
+      "pythonTestHarness": "orig = {\"name\": \"svc\", \"tags\": [\"core\"]}\nout = clone_and_tag(orig, \"prod\")\nassert out == {\"name\": \"svc\", \"tags\": [\"core\", \"prod\"]}\nassert orig == {\"name\": \"svc\", \"tags\": [\"core\"]}\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Use `copy.deepcopy(config)` before mutating `cloned['tags']`."
+      ],
+      "explanation": "`copy.deepcopy` ensures nested mutable lists like `tags` are independent of the caller's dictionary.",
+      "solutionCode": "import copy\n\ndef clone_and_tag(config: dict, env: str) -> dict:\n    cloned = copy.deepcopy(config)\n    cloned[\"tags\"].append(env)\n    return cloned"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Earlier function call's items appear in a brand-new call's list",
+      "cause": "Mutable default argument `def f(items=[]):` reused across calls.",
+      "fix": "Change signature to `def f(items=None):` and create `items = []` inside the function."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Safe state isolation prevents subtle cross-request contamination in web handlers, caches, and simulation engines.",
+    "useCases": [
+      {
+        "role": "Systems Engineer",
+        "scenario": "Deep-copies nested YAML/JSON defaults before applying environment overrides."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Prove mastery of Python's reference model by answering aliasing questions and fixing a shared-state bug.",
+    "questions": [
+      {
+        "id": "py14-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-select",
+        "title": "Which Operations Mutate in Place?",
+        "prompt": "Given `xs = [1, 2]` and `ys = xs`, which operations make `ys` reflect the change too?",
+        "options": [
+          "`xs.append(3)`",
+          "`xs = xs + [3]`",
+          "`xs += [3]`",
+          "`xs = [9, 9]`"
+        ],
+        "correctIndices": [
+          0,
+          2
+        ],
+        "hints": [
+          "`append` and `+=` mutate the existing `list` object; `=` with `+` or a new literal rebinds `xs`."
+        ],
+        "explanation": "In-place methods and `list.__iadd__` (`+=`) mutate the shared object visible through `ys`."
+      },
+      {
+        "id": "py14-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Why Immutable Keys Stay Safe",
+        "prompt": "Why does `a = 'hi'; b = a; a += '!'` leave `b == 'hi'`?",
+        "options": [
+          "`str` is immutable, so `+=` allocates a new string `'hi!'` and rebinds `a`.",
+          "Strings are always deep-copied on assignment.",
+          "`b` locks the memory address of `a`.",
+          "Python converts `a` into a list."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Immutable objects cannot be altered in place."
+        ],
+        "explanation": "Immutability forces `+=` on `str` to create a new object and rebind `a`."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py14-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Fix Mutable Default & Aliasing Bug",
+      "prompt": "Fix `register_alert(channel: str, history: list[str] | None = None)` and `make_matrix(rows: int, cols: int)` so neither leaks state across calls or rows.",
+      "starterCode": "def register_alert(channel: str, history=[]):\n    history.append(channel)\n    return history\n\ndef make_matrix(rows: int, cols: int) -> list[list[int]]:\n    return [[0] * cols] * rows\n",
+      "pythonTestHarness": "h1 = register_alert(\"email\")\nh2 = register_alert(\"slack\")\nassert h1 == [\"email\"] and h2 == [\"slack\"] and h1 is not h2\nm = make_matrix(2, 3)\nm[0][1] = 7\nassert m == [[0, 7, 0], [0, 0, 0]]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Use `history=None` and `[[0] * cols for _ in range(rows)]`."
+      ],
+      "explanation": "Creating fresh list objects per call and per row eliminates accidental aliasing.",
+      "solutionCode": "def register_alert(channel: str, history: list[str] | None = None) -> list[str]:\n    if history is None:\n        history = []\n    history.append(channel)\n    return history\n\ndef make_matrix(rows: int, cols: int) -> list[list[int]]:\n    return [[0] * cols for _ in range(rows)]"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

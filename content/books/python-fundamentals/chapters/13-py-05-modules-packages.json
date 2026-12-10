@@ -1,0 +1,379 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-05-modules-packages",
+  "slug": "modules-packages-imports",
+  "bookId": "python",
+  "moduleId": "m4-modules-data",
+  "moduleTitle": "Module 4: Modules, Encodings, Files & Structured Data",
+  "order": 13,
+  "week": 7,
+  "title": "Modules, Packages, and the Import System",
+  "shortDescription": "Understand `sys.path`, `sys.modules` caching, `__name__ == '__main__'`, package `__init__.py`, relative vs absolute imports, and avoiding circular imports.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-14-names-objects-memory",
+    "py-02-control-flow-functions",
+    "py-09-exceptions-validation"
+  ],
+  "prerequisiteConcepts": [
+    "namespaces",
+    "functions",
+    "exceptions"
+  ],
+  "relatedChapters": [
+    "py-21-command-line-programs",
+    "py-11-venv-dependencies"
+  ],
+  "keywords": [
+    "import",
+    "sys.path",
+    "sys.modules",
+    "__name__",
+    "__main__",
+    "package",
+    "circular import"
+  ],
+  "objectives": [
+    "Trace how Python searches `sys.path`, caches loaded modules in `sys.modules`, and executes top-level code once.",
+    "Guard runnable scripts with `if __name__ == '__main__':` so importing a module never triggers unintended side effects.",
+    "Diagnose circular imports and structure packages cleanly using explicit imports and `importlib`."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-05-modules-packages-obj-1",
+      "statement": "Trace how Python searches `sys.path`, caches loaded modules in `sys.modules`, and executes top-level code once.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py05-p1",
+        "py05-a1"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages-obj-2",
+      "statement": "Guard runnable scripts with `if __name__ == '__main__':` so importing a module never triggers unintended side effects.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-p2",
+        "py05-a2"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages-obj-3",
+      "statement": "Diagnose circular imports and structure packages cleanly using explicit imports and `importlib`.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-p3",
+        "py05-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. What Happens When You Write `import json`"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python checks `sys.modules` first. If `'json'` is already cached, it immediately binds the name `json` to that module object without re-running the file. Otherwise, it searches `sys.path` (current script directory, installed packages, standard library), executes the module top-to-bottom once, and caches it."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. `__name__ == '__main__'` & Circular Imports"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a file runs directly (`python app.py`), `__name__` is `'__main__'`. When another module imports it (`import app`), `__name__` is `'app'`. Always put CLI/demo calls inside `if __name__ == '__main__':` so unit tests can import functions cleanly. Meanwhile, circular imports (`a.py` imports `b.py` while `b.py` imports `a.py`) fail with `ImportError` or `AttributeError` when top-level code accesses half-initialized modules—fix them by extracting shared models into a third leaf module."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\ndef summarize_env() -> dict[str, object]:\n    return {\"cached_count\": len(sys.modules), \"has_json\": \"json\" in sys.modules}\n\nif __name__ == \"__main__\":\n    print(summarize_env())",
+      "caption": "Checking sys.modules cache and guarding script execution"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-modules",
+      "title": "Module Import & `sys.path` Explorer",
+      "description": "Trace `sys.modules` lookup and `if __name__ == '__main__'` behavior.",
+      "whatYouAreSeeing": "Trace `sys.modules` lookup and `if __name__ == '__main__'` behavior."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Modules organize functions and classes into separate `.py` namespaces, and packages group related modules in directories."
+    ],
+    "whyItExists": "Keeps codebases modular, prevents global name collisions, and avoids re-executing imported files.",
+    "problemItSolves": "Makes multi-file Python projects maintainable, testable, and reusable across scripts.",
+    "definitions": [
+      {
+        "term": "`sys.modules`",
+        "definition": "Global dictionary caching already-imported module objects by dotted name."
+      },
+      {
+        "term": "`__name__`",
+        "definition": "Set to `'__main__'` for the entry script, or the module's import path when imported."
+      }
+    ],
+    "realWorldExamples": [
+      "Pytest imports test target modules; unguarded top-level database or HTTP calls would fire during test discovery without `if __name__ == '__main__':`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Avoid Shadowing Stdlib Names",
+        "language": "python",
+        "code": "# Never name your own script json.py, logging.py, or email.py!\n# sys.path[0] (script directory) is searched BEFORE the stdlib."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`from mod import fn` only loads `fn` and skips the rest of `mod.py`.",
+        "reality": "Python always executes the entire `mod.py` once on first import."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`importlib` runs finders (`MetaPathFinder`) and loaders (`Loader`) to locate `.py`/`.pyc` files and populate `sys.modules[name]`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Cache Check",
+        "detail": "`import x` looks up `sys.modules['x']` in O(1)."
+      },
+      {
+        "step": 2,
+        "title": "Module Execution",
+        "detail": "Creates an empty `module` object, inserts it into `sys.modules` BEFORE executing body (preventing infinite recursion), then runs module code."
+      }
+    ],
+    "deepDiveNote": "`importlib` runs finders (`MetaPathFinder`) and loaders (`Loader`) to locate `.py`/`.pyc` files and populate `sys.modules[name]`."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-modules",
+    "title": "Modules & Packages",
+    "description": "Inspect `sys.path` search order and `sys.modules` caching.",
+    "whatYouAreSeeing": "Inspect `sys.path` search order and `sys.modules` caching."
+  },
+  "experiment": {
+    "title": "Inspect `sys.modules` & `sys.path`",
+    "instructions": "Run the experiment to inspect module caching and `__name__`.",
+    "runtime": "pyodide",
+    "starterCode": "import math, sys\nprint(\"__name__:\", __name__)\nprint(\"math cached:\", \"math\" in sys.modules)\nprint(\"sys.path[:3]:\", sys.path[:3])\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "`__name__` is `'__main__'`, `'math' in sys.modules` is `True`, and `sys.path` starts with local/sandbox paths.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_05_modules_packages.py",
+      "terminalCommands": [
+        "Run `py -3.14 -c \"import sys; print(sys.path)\"` locally.",
+        "py -3.14 py_05_modules_packages.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py05-p1",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Shadowing Standard Library Modules",
+      "prompt": "You create a file named `json.py` in your project folder and run `import json; json.loads('{}')`, getting `AttributeError: module 'json' has no attribute 'loads'`. Why?",
+      "options": [
+        "Python 3 removed `json.loads`.",
+        "Your script directory precedes the standard library in `sys.path`, so `import json` loaded your own `json.py`.",
+        "`json` requires `pip install json`.",
+        "Relative imports are required for stdlib."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`sys.path[0]` is checked before stdlib directories."
+      ],
+      "explanation": "Never name local files after stdlib modules (`json.py`, `random.py`, `logging.py`)."
+    },
+    {
+      "id": "py05-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Purpose of `if __name__ == '__main__':`",
+      "prompt": "Why do engineers wrap CLI entry code inside `if __name__ == '__main__':`?",
+      "options": [
+        "To make Python compile to machine code.",
+        "So importing the file in tests or other modules does not execute CLI side effects.",
+        "Because functions cannot run outside it.",
+        "To clear `sys.modules`."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "When imported, `__name__` equals the module's name, not `'__main__'`."
+      ],
+      "explanation": "This guard separates reusable library definitions from direct script execution."
+    },
+    {
+      "id": "py05-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Detect Stdlib Shadowing in `sys.path`",
+      "prompt": "Write `find_shadowed_names(local_files: list[str], stdlib_names: set[str]) -> list[str]` returning sorted module stems (strip `.py`) from `local_files` that collide with `stdlib_names`.",
+      "starterCode": "def find_shadowed_names(local_files: list[str], stdlib_names: set[str]) -> list[str]:\n    pass\n",
+      "pythonTestHarness": "assert find_shadowed_names([\"app.py\", \"json.py\", \"notes.txt\", \"logging.py\"], {\"json\", \"logging\", \"os\"}) == [\"json\", \"logging\"]\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Filter filenames ending with `.py`, strip `.py` (`name[:-3]`), and keep those in `stdlib_names`."
+      ],
+      "explanation": "Pre-flight linters catch stdlib shadowing before developers waste hours debugging `AttributeError`.",
+      "solutionCode": "def find_shadowed_names(local_files: list[str], stdlib_names: set[str]) -> list[str]:\n    return sorted(f[:-3] for f in local_files if f.endswith(\".py\") and f[:-3] in stdlib_names)"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ImportError: cannot import name 'X' from partially initialized module`",
+      "cause": "Circular import (`a.py` <-> `b.py`) evaluated at import time.",
+      "fix": "Move shared types/functions into a third module imported by both `a` and `b`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Clean package boundaries (`src/` layout, `__main__.py`, zero circular imports) keep growing Python projects maintainable.",
+    "useCases": [
+      {
+        "role": "Application Architect",
+        "scenario": "Organizes core models in a leaf module so CLI, tests, and workers import cleanly without cycles."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer module-system questions and pass the dependency-cycle detector mastery challenge.",
+    "questions": [
+      {
+        "id": "py05-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "`sys.modules` Caching",
+        "prompt": "If `a.py` and `b.py` both execute `import config`, how many times does `config.py`'s top-level body run in one process?",
+        "options": [
+          "Twice",
+          "Once (the second import reuses `sys.modules['config']`)",
+          "Zero times",
+          "Every time a function in `config` is called"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`sys.modules` caches loaded modules."
+        ],
+        "explanation": "First import executes and caches the module; subsequent imports reuse the cached object."
+      },
+      {
+        "id": "py05-a2",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Relative Imports",
+        "prompt": "When does `from . import helpers` fail with `ImportError: attempted relative import with no known parent package`?",
+        "options": [
+          "When run directly as `python pkg/mod.py` instead of `python -m pkg.mod`.",
+          "When `helpers.py` contains functions.",
+          "On Linux only.",
+          "When using Python 3.14."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Running a file directly sets `__package__` to `None`."
+        ],
+        "explanation": "Run package modules with `python -m pkg.mod` so Python knows the parent package."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py05-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Detect Direct Mutual Import Cycles",
+      "prompt": "Write `find_mutual_cycles(deps: dict[str, list[str]]) -> list[tuple[str, str]]` that takes `{module: [imported_modules]}` and returns sorted unique `(a, b)` pairs (`a < b`) where `a` imports `b` AND `b` imports `a`.",
+      "starterCode": "def find_mutual_cycles(deps: dict[str, list[str]]) -> list[tuple[str, str]]:\n    pass\n",
+      "pythonTestHarness": "g = {\"a\": [\"b\", \"c\"], \"b\": [\"a\"], \"c\": [\"d\"], \"d\": []}\nassert find_mutual_cycles(g) == [(\"a\", \"b\")]\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "For each `mod` and `target in deps[mod]`, check `mod in deps.get(target, [])` and normalize `(min(mod, target), max(mod, target))`."
+      ],
+      "explanation": "Static dependency graph checks identify mutual import cycles before runtime.",
+      "solutionCode": "def find_mutual_cycles(deps: dict[str, list[str]]) -> list[tuple[str, str]]:\n    cycles: set[tuple[str, str]] = set()\n    for mod, imports in deps.items():\n        for target in imports:\n            if mod != target and mod in deps.get(target, []):\n                pair = (min(mod, target), max(mod, target))\n                cycles.add(pair)\n    return sorted(cycles)"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

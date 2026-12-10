@@ -12,6 +12,7 @@ import type {
   PracticeExercise,
   WeeklyCSProblem,
 } from '@/types/curriculum';
+import type { ContentBlock } from '@/types/contentBlocks';
 
 export type SchemaSemver = `${number}.${number}.${number}`;
 
@@ -128,6 +129,8 @@ export interface Chapter {
     useCases: { role: string; scenario: string }[];
   };
   assessment: Assessment;
+  contentSchemaVersion?: string;
+  contentBlocks?: ContentBlock[];
   lifecycleStatus: ContentLifecycleStatus;
 }
 

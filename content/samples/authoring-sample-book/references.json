@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sample-resilient-http-clients",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-rfc-9110",
+      "title": "RFC 9110: HTTP Semantics — Safe and Idempotent Methods",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2",
+      "kind": "specification",
+      "notes": "Canonical definition of idempotent HTTP methods and retry constraints.",
+      "chapterIds": [
+        "sample-http-01-timeouts-retries"
+      ]
+    },
+    {
+      "id": "ref-py-urllib",
+      "title": "Python 3.14 Standard Library — urllib.request & socket timeouts",
+      "url": "https://docs.python.org/3.14/library/urllib.request.html",
+      "kind": "official-docs",
+      "notes": "Demonstrates why explicit socket timeouts are required in blocking HTTP clients.",
+      "chapterIds": [
+        "sample-http-01-timeouts-retries"
+      ]
+    }
+  ]
+}

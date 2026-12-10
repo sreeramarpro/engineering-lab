@@ -1,0 +1,390 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentSchemaVersion": "1.0.0",
+  "id": "py-15-control-flow",
+  "slug": "control-flow-conditionals-loops",
+  "bookId": "python",
+  "moduleId": "m1-object-model",
+  "moduleTitle": "Module 1: Programs, Runtime & Object Model",
+  "order": 4,
+  "week": 3,
+  "title": "Control Flow: Conditionals, Loops, and Iteration Patterns",
+  "shortDescription": "Master branching, short-circuit evaluation, `for` vs `while` loops, `break`/`continue`/`else`, `enumerate`, and `zip`.",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "py-01-variables-types",
+    "py-14-names-objects-memory"
+  ],
+  "prerequisiteConcepts": [
+    "truthiness",
+    "boolean-operators"
+  ],
+  "relatedChapters": [
+    "py-02-control-flow-functions",
+    "py-16-sequences"
+  ],
+  "keywords": [
+    "if",
+    "elif",
+    "for",
+    "while",
+    "break",
+    "continue",
+    "enumerate",
+    "zip",
+    "short-circuit"
+  ],
+  "objectives": [
+    "Trace branching and short-circuit boolean evaluation (`and`, `or`) to write safe guard clauses.",
+    "Use `for`, `range`, `enumerate`, `zip`, `break`, and `continue` to iterate cleanly without manual index bugs.",
+    "Implement early-exit search and paired-sequence validation loops."
+  ],
+  "learningObjectives": [
+    {
+      "id": "py-15-obj-1",
+      "statement": "Trace branching and short-circuit boolean evaluation (`and`, `or`) to write safe guard clauses.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py15-p1",
+        "py15-a1"
+      ]
+    },
+    {
+      "id": "py-15-obj-2",
+      "statement": "Use `for`, `range`, `enumerate`, `zip`, `break`, and `continue` to iterate cleanly without manual index bugs.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py15-p2",
+        "py15-a2"
+      ]
+    },
+    {
+      "id": "py-15-obj-3",
+      "statement": "Implement early-exit search and paired-sequence validation loops.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py15-p3",
+        "py15-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-A",
+      "key": "A",
+      "type": "introduction",
+      "title": "Introduction & Learning Objectives",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-B",
+      "key": "B",
+      "type": "explanation",
+      "title": "First Principles & Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-C",
+      "key": "C",
+      "type": "internals",
+      "title": "How It Works Internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-D",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual Exploration",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-E",
+      "key": "E",
+      "type": "experiment",
+      "title": "Interactive Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-F",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided Practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "sec-T",
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Debugging & Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-G",
+      "key": "G",
+      "type": "application",
+      "title": "Real-World Engineering Application",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "sec-H",
+      "key": "H",
+      "type": "assessment",
+      "title": "Completion Assessment & Mastery Challenge",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Guard Clauses & Short-Circuit Evaluation"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python evaluates `A and B` and `A or B` from left to right and stops as soon as the outcome is decided. In `if user is not None and user['active']:`, if `user` is `None`, Python never evaluates `user['active']`, avoiding a `TypeError`."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. `for` Loops Iterate Over Items, Not Raw Indices"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Prefer `for item in items:` or `for idx, item in enumerate(items):` over `for i in range(len(items)):`. Use `zip(names, scores)` to step through parallel sequences together, and `while` only when the number of iterations depends on a changing condition rather than a finite sequence."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "hosts = [\"api-1\", \"api-2\", \"db-1\"]\nlatencies = [12, 48, 7]\n\nfor idx, (host, ms) in enumerate(zip(hosts, latencies), start=1):\n    if ms > 30:\n        print(f\"#{idx} {host}: SLOW ({ms}ms)\")\n        continue\n    print(f\"#{idx} {host}: OK ({ms}ms)\")",
+      "caption": "Combining enumerate() and zip() with continue"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Loop `else:` Runs Only When `break` Was NOT Hit",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A `for ... else:` block runs its `else:` clause only if the loop finished normally without hitting `break`—ideal for search loops."
+        }
+      ]
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "python-control-flow-trace",
+      "title": "Control Flow Execution Tracer",
+      "description": "Trace branch selection, short-circuiting, and loop termination.",
+      "whatYouAreSeeing": "Trace branch selection, short-circuiting, and loop termination."
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Control flow determines which statements execute and how many times. Python favors flat guard clauses, direct item iteration (`for x in xs`), `enumerate()`, and `zip()` over C-style index counters."
+    ],
+    "whyItExists": "Direct iteration over iterables eliminates off-by-one index errors while short-circuit operators enable concise safety guards.",
+    "problemItSolves": "Replaces error-prone manual index bookkeeping (`i += 1`) with readable, Pythonic iteration.",
+    "definitions": [
+      {
+        "term": "Short-Circuit Evaluation",
+        "definition": "Stopping evaluation of `A and B` if `A` is falsy, or `A or B` if `A` is truthy."
+      },
+      {
+        "term": "`enumerate(iterable, start=0)`",
+        "definition": "Yields `(index, value)` pairs without manually incrementing a counter."
+      }
+    ],
+    "realWorldExamples": [
+      "Log scanners iterate line by line and `break` immediately once the target correlation ID is found."
+    ],
+    "codeExamples": [
+      {
+        "title": "Search Loop with `for ... else`",
+        "language": "python",
+        "code": "for port in [80, 443, 8080]:\n    if port == 443:\n        print(\"Found TLS port\")\n        break\nelse:\n    print(\"No TLS port found\")"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`for ... else:` runs when the loop body never executes or always at the end.",
+        "reality": "It runs whenever the loop completes WITHOUT executing `break`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Every `for` loop calls `iter(iterable)` once and repeatedly invokes `next(iterator)` until `StopIteration` is raised.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Iterator Creation",
+        "detail": "`GET_ITER` opcode obtains an iterator object from the target sequence."
+      },
+      {
+        "step": 2,
+        "title": "Step & Exit",
+        "detail": "`FOR_ITER` fetches the next item or jumps past the loop on `StopIteration`."
+      }
+    ],
+    "deepDiveNote": "Every `for` loop calls `iter(iterable)` once and repeatedly invokes `next(iterator)` until `StopIteration` is raised."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "python-control-flow-trace",
+    "title": "Branch & Loop Stepper",
+    "description": "Follow `if/elif/else`, `continue`, and `break` execution paths.",
+    "whatYouAreSeeing": "Follow `if/elif/else`, `continue`, and `break` execution paths."
+  },
+  "experiment": {
+    "title": "Short-Circuiting & Loop `else`",
+    "instructions": "Run the starter code to see short-circuiting prevent division by zero and observe `for ... else` behavior.",
+    "runtime": "pyodide",
+    "starterCode": "denom = 0\nif denom != 0 and (10 / denom) > 1:\n    print(\"Ratio > 1\")\nelse:\n    print(\"Safely skipped division by zero\")\n\nfor n in [2, 4, 6]:\n    if n % 2 != 0:\n        print(\"Found odd:\", n)\n        break\nelse:\n    print(\"All even (no break)\")\n",
+    "suggestedTweaks": [
+      "Modify one input value in the starter code and predict the output before running.",
+      "Introduce an edge case (empty input, zero, or boundary value) and observe behavior."
+    ],
+    "whyItHappens": "The guard avoids `ZeroDivisionError`, and `All even (no break)` prints because `break` never ran.",
+    "localGuide": {
+      "environmentLabel": "Local Python 3.14 (Windows PowerShell / Ubuntu WSL2)",
+      "filename": "py_15_control_flow.py",
+      "terminalCommands": [
+        "Run locally with `py -3.14`.",
+        "py -3.14 py_15_control_flow.py"
+      ],
+      "comparisonNote": "Behavior matches Pyodide 3.12.7 for all standard-library concepts in this chapter."
+    }
+  },
+  "practice": [
+    {
+      "id": "py15-p1",
+      "questionVersion": "2.0.0",
+      "kind": "predict-output",
+      "title": "Short-Circuit `or` Return Value",
+      "prompt": "What does `print(\"\" or \"default\" or \"fallback\")` print?",
+      "options": [
+        "True",
+        "default",
+        "fallback",
+        "\"\""
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "`or` returns the first truthy operand itself, not a `bool`."
+      ],
+      "explanation": "`\"\"` is falsy, so Python evaluates `\"default\"` (truthy) and returns it immediately without checking `\"fallback\"`."
+    },
+    {
+      "id": "py15-p2",
+      "questionVersion": "2.0.0",
+      "kind": "multiple-choice",
+      "title": "Parallel Sequence Iteration",
+      "prompt": "Which loop cleanly pairs `names = ['a', 'b']` with `codes = [200, 404]`?",
+      "options": [
+        "`for name, code in zip(names, codes):`",
+        "`for i in names: print(codes[i])`",
+        "`for name, code in enumerate(names, codes):`",
+        "`while names and codes:`"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "`zip` pairs corresponding items from two iterables."
+      ],
+      "explanation": "`zip(names, codes)` yields `('a', 200)` and `('b', 404)` cleanly."
+    },
+    {
+      "id": "py15-p3",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "First Threshold Violation",
+      "prompt": "Implement `first_spike(readings: list[int], limit: int) -> tuple[int, int] | None` using `enumerate()` to return `(index, value)` of the first reading strictly greater than `limit`, or `None` if none exceed `limit`.",
+      "starterCode": "def first_spike(readings: list[int], limit: int) -> tuple[int, int] | None:\n    pass\n",
+      "pythonTestHarness": "assert first_spike([10, 25, 31, 40], 30) == (2, 31)\nassert first_spike([10, 20, 30], 30) is None\nassert first_spike([], 10) is None\nprint(\"ALL_TESTS_PASSED\")",
+      "hints": [
+        "Loop with `for idx, val in enumerate(readings):` and `return (idx, val)` as soon as `val > limit`."
+      ],
+      "explanation": "`enumerate` gives both index and value in one pass with early exit.",
+      "solutionCode": "def first_spike(readings: list[int], limit: int) -> tuple[int, int] | None:\n    for idx, val in enumerate(readings):\n        if val > limit:\n            return (idx, val)\n    return None"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Modifying a list while iterating over it skips elements",
+      "cause": "Shifting indices while `FOR_ITER` advances an internal index counter.",
+      "fix": "Build a new filtered list or iterate over a copy (`for x in list(items):`)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Threshold scanners, retry loops, and paired-column validators all rely on clean iteration and guard clauses.",
+    "useCases": [
+      {
+        "role": "SRE / DevOps",
+        "scenario": "Scans metric series with `enumerate` and `break` to pinpoint the exact timestamp of an SLA breach."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer both control-flow questions and pass the paired-sequence anomaly detector challenge.",
+    "questions": [
+      {
+        "id": "py15-a1",
+        "questionVersion": "2.0.0",
+        "kind": "multiple-choice",
+        "title": "Loop `continue` vs `break`",
+        "prompt": "Inside a `for` loop, what does `continue` do?",
+        "options": [
+          "Exits the loop immediately.",
+          "Skips the remainder of the current iteration and jumps to the next item.",
+          "Restarts the entire loop from index 0.",
+          "Raises `StopIteration`."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`break` exits; `continue` advances to the next item."
+        ],
+        "explanation": "`continue` skips remaining statements in the current iteration without exiting the loop."
+      },
+      {
+        "id": "py15-a2",
+        "questionVersion": "2.0.0",
+        "kind": "predict-output",
+        "title": "`while` Loop Termination",
+        "prompt": "What does this print?\n```python\nx = 1\nwhile x < 8:\n    x *= 2\nprint(x)\n```",
+        "options": [
+          "4",
+          "7",
+          "8",
+          "16"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Track `x`: 1 -> 2 -> 4 -> 8; then `8 < 8` is False."
+        ],
+        "explanation": "When `x` becomes `8`, the condition `x < 8` becomes `False` and the loop exits."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "py15-mastery",
+      "questionVersion": "2.0.0",
+      "kind": "code-challenge",
+      "title": "Mastery Challenge: Paired Delta Validator",
+      "prompt": "Write `count_regressions(expected: list[int], actual: list[int]) -> int` using `zip` that counts how many pairs have `actual < expected`, stopping early if any `actual < 0` (invalid sensor sentinel; do not count the negative reading).",
+      "starterCode": "def count_regressions(expected: list[int], actual: list[int]) -> int:\n    pass\n",
+      "pythonTestHarness": "assert count_regressions([10, 20, 30], [10, 15, 35]) == 1\nassert count_regressions([10, 20, 30], [5, -1, 10]) == 1\nassert count_regressions([], []) == 0\nprint(\"MASTERY_PASSED\")",
+      "hints": [
+        "Check `if act < 0: break` before checking `if act < exp:`."
+      ],
+      "explanation": "Combining `zip()` with sentinel `break` cleanly models streaming validation.",
+      "solutionCode": "def count_regressions(expected: list[int], actual: list[int]) -> int:\n    regressions = 0\n    for exp, act in zip(expected, actual):\n        if act < 0:\n            break\n        if act < exp:\n            regressions += 1\n    return regressions"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

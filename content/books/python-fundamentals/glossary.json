@@ -1,39 +1,30 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "1.0.0",
+  "contentVersion": "2.0.0",
   "terms": [
-    {
-      "id": "g-object-ref",
-      "term": "Object Reference",
-      "courseId": "python",
-      "shortDef": "A binding between a variable name in a namespace and a PyObject in memory.",
-      "engineeringContext": "Assignment (`a = b`) copies the reference, not the object. Mutating a shared mutable object (`list`, `dict`) affects every name pointing to it.",
-      "relatedLessonId": "py-01-variables-types"
-    },
-    {
-      "id": "g-mutable",
-      "term": "Mutability",
-      "courseId": "python",
-      "shortDef": "Whether an object’s internal state can be modified in-place after creation (`list`, `dict`, `set`) vs immutable (`int`, `str`, `tuple`).",
-      "engineeringContext": "Only hashable (typically immutable) objects can serve as dictionary keys or set elements because their hash must stay constant.",
-      "relatedLessonId": "py-03-collections"
-    },
-    {
-      "id": "g-comprehension",
-      "term": "Comprehension",
-      "courseId": "python",
-      "shortDef": "Concise syntax for constructing a list, dict, or set from an iterable with optional filtering.",
-      "engineeringContext": "Often faster and clearer than manual `.append()` loops because iteration and allocation execute inside CPython’s loop bytecode.",
-      "relatedLessonId": "py-04-strings-comprehensions"
-    },
-    {
-      "id": "g-venv",
-      "term": "Virtual Environment (venv)",
-      "courseId": "python",
-      "shortDef": "An isolated directory containing its own Python binary symlink and `site-packages` folder.",
-      "engineeringContext": "Prevents dependency version conflicts across projects and protects the OS system Python from accidental package upgrades.",
-      "relatedLessonId": "py-11-venv-dependencies"
-    }
+    { "id": "g-bytecode", "term": "Bytecode", "courseId": "python", "shortDef": "Platform-independent virtual machine instructions emitted by CPython from the AST and cached in `__pycache__/*.pyc`.", "engineeringContext": "CPython compiles an entire module to bytecode before executing line 1, so `SyntaxError` fails before any runtime statement executes.", "relatedLessonId": "py-13-programs-and-interpreter" },
+    { "id": "g-truthiness", "term": "Truthiness", "courseId": "python", "shortDef": "How Python coerces any object to `bool` in `if`/`while` checks (`0`, `\"\"`, `[]`, `{}`, `None` are falsy).", "engineeringContext": "Always check `if x is None:` rather than `if not x:` when `0` or `\"\"` are valid values.", "relatedLessonId": "py-01-variables-types" },
+    { "id": "g-object-ref", "term": "Object Reference", "courseId": "python", "shortDef": "A binding between a variable name in a namespace and a `PyObject` on the heap.", "engineeringContext": "Assignment (`a = b`) copies the pointer, not the object; mutating a shared mutable container affects every alias.", "relatedLessonId": "py-14-names-objects-memory" },
+    { "id": "g-aliasing", "term": "Aliasing", "courseId": "python", "shortDef": "Two or more names or container slots pointing to the exact same mutable object in memory.", "engineeringContext": "Use `.copy()` for shallow copies or `copy.deepcopy()` when nested mutable structures must remain isolated.", "relatedLessonId": "py-14-names-objects-memory" },
+    { "id": "g-short-circuit", "term": "Short-Circuit Evaluation", "courseId": "python", "shortDef": "Evaluating `A and B` or `A or B` left-to-right and stopping as soon as the result is determined.", "engineeringContext": "Enables safe guard clauses such as `if user is not None and user['active']:` without risking `TypeError`.", "relatedLessonId": "py-15-control-flow" },
+    { "id": "g-stack-frame", "term": "Stack Frame", "courseId": "python", "shortDef": "The per-call execution record on Python's call stack holding local bindings and instruction state.", "engineeringContext": "Popped automatically when a function returns or raises an unhandled exception.", "relatedLessonId": "py-02-control-flow-functions" },
+    { "id": "g-slicing", "term": "Half-Open Slice", "courseId": "python", "shortDef": "`seq[start:stop:step]` selects elements from `start` up to (excluding) `stop` into a new shallow-copied sequence.", "engineeringContext": "Out-of-bounds slice indices clamp cleanly instead of raising `IndexError`.", "relatedLessonId": "py-16-sequences" },
+    { "id": "g-mutable", "term": "Mutability & Hashability", "courseId": "python", "shortDef": "Mutable objects (`list`, `dict`, `set`) can change in place; dictionary keys and set elements must be hashable (constant `hash()` + `__eq__`).", "engineeringContext": "Use immutable `tuple` keys like `(host, port)` instead of `[host, port]` lists.", "relatedLessonId": "py-03-collections" },
+    { "id": "g-legb", "term": "LEGB Scope Resolution", "courseId": "python", "shortDef": "Python searches Local -> Enclosing -> Global -> Built-in scopes in order when resolving an unqualified name.", "engineeringContext": "Assigning anywhere inside a function marks the name local at compile time, causing `UnboundLocalError` if read beforehand.", "relatedLessonId": "py-17-scope-closures-first-class" },
+    { "id": "g-closure", "term": "Closure", "courseId": "python", "shortDef": "A nested function carrying heap cell references to variables from an enclosing function scope.", "engineeringContext": "Powers function factories, decorators, and stateful callbacks without module-global state.", "relatedLessonId": "py-17-scope-closures-first-class" },
+    { "id": "g-eafp", "term": "EAFP", "courseId": "python", "shortDef": "Easier to Ask for Forgiveness than Permission: attempt an atomic operation inside `try:` and handle specific exceptions.", "engineeringContext": "Avoids TOCTOU race conditions compared to checking preconditions separately before file or dict access.", "relatedLessonId": "py-09-exceptions-validation" },
+    { "id": "g-comprehension", "term": "Comprehension vs Generator", "courseId": "python", "shortDef": "List/dict/set comprehensions materialize eagerly in RAM, whereas `(x for x in src)` yields lazily one item at a time.", "engineeringContext": "Pass generator expressions to `sum()`, `any()`, or `all()` to process large streams in O(1) memory.", "relatedLessonId": "py-04-strings-comprehensions" },
+    { "id": "g-invariant", "term": "Class Invariant", "courseId": "python", "shortDef": "A consistency guarantee about an object's attributes enforced in `__init__` and maintained by every public method.", "engineeringContext": "Prevents invalid negative balances or broken states from leaking into downstream logic.", "relatedLessonId": "py-06-oop-basics" },
+    { "id": "g-dunder", "term": "Data Model Protocol (Dunder)", "courseId": "python", "shortDef": "Special double-underscore methods (`__repr__`, `__len__`, `__iter__`, `__enter__`/`__exit__`) invoked by built-in syntax.", "engineeringContext": "Lets custom classes work naturally with `len()`, `for`, `==`, and `with` blocks.", "relatedLessonId": "py-18-inheritance-data-model" },
+    { "id": "g-sys-modules", "term": "`sys.modules` Cache", "courseId": "python", "shortDef": "Dictionary caching imported module objects by name so each module body executes once per process.", "engineeringContext": "Guard script entrypoints with `if __name__ == '__main__':` so imports stay side-effect-free.", "relatedLessonId": "py-05-modules-packages" },
+    { "id": "g-utf8", "term": "UTF-8 Encoding Boundary", "courseId": "python", "shortDef": "Explicitly converting Unicode `str` to/from raw `bytes` using `.encode('utf-8')` and `.decode('utf-8')`.", "engineeringContext": "Always pass `encoding='utf-8'` to `open()` on Windows so `cp1252` defaults do not corrupt non-ASCII text.", "relatedLessonId": "py-19-text-bytes-encodings" },
+    { "id": "g-atomic-write", "term": "Atomic File Write", "courseId": "python", "shortDef": "Writing data to a temporary sibling file and swapping it into place with `os.replace(tmp, target)`.", "engineeringContext": "Prevents readers from ever seeing partially written or truncated JSON/config files.", "relatedLessonId": "py-07-file-handling" },
+    { "id": "g-csv-newline", "term": "CSV `newline=''` Rule", "courseId": "python", "shortDef": "Opening CSV files with `newline=''` so Python's `csv` module controls RFC 4180 line endings directly.", "engineeringContext": "Prevents blank lines between every row when writing CSVs on Windows.", "relatedLessonId": "py-20-json-csv" },
+    { "id": "g-type-hints", "term": "Static Type Hints", "courseId": "python", "shortDef": "PEP 484/604 annotations (`int | None`, `list[str]`) checked by tools like `mypy`/`pyright`, not enforced by CPython at runtime.", "engineeringContext": "Combine static annotations with boundary runtime checks and unit tests.", "relatedLessonId": "py-12-typing-pytest" },
+    { "id": "g-logging", "term": "Structured `logging`", "courseId": "python", "shortDef": "Severity-gated event recording (`DEBUG`..`CRITICAL`) via `logging.getLogger(__name__)` and configurable handlers.", "engineeringContext": "Use `logger.exception()` inside `except` blocks and never log secrets or tokens.", "relatedLessonId": "py-10-logging-debugging" },
+    { "id": "g-cli-exit", "term": "CLI Exit Code & Streams", "courseId": "python", "shortDef": "Returning `0` on success (`!= 0` on error) while routing primary data to `stdout` and errors to `sys.stderr`.", "engineeringContext": "Enables clean shell piping (`python cli.py | jq`) and CI failure detection.", "relatedLessonId": "py-21-command-line-programs" },
+    { "id": "g-venv", "term": "Virtual Environment (`venv`)", "courseId": "python", "shortDef": "An isolated directory with its own `site-packages` and `pyvenv.cfg` where `sys.prefix != sys.base_prefix`.", "engineeringContext": "Always install packages with `python -m pip` inside an active `.venv` and keep `.venv/` out of Git.", "relatedLessonId": "py-11-venv-dependencies" },
+    { "id": "g-idempotency", "term": "HTTP Idempotency & Timeouts", "courseId": "python", "shortDef": "Methods like `GET` and `PUT` can be safely retried on transient `503`/`TimeoutError` failures when bounded by explicit `timeout=`.", "engineeringContext": "Never blindly retry `400`/`404` responses or unguarded `POST` requests.", "relatedLessonId": "py-08-http-rest-apis" }
   ]
 }

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "benchmark-python-memory",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "bench-py-outcome-1",
+      "statement": "Explain Python variable binding as frame-to-heap pointer assignment rather than C-style value containers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyb-p1",
+        "pyb-p3",
+        "pyb-a1"
+      ]
+    },
+    {
+      "id": "bench-py-outcome-2",
+      "statement": "Distinguish identity (is), structural equality (==), and in-place mutation vs object rebinding for mutable and immutable types.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyb-p2",
+        "pyb-p4",
+        "pyb-a2"
+      ]
+    },
+    {
+      "id": "bench-py-outcome-3",
+      "statement": "Diagnose and eliminate accidental aliasing bugs in nested structures using intentional defensive copying.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyb-p5",
+        "pyb-a3",
+        "pyb-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "conceptDependencies": [
+    {
+      "fromConcept": "heap-object",
+      "toConcept": "name-rebinding",
+      "relation": "prerequisite",
+      "chapterId": "py-bench-variables-objects-memory"
+    },
+    {
+      "fromConcept": "name-rebinding",
+      "toConcept": "aliasing-vs-deepcopy",
+      "relation": "builds-on",
+      "chapterId": "py-bench-variables-objects-memory"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "py-bench-variables-objects-memory",
+      "order": 1,
+      "objectiveIds": [
+        "py-bench-obj-1",
+        "py-bench-obj-2",
+        "py-bench-obj-3"
+      ],
+      "prerequisites": []
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "py-bench-variables-objects-memory",
+      "practiceCount": 6,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "py-bench-obj-1",
+        "py-bench-obj-2",
+        "py-bench-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Trace reference counts, object identities, shallow copy leaks, and call-by-object-reference mutations in Python 3.14."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Demonstrates mastery when experiment run, all 6 varied practice types, all 3 assessment items (multiple-select, numerical, rubric-self short-answer), and the defensive-copying code challenge pass."
+  }
+}

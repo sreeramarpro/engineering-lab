@@ -1,0 +1,612 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "python",
+  "slug": "python-programming",
+  "title": "Python Fundamentals",
+  "shortTitle": "Python",
+  "shortDescription": "Build deep fluency in Python's execution model, references and mutability, control flow, data structures, exceptions, OOP, files and encodings, testing, CLI design, virtual environments, and defensive HTTP clients.",
+  "detailedDescription": "Build deep fluency in Python's execution model, references and mutability, control flow, data structures, exceptions, OOP, files and encodings, testing, CLI design, virtual environments, and defensive HTTP clients. Covers 21 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+  "subjectId": "programming",
+  "subjectTitle": "Programming",
+  "difficulty": "foundational",
+  "estimatedHours": 14,
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "py-outcome-1",
+      "statement": "Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "py13-mastery",
+        "py14-mastery"
+      ]
+    },
+    {
+      "id": "py-outcome-2",
+      "statement": "Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py16-mastery",
+        "py03-mastery"
+      ]
+    },
+    {
+      "id": "py-outcome-3",
+      "statement": "Handle errors cleanly at I/O and validation boundaries using specific exceptions, context managers, and UTF-8 encodings.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py09-mastery",
+        "py19-mastery",
+        "py07-mastery"
+      ]
+    },
+    {
+      "id": "py-outcome-4",
+      "statement": "Structure modular Python packages with type hints, automated unit tests, structured logging, argparse CLIs, and isolated virtual environments.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py05-mastery",
+        "py12-mastery",
+        "py10-mastery",
+        "py21-mastery"
+      ]
+    },
+    {
+      "id": "py-outcome-5",
+      "statement": "Build defensive HTTP JSON clients with explicit timeouts, URL encoding, response validation, and mockable transports.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "py08-mastery"
+      ]
+    }
+  ],
+  "chapterCount": 21,
+  "chapters": [
+    {
+      "id": "py-13-programs-and-interpreter",
+      "slug": "programs-and-interpreter",
+      "order": 1,
+      "week": 1,
+      "title": "Programs, Source Files, and the Python Interpreter",
+      "shortDescription": "Understand how CPython compiles Python source files into bytecode, executes statements on a stack machine, and separates compile-time syntax errors from runtime errors.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect Bytecode & Compile-Time Parsing",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "interpreter",
+        "CPython",
+        "bytecode",
+        "AST",
+        "SyntaxError",
+        "REPL",
+        "__pycache__",
+        "dis"
+      ]
+    },
+    {
+      "id": "py-01-variables-types",
+      "slug": "variables-data-types-operators",
+      "order": 2,
+      "week": 1,
+      "title": "Variables, Core Data Types, and Operators",
+      "shortDescription": "Master Python's core scalar types (`int`, `float`, `str`, `bool`, `None`), numeric precision, truthiness, and operator semantics.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Test Float Imprecision & Operator Semantics",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "int",
+        "float",
+        "str",
+        "bool",
+        "None",
+        "operators",
+        "truthiness",
+        "isinstance"
+      ]
+    },
+    {
+      "id": "py-14-names-objects-memory",
+      "slug": "names-objects-memory",
+      "order": 3,
+      "week": 2,
+      "title": "Names, Objects, References, and Mutability",
+      "shortDescription": "Replace the 'variable-as-box' myth with Python's true name-to-object reference model, aliasing, mutation vs rebinding, and shallow vs deep copies.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Expose Shallow vs Deep Aliasing",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "reference",
+        "aliasing",
+        "mutability",
+        "rebinding",
+        "copy",
+        "deepcopy",
+        "id()",
+        "refcount"
+      ]
+    },
+    {
+      "id": "py-15-control-flow",
+      "slug": "control-flow-conditionals-loops",
+      "order": 4,
+      "week": 3,
+      "title": "Control Flow: Conditionals, Loops, and Iteration Patterns",
+      "shortDescription": "Master branching, short-circuit evaluation, `for` vs `while` loops, `break`/`continue`/`else`, `enumerate`, and `zip`.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Short-Circuiting & Loop `else`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "if",
+        "elif",
+        "for",
+        "while",
+        "break",
+        "continue",
+        "enumerate",
+        "zip",
+        "short-circuit"
+      ]
+    },
+    {
+      "id": "py-02-control-flow-functions",
+      "slug": "functions-parameters-call-stack",
+      "order": 5,
+      "week": 3,
+      "title": "Functions, Parameter Passing, and the Call Stack",
+      "shortDescription": "Understand call-by-object-reference, stack frames, positional/keyword/`*args`/`**kwargs` binding, `return` vs `print()`, and pure functions.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect `__defaults__` & Frame Isolation",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "def",
+        "return",
+        "call stack",
+        "frame",
+        "*args",
+        "**kwargs",
+        "default argument",
+        "pure function"
+      ]
+    },
+    {
+      "id": "py-16-sequences",
+      "slug": "sequences-lists-tuples-slicing",
+      "order": 6,
+      "week": 4,
+      "title": "Sequences: Lists, Tuples, Indexing, and Slicing",
+      "shortDescription": "Master ordered sequences, negative indexing, slice mechanics (`[start:stop:step]`), tuple unpacking, and list mutation costs.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Slice Bounds, Unpacking & Single-Item Tuples",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "list",
+        "tuple",
+        "slicing",
+        "unpacking",
+        "IndexError",
+        "append",
+        "pop",
+        "O(1)"
+      ]
+    },
+    {
+      "id": "py-03-collections",
+      "slug": "dictionaries-sets-hash-tables",
+      "order": 7,
+      "week": 4,
+      "title": "Dictionaries, Sets, and Hash-Table Lookup",
+      "shortDescription": "Understand O(1) hash-table lookups, compact ordered `dict` internals, hashability rules, `set` algebra, and `collections` helpers (`Counter`, `defaultdict`).",
+      "estimatedMinutes": 45,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Hashability, `get()`, and Set Algebra",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "dict",
+        "set",
+        "hash",
+        "hashable",
+        "KeyError",
+        "get",
+        "setdefault",
+        "Counter",
+        "defaultdict"
+      ]
+    },
+    {
+      "id": "py-17-scope-closures-first-class",
+      "slug": "scope-closures-first-class-functions",
+      "order": 8,
+      "week": 5,
+      "title": "Scope (LEGB), Closures, and First-Class Functions",
+      "shortDescription": "Master Python's LEGB name resolution, `UnboundLocalError`, closures, `nonlocal`, `lambda`, and passing functions as data (`sorted(..., key=...)`, decorators).",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect `__closure__` & `UnboundLocalError`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "LEGB",
+        "scope",
+        "closure",
+        "nonlocal",
+        "global",
+        "UnboundLocalError",
+        "lambda",
+        "first-class",
+        "decorator"
+      ]
+    },
+    {
+      "id": "py-09-exceptions-validation",
+      "slug": "exception-handling-input-validation",
+      "order": 9,
+      "week": 5,
+      "title": "Exception Handling, Cleanup, and Input Validation",
+      "shortDescription": "Design resilient boundary validation using EAFP vs LBYL, specific `try/except/else/finally` blocks, context managers, and custom exceptions.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Trace `try/except/else/finally` & `__cause__`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "try",
+        "except",
+        "else",
+        "finally",
+        "raise",
+        "ValueError",
+        "EAFP",
+        "LBYL",
+        "with"
+      ]
+    },
+    {
+      "id": "py-04-strings-comprehensions",
+      "slug": "strings-formatting-comprehensions",
+      "order": 10,
+      "week": 6,
+      "title": "Strings, Formatting, Comprehensions, and Generators",
+      "shortDescription": "Master immutable string normalization, `split`/`join`, f-strings, list/dict/set comprehensions, and lazy generator expressions.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Single-Pass Generators & `join()`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "str",
+        "f-string",
+        "split",
+        "join",
+        "comprehension",
+        "generator",
+        "yield",
+        "lazy"
+      ]
+    },
+    {
+      "id": "py-06-oop-basics",
+      "slug": "object-oriented-programming-classes",
+      "order": 11,
+      "week": 6,
+      "title": "Object-Oriented Programming: Classes, State, and Methods",
+      "shortDescription": "Bundle state and invariants into classes using `__init__`, `self`, `@property`, class attributes vs instance attributes, and `@dataclass`.",
+      "estimatedMinutes": 45,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Instance `__dict__` vs Shared Class Attribute",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "class",
+        "__init__",
+        "self",
+        "dataclass",
+        "property",
+        "invariant",
+        "instance attribute",
+        "class attribute"
+      ]
+    },
+    {
+      "id": "py-18-inheritance-data-model",
+      "slug": "inheritance-protocols-data-model",
+      "order": 12,
+      "week": 7,
+      "title": "Composition, Inheritance, and Python's Data Model",
+      "shortDescription": "Understand dunder protocols (`__repr__`, `__eq__`, `__len__`, `__iter__`, `__enter__/__exit__`), composition vs inheritance, `super()`, and `abc` / `Protocol`.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect MRO & Custom Context Manager",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "dunder",
+        "__repr__",
+        "__eq__",
+        "__iter__",
+        "__enter__",
+        "__exit__",
+        "composition",
+        "super()",
+        "MRO"
+      ]
+    },
+    {
+      "id": "py-05-modules-packages",
+      "slug": "modules-packages-imports",
+      "order": 13,
+      "week": 7,
+      "title": "Modules, Packages, and the Import System",
+      "shortDescription": "Understand `sys.path`, `sys.modules` caching, `__name__ == '__main__'`, package `__init__.py`, relative vs absolute imports, and avoiding circular imports.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect `sys.modules` & `sys.path`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "import",
+        "sys.path",
+        "sys.modules",
+        "__name__",
+        "__main__",
+        "package",
+        "circular import"
+      ]
+    },
+    {
+      "id": "py-19-text-bytes-encodings",
+      "slug": "text-bytes-and-encodings",
+      "order": 14,
+      "week": 7,
+      "title": "Text (`str`), Raw `bytes`, and UTF-8 Encodings",
+      "shortDescription": "Separate Unicode code points (`str`) from raw byte sequences (`bytes`), decode/encode cleanly at I/O boundaries, and avoid Windows `cp1252` mojibake.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Measure UTF-8 Byte Lengths & Decode Errors",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "str",
+        "bytes",
+        "UTF-8",
+        "encode",
+        "decode",
+        "UnicodeDecodeError",
+        "cp1252",
+        "I/O"
+      ]
+    },
+    {
+      "id": "py-07-file-handling",
+      "slug": "file-handling-pathlib-io",
+      "order": 15,
+      "week": 8,
+      "title": "File Handling, `pathlib.Path`, and Streaming I/O",
+      "shortDescription": "Work safely with cross-platform file paths via `pathlib.Path`, `with open(...)` context managers, streaming line iteration, and atomic writes.",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Pathlib, In-Memory `StringIO`, and Streaming",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "pathlib",
+        "Path",
+        "open",
+        "with",
+        "encoding",
+        "utf-8",
+        "streaming",
+        "atomic write"
+      ]
+    },
+    {
+      "id": "py-20-json-csv",
+      "slug": "structured-data-json-csv",
+      "order": 16,
+      "week": 8,
+      "title": "Structured Data: JSON and CSV Pipelines",
+      "shortDescription": "Serialize, parse, and validate structured records with `json` and `csv` (`DictReader`, `DictWriter`, `newline=''`, `JSONDecodeError`, and type mapping).",
+      "estimatedMinutes": 40,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Quoted CSV & JSON Round-Trip",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "json",
+        "csv",
+        "DictReader",
+        "DictWriter",
+        "newline=''",
+        "JSONDecodeError",
+        "serialization"
+      ]
+    },
+    {
+      "id": "py-12-typing-pytest",
+      "slug": "type-hints-and-testing-pytest",
+      "order": 17,
+      "week": 8,
+      "title": "Type Hints, Static Checks, and Automated Testing",
+      "shortDescription": "Use PEP 484/604 type annotations (`list[str]`, `int | None`) for static clarity, and write deterministic unit tests with `unittest`/`pytest` patterns, fixtures, and edge-case assertions.",
+      "estimatedMinutes": 45,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect `__annotations__` & Run `unittest`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "type hints",
+        "pytest",
+        "unittest",
+        "assert",
+        "Optional",
+        "Union",
+        "fixture",
+        "edge case"
+      ]
+    },
+    {
+      "id": "py-10-logging-debugging",
+      "slug": "logging-and-debugging",
+      "order": 18,
+      "week": 8,
+      "title": "Structured Logging, Tracebacks, and Debugging",
+      "shortDescription": "Replace ad-hoc `print()` debugging with Python's `logging` module (levels, handlers, formatters, `logger.exception`), reading tracebacks bottom-up, and `pdb`/`breakpoint()`.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Capture `logging` & `logger.exception()` into `StringIO`",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "logging",
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "traceback",
+        "pdb",
+        "breakpoint"
+      ]
+    },
+    {
+      "id": "py-21-command-line-programs",
+      "slug": "command-line-programs-argparse",
+      "order": 19,
+      "week": 8,
+      "title": "Building Command-Line Programs with `argparse`",
+      "shortDescription": "Design Unix-friendly Python CLI tools with `argparse`, positional and `--flag` options, `stdin`/`stdout`/`stderr` separation, and meaningful exit codes.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Test `argparse` with `argv` Lists",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "argparse",
+        "CLI",
+        "exit code",
+        "stdout",
+        "stderr",
+        "main",
+        "subparsers"
+      ]
+    },
+    {
+      "id": "py-11-venv-dependencies",
+      "slug": "virtual-environments-and-dependencies",
+      "order": 20,
+      "week": 8,
+      "title": "Virtual Environments, `pip`, and Reproducible Dependencies",
+      "shortDescription": "Isolate project dependencies using `python -m venv`, understand `sys.prefix` and `pyproject.toml`/`requirements.txt` pinning, and troubleshoot Windows/WSL2 activation.",
+      "estimatedMinutes": 35,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Inspect `sys.prefix` & Parse Requirements",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "venv",
+        "pip",
+        "requirements.txt",
+        "pyproject.toml",
+        "sys.prefix",
+        "isolation",
+        "version pinning"
+      ]
+    },
+    {
+      "id": "py-08-http-rest-apis",
+      "slug": "http-requests-rest-apis",
+      "order": 21,
+      "week": 8,
+      "title": "HTTP Clients, REST APIs, and Defensive Network Handling",
+      "shortDescription": "Master HTTP client fundamentals—requests, methods, status codes, headers, URL query encoding, HTTPS/TLS, timeouts, retries, and JSON response validation.",
+      "estimatedMinutes": 45,
+      "practiceCount": 3,
+      "assessmentQuestionCount": 3,
+      "experimentTitle": "Mock HTTP Transport & URL Query Encoding",
+      "experimentRuntime": "pyodide",
+      "keywords": [
+        "HTTP",
+        "HTTPS",
+        "REST",
+        "API",
+        "status code",
+        "headers",
+        "Content-Type",
+        "timeout",
+        "urllib",
+        "query params"
+      ]
+    }
+  ],
+  "practicalExercisesCount": 63,
+  "interactiveExperimentsCount": 21,
+  "assessmentQuestionsCount": 63,
+  "glossaryTermsCount": 23,
+  "projects": [
+    {
+      "id": "python-capstone",
+      "title": "Personal Data Collector Capstone Project",
+      "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+      "milestoneCount": 8
+    }
+  ],
+  "keywords": [
+    "interpreter",
+    "CPython",
+    "bytecode",
+    "AST",
+    "SyntaxError",
+    "REPL",
+    "int",
+    "float",
+    "str",
+    "bool",
+    "None",
+    "operators",
+    "reference",
+    "aliasing",
+    "mutability",
+    "rebinding",
+    "copy",
+    "deepcopy",
+    "if",
+    "elif",
+    "for",
+    "while",
+    "break",
+    "continue"
+  ],
+  "version": "2.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "draft",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "python-programming-2.0.0.zip",
+    "downloadPath": "/downloads/python-programming-2.0.0.zip",
+    "sizeBytes": 142053,
+    "sha256": "54df1caa73528355e2df44fee81e2f652bfd786cc9d6b5e66a4c0c67c1bbc6ee",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-09T10:55:00.000Z"
+}

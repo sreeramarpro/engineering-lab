@@ -1,0 +1,14 @@
+{
+  "id": "operating-systems",
+  "slug": "operating-systems",
+  "title": "Operating Systems",
+  "description": "Understand Linux through WSL2 Ubuntu: filesystem trees, permissions, users, systemd services, environment configuration, and Unix CLI data pipelines.",
+  "order": 2,
+  "bookIds": [
+    "linux"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 3.6
+}

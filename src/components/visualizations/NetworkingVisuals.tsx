@@ -82,9 +82,9 @@ function IpSubnetVisual({ onInteract }: { onInteract: () => void }) {
 
       <div
         className="rounded border p-3 font-mono text-xs"
-        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
       >
-        <div className="mb-1 text-[10px] uppercase text-[#a3a3a3]">
+        <div className="mb-1 text-[10px] uppercase" style={{ color: 'var(--code-muted)' }}>
           32-bit Split (Bright = Network Prefix, Dim = Host Bits)
         </div>
         <div className="flex flex-wrap gap-1.5 break-all">
@@ -96,12 +96,16 @@ function IpSubnetVisual({ onInteract }: { onInteract: () => void }) {
                 .map((b, j) => (
                   <span
                     key={j}
-                    className={start + j < prefix ? 'font-bold text-white' : 'text-[#737373]'}
+                    className={start + j < prefix ? 'font-bold' : undefined}
+                    style={{
+                      color:
+                        start + j < prefix ? 'var(--code-keyword)' : 'var(--code-muted)',
+                    }}
                   >
                     {b}
                   </span>
                 ))}
-              {start < 24 && <span className="text-[#525252]">.</span>}
+              {start < 24 && <span style={{ color: 'var(--code-comment)' }}>.</span>}
             </span>
           ))}
         </div>
@@ -301,7 +305,7 @@ function HttpWireVisual({ onInteract }: { onInteract: () => void }) {
       <div className="grid gap-3 md:grid-cols-2 font-mono text-xs">
         <pre
           className="rounded border p-3"
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#f5f5f5' }}
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
         >
 {`${method} /v1/records HTTP/1.1
 Host: api.example.com
@@ -309,7 +313,7 @@ Accept: application/json${method === 'POST' ? '\nContent-Type: application/json\
         </pre>
         <pre
           className="rounded border p-3"
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: '#d4d4d4' }}
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-code)', color: 'var(--code-string)' }}
         >
 {`HTTP/1.1 ${code}
 Content-Type: application/json
