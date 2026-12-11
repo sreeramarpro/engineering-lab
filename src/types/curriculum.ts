@@ -330,6 +330,7 @@ export interface NoteEntry {
   lessonId?: string;
   title: string;
   content: string;
+  points?: string[];
   isQuestion: boolean;
   isDifficult: boolean;
   updatedAt: string;

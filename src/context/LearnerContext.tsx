@@ -31,6 +31,7 @@ import {
 } from '@/lib/theme/themes';
 import {
   appendActivity,
+  appendChapterNotePoint,
   computeTopicStatus,
   createBookmarkEntry,
   createInitialLearnerState,
@@ -119,6 +120,7 @@ interface LearnerContextValue {
     content: string;
     isQuestion: boolean;
     isDifficult: boolean;
+    preserveDraft?: boolean;
   }) => void;
   updateNote: (id: string, patch: Partial<NoteEntry>) => void;
   deleteNote: (id: string) => void;
@@ -1037,14 +1039,29 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       content: string;
       isQuestion: boolean;
       isDifficult: boolean;
+      preserveDraft?: boolean;
     }) => {
-      dirtyMaskRef.current.noteDraftDirty = false;
       commitImmediate((prev) => {
-        const note = createNoteEntry(params);
+        const chapterResult = params.lessonId
+          ? appendChapterNotePoint(prev.notes, {
+              lessonId: params.lessonId,
+              title: params.title,
+              content: params.content,
+              isQuestion: params.isQuestion,
+              isDifficult: params.isDifficult,
+            })
+          : null;
+        const notes = chapterResult?.notes ?? [createNoteEntry(params), ...prev.notes];
+        for (const id of chapterResult?.removedIds ?? []) {
+          dirtyMaskRef.current.deletedNoteIds.add(id);
+        }
+        if (!params.preserveDraft) {
+          dirtyMaskRef.current.noteDraftDirty = false;
+        }
         return {
           ...prev,
-          notes: [note, ...prev.notes],
-          noteDraft: null,
+          notes,
+          noteDraft: params.preserveDraft ? prev.noteDraft : null,
           ...appendActivity(
             prev,
             {
@@ -1063,12 +1080,38 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const updateNote = useCallback(
     (id: string, patch: Partial<NoteEntry>) => {
       dirtyMaskRef.current.deletedNoteIds.delete(id);
-      commitDebounced((prev) => ({
-        ...prev,
-        notes: prev.notes.map((n) =>
-          n.id === id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n
-        ),
-      }));
+      commitDebounced((prev) => {
+        const current = prev.notes.find((note) => note.id === id);
+        if (!current) return prev;
+        const consolidateChapterNotes =
+          Boolean(current.lessonId) && patch.points !== undefined;
+        const duplicateNotes = consolidateChapterNotes
+          ? prev.notes.filter(
+              (note) => note.lessonId === current.lessonId && note.id !== current.id
+            )
+          : [];
+        for (const note of duplicateNotes) {
+          dirtyMaskRef.current.deletedNoteIds.add(note.id);
+        }
+        const updatedNote: NoteEntry = {
+          ...current,
+          ...patch,
+          ...(patch.points !== undefined ? { content: patch.points.join('\n') } : {}),
+          updatedAt: new Date().toISOString(),
+        };
+        return {
+          ...prev,
+          notes: consolidateChapterNotes
+            ? [
+                updatedNote,
+                ...prev.notes.filter(
+                  (note) =>
+                    note.id !== current.id && note.lessonId !== current.lessonId
+                ),
+              ]
+            : prev.notes.map((note) => (note.id === id ? updatedNote : note)),
+        };
+      });
     },
     [commitDebounced]
   );

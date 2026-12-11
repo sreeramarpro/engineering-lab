@@ -19,11 +19,56 @@ import {
   scheduleNextReview,
 } from '../src/lib/revision/scheduler';
 import {
+  appendChapterNotePoint,
   createInitialLearnerState,
   mergeLearnerStates,
   migrateLearnerState,
 } from '../src/lib/storage/learnerStore';
 import type { Lesson } from '../src/types/curriculum';
+
+test('Chapter notes: append points into one chapter note and preserve them through storage sanitization', () => {
+  const legacyNotes = [
+    {
+      id: 'newer-note',
+      lessonId: 'chapter-1',
+      title: 'Chapter notes',
+      content: 'Second point',
+      isQuestion: false,
+      isDifficult: false,
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    },
+    {
+      id: 'older-note',
+      lessonId: 'chapter-1',
+      title: 'Older note',
+      content: 'First point',
+      isQuestion: true,
+      isDifficult: false,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ];
+  const appended = appendChapterNotePoint(legacyNotes, {
+    lessonId: 'chapter-1',
+    title: 'Chapter notes',
+    content: 'Selected passage',
+    isQuestion: false,
+    isDifficult: false,
+  });
+
+  assert.equal(appended.notes.length, 1);
+  assert.deepEqual(appended.notes[0].points, [
+    'First point',
+    'Second point',
+    'Selected passage',
+  ]);
+  assert.equal(appended.notes[0].content, 'First point\nSecond point\nSelected passage');
+  assert.deepEqual(appended.removedIds, ['older-note']);
+
+  const state = createInitialLearnerState();
+  state.notes = appended.notes;
+  const restored = migrateLearnerState(JSON.parse(JSON.stringify(state))).state;
+  assert.deepEqual(restored.notes[0].points, appended.notes[0].points);
+});
 
 test('Learning Time: route eligibility excludes browsing and counts only eligible study routes', () => {
   assert.equal(isEligibleLearningRoute('/lessons/py-14-names-objects-memory'), true);

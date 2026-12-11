@@ -1,15 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
   Bookmark,
-  BookOpen,
   Compass,
-  Cpu,
-  FolderGit2,
   FolderKanban,
   Globe,
   LayoutDashboard,
@@ -17,8 +14,6 @@ import {
   Menu,
   Search,
   Settings,
-  Terminal,
-  Code2,
   X,
 } from 'lucide-react';
 import { useLearner } from '@/context/LearnerContext';
@@ -34,24 +29,6 @@ interface AppShellProps {
   children: React.ReactNode;
   rightPanel?: React.ReactNode;
   currentCourseLabel?: string;
-}
-
-const BOOK_ICONS: Record<string, React.ReactNode> = {
-  code: <Code2 className="h-4 w-4" aria-hidden="true" />,
-  python: <Code2 className="h-4 w-4" aria-hidden="true" />,
-  terminal: <Terminal className="h-4 w-4" aria-hidden="true" />,
-  linux: <Terminal className="h-4 w-4" aria-hidden="true" />,
-  git: <FolderGit2 className="h-4 w-4" aria-hidden="true" />,
-  globe: <Globe className="h-4 w-4" aria-hidden="true" />,
-  networking: <Globe className="h-4 w-4" aria-hidden="true" />,
-  cpu: <Cpu className="h-4 w-4" aria-hidden="true" />,
-  cs: <Cpu className="h-4 w-4" aria-hidden="true" />,
-};
-
-function getBookIcon(iconKey?: string, id?: string): React.ReactNode {
-  if (iconKey && BOOK_ICONS[iconKey]) return BOOK_ICONS[iconKey];
-  if (id && BOOK_ICONS[id]) return BOOK_ICONS[id];
-  return <BookOpen className="h-4 w-4" aria-hidden="true" />;
 }
 
 export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellProps) {
@@ -70,7 +47,68 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
   const [bypassStartupError, setBypassStartupError] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const mobileNavOpen = mobileNavPath === pathname;
+  const mobileNavButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mobileNavDrawerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (mobileNavPath !== null && mobileNavPath !== pathname) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset route-scoped drawer state after navigation.
+      setMobileNavPath(null);
+    }
+  }, [mobileNavPath, pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+
+    const drawer = mobileNavDrawerRef.current;
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusableElements = () =>
+      Array.from(drawer?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
+
+    (focusableElements()[0] ?? drawer)?.focus();
+
+    const handleDrawerKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileNavPath(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !drawer) return;
+
+      const elements = focusableElements();
+      if (elements.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      const focusIsOutside = !drawer.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || focusIsOutside)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleDrawerKeyDown);
+    const openButton = mobileNavButtonRef.current;
+    return () => {
+      document.removeEventListener('keydown', handleDrawerKeyDown);
+      if (openButton?.isConnected && openButton.getClientRects().length > 0) {
+        openButton.focus();
+      }
+    };
+  }, [mobileNavOpen, setMobileNavPath]);
 
   const startupSummary = useMemo(
     () =>
@@ -83,8 +121,24 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
     [learnerHydrated, libraryHydrated, libraryError?.message, storageAvailable]
   );
 
-  const installedCourses = installedEngine.courses;
   const installedLessons = installedEngine.lessons;
+  const activeWindow =
+    currentCourseLabel ??
+    (pathname === '/'
+      ? 'DASHBOARD'
+      : pathname.startsWith('/catalog')
+        ? 'PUBLIC CATALOG'
+        : pathname.startsWith('/library')
+          ? 'BOOKSHELF'
+          : pathname.startsWith('/learning-paths')
+            ? 'LEARNING PATHS'
+            : pathname.startsWith('/projects')
+              ? 'PROJECTS'
+              : pathname.startsWith('/notes')
+                ? 'NOTES & BOOKMARKS'
+                : pathname.startsWith('/settings')
+                  ? 'SETTINGS & DATA'
+                  : 'ENGINEERING LAB');
 
   const masteryStats = useMemo(() => {
     const total = installedLessons.length;
@@ -109,30 +163,8 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   }, []);
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between p-3">
+    <div className="flex h-full flex-col justify-between p-3 lg:pt-14">
       <div className="space-y-5">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-md px-2.5 py-2 transition-colors hover:bg-[var(--bg-elevated)]"
-        >
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded border font-mono text-xs font-bold"
-            style={{
-              borderColor: 'var(--border-strong)',
-              backgroundColor: 'var(--btn-primary-bg)',
-              color: 'var(--btn-primary-fg)',
-            }}
-          >
-            EL
-          </span>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold tracking-tight">Engineering Lab</div>
-            <div className="truncate font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-              PHASE 1 · WORKSTATION
-            </div>
-          </div>
-        </Link>
-
         <nav aria-label="Primary workspace navigation" className="space-y-0.5">
           <SidebarLink
             href="/"
@@ -160,50 +192,6 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             label="Learning paths"
           />
         </nav>
-
-        <div className="space-y-1.5">
-          <div
-            className="px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            My Bookshelf
-          </div>
-          {installedCourses.length === 0 ? (
-            <Link
-              href="/library"
-              className="block rounded-md border border-dashed px-2.5 py-2 text-xs transition-colors hover:bg-[var(--bg-elevated)]"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {libraryHydrated ? 'No books installed — browse library →' : 'Loading library…'}
-            </Link>
-          ) : (
-            <nav aria-label="Installed books navigation" className="space-y-0.5">
-              {installedCourses.map((course) => {
-                const active =
-                  pathname === `/courses/${course.id}` ||
-                  (pathname.startsWith('/lessons/') &&
-                    installedLessons.some(
-                      (l) => pathname === `/lessons/${l.id}` && l.courseId === course.id
-                    ));
-                const courseLessons = installedLessons.filter((l) => l.courseId === course.id);
-                const done = courseLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
-                return (
-                  <SidebarLink
-                    key={course.id}
-                    href={`/courses/${course.id}`}
-                    active={active}
-                    icon={getBookIcon(course.iconKey, course.id)}
-                    label={course.shortTitle}
-                    badge={`${done}/${courseLessons.length}`}
-                  />
-                );
-              })}
-            </nav>
-          )}
-        </div>
 
         <div className="space-y-1.5">
           <div
@@ -283,106 +271,143 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
 
       {/* Top Navigation */}
       <header
-        className="sticky top-0 z-30 border-b px-2.5 py-2.5 sm:px-4"
+        className="sticky top-0 z-30 min-h-[68px] border-b px-3 py-3 sm:px-5"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-surface)',
         }}
       >
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 sm:gap-3">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileNavPath(pathname)}
-              aria-label="Open navigation menu"
-              className="inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-md border sm:min-h-[34px] sm:min-w-[34px] lg:hidden"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div className="flex min-w-0 items-center gap-2">
+        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:flex sm:min-h-10 sm:justify-between sm:gap-3">
+          <div className="col-start-1 row-span-2 flex min-w-0 flex-col justify-center gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <Link href="/" className="flex shrink-0 items-center gap-2.5">
               <span
-                className="max-w-[84px] truncate font-mono text-xs font-semibold tracking-tight sm:max-w-none"
+                className="flex h-8 w-8 items-center justify-center rounded-md border font-mono text-xs font-bold"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                EL
+              </span>
+              <span
+                className="font-sans text-base font-bold tracking-[-0.035em] sm:text-xl"
                 style={{ color: 'var(--text-primary)' }}
               >
-                {currentCourseLabel ?? 'PHASE 1'}
+                Engineering Lab
               </span>
-              <span
-                className="hidden whitespace-nowrap text-xs md:inline"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                · Python 3.14 · WSL2 · Git
-              </span>
-            </div>
+            </Link>
+            <span
+              className="hidden h-7 w-px shrink-0 sm:block"
+              style={{ backgroundColor: 'var(--border-subtle)' }}
+            />
+            <span
+              className="min-w-0 truncate font-mono text-[10px] font-semibold tracking-wide sm:text-xs"
+              style={{ color: 'var(--text-secondary)' }}
+              aria-live="polite"
+            >
+              {activeWindow}
+            </span>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search curriculum"
-              className="flex min-h-[32px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:w-full sm:max-w-[260px] sm:shrink sm:justify-between sm:gap-2 sm:px-2.5"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-elevated)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden truncate sm:inline">Search…</span>
-              </span>
-              <kbd
-                className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
+          <div className="col-start-2 row-span-2 flex flex-col items-end justify-between gap-2 sm:flex-row sm:items-center sm:justify-end">
+            <div className="flex items-center gap-1.5 sm:order-2 sm:gap-2.5">
+              <div
+                className="hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] lg:flex"
                 style={{
                   borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
+                  backgroundColor: 'var(--bg-elevated)',
+                }}
+              >
+                <span style={{ color: 'var(--text-secondary)' }}>Mastery</span>
+                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {masteryStats.pct}%
+                </span>
+              </div>
+              <ThemeToggle />
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 sm:order-1 sm:gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search curriculum"
+                className="flex min-h-[32px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:w-full sm:max-w-[260px] sm:shrink sm:justify-between sm:gap-2 sm:px-2.5"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-elevated)',
                   color: 'var(--text-secondary)',
                 }}
               >
-                Ctrl K
-              </kbd>
-            </button>
-
-            <SaveStatusIndicator />
-
-            <div
-              className="hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] lg:flex"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-elevated)',
-              }}
-            >
-              <span style={{ color: 'var(--text-secondary)' }}>Mastery</span>
-              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {masteryStats.pct}%
-              </span>
+                <span className="flex items-center gap-2 truncate">
+                  <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden truncate sm:inline">Search…</span>
+                </span>
+                <kbd
+                  className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  Ctrl K
+                </kbd>
+              </button>
+              <SaveStatusIndicator />
             </div>
-
-            <ThemeToggle />
           </div>
         </div>
       </header>
 
+      <button
+        type="button"
+        ref={mobileNavButtonRef}
+        onClick={() => setMobileNavPath(pathname)}
+        aria-label="Open navigation menu"
+        aria-expanded={mobileNavOpen}
+        className="fixed left-3 top-[100px] z-40 inline-flex h-9 w-9 items-center justify-center rounded-lg border shadow-md transition-colors hover:bg-[var(--bg-elevated)] sm:top-[76px] lg:hidden"
+        style={{
+          borderColor: 'var(--border-strong)',
+          backgroundColor: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <Menu className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setSidebarOpen((open) => !open)}
+        aria-label={sidebarOpen ? 'Hide navigation menu' : 'Show navigation menu'}
+        aria-expanded={sidebarOpen}
+        className="fixed left-3 top-[76px] z-40 hidden h-9 w-9 items-center justify-center rounded-lg border shadow-md transition-colors hover:bg-[var(--bg-elevated)] lg:inline-flex"
+        style={{
+          borderColor: 'var(--border-strong)',
+          backgroundColor: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <Menu className="h-4 w-4" aria-hidden="true" />
+      </button>
+
       {/* Main Three-Column Workspace */}
       <div className="mx-auto flex w-full max-w-[1600px] flex-1">
         {/* Desktop Sidebar */}
-        <aside
-          className="custom-scroll hidden w-60 shrink-0 border-r lg:block"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-surface)',
-            height: 'calc(100dvh - 53px)',
-            position: 'sticky',
-            top: '53px',
-            overflowY: 'auto',
-          }}
-        >
-          {navContent}
-        </aside>
+        {sidebarOpen && (
+          <aside
+            className="custom-scroll hidden w-60 shrink-0 border-r lg:block"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-surface)',
+              height: 'calc(100dvh - 68px)',
+              position: 'sticky',
+              top: '68px',
+              overflowY: 'auto',
+            }}
+          >
+            {navContent}
+          </aside>
+        )}
 
         {/* Central Content */}
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
@@ -422,9 +447,9 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--bg-surface)',
-              height: 'calc(100dvh - 53px)',
+              height: 'calc(100dvh - 68px)',
               position: 'sticky',
-              top: '53px',
+              top: '68px',
               overflowY: 'auto',
             }}
           >
@@ -442,6 +467,11 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             aria-hidden="true"
           />
           <div
+            ref={mobileNavDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            tabIndex={-1}
             className="custom-scroll relative z-10 flex h-full w-72 flex-col overflow-y-auto border-r"
             style={{
               borderColor: 'var(--border-strong)',

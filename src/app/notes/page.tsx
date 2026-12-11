@@ -1,9 +1,10 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Bookmark, BookOpen, Flag, HelpCircle, Plus, Search, Trash2 } from 'lucide-react';
+import type { NoteEntry } from '@/types/curriculum';
 import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
@@ -13,7 +14,9 @@ function NotesContent() {
   const searchParams = useSearchParams();
   const {
     state,
+    hydrated,
     addNote,
+    updateNote,
     saveNoteDraft,
     deleteNote,
     toggleBookmark,
@@ -40,6 +43,28 @@ function NotesContent() {
     [installedEngine.lessons, state]
   );
   const dueOrOverdueCount = scheduledRevisionItems.filter((i) => i.status !== 'upcoming').length;
+  const noteGroups = useMemo(() => {
+    const groups = new Map<string, { key: string; notes: NoteEntry[]; points: string[] }>();
+    for (const note of state.notes) {
+      const key = note.lessonId ? `lesson:${note.lessonId}` : `note:${note.id}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.notes.push(note);
+        if (note.lessonId) {
+          existing.points.push(...(note.points ?? (note.content ? [note.content] : [])));
+        }
+      } else {
+        groups.set(key, {
+          key,
+          notes: [note],
+          points: note.lessonId
+            ? [...(note.points ?? (note.content ? [note.content] : []))]
+            : [],
+        });
+      }
+    }
+    return Array.from(groups.values());
+  }, [state.notes]);
 
   const revisionQueue = useMemo(() => {
     const incorrectExercises: { lessonId: string; lessonTitle: string; exId: string; exTitle: string; attempts: number }[] = [];
@@ -86,8 +111,17 @@ function NotesContent() {
   const [noteTitle, setNoteTitle] = useState(() => generalDraft?.title ?? '');
   const [noteContent, setNoteContent] = useState(() => generalDraft?.content ?? '');
   const [isQuestion, setIsQuestion] = useState(() => generalDraft?.isQuestion ?? false);
+  const noteDraftTouchedRef = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || noteDraftTouchedRef.current) return;
+    setNoteTitle(generalDraft?.title ?? '');
+    setNoteContent(generalDraft?.content ?? '');
+    setIsQuestion(generalDraft?.isQuestion ?? false);
+  }, [generalDraft, hydrated]);
 
   const handleDraftChange = (title: string, content: string, q: boolean) => {
+    noteDraftTouchedRef.current = true;
     setNoteTitle(title);
     setNoteContent(content);
     setIsQuestion(q);
@@ -143,7 +177,7 @@ function NotesContent() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: 'notes', label: `Notes & Questions (${state.notes.length})` },
+              { id: 'notes', label: `Notes & Questions (${noteGroups.length})` },
               {
                 id: 'revision',
                 label: `Revision Queue (${dueOrOverdueCount} due · ${scheduledRevisionItems.length} total)`,
@@ -230,7 +264,7 @@ function NotesContent() {
             </form>
 
             <div className="space-y-3">
-              {state.notes.length === 0 ? (
+              {noteGroups.length === 0 ? (
                 <div
                   className="rounded-lg border p-6 text-center text-sm"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
@@ -238,13 +272,14 @@ function NotesContent() {
                   No notes yet. Add one here or directly inside any lesson&apos;s right-hand panel.
                 </div>
               ) : (
-                state.notes.map((note) => {
+                noteGroups.map((group) => {
+                  const note = group.notes[0];
                   const linkedLesson = note.lessonId
                     ? installedEngine.getLessonById(note.lessonId)
                     : null;
                   return (
                     <div
-                      key={note.id}
+                      key={group.key}
                       className="rounded-lg border p-4"
                       style={{
                         borderColor: 'var(--border-subtle)',
@@ -253,14 +288,27 @@ function NotesContent() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          {note.isQuestion && (
+                          {group.notes.some((entry) => entry.isQuestion) && (
                             <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                           )}
-                          <h3 className="text-sm font-semibold">{note.title}</h3>
+                          <input
+                            type="text"
+                            value={note.title}
+                            onChange={(event) =>
+                              updateNote(note.id, { title: event.target.value })
+                            }
+                            aria-label="Edit note title"
+                            className="min-w-0 flex-1 rounded border px-2 py-1 text-sm font-semibold"
+                            style={{
+                              borderColor: 'var(--border-subtle)',
+                              backgroundColor: 'var(--bg-elevated)',
+                              color: 'var(--text-primary)',
+                            }}
+                          />
                         </div>
                         <button
                           type="button"
-                          onClick={() => deleteNote(note.id)}
+                          onClick={() => group.notes.forEach((entry) => deleteNote(entry.id))}
                           aria-label={`Delete note ${note.title}`}
                           className="rounded p-1 hover:bg-[var(--bg-elevated)]"
                           style={{ color: 'var(--text-secondary)' }}
@@ -268,12 +316,89 @@ function NotesContent() {
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
-                      <p
-                        className="mt-2 whitespace-pre-wrap text-sm"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        {note.content}
-                      </p>
+                      {note.lessonId ? (
+                        <details className="mt-3 rounded border" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <summary
+                            className="cursor-pointer px-3 py-2 text-xs font-medium"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            Open chapter note · {group.points.length} {group.points.length === 1 ? 'point' : 'points'}
+                          </summary>
+                          <div className="space-y-3 border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                            {group.points.map((point, index) => (
+                              <div key={`${group.key}-point-${index}`} className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                  <label
+                                    htmlFor={`${group.key}-point-${index}`}
+                                    className="font-mono text-[10px] uppercase tracking-wide"
+                                    style={{ color: 'var(--text-secondary)' }}
+                                  >
+                                    Point {index + 1}
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateNote(note.id, {
+                                        points: group.points.filter(
+                                          (_, pointIndex) => pointIndex !== index
+                                        ),
+                                      })
+                                    }
+                                    aria-label={`Remove point ${index + 1}`}
+                                    title={`Remove point ${index + 1}`}
+                                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs hover:bg-[var(--bg-elevated)]"
+                                    style={{ color: 'var(--text-secondary)' }}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Remove
+                                  </button>
+                                </div>
+                                <textarea
+                                  id={`${group.key}-point-${index}`}
+                                  value={point}
+                                  onChange={(event) => {
+                                    const points = [...group.points];
+                                    points[index] = event.target.value;
+                                    updateNote(note.id, { points });
+                                  }}
+                                  rows={Math.min(6, Math.max(2, point.split('\n').length))}
+                                  className="w-full rounded border px-3 py-2 text-sm"
+                                  style={{
+                                    borderColor: 'var(--border-subtle)',
+                                    backgroundColor: 'var(--bg-elevated)',
+                                    color: 'var(--text-primary)',
+                                  }}
+                                />
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => updateNote(note.id, { points: [...group.points, ''] })}
+                              className="inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium"
+                              style={{
+                                borderColor: 'var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              Add point
+                            </button>
+                          </div>
+                        </details>
+                      ) : (
+                        <textarea
+                          value={note.content}
+                          onChange={(event) => updateNote(note.id, { content: event.target.value })}
+                          aria-label="Edit note content"
+                          rows={4}
+                          className="mt-3 w-full rounded border px-3 py-2 text-sm"
+                          style={{
+                            borderColor: 'var(--border-subtle)',
+                            backgroundColor: 'var(--bg-elevated)',
+                            color: 'var(--text-primary)',
+                          }}
+                        />
+                      )}
                       {note.lessonId && (
                         <Link
                           href={`/lessons/${note.lessonId}`}

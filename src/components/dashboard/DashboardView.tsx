@@ -142,6 +142,79 @@ export function DashboardView() {
   ]);
 
   const maxWeeklyCount = Math.max(1, ...stats.last7Days.map((d) => d.count));
+  const progressSummary = (
+    <section
+      aria-label="Progress and active learning summary"
+      className="overflow-hidden rounded-lg border"
+      style={{
+        borderColor: 'var(--border-subtle)',
+        backgroundColor: 'var(--bg-surface)',
+      }}
+    >
+      <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+        <MetricCell
+          label="Installed Mastery"
+          value={`${stats.overallPct}%`}
+          detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced · ${stats.inProgress} active`}
+        />
+        <MetricCell
+          label="Bookshelf"
+          value={`${installedBooks.length}/${catalogBooks.length}`}
+          detail={
+            stats.currentWeekObj
+              ? `Active focus: Week ${stats.currentWeekObj.week}`
+              : 'Manage in Library'
+          }
+        />
+        <MetricCell
+          label="Capstone Milestones"
+          value={
+            milestones.length > 0
+              ? `${stats.capstoneDone}/${milestones.length}`
+              : 'Python book'
+          }
+          detail={
+            milestones.length > 0
+              ? 'Personal Data Collector'
+              : 'Install Python book to unlock'
+          }
+        />
+        <MetricCell
+          label="Practice Problems"
+          value={
+            bookProblems.length > 0
+              ? `${stats.csSolved}/${bookProblems.length}`
+              : 'CS book'
+          }
+          detail={
+            bookProblems.length > 0
+              ? 'Algorithms & systems drills'
+              : 'Install CS book to unlock'
+          }
+        />
+      </div>
+      <div
+        className="grid divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <MetricCell
+          label="Active Learning · Today"
+          value={formatDurationCompact(getTodayLearningSeconds(state.learningTime))}
+          detail="Active study today"
+        />
+        <MetricCell
+          label="Active Learning · 7 Days"
+          value={formatDurationCompact(getWeeklyLearningSeconds(state.learningTime))}
+          detail="Rolling weekly total"
+        />
+        <MetricCell
+          label="Active Learning · Lifetime"
+          value={formatDurationCompact(state.learningTime?.totalActiveSeconds ?? 0)}
+          detail={`${state.learningTime?.sessions.length ?? 0} recorded sessions`}
+        />
+      </div>
+    </section>
+  );
 
   return (
     <AppShell currentCourseLabel="DASHBOARD">
@@ -194,6 +267,8 @@ export function DashboardView() {
           )}
         </header>
 
+        {progressSummary}
+
         {/* Empty Library Onboarding State */}
         {libraryHydrated && installedCourses.length === 0 ? (
           <section
@@ -232,57 +307,6 @@ export function DashboardView() {
           </section>
         ) : (
           <>
-            {/* Monochrome Metric Strip */}
-            <section
-              aria-label="Progress summary"
-              className="grid divide-y rounded-lg border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <MetricCell
-                label="Installed Mastery"
-                value={`${stats.overallPct}%`}
-                detail={`${stats.mastered}/${stats.totalLessons} mastered · ${stats.practiced} practiced · ${stats.inProgress} active`}
-              />
-              <MetricCell
-                label="Bookshelf"
-                value={`${installedBooks.length}/${catalogBooks.length}`}
-                detail={
-                  stats.currentWeekObj
-                    ? `Active focus: Week ${stats.currentWeekObj.week}`
-                    : 'Manage in Library'
-                }
-              />
-              <MetricCell
-                label="Capstone Milestones"
-                value={
-                  milestones.length > 0
-                    ? `${stats.capstoneDone}/${milestones.length}`
-                    : 'Python book'
-                }
-                detail={
-                  milestones.length > 0
-                    ? 'Personal Data Collector'
-                    : 'Install Python book to unlock'
-                }
-              />
-              <MetricCell
-                label="Practice Problems"
-                value={
-                  bookProblems.length > 0
-                    ? `${stats.csSolved}/${bookProblems.length}`
-                    : 'CS book'
-                }
-                detail={
-                  bookProblems.length > 0
-                    ? 'Algorithms & systems drills'
-                    : 'Install CS book to unlock'
-                }
-              />
-            </section>
-
             {/* Current Focus & Recommended Next */}
             {stats.recommendedNext && (
               <section
@@ -622,39 +646,15 @@ export function DashboardView() {
           </div>
         </section>
 
-        {/* Active Learning Time Analytics */}
-        <section className="space-y-4 border-t pt-8" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+        {/* Active learning detail */}
+        {(state.learningTime?.totalActiveSeconds ?? 0) > 0 && (
+          <section className="space-y-4 border-t pt-8" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
-              <h2 className="text-base font-semibold">Active Learning Time</h2>
+              <h2 className="text-base font-semibold">Study Time Breakdown</h2>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Measures active study inside lessons, labs, and capstone exercises only (pauses on tab hide, 2m idle, or browsing).
+                Active study is counted inside lessons, labs, and capstone exercises only; it pauses on tab hide, after 2 minutes idle, and while browsing.
               </p>
             </div>
-          </div>
-
-          <div
-            className="grid divide-y rounded-lg border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
-          >
-            <MetricCell
-              label="Today"
-              value={formatDurationCompact(getTodayLearningSeconds(state.learningTime))}
-              detail="Active study today"
-            />
-            <MetricCell
-              label="Last 7 Days"
-              value={formatDurationCompact(getWeeklyLearningSeconds(state.learningTime))}
-              detail="Rolling weekly total"
-            />
-            <MetricCell
-              label="Lifetime"
-              value={formatDurationCompact(state.learningTime?.totalActiveSeconds ?? 0)}
-              detail={`${state.learningTime?.sessions.length ?? 0} recorded sessions`}
-            />
-          </div>
-
-          {(state.learningTime?.totalActiveSeconds ?? 0) > 0 && (
             <div className="grid gap-6 md:grid-cols-2">
               <div
                 className="space-y-2 rounded-lg border p-4 text-xs"
@@ -715,8 +715,8 @@ export function DashboardView() {
                 </ul>
               </div>
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         <footer
           className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs"

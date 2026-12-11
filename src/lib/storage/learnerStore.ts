@@ -175,6 +175,9 @@ function sanitizeNotes(raw: unknown): NoteEntry[] {
       lessonId: typeof item.lessonId === 'string' ? item.lessonId : undefined,
       title: typeof item.title === 'string' ? item.title : 'Note',
       content: item.content,
+      points: Array.isArray(item.points)
+        ? item.points.filter((point): point is string => typeof point === 'string')
+        : undefined,
       isQuestion: Boolean(item.isQuestion),
       isDifficult: Boolean(item.isDifficult),
       updatedAt:
@@ -1270,6 +1273,52 @@ export function createNoteEntry(params: {
     isQuestion: params.isQuestion,
     isDifficult: params.isDifficult,
     updatedAt: new Date().toISOString(),
+  };
+}
+
+export function appendChapterNotePoint(
+  notes: NoteEntry[],
+  params: {
+    lessonId: string;
+    title: string;
+    content: string;
+    isQuestion: boolean;
+    isDifficult: boolean;
+  }
+): { notes: NoteEntry[]; removedIds: string[] } {
+  const chapterNotes = notes.filter((note) => note.lessonId === params.lessonId);
+  if (chapterNotes.length === 0) {
+    const note = createNoteEntry(params);
+    return {
+      notes: [{ ...note, points: [params.content] }, ...notes],
+      removedIds: [],
+    };
+  }
+
+  const orderedNotes = [...chapterNotes].sort((a, b) =>
+    a.updatedAt.localeCompare(b.updatedAt)
+  );
+  const points = orderedNotes.flatMap((note) =>
+    note.points ?? (note.content ? [note.content] : [])
+  );
+  points.push(params.content);
+
+  const primaryNote = chapterNotes[0];
+  const mergedNote: NoteEntry = {
+    ...primaryNote,
+    points,
+    content: points.join('\n'),
+    isQuestion: chapterNotes.some((note) => note.isQuestion) || params.isQuestion,
+    isDifficult: chapterNotes.some((note) => note.isDifficult) || params.isDifficult,
+    updatedAt: new Date().toISOString(),
+  };
+  const removedIds = chapterNotes
+    .filter((note) => note.id !== primaryNote.id)
+    .map((note) => note.id);
+
+  return {
+    notes: [mergedNote, ...notes.filter((note) => note.lessonId !== params.lessonId)],
+    removedIds,
   };
 }
 

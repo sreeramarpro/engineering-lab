@@ -199,7 +199,7 @@ export function PackImportPanel() {
   return (
     <section
       aria-labelledby="import-zip-heading"
-      className="space-y-4 rounded-lg border p-5"
+      className="flex h-full flex-col space-y-4 rounded-xl border p-5"
       style={{
         borderColor: 'var(--border-subtle)',
         backgroundColor: 'var(--bg-surface)',
@@ -316,7 +316,7 @@ export function PackImportPanel() {
           }}
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => void onDrop(e)}
-          className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-6 text-center transition-colors"
+          className="flex min-h-28 flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-6 text-center transition-colors"
           style={{
             borderColor: dragOver ? 'var(--text-primary)' : 'var(--border-strong)',
             backgroundColor: dragOver ? 'var(--bg-elevated)' : 'var(--bg-canvas)',

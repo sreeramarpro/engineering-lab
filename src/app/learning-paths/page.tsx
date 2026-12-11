@@ -121,7 +121,11 @@ export default function LearningPathsPage() {
                       return (
                         <Link
                           key={lid}
-                          href="/library"
+                          href={
+                            ownerBook
+                              ? `/library#book-${ownerBook.bookId}`
+                              : '/library#available-books'
+                          }
                           className="flex items-center justify-between gap-2 rounded-md border border-dashed p-3 transition-colors hover:bg-[var(--bg-elevated)]"
                           style={{
                             borderColor: 'var(--border-subtle)',
@@ -137,7 +141,7 @@ export default function LearningPathsPage() {
                           </div>
                           <span className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px]" style={{ borderColor: 'var(--border-subtle)' }}>
                             <Lock className="h-3 w-3" aria-hidden="true" />
-                            Install
+                            View book to install
                           </span>
                         </Link>
                       );

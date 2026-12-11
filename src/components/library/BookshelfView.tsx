@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -57,6 +57,14 @@ export function BookshelfView() {
   const [pendingUninstall, setPendingUninstall] = useState<CatalogBookEntry | null>(null);
   const uninstallDialogRef = useRef<HTMLDialogElement | null>(null);
 
+  useEffect(() => {
+    if (!libraryHydrated) return;
+    const targetId = window.location.hash.slice(1);
+    if (targetId.startsWith('book-')) {
+      document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
+    }
+  }, [libraryHydrated]);
+
   const openUninstallDialog = (book: CatalogBookEntry) => {
     setPendingUninstall(book);
     uninstallDialogRef.current?.showModal();
@@ -98,6 +106,22 @@ export function BookshelfView() {
     [catalogBooks, query]
   );
 
+  const bookshelfPackGroups = useMemo(
+    () =>
+      catalogPacks
+        .map((entry) => ({
+          entry,
+          books: myBookshelfEntries.filter((book) =>
+            entry.installedBookIds.includes(book.bookId)
+          ),
+        }))
+        .filter((group) => group.books.length > 0),
+    [catalogPacks, myBookshelfEntries]
+  );
+  const groupedBookIds = new Set(bookshelfPackGroups.flatMap((group) => group.books.map((book) => book.bookId)));
+  const standaloneBooks = myBookshelfEntries.filter((book) => !groupedBookIds.has(book.bookId));
+  const availablePackEntries = catalogPacks.filter((entry) => entry.installedBookIds.length === 0);
+
   const getSavedChaptersForBook = (book: CatalogBookEntry) => {
     const allBookChapterIds = new Set(
       book.manifest.modules.flatMap((m) => m.chapterIds)
@@ -105,43 +129,92 @@ export function BookshelfView() {
     return Object.keys(state.lessonProgress).filter((lid) => allBookChapterIds.has(lid));
   };
 
+  const renderBookCard = (book: CatalogBookEntry) => {
+    const busy = busyBookIds.includes(book.bookId);
+    const savedChapters = getSavedChaptersForBook(book);
+    const masteredCount = savedChapters.filter(
+      (lid) => state.lessonProgress[lid]?.status === 'mastered'
+    ).length;
+
+    return (
+      <BookCatalogCard
+        key={book.bookId}
+        book={book}
+        busy={busy}
+        opKind={bookOpStatus[book.bookId]}
+        savedChapterCount={savedChapters.length}
+        masteredCount={masteredCount}
+        onInstall={() => void installBook(book.bookId)}
+        onReinstall={() => void installBook(book.bookId, { allowReinstall: true })}
+        onRequestUninstall={() => openUninstallDialog(book)}
+      />
+    );
+  };
+
+  const bookFilters = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border px-3 py-2"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-surface)',
+        }}
+      >
+        <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-secondary)' }} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filter books by title, subject, or learning outcome…"
+          aria-label="Filter library books"
+          className="w-full bg-transparent text-sm outline-none"
+        />
+      </div>
+
+      <div
+        className="inline-flex rounded-md border p-0.5 text-xs"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-elevated)',
+        }}
+        role="group"
+        aria-label="Filter bookshelf visibility"
+      >
+        {(
+          [
+            { id: 'all', label: `All (${catalogBooks.length})` },
+            { id: 'installed', label: `My Bookshelf (${installedBooks.length})` },
+            {
+              id: 'available',
+              label: `Available (${Math.max(0, catalogBooks.length - installedBooks.length)})`,
+            },
+          ] as const
+        ).map((tab) => {
+          const active = filterMode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterMode(tab.id)}
+              aria-pressed={active}
+              className="min-h-[34px] rounded px-2.5 py-1 font-medium transition-colors"
+              style={{
+                backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
+                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                border: active ? '1px solid var(--border-subtle)' : '1px solid transparent',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <AppShell currentCourseLabel="BOOKSHELF & LIBRARY">
       <div className="mx-auto max-w-5xl space-y-8">
-        {/* Header */}
-        <header className="space-y-2 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div
-            className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            <Library className="h-4 w-4" aria-hidden="true" />
-            <span>Personal Technical Library · IndexedDB Local Storage</span>
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Bookshelf &amp; Local Library
-            </h1>
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <span>
-                {libraryHydrated
-                  ? `${installedBooks.length} installed · ${catalogBooks.length} in local catalog`
-                  : 'Reading IndexedDB…'}
-              </span>
-              <Link
-                href="/catalog"
-                className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] hover:bg-[var(--bg-elevated)]"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-              >
-                Public Catalog
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Engineering Lab stores installed curriculum books inside your browser&apos;s IndexedDB library, kept strictly separate from your saved learner progress, notes, and bookmarks.
-          </p>
-        </header>
-
         {/* Storage Availability Warning / Library Error Banner */}
         {libraryHydrated && !storageAvailable && (
           <div
@@ -236,186 +309,51 @@ export function BookshelfView() {
           </div>
         )}
 
-        {/* Offline Curriculum ZIP Importer */}
-        <PackImportPanel />
-
-        {/* Pack Overview */}
-        {catalogPacks.map((entry) => {
-          const packBusy = busyPackIds.includes(entry.pack.id);
-          return (
-            <section
-              key={entry.pack.id}
-              aria-label={entry.pack.title}
-              className="rounded-lg border p-5"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                    <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="uppercase tracking-wider">CURRICULUM PACK</span>
-                    <span>·</span>
-                    <span>v{entry.pack.packageVersion}</span>
-                    <span>·</span>
-                    <span>schema v{entry.pack.schemaVersion}</span>
-                    <span>·</span>
-                    <span>{entry.installedBookIds.length}/{entry.bookIds.length} installed</span>
-                  </div>
-                  <h2 className="text-lg font-semibold">{entry.pack.title}</h2>
-                  <p className="max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    {entry.pack.description}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {entry.pack.books.map((ref) => {
-                      const isInst = entry.installedBookIds.includes(ref.bookId);
-                      const matched = catalogBooks.find((b) => b.bookId === ref.bookId);
-                      return (
-                        <span
-                          key={ref.bookId}
-                          className="rounded border px-2 py-0.5 font-mono text-[11px]"
-                          style={{
-                            borderColor: isInst ? 'var(--border-strong)' : 'var(--border-subtle)',
-                            backgroundColor: isInst ? 'var(--bg-elevated)' : 'transparent',
-                            color: isInst ? 'var(--text-primary)' : 'var(--text-secondary)',
-                          }}
-                        >
-                          {matched?.shortTitle ?? ref.bookId} {isInst ? '✓' : ''}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  {entry.allInstalled ? (
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2 font-mono text-xs"
-                      style={{
-                        borderColor: 'var(--status-success)',
-                        backgroundColor: 'var(--status-success-bg)',
-                        color: 'var(--status-success)',
-                      }}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      All {entry.bookIds.length} Books Installed
-                    </span>
-                  ) : (
-                    <div className="space-y-2 text-right">
-                      <button
-                        type="button"
-                        disabled={packBusy || !libraryHydrated}
-                        onClick={() => void installPack(entry.pack.id)}
-                        className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-60"
-                        style={{
-                          backgroundColor: 'var(--btn-primary-bg)',
-                          color: 'var(--btn-primary-fg)',
-                        }}
-                      >
-                        {packBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        {packBusy && packInstallProgress?.packId === entry.pack.id
-                          ? `Installing ${packInstallProgress.currentBookTitle} (${packInstallProgress.currentIndex}/${packInstallProgress.total})…`
-                          : packBusy
-                            ? 'Installing Pack…'
-                            : `Install ${entry.installedBookIds.length === 0 ? 'All Pack Books' : 'Remaining Books'} (${entry.bookIds.length - entry.installedBookIds.length})`}
-                      </button>
-                      {packBusy && packInstallProgress?.packId === entry.pack.id && (
-                        <div className="space-y-1">
-                          <div
-                            role="progressbar"
-                            aria-label="Pack installation progress"
-                            aria-valuemin={0}
-                            aria-valuemax={packInstallProgress.total}
-                            aria-valuenow={packInstallProgress.currentIndex}
-                            className="h-1.5 w-full overflow-hidden rounded-full"
-                            style={{ backgroundColor: 'var(--bg-elevated)' }}
-                          >
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{
-                                width: `${Math.round((packInstallProgress.currentIndex / packInstallProgress.total) * 100)}%`,
-                                backgroundColor: 'var(--text-primary)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-
-        {/* Search & Filter Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border px-3 py-2"
+        <div className="grid items-stretch gap-4 lg:grid-cols-2">
+          <section
+            className="flex h-full flex-col justify-between gap-5 rounded-xl border p-5"
             style={{
               borderColor: 'var(--border-subtle)',
               backgroundColor: 'var(--bg-surface)',
             }}
           >
-            <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-secondary)' }} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter books by title, subject, or learning outcome…"
-              aria-label="Filter library books"
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </div>
-
-          <div
-            className="inline-flex rounded-md border p-0.5 text-xs"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-elevated)',
-            }}
-            role="group"
-            aria-label="Filter bookshelf visibility"
-          >
-            {(
-              [
-                { id: 'all', label: `All (${catalogBooks.length})` },
-                { id: 'installed', label: `My Bookshelf (${installedBooks.length})` },
-                {
-                  id: 'available',
-                  label: `Available (${Math.max(0, catalogBooks.length - installedBooks.length)})`,
-                },
-              ] as const
-            ).map((tab) => {
-              const active = filterMode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterMode(tab.id)}
-                  aria-pressed={active}
-                  className="min-h-[34px] rounded px-2.5 py-1 font-medium transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
-                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    border: active ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+            <div className="space-y-3">
+              <div
+                className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <Library className="h-4 w-4" aria-hidden="true" />
+                <span>Personal Technical Library · IndexedDB Local Storage</span>
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                Bookshelf &amp; Local Library
+              </h1>
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Installed books stay in your browser&apos;s IndexedDB, separate from learner
+                progress, notes, and bookmarks.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {libraryHydrated
+                  ? `${installedBooks.length} installed · ${catalogBooks.length} in local catalog`
+                  : 'Reading IndexedDB…'}
+              </span>
+              <Link
+                href="/catalog"
+                className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] hover:bg-[var(--bg-elevated)]"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              >
+                Public Catalog
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+          <PackImportPanel />
         </div>
 
         {/* SECTION 1: MY BOOKSHELF (Installed Books) */}
-        {(filterMode === 'all' || filterMode === 'installed') && (
+        {filterMode !== 'available' ? (
           <section aria-labelledby="my-bookshelf-heading" className="space-y-4">
             <div className="flex items-baseline justify-between border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               <h2 id="my-bookshelf-heading" className="text-lg font-semibold">
@@ -425,6 +363,8 @@ export function BookshelfView() {
                 {myBookshelfEntries.length} book(s) ready to read
               </span>
             </div>
+
+            {bookFilters}
 
             {!libraryHydrated ? (
               <BookshelfSkeleton />
@@ -446,41 +386,174 @@ export function BookshelfView() {
                 </div>
                 <p className="max-w-2xl text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {installedBooks.length === 0
-                    ? 'Install any subject individually from Available Books below, or install the full Programming Foundations Pack above. Uninstalled subjects remain locked until added to your personal bookshelf.'
+                    ? 'Install books individually from Available Books below or add a complete pack from Available Packs.'
                     : 'Clear or adjust the search query to view your installed books.'}
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {myBookshelfEntries.map((book) => {
-                  const busy = busyBookIds.includes(book.bookId);
-                  const savedChapters = getSavedChaptersForBook(book);
-                  const masteredCount = savedChapters.filter(
-                    (lid) => state.lessonProgress[lid]?.status === 'mastered'
-                  ).length;
-
+              <div className="space-y-4">
+                {bookshelfPackGroups.map(({ entry, books }) => {
+                  const packBusy = busyPackIds.includes(entry.pack.id);
                   return (
-                    <BookCatalogCard
-                      key={book.bookId}
-                      book={book}
-                      busy={busy}
-                      opKind={bookOpStatus[book.bookId]}
-                      savedChapterCount={savedChapters.length}
-                      masteredCount={masteredCount}
-                      onInstall={() => void installBook(book.bookId)}
-                      onReinstall={() => void installBook(book.bookId, { allowReinstall: true })}
-                      onRequestUninstall={() => openUninstallDialog(book)}
-                    />
+                    <section
+                      key={entry.pack.id}
+                      aria-label={`${entry.pack.title} books`}
+                      className="space-y-3 rounded-xl border p-4 sm:p-5"
+                      style={{
+                        borderColor: 'var(--border-strong)',
+                        backgroundColor: 'var(--bg-elevated)',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div
+                            className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Pack · {entry.installedBookIds.length}/{entry.bookIds.length} installed</span>
+                          </div>
+                          <h3 className="text-base font-semibold">{entry.pack.title}</h3>
+                          <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                            {entry.pack.description}
+                          </p>
+                        </div>
+                        {entry.allInstalled ? (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[10px]"
+                            style={{
+                              borderColor: 'var(--status-success)',
+                              backgroundColor: 'var(--status-success-bg)',
+                              color: 'var(--status-success)',
+                            }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            All books installed
+                          </span>
+                        ) : (
+                          <div className="space-y-1.5 text-right">
+                            <button
+                              type="button"
+                              disabled={packBusy || !libraryHydrated}
+                              onClick={() => void installPack(entry.pack.id)}
+                              className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-60"
+                              style={{
+                                backgroundColor: 'var(--btn-primary-bg)',
+                                color: 'var(--btn-primary-fg)',
+                              }}
+                            >
+                              {packBusy ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                              {packBusy && packInstallProgress?.packId === entry.pack.id
+                                ? `Installing ${packInstallProgress.currentIndex}/${packInstallProgress.total}…`
+                                : `Install remaining (${entry.bookIds.length - entry.installedBookIds.length})`}
+                            </button>
+                            {packBusy && packInstallProgress?.packId === entry.pack.id && (
+                              <div
+                                role="progressbar"
+                                aria-label={`${entry.pack.title} installation progress`}
+                                aria-valuemin={0}
+                                aria-valuemax={packInstallProgress.total}
+                                aria-valuenow={packInstallProgress.currentIndex}
+                                className="h-1.5 w-full overflow-hidden rounded-full"
+                                style={{ backgroundColor: 'var(--bg-canvas)' }}
+                              >
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{
+                                    width: `${Math.round((packInstallProgress.currentIndex / packInstallProgress.total) * 100)}%`,
+                                    backgroundColor: 'var(--text-primary)',
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-3">
+                        {books.map(renderBookCard)}
+                      </div>
+                    </section>
                   );
                 })}
+
+                {standaloneBooks.length > 0 && (
+                  <section aria-label="Standalone installed books" className="space-y-3">
+                    <h3 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      Standalone Books
+                    </h3>
+                    <div className="space-y-3">{standaloneBooks.map(renderBookCard)}</div>
+                  </section>
+                )}
               </div>
             )}
+          </section>
+        ) : (
+          bookFilters
+        )}
+
+        {filterMode !== 'installed' && availablePackEntries.length > 0 && (
+          <section aria-labelledby="available-packs-heading" className="space-y-3">
+            <div className="flex items-baseline justify-between border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
+              <h2 id="available-packs-heading" className="text-lg font-semibold">Available Packs</h2>
+              <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {availablePackEntries.length} pack(s) ready to install
+              </span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {availablePackEntries.map((entry) => {
+                const packBusy = busyPackIds.includes(entry.pack.id);
+                return (
+                  <article
+                    key={entry.pack.id}
+                    className="flex flex-col justify-between gap-4 rounded-xl border p-4"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface)',
+                    }}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                        <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{entry.bookIds.length} books · v{entry.pack.packageVersion}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold">{entry.pack.title}</h3>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        {entry.pack.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={packBusy || !libraryHydrated}
+                      onClick={() => void installPack(entry.pack.id)}
+                      className="inline-flex w-fit items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+                      style={{
+                        backgroundColor: 'var(--btn-primary-bg)',
+                        color: 'var(--btn-primary-fg)',
+                      }}
+                    >
+                      {packBusy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {packBusy && packInstallProgress?.packId === entry.pack.id
+                        ? `Installing ${packInstallProgress.currentIndex}/${packInstallProgress.total}…`
+                        : 'Install all pack books'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
           </section>
         )}
 
         {/* SECTION 2: AVAILABLE BOOKS (Catalog) */}
         {(filterMode === 'all' || filterMode === 'available') && (
-          <section aria-labelledby="available-books-heading" className="space-y-4">
+          <section id="available-books" aria-labelledby="available-books-heading" className="scroll-mt-24 space-y-4">
             <div className="flex items-baseline justify-between border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               <h2 id="available-books-heading" className="text-lg font-semibold">
                 Available Books
@@ -506,29 +579,7 @@ export function BookshelfView() {
                   : 'No uninstalled catalog books match your search query.'}
               </div>
             ) : (
-              <div className="space-y-3">
-                {availableCatalogEntries.map((book) => {
-                  const busy = busyBookIds.includes(book.bookId);
-                  const savedChapters = getSavedChaptersForBook(book);
-                  const masteredCount = savedChapters.filter(
-                    (lid) => state.lessonProgress[lid]?.status === 'mastered'
-                  ).length;
-
-                  return (
-                    <BookCatalogCard
-                      key={book.bookId}
-                      book={book}
-                      busy={busy}
-                      opKind={bookOpStatus[book.bookId]}
-                      savedChapterCount={savedChapters.length}
-                      masteredCount={masteredCount}
-                      onInstall={() => void installBook(book.bookId)}
-                      onReinstall={() => void installBook(book.bookId, { allowReinstall: true })}
-                      onRequestUninstall={() => openUninstallDialog(book)}
-                    />
-                  );
-                })}
-              </div>
+              <div className="space-y-3">{availableCatalogEntries.map(renderBookCard)}</div>
             )}
           </section>
         )}
@@ -623,7 +674,8 @@ function BookCatalogCard({
 }) {
   return (
     <article
-      className="rounded-lg border p-5 transition-colors"
+      id={`book-${book.bookId}`}
+      className="scroll-mt-24 rounded-lg border p-5 transition-colors"
       style={{
         borderColor: book.installed ? 'var(--border-strong)' : 'var(--border-subtle)',
         backgroundColor: 'var(--bg-surface)',

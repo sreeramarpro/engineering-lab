@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -67,6 +67,12 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const [titleOverride, setTitleOverride] = useState<string | null>(null);
   const [bodyOverride, setBodyOverride] = useState<string | null>(null);
   const [questionOverride, setQuestionOverride] = useState<boolean | null>(null);
+  const articleRef = useRef<HTMLElement | null>(null);
+  const [selectionAction, setSelectionAction] = useState<{
+    text: string;
+    top: number;
+    left: number;
+  } | null>(null);
 
   const noteTitle = titleOverride ?? matchingDraft?.title ?? '';
   const noteBody = bodyOverride ?? matchingDraft?.content ?? '';
@@ -76,6 +82,47 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     if (!hydrated) return;
     markVisited(lesson.id);
   }, [hydrated, lesson.id, markVisited]);
+
+  useEffect(() => {
+    const updateSelectionAction = () => {
+      const selection = window.getSelection();
+      const text = selection?.toString().trim() ?? '';
+      const anchor = selection?.anchorNode;
+      const focus = selection?.focusNode;
+      const anchorElement =
+        anchor?.nodeType === Node.ELEMENT_NODE ? (anchor as Element) : anchor?.parentElement;
+
+      if (
+        !text ||
+        !anchor ||
+        !focus ||
+        !articleRef.current?.contains(focus) ||
+        !articleRef.current?.contains(anchor) ||
+        anchorElement?.closest('input, textarea, button, select, [contenteditable="true"]')
+      ) {
+        setSelectionAction(null);
+        return;
+      }
+
+      if (!selection.rangeCount) {
+        setSelectionAction(null);
+        return;
+      }
+      const rect = selection.getRangeAt(0).getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        setSelectionAction(null);
+        return;
+      }
+      setSelectionAction({
+        text,
+        top: rect.bottom > window.innerHeight - 48 ? Math.max(8, rect.top - 44) : rect.bottom + 8,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - 160)),
+      });
+    };
+
+    document.addEventListener('selectionchange', updateSelectionAction);
+    return () => document.removeEventListener('selectionchange', updateSelectionAction);
+  }, []);
 
   const status = getLessonStatus(lesson);
   const record = state.lessonProgress[lesson.id];
@@ -140,6 +187,20 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     setTitleOverride(null);
     setBodyOverride(null);
     setQuestionOverride(null);
+  };
+
+  const handleAddSelectionToNotes = () => {
+    if (!selectionAction) return;
+    addNote({
+      lessonId: lesson.id,
+      title: `${lesson.title} notes`,
+      content: selectionAction.text,
+      isQuestion: false,
+      isDifficult,
+      preserveDraft: true,
+    });
+    window.getSelection()?.removeAllRanges();
+    setSelectionAction(null);
   };
 
   const rightPanel = (
@@ -349,7 +410,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               >
                 <div className="font-semibold">{n.title}</div>
                 <p className="mt-0.5 line-clamp-3" style={{ color: 'var(--text-secondary)' }}>
-                  {n.content}
+                  {n.points?.join('\n') ?? n.content}
                 </p>
               </li>
             ))}
@@ -364,7 +425,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       currentCourseLabel={`${course?.shortTitle ?? lesson.courseId} · Week ${lesson.week}`}
       rightPanel={rightPanel}
     >
-      <article className="mx-auto min-w-0 max-w-4xl space-y-10">
+      <article ref={articleRef} className="mx-auto min-w-0 max-w-4xl space-y-10">
         {/* A. Introduction */}
         <header className="space-y-4 border-b pb-7" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1101,6 +1162,24 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           )}
         </nav>
       </article>
+      {selectionAction && (
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={handleAddSelectionToNotes}
+          className="fixed z-50 inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold shadow-lg"
+          style={{
+            top: selectionAction.top,
+            left: selectionAction.left,
+            borderColor: 'var(--border-strong)',
+            backgroundColor: 'var(--bg-elevated)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Add to notes
+        </button>
+      )}
     </AppShell>
   );
 }

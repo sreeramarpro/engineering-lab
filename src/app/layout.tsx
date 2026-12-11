@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LearnerProvider } from '@/context/LearnerContext';
@@ -59,7 +60,11 @@ export default function RootLayout({
       <head>
         <meta name="color-scheme" content="light dark" suppressHydrationWarning />
         <style dangerouslySetInnerHTML={{ __html: generateThemeCss() }} />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <Script
+          id="engineering-lab-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
       </head>
       <body className="min-h-dvh antialiased">
         <LibraryProvider>
