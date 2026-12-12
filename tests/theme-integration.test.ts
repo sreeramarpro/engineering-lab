@@ -55,7 +55,7 @@ function contrastRatio(foreground: string, background: string): number {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-test('all 17 palettes expose CSS tokens matching the TypeScript theme definitions', () => {
+test('all 18 palettes expose CSS tokens matching the TypeScript theme definitions', () => {
   const baseBlock = globalCss.slice(0, globalCss.indexOf('/* Theme 2: Nordic Earth */'));
 
   for (const id of THEME_IDS) {
@@ -80,8 +80,8 @@ test('all 17 palettes expose CSS tokens matching the TypeScript theme definition
 
 test('all colourways have complete, valid Light and Dark semantic token sets', () => {
   const tokenNames = Object.keys(THEMES[DEFAULT_COLOR_THEME].light).sort();
-  assert.equal(THEME_IDS.length, 17);
-  assert.equal(new Set(THEME_IDS).size, 17);
+  assert.equal(THEME_IDS.length, 18);
+  assert.equal(new Set(THEME_IDS).size, 18);
 
   for (const id of THEME_IDS) {
     const theme = THEMES[id];
@@ -115,6 +115,7 @@ test('new colourways retain the supplied palette source colours in their specifi
     'retro-future': ['#233C42', '#47736D', '#D0A344', '#C65B45', '#F0E4C8'],
     'desert-mirage': ['#493A38', '#84645C', '#BD907A', '#C5A9A0', '#77718D'],
     'northern-forest': ['#172B25', '#315344', '#587A56', '#91A96C', '#D4B86A'],
+    'black-and-white': ['#171717', '#404040', '#777777', '#BBBBBB', '#F5F5F5'],
   };
   for (const [id, colors] of Object.entries(palettes)) {
     assert.deepEqual(THEMES[id as keyof typeof THEMES].palette.map(({ hex }) => hex), colors, id);
@@ -156,7 +157,7 @@ test('new colourways maintain WCAG contrast for text, controls, focus and chart 
 });
 
 test('theme selector renders the complete responsive theme list', () => {
-  assert.equal(THEME_LIST.length, 17);
+  assert.equal(THEME_LIST.length, 18);
   assert.match(themeSelector, /THEME_LIST\.map/);
   assert.match(themeSelector, /sm:grid-cols-2/);
   assert.match(themeSelector, /lg:grid-cols-3/);

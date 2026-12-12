@@ -296,7 +296,8 @@ export type ColorThemeId =
   | 'acid-theory'
   | 'retro-future'
   | 'desert-mirage'
-  | 'northern-forest';
+  | 'northern-forest'
+  | 'black-and-white';
 
 export interface LearnerPreferences {
   theme: ThemePreference;

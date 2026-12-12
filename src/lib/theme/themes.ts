@@ -88,6 +88,7 @@ export const THEME_IDS: readonly ColorThemeId[] = [
   'retro-future',
   'desert-mirage',
   'northern-forest',
+  'black-and-white',
 ] as const;
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
@@ -753,6 +754,20 @@ const NEW_THEME_SEEDS: readonly ThemeSeed[] = [
       ['Moss', '#587A56'],
       ['Lichen', '#91A96C'],
       ['Amber leaf', '#D4B86A'],
+    ],
+  },
+  {
+    id: 'black-and-white',
+    name: 'B/W Monochrome',
+    personality: 'Pure, stark, distraction-free',
+    lightCanvas: '#F7F7F7',
+    darkCanvas: '#121212',
+    palette: [
+      ['Black', '#171717'],
+      ['Charcoal', '#404040'],
+      ['Gray', '#777777'],
+      ['Silver', '#BBBBBB'],
+      ['White', '#F5F5F5'],
     ],
   },
 ];
