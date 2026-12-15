@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useLearner } from '@/context/LearnerContext';
-import { resolveColorTheme, THEME_LIST, ThemeDefinition } from '@/lib/theme/themes';
+import { DEFAULT_COLOR_THEME, resolveColorTheme, THEME_LIST, ThemeDefinition } from '@/lib/theme/themes';
 import type { ColorThemeId, ThemePreference } from '@/types/curriculum';
 
 function resolvePreviewMode(appearance: ThemePreference, systemPrefersLight: boolean): 'light' | 'dark' {
@@ -127,7 +127,7 @@ export function ThemeSelector() {
   const { state, hydrated, setColorThemePreference } = useLearner();
   const activeThemeId: ColorThemeId = hydrated
     ? resolveColorTheme(state.preferences.colorTheme)
-    : 'midnight-observatory';
+    : DEFAULT_COLOR_THEME;
   const appearance: ThemePreference = hydrated ? state.preferences.theme : 'dark';
 
   const [systemPrefersLight, setSystemPrefersLight] = useState(false);

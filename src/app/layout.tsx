@@ -4,7 +4,7 @@ import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LearnerProvider } from '@/context/LearnerContext';
 import { LibraryProvider } from '@/context/LibraryContext';
-import { generateThemeCss, THEME_IDS } from '@/lib/theme/themes';
+import { DEFAULT_COLOR_THEME, generateThemeCss, THEME_IDS } from '@/lib/theme/themes';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -40,7 +40,7 @@ const themeInitScript = `
     var validThemes = new Set(${JSON.stringify(THEME_IDS)});
     var root = document.documentElement;
     root.dataset.colorTheme =
-      colorTheme && validThemes.has(colorTheme) ? colorTheme : "midnight-observatory";
+      colorTheme && validThemes.has(colorTheme) ? colorTheme : ${JSON.stringify(DEFAULT_COLOR_THEME)};
     root.dataset.appearance = appearance === "light dark" ? "system" : appearance;
   } catch (e) {}
 })();

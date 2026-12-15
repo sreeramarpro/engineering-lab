@@ -65,7 +65,7 @@ export interface ThemeDefinition {
   dark: SemanticColorTokens;
 }
 
-export const DEFAULT_COLOR_THEME: ColorThemeId = 'midnight-observatory';
+export const DEFAULT_COLOR_THEME: ColorThemeId = 'black-and-white';
 export const DEFAULT_APPEARANCE_MODE: ThemePreference = 'dark';
 export const COLOR_THEME_STORAGE_KEY = 'engineering-lab-color-theme';
 export const APPEARANCE_STORAGE_KEY = 'color-scheme';
