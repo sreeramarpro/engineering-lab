@@ -112,6 +112,12 @@ export function DashboardView() {
       .sort((a, b) => a.priority - b.priority || a.lesson.order - b.lesson.order)
       .slice(0, 6);
 
+    const practiceTotal = installedLessons.reduce((sum, l) => sum + l.practice.length, 0);
+    const practiceSolved = installedLessons.reduce((sum, l) => {
+      const results = state.lessonProgress[l.id]?.practiceResults ?? {};
+      return sum + l.practice.filter((p) => results[p.id]?.solved === true).length;
+    }, 0);
+
     return {
       totalLessons,
       mastered,
@@ -124,6 +130,8 @@ export function DashboardView() {
       currentWeekObj,
       capstoneDone,
       csSolved,
+      practiceTotal,
+      practiceSolved,
       last7Days,
       attentionItems,
     };
@@ -184,12 +192,16 @@ export function DashboardView() {
           value={
             bookProblems.length > 0
               ? `${stats.csSolved}/${bookProblems.length}`
-              : 'CS book'
+              : stats.practiceTotal > 0
+                ? `${stats.practiceSolved}/${stats.practiceTotal}`
+                : 'Python book'
           }
           detail={
             bookProblems.length > 0
               ? 'Algorithms & systems drills'
-              : 'Install CS book to unlock'
+              : stats.practiceTotal > 0
+                ? `Guided exercises · ${stats.totalLessons} chapters`
+                : 'Install Python book to unlock'
           }
         />
       </div>
