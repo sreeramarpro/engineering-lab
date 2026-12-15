@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-19-command-line-programs",
+  "slug": "command-line-programs",
+  "bookId": "python",
+  "moduleId": "pyf-m5-engineering-practice",
+  "moduleTitle": "Engineering Practice and Integration",
+  "order": 19,
+  "week": 13,
+  "title": "Command-Line Programs",
+  "shortDescription": "Programs as composable tools: argv, argparse, standard streams, exit status, environment variables, and the main(argv, stdin, stdout, stderr) -> int pattern that makes them testable.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "pyf-13-modules-imports-packages",
+    "pyf-15-files-filesystem"
+  ],
+  "prerequisiteConcepts": [
+    "Modules and the __main__ guard (Chapter 13)",
+    "Files and streams (Chapter 15)",
+    "Exceptions (Chapter 9)"
+  ],
+  "relatedChapters": [
+    "pyf-18-debugging-logging",
+    "pyf-20-environments-project-layout",
+    "pyf-21-http-web-apis"
+  ],
+  "keywords": [
+    "argv",
+    "argparse",
+    "stdin",
+    "stdout",
+    "stderr",
+    "exit status",
+    "SystemExit",
+    "environment variable",
+    "pipe",
+    "main",
+    "CLI"
+  ],
+  "objectives": [
+    "Describe the process interface of a program: arguments, environment, standard streams and exit status.",
+    "Build an argparse interface with positionals, options, types, choices and automatic help.",
+    "Use stdin, stdout, stderr and exit codes correctly so that the program composes with others.",
+    "Structure a tool as main(argv, stdin, stdout, stderr) -> int so it can be unit-tested without a subprocess."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf19-obj-1",
+      "statement": "Describe the process interface of a program: arguments, environment, standard streams and exit status.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf19-p1",
+        "pyf19-q2"
+      ]
+    },
+    {
+      "id": "pyf19-obj-2",
+      "statement": "Build an argparse interface with positionals, options, types, choices and automatic help.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf19-p3",
+        "pyf19-mastery"
+      ]
+    },
+    {
+      "id": "pyf19-obj-3",
+      "statement": "Use stdin, stdout, stderr and exit codes correctly so that the program composes with others.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf19-p1",
+        "pyf19-p2",
+        "pyf19-q1",
+        "pyf19-mastery"
+      ]
+    },
+    {
+      "id": "pyf19-obj-4",
+      "statement": "Structure a tool as main(argv, stdin, stdout, stderr) -> int so it can be unit-tested without a subprocess.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyf19-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-19-command-line-programs",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The nightly job that never alerted",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A cleanup script runs every night from the scheduler. When the disk is full the script prints "
+        },
+        {
+          "type": "code",
+          "text": "error: cannot write"
+        },
+        {
+          "type": "text",
+          "text": " and ends. The scheduler records the run as a success, because the exit status was 0. A downstream job that reads the script's output as its input receives the words "
+        },
+        {
+          "type": "code",
+          "text": "error: cannot write"
+        },
+        {
+          "type": "text",
+          "text": " as data. Nothing alerts anyone for three weeks. Both failures are failures of the program's "
+        },
+        {
+          "type": "italic",
+          "text": "interface"
+        },
+        {
+          "type": "text",
+          "text": ", not of its logic. The interface has only a few parts, and this chapter lists all of them."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a process receives and returns",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Arguments"
+          },
+          {
+            "type": "text",
+            "text": " ("
+          },
+          {
+            "type": "code",
+            "text": "argv"
+          },
+          {
+            "type": "text",
+            "text": "): a list of strings from the command line."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Environment variables"
+          },
+          {
+            "type": "text",
+            "text": ": inherited named strings."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Standard input"
+          },
+          {
+            "type": "text",
+            "text": ": a stream of bytes or text to read."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Standard output"
+          },
+          {
+            "type": "text",
+            "text": ": the program's result, a stream."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Standard error"
+          },
+          {
+            "type": "text",
+            "text": ": a separate stream for diagnostics."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Exit status"
+          },
+          {
+            "type": "text",
+            "text": ": an integer returned at the end."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The Unix tradition is to make programs small, to have them read standard input and write standard output, and to connect them with pipes. "
+        },
+        {
+          "type": "code",
+          "text": "grep ERROR app.log | sort | uniq -c"
+        },
+        {
+          "type": "text",
+          "text": " runs three programs; only text and exit statuses connect them. Python programs that follow the same rules join that ecosystem."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Arguments: sys.argv and argparse",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The raw arguments are in "
+        },
+        {
+          "type": "code",
+          "text": "sys.argv"
+        },
+        {
+          "type": "text",
+          "text": " as strings. Parsing them by hand quickly turns into a mess of special cases, so use "
+        },
+        {
+          "type": "code",
+          "text": "argparse"
+        },
+        {
+          "type": "text",
+          "text": ": you declare the arguments, and it parses, converts types, checks choices, produces "
+        },
+        {
+          "type": "code",
+          "text": "--help"
+        },
+        {
+          "type": "text",
+          "text": ", and reports misuse with a usage message and exit status 2."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import argparse\n\nparser = argparse.ArgumentParser(prog=\"report\", description=\"Summarise a log file.\")\nparser.add_argument(\"path\", help=\"log file to read\")\nparser.add_argument(\"--limit\", type=int, default=10, help=\"maximum rows (default: %(default)s)\")\nparser.add_argument(\"--format\", choices=[\"text\", \"json\"], default=\"text\")\nparser.add_argument(\"-v\", \"--verbose\", action=\"store_true\")\n\nargs = parser.parse_args([\"app.log\", \"--limit\", \"3\", \"-v\"])\nprint(args.path, args.limit, args.format, args.verbose)\nprint(parser.format_usage().strip())",
+      "title": "Declaring and parsing arguments",
+      "caption": "Here we pass a list to `parse_args`; by default it reads `sys.argv[1:]`. A *positional* argument is required; an *option* starts with `-` or `--`; a *flag* like `-v` stores a boolean.",
+      "section": "B",
+      "expectedOutput": "app.log 3 text True\nusage: report [-h] [--limit LIMIT] [--format {text,json}] [-v] path"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When the arguments are wrong, "
+        },
+        {
+          "type": "code",
+          "text": "argparse"
+        },
+        {
+          "type": "text",
+          "text": " prints the usage and an error to "
+        },
+        {
+          "type": "bold",
+          "text": "standard error"
+        },
+        {
+          "type": "text",
+          "text": " and ends the process with status "
+        },
+        {
+          "type": "bold",
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": ", by raising "
+        },
+        {
+          "type": "code",
+          "text": "SystemExit(2)"
+        },
+        {
+          "type": "text",
+          "text": ". The conventional statuses are 0 for success, 1 for a general failure and 2 for incorrect usage."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import argparse, contextlib, io\n\nparser = argparse.ArgumentParser(prog=\"report\")\nparser.add_argument(\"--format\", choices=[\"text\", \"json\"])\nerr = io.StringIO()\ntry:\n    with contextlib.redirect_stderr(err):\n        parser.parse_args([\"--format\", \"xml\"])\nexcept SystemExit as exit_:\n    print(\"exit status:\", exit_.code)\nprint(err.getvalue().strip().splitlines()[-1])",
+      "title": "Misuse produces status 2 and a message on stderr",
+      "caption": "Newer Python versions can also suggest the nearest valid choice for a mistyped option or choice; do not rely on message text in tests.",
+      "section": "B",
+      "expectedOutput": "exit status: 2\nreport: error: argument --format: invalid choice: 'xml' (choose from 'text', 'json')"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The three streams",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Standard input, output and error are file objects (Chapter 15) available as "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdin"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdout"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "sys.stderr"
+        },
+        {
+          "type": "text",
+          "text": ". Read input lazily by iterating "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdin"
+        },
+        {
+          "type": "text",
+          "text": "; write results to standard output; write diagnostics to standard error. Keeping them apart is what allows "
+        },
+        {
+          "type": "code",
+          "text": "tool > result.txt"
+        },
+        {
+          "type": "text",
+          "text": " to put only results in the file while errors still appear on the terminal."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, sys\n\ndef shout(lines, out, err):\n    count = 0\n    for line in lines:\n        if not line.strip():\n            print(\"warning: blank line skipped\", file=err)\n            continue\n        out.write(line.strip().upper() + \"\\n\")\n        count += 1\n    return count\n\nout, err = io.StringIO(), io.StringIO()\nn = shout(io.StringIO(\"alpha\\n\\nbeta\\n\"), out, err)\nprint(n, repr(out.getvalue()), repr(err.getvalue()))",
+      "title": "Results to one stream, diagnostics to another",
+      "caption": "`io.StringIO` objects stand in for the real streams, which is what makes this testable.",
+      "section": "B",
+      "expectedOutput": "2 'ALPHA\\nBETA\\n' 'warning: blank line skipped\\n'"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Exit status",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A process ends with an integer status. "
+        },
+        {
+          "type": "code",
+          "text": "sys.exit(n)"
+        },
+        {
+          "type": "text",
+          "text": " raises "
+        },
+        {
+          "type": "code",
+          "text": "SystemExit(n)"
+        },
+        {
+          "type": "text",
+          "text": "; if nothing catches it, the interpreter exits with that status. "
+        },
+        {
+          "type": "code",
+          "text": "sys.exit()"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "sys.exit(None)"
+        },
+        {
+          "type": "text",
+          "text": " means 0; passing a string prints it to standard error and exits with status 1. An uncaught exception also exits with status 1 (Chapter 9). Shells expose the last status as "
+        },
+        {
+          "type": "code",
+          "text": "$?"
+        },
+        {
+          "type": "text",
+          "text": " in bash and as "
+        },
+        {
+          "type": "code",
+          "text": "$LASTEXITCODE"
+        },
+        {
+          "type": "text",
+          "text": " in PowerShell, and "
+        },
+        {
+          "type": "code",
+          "text": "&&"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "||"
+        },
+        {
+          "type": "text",
+          "text": " branch on it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\ndef status_of(value):\n    try:\n        sys.exit(value)\n    except SystemExit as exit_:\n        return exit_.code\n\nprint(status_of(0), status_of(3), status_of(None), status_of(\"boom\"))",
+      "title": "sys.exit raises SystemExit",
+      "caption": "A caught `SystemExit` has a `code` attribute. A string code means 'print this and exit with status 1'.",
+      "section": "B",
+      "expectedOutput": "0 3 None boom"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Environment variables and configuration",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "os.environ"
+        },
+        {
+          "type": "text",
+          "text": " is a mapping of the process's environment. A common layering of configuration is: a built-in default, overridden by an environment variable, overridden by a command-line option. Never put secrets in arguments (they are visible in process listings); prefer environment variables or files with restricted permissions."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import os\n\ndef pick_port(cli_value, environ):\n    if cli_value is not None:\n        return cli_value\n    if \"APP_PORT\" in environ:\n        return int(environ[\"APP_PORT\"])\n    return 8000\n\nprint(pick_port(None, {}), pick_port(None, {\"APP_PORT\": \"9000\"}), pick_port(7000, {\"APP_PORT\": \"9000\"}))",
+      "title": "Precedence: option, then environment, then default",
+      "caption": "Passing `environ` as a parameter instead of reading `os.environ` inside the function is dependency injection (Chapter 17) and makes the function testable.",
+      "section": "B",
+      "expectedOutput": "8000 9000 7000"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The testable main pattern",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A tool that reads "
+        },
+        {
+          "type": "code",
+          "text": "sys.argv"
+        },
+        {
+          "type": "text",
+          "text": " and writes to "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdout"
+        },
+        {
+          "type": "text",
+          "text": " directly can only be tested by launching a subprocess. If instead "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " takes its arguments and streams as parameters (defaulting to the real ones) and "
+        },
+        {
+          "type": "italic",
+          "text": "returns"
+        },
+        {
+          "type": "text",
+          "text": " the exit status, a test can call it with in-memory streams and check the result. The module's last lines connect it to the real process."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import argparse, contextlib, io\n\ndef build_parser():\n    p = argparse.ArgumentParser(prog=\"wcl\", description=\"Count lines, words and characters.\")\n    p.add_argument(\"--words\", action=\"store_true\", help=\"count words instead of lines\")\n    p.add_argument(\"--limit\", type=int, default=None, help=\"stop after this many lines\")\n    return p\n\ndef main(argv=None, stdin=None, stdout=None, stderr=None):\n    import sys\n    argv = sys.argv[1:] if argv is None else argv\n    stdin, stdout, stderr = stdin or sys.stdin, stdout or sys.stdout, stderr or sys.stderr\n    parser = build_parser()\n    try:\n        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):\n            args = parser.parse_args(argv)\n    except SystemExit as exit_:\n        return exit_.code if isinstance(exit_.code, int) else 1\n    total = 0\n    for number, line in enumerate(stdin, 1):\n        if args.limit is not None and number > args.limit:\n            break\n        total += len(line.split()) if args.words else 1\n    stdout.write(str(total) + \"\\n\")\n    return 0\n\ndef run(argv, text):\n    out, err = io.StringIO(), io.StringIO()\n    status = main(argv, io.StringIO(text), out, err)\n    return status, out.getvalue(), err.getvalue()\n\nprint(run([], \"a b\\nc\\n\"))\nprint(run([\"--words\"], \"a b\\nc\\n\"))\nprint(run([\"--limit\", \"1\"], \"a b\\nc\\n\"))\nstatus, out, err = run([\"--limit\", \"many\"], \"\")\nprint(status, repr(out), err.strip().splitlines()[-1])",
+      "title": "A testable tool",
+      "caption": "In a real script the final lines are `if __name__ == \"__main__\": sys.exit(main())`, which applies the module guard from Chapter 13 and passes the returned status to the operating system.",
+      "section": "B",
+      "expectedOutput": "(0, '2\\n', '')\n(0, '3\\n', '')\n(0, '1\\n', '')\n2 '' wcl: error: argument --limit: invalid int value: 'many'"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pipes, redirection, and two shells",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In bash on WSL or Linux, "
+        },
+        {
+          "type": "code",
+          "text": "|"
+        },
+        {
+          "type": "text",
+          "text": " connects programs, "
+        },
+        {
+          "type": "code",
+          "text": ">"
+        },
+        {
+          "type": "text",
+          "text": " writes standard output to a file, "
+        },
+        {
+          "type": "code",
+          "text": "2>"
+        },
+        {
+          "type": "text",
+          "text": " writes standard error, and "
+        },
+        {
+          "type": "code",
+          "text": "$?"
+        },
+        {
+          "type": "text",
+          "text": " holds the last exit status. PowerShell has similar operators, with differences worth knowing: quoting rules, "
+        },
+        {
+          "type": "code",
+          "text": "$LASTEXITCODE"
+        },
+        {
+          "type": "text",
+          "text": " for the status of external programs, and a "
+        },
+        {
+          "type": "code",
+          "text": ">"
+        },
+        {
+          "type": "text",
+          "text": " operator whose default text encoding depends on the PowerShell version (older Windows PowerShell writes UTF-16; check with a hex dump on your machine, and prefer an explicit "
+        },
+        {
+          "type": "code",
+          "text": "encoding"
+        },
+        {
+          "type": "text",
+          "text": " inside Python when writing files). When a downstream program such as "
+        },
+        {
+          "type": "code",
+          "text": "head"
+        },
+        {
+          "type": "text",
+          "text": " closes the pipe early, your program may receive a broken-pipe error; long-running tools should handle it quietly."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What the operating system does",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a shell runs "
+        },
+        {
+          "type": "code",
+          "text": "python tool.py a b"
+        },
+        {
+          "type": "text",
+          "text": ", it asks the operating system to start a new process, passing the argument strings and the environment; Python's startup code stores them in "
+        },
+        {
+          "type": "code",
+          "text": "sys.argv"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "os.environ"
+        },
+        {
+          "type": "text",
+          "text": ". The new process inherits three open file descriptors, 0, 1 and 2, which Python wraps as "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdin"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "sys.stdout"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "sys.stderr"
+        },
+        {
+          "type": "text",
+          "text": "; a pipe or redirection simply makes the shell attach those descriptors to a pipe or a file before the program starts. When the process ends, the operating system gives the parent its exit status, and for a normal Python exit this is the integer passed to "
+        },
+        {
+          "type": "code",
+          "text": "sys.exit"
+        },
+        {
+          "type": "text",
+          "text": ". The browser sandbox of this book cannot start processes, so its experiments simulate this interface by calling "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " with injected streams; the real thing needs the local guide."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Build systems, schedulers and deployment tools run commands and decide what to do next from exit statuses. Kubernetes jobs, CI pipelines and cron entries are all expressed as command lines. Internal developer tools (migrations, report generators, data loaders) are command-line programs. Their quality shows in details: a helpful "
+        },
+        {
+          "type": "code",
+          "text": "--help"
+        },
+        {
+          "type": "text",
+          "text": ", clear errors on standard error, status codes that distinguish usage errors from runtime failures, no surprises when output is piped, and "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " that can be tested."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-process-interface",
+      "title": "Process interface diagram",
+      "description": "A process box with arrows for arguments, environment, stdin, stdout, stderr and the exit status.",
+      "whatYouAreSeeing": "Change the shell command (add a pipe, redirect stderr, change the exit status) and watch which arrows are reconnected.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A cleanup script runs every night from the scheduler. When the disk is full the script prints error: cannot write and ends. The scheduler records the run as a success, because the exit status was 0. A downstream job that reads the script's output as its input receives the words error: cannot write as data. Nothing alerts anyone for three weeks. Both failures are failures of the program's interface, not of its logic. The interface has only a few parts, and this chapter lists all of them.",
+      "The Unix tradition is to make programs small, to have them read standard input and write standard output, and to connect them with pipes. grep ERROR app.log | sort | uniq -c runs three programs; only text and exit statuses connect them. Python programs that follow the same rules join that ecosystem.",
+      "The raw arguments are in sys.argv as strings. Parsing them by hand quickly turns into a mess of special cases, so use argparse: you declare the arguments, and it parses, converts types, checks choices, produces --help, and reports misuse with a usage message and exit status 2.",
+      "`shlex.split()` tokenizes shell-like quoting syntax into a list of words. It does not execute a shell, expand variables, run command substitution, expand glob patterns, or interpret pipes and redirection. For an actual shell pipeline, let the shell create processes and pipes; use `shlex` only when a command line is already quoted input and you need tokenization.",
+      "A downstream command can exit early and close a Unix-style pipeline, causing the producer to receive BrokenPipeError when it writes. A program should stop or exit cleanly rather than emit a traceback; exact broken-pipe behavior varies on Windows. Usage errors commonly use status 2, runtime failures often use 1, and 0 means success, but applications may document additional nonzero categories."
+    ],
+    "whyItExists": "Most real programs are not run by hand. They are called by schedulers, pipelines, build systems and other programs, which can only talk to them through arguments, text streams and one small integer: the exit status.",
+    "problemItSolves": "It replaces scripts that work only when a human watches them (prompts, prints mixed with errors, always-successful exit) with programs that can be automated, chained and monitored.",
+    "definitions": [
+      {
+        "term": "argv",
+        "definition": "The list of command-line arguments a process is started with; sys.argv[0] is the program name."
+      },
+      {
+        "term": "standard streams",
+        "definition": "Three channels every process has: standard input (0), standard output (1) and standard error (2)."
+      },
+      {
+        "term": "exit status",
+        "definition": "A small integer a process returns to its parent when it ends: 0 means success, non-zero means failure."
+      },
+      {
+        "term": "pipe",
+        "definition": "A connection that feeds one process's standard output into another's standard input: a | b."
+      },
+      {
+        "term": "environment variable",
+        "definition": "A named string inherited from the parent process, such as PATH or HOME."
+      },
+      {
+        "term": "argparse",
+        "definition": "The standard-library module that declares a program's arguments and parses argv, generating help and usage errors."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Errors are just printed text.",
+        "reality": "Error messages belong on standard error so they do not corrupt the program's output, and the exit status must be non-zero so callers can detect failure."
+      },
+      {
+        "myth": "A script that prints the right answer is finished.",
+        "reality": "Automation needs exit codes, argument validation, a --help, and no prompts."
+      },
+      {
+        "myth": "You need to launch a subprocess to test a command-line tool.",
+        "reality": "Design main to take its arguments and streams as parameters; tests then call it directly with in-memory streams."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "DevOps engineer: Writes deployment helpers whose exit statuses drive pipeline stages, and whose `--help` documents their options for the team.",
+      "Data engineer: Builds small filters (`pick-columns`, `validate`) that compose in shell pipelines over large files, each reading stdin and writing stdout lazily.",
+      "Backend engineer: Adds management commands (migrate, reindex, export) that are tested by calling `main` directly in unit tests instead of starting subprocesses."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Start",
+        "detail": "The shell starts a process with an argument list, an environment and three streams (possibly redirected to files or pipes).",
+        "step": 1
+      },
+      {
+        "title": "Parse",
+        "detail": "The program converts argv strings to typed options (argparse), or exits with status 2 and a usage message on stderr.",
+        "step": 2
+      },
+      {
+        "title": "Work",
+        "detail": "It reads stdin, writes results to stdout and diagnostics to stderr.",
+        "step": 3
+      },
+      {
+        "title": "Finish",
+        "detail": "main returns an integer; sys.exit passes it to the operating system as the exit status.",
+        "step": 4
+      },
+      {
+        "title": "Observe",
+        "detail": "The parent (shell, scheduler, CI system) reads the status and decides what happens next.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The command-line process interface (arguments, environment, descriptors, exit status) comes from the operating system and shell conventions, not from Python. argparse, sys and os are standard-library interfaces to it. Newer Python versions make argparse friendlier (for example colour in help output and suggestions for mistyped choices, with the suggestion behaviour enabled by default from Python 3.15), so tests should not depend on exact messages.",
+    "memoryOrStateNote": "Standard streams, the environment and the exit status are process-level state. Making them parameters of main turns that state into ordinary arguments, which is what makes the code testable and reusable.",
+    "summary": "The internal mechanism progresses through Start -> Parse -> Work -> Finish -> Observe."
+  },
+  "visualization": {
+    "id": "pyf-viz-process-interface",
+    "title": "Process interface diagram",
+    "description": "A process box with arrows for arguments, environment, stdin, stdout, stderr and the exit status.",
+    "whatYouAreSeeing": "Change the shell command (add a pipe, redirect stderr, change the exit status) and watch which arrows are reconnected."
+  },
+  "assets": [
+    {
+      "id": "pyf19-diagram",
+      "relativePath": "assets/pyf-19-command-line-programs.svg",
+      "altText": "A shell starts a process with arguments and streams; main runs; the process returns an exit status to the shell.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Command-Line Programs diagram"
+    }
+  ],
+  "experiment": {
+    "title": "A simulated shell",
+    "instructions": "This experiment is a browser simulation: a tiny function plays the shell by splitting a command line, calling your `main` with in-memory streams, and printing what a terminal would show. It does not start processes. Run it, then follow the tweaks, then repeat the real commands with the local guide.",
+    "runtime": "wsl-local",
+    "starterCode": "import argparse, contextlib, io, shlex\n\ndef build_parser():\n    p = argparse.ArgumentParser(prog=\"wcl\", description=\"Count lines or words.\")\n    p.add_argument(\"--words\", action=\"store_true\")\n    p.add_argument(\"--limit\", type=int, default=None)\n    return p\n\ndef main(argv, stdin, stdout, stderr):\n    try:\n        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):\n            args = build_parser().parse_args(argv)\n    except SystemExit as exit_:\n        return exit_.code if isinstance(exit_.code, int) else 1\n    total = 0\n    for number, line in enumerate(stdin, 1):\n        if args.limit is not None and number > args.limit:\n            break\n        total += len(line.split()) if args.words else 1\n    stdout.write(str(total) + \"\\n\")\n    return 0\n\ndef shell(command_line, stdin_text=\"\"):\n    argv = shlex.split(command_line)[1:]\n    out, err = io.StringIO(), io.StringIO()\n    status = main(argv, io.StringIO(stdin_text), out, err)\n    print(\"$\", command_line)\n    print(\"  stdout:\", repr(out.getvalue()))\n    print(\"  stderr:\", repr(err.getvalue().strip().splitlines()[-1:] or \"\"))\n    print(\"  exit status:\", status)\n\ndata = \"one two\\nthree\\nfour five six\\n\"\nshell(\"wcl\", data)\nshell(\"wcl --words\", data)\nshell(\"wcl --limit 2\", data)\nshell(\"wcl --limit lots\", data)",
+    "suggestedTweaks": [
+      "Add the call `shell(\"wcl --bogus\", data)`. Which stream carries the message and what status does the shell see?",
+      "Change `main` so that a negative `--limit` is rejected with a message on stderr and return code 2, then run `shell(\"wcl --limit -3\", data)` (argparse accepts `-3` as a negative number here).",
+      "Add `--verbose` (a flag) that writes `counting lines...` to stderr; confirm that stdout is unchanged."
+    ],
+    "whyItHappens": "The tool follows the interface rules: the result goes to stdout, diagnostics and usage errors go to stderr, and the status says whether it worked (0), failed (1) or was misused (2). Because `main` receives its streams as parameters, the simulation can run it without any process machinery.",
+    "localGuide": {
+      "environmentLabel": "WSL2 Ubuntu bash, and Windows PowerShell (Python 3.12 or newer)",
+      "filename": "wcl.py",
+      "terminalCommands": [
+        "printf 'one two\\nthree\\n' | python wcl.py --words",
+        "python wcl.py --limit lots < /dev/null; echo \"exit status: $?\"",
+        "python wcl.py --help",
+        "printf 'a\\nb\\n' | python wcl.py > out.txt 2> err.txt; echo $?; cat out.txt",
+        "'one two' | python wcl.py --words; $LASTEXITCODE"
+      ],
+      "comparisonNote": "Save the simulated tool (plus `if __name__ == \"__main__\": sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout, sys.stderr))`) as wcl.py and run the real commands. In bash use `$?`; in PowerShell use `$LASTEXITCODE`. The browser simulation never started a process, opened a pipe or changed an exit status of your computer; the local commands do."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf19-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`SystemExit` carries whatever value `sys.exit` received in its `code` attribute.",
+        "Translating that value into an operating-system status happens only when the interpreter actually exits."
+      ],
+      "explanation": "The exception object keeps the original argument, so the code is `None` for `sys.exit(None)` and the string for a string. Only when the exception reaches the top does Python turn `None` into status 0 and a string into a message plus status 1.",
+      "codeSnippet": "import sys\n\ndef status_of(value):\n    try:\n        sys.exit(value)\n    except SystemExit as exit_:\n        return exit_.code\n\nprint(status_of(0), status_of(3), status_of(None), status_of(\"boom\"))",
+      "options": [
+        "0 3 0 1",
+        "0 3 None boom",
+        "0 3 None 1",
+        "0 3 0 boom"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf19-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`main(argv, stdin, stdout, stderr)` should upper-case each line read from `stdin` and write it to `stdout`. With `--limit N` it stops after N lines. If N is not a number it must write `error: --limit needs a number` to **stderr**, write nothing to stdout, and return **2**. It currently reports the error on the wrong stream with the wrong status. Fix it.",
+      "hints": [
+        "Where should an error message go so it does not end up in the program's results?",
+        "What status tells a caller that the command was used incorrectly?",
+        "Write the message to `stderr` and `return 2`."
+      ],
+      "explanation": "A pipeline captures stdout as data, so error text there corrupts it; diagnostics belong on stderr. Returning 0 would tell the scheduler the call succeeded, whereas the conventional status for a usage error is 2.",
+      "starterCode": "def main(argv, stdin, stdout, stderr):\n    limit = None\n    if argv and argv[0] == \"--limit\":\n        if len(argv) < 2 or not argv[1].isdigit():\n            stdout.write(\"error: --limit needs a number\\n\")\n            return 0\n        limit = int(argv[1])\n    for i, line in enumerate(stdin):\n        if limit is not None and i >= limit:\n            break\n        stdout.write(line.upper())\n    return 0",
+      "pythonTestHarness": "import io\ndef run(argv, text):\n    out, err = io.StringIO(), io.StringIO()\n    code = main(argv, io.StringIO(text), out, err)\n    return code, out.getvalue(), err.getvalue()\nassert run([], \"a\\nb\\n\") == (0, \"A\\nB\\n\", \"\")\nassert run([\"--limit\", \"1\"], \"a\\nb\\n\") == (0, \"A\\n\", \"\")\nassert run([\"--limit\", \"x\"], \"a\\nb\\n\") == (2, \"\", \"error: --limit needs a number\\n\")\nassert run([\"--limit\"], \"a\\n\") == (2, \"\", \"error: --limit needs a number\\n\")",
+      "solutionCode": "def main(argv, stdin, stdout, stderr):\n    limit = None\n    if argv and argv[0] == \"--limit\":\n        if len(argv) < 2 or not argv[1].isdigit():\n            stderr.write(\"error: --limit needs a number\\n\")\n            return 2\n        limit = int(argv[1])\n    for i, line in enumerate(stdin):\n        if limit is not None and i >= limit:\n            break\n        stdout.write(line.upper())\n    return 0",
+      "timeoutMs": 8000,
+      "title": "Practice 2: `main(argv, stdin, stdout, stderr)` should upper-case each line read from `stdin` and..."
+    },
+    {
+      "id": "pyf19-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `build_parser()` returning an `argparse.ArgumentParser` with `prog=\"tool\"` and: a required positional `path`; `--limit` (an `int`, default 10); a flag `--verbose` (stores `True`); `--format` with choices `text` and `json` (default `text`).",
+      "hints": [
+        "Each requirement maps to one `add_argument` call.",
+        "`type=int` converts and validates; `choices=[...]` restricts values; `action=\"store_true\"` makes a flag.",
+        "A positional argument has a name without dashes; options start with `--`."
+      ],
+      "explanation": "`argparse` does the parsing, conversion and validation, and reports misuse with usage and status 2, so the program needs almost no argument-handling code of its own.",
+      "starterCode": "import argparse\n\ndef build_parser():\n    pass",
+      "pythonTestHarness": "import contextlib, io\nparser = build_parser()\na = parser.parse_args([\"data.txt\"])\nassert (a.path, a.limit, a.verbose, a.format) == (\"data.txt\", 10, False, \"text\")\nb = parser.parse_args([\"--limit\", \"3\", \"--verbose\", \"--format\", \"json\", \"x\"])\nassert (b.path, b.limit, b.verbose, b.format) == (\"x\", 3, True, \"json\")\nassert isinstance(b.limit, int)\nfor bad in ([\"--format\", \"xml\", \"p\"], [], [\"--limit\", \"a\", \"p\"]):\n    err = io.StringIO()\n    try:\n        with contextlib.redirect_stderr(err):\n            parser.parse_args(bad)\n    except SystemExit as exit_:\n        assert exit_.code == 2, bad\n        assert \"usage\" in err.getvalue().lower()\n    else:\n        raise AssertionError((\"should have been rejected\", bad))\nassert parser.prog == \"tool\"",
+      "solutionCode": "import argparse\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"tool\")\n    parser.add_argument(\"path\")\n    parser.add_argument(\"--limit\", type=int, default=10)\n    parser.add_argument(\"--verbose\", action=\"store_true\")\n    parser.add_argument(\"--format\", choices=[\"text\", \"json\"], default=\"text\")\n    return parser",
+      "title": "Practice 3: Write `build_parser()` returning an `argparse.ArgumentParser` with `prog=\"tool\"` and:..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The scheduler shows the job as successful although it failed",
+      "cause": "The program caught the error and returned normally, or printed an error and ended with status 0.",
+      "fix": "Return a non-zero status (`sys.exit(1)` or `return 1` from `main`), and write the message to stderr."
+    },
+    {
+      "symptom": "The output file contains error messages",
+      "cause": "Diagnostics were printed to standard output.",
+      "fix": "Print diagnostics with `print(..., file=sys.stderr)` or `logging` (Chapter 18)."
+    },
+    {
+      "symptom": "The tool hangs, waiting for input",
+      "cause": "It reads standard input but nothing is piped in, so it waits for the keyboard.",
+      "fix": "Pipe a file (`< file`), or accept a path argument; in interactive use press Ctrl-D (Linux) or Ctrl-Z then Enter (Windows) to end input."
+    },
+    {
+      "symptom": "Quoting works in bash but not in PowerShell (or vice versa)",
+      "cause": "The two shells parse quotes, escapes and wildcards differently before Python sees the arguments.",
+      "fix": "Print `sys.argv` to see what the program really received; quote according to the shell in use."
+    },
+    {
+      "symptom": "BrokenPipeError when piping into `head`",
+      "cause": "The downstream program closed the pipe after reading enough.",
+      "fix": "Catch `BrokenPipeError` at the top level and exit quietly, or process lazily and stop early."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+    "useCases": [
+      {
+        "role": "DevOps engineer",
+        "scenario": "Writes deployment helpers whose exit statuses drive pipeline stages, and whose `--help` documents their options for the team."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Builds small filters (`pick-columns`, `validate`) that compose in shell pipelines over large files, each reading stdin and writing stdout lazily."
+      },
+      {
+        "role": "Backend engineer",
+        "scenario": "Adds management commands (migrate, reindex, export) that are tested by calling `main` directly in unit tests instead of starting subprocesses."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain the process interface, build a correct argparse command, route output and diagnostics properly, and write a testable main that returns an exit status.",
+    "questions": [
+      {
+        "id": "pyf19-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A cleanup script hits a full disk, prints 'cannot write' and ends. It runs from a scheduler. What is the best change?",
+        "hints": [
+          "How does the scheduler learn whether the job succeeded?",
+          "Which stream should diagnostics use?"
+        ],
+        "explanation": "Schedulers and pipelines act on the exit status, and downstream programs read standard output as data. Failures must therefore be signalled with a non-zero status, and messages belong on standard error.",
+        "options": [
+          "Print the message to standard output and exit with status 0.",
+          "Write the message to standard error and exit with a non-zero status.",
+          "Print the message in capital letters so people notice.",
+          "Catch the exception and ignore it so the job finishes cleanly."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: A cleanup script hits a full disk, prints 'cannot write' and ends"
+      },
+      {
+        "id": "pyf19-q2",
+        "kind": "ordering",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "The shell runs `cat data.txt | python tool.py > out.txt`. Put these events in order.",
+        "hints": [
+          "Connections are set up before the programs run.",
+          "The status is available only when the process has ended."
+        ],
+        "explanation": "The shell sets up the pipe and the redirection first and then starts both processes. Data flows through the pipe; the tool processes it and writes to the file. When the tool ends, the shell can read its exit status.",
+        "orderingItems": [
+          {
+            "id": "st",
+            "text": "The shell reads the tool's exit status"
+          },
+          {
+            "id": "rd",
+            "text": "tool.py reads lines from its standard input and writes results to its standard output"
+          },
+          {
+            "id": "sp",
+            "text": "The shell starts both processes, connecting a pipe between them and attaching a file to the tool's output"
+          },
+          {
+            "id": "cat",
+            "text": "cat writes the contents of data.txt into the pipe"
+          }
+        ],
+        "correctOrder": [
+          "sp",
+          "cat",
+          "rd",
+          "st"
+        ],
+        "title": "Assessment 2: The shell runs `cat data.txt | python tool.py > out.txt`"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf19-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement the filter tool `colpick`. `main(argv, stdin, stdout, stderr)` returns an exit status and reads CSV text from `stdin`. Arguments: one or more column names (positional); `--delimiter D` (default `,`); `--skip-missing`. Write the selected columns, in the order requested, as CSV with `\\n` line endings to `stdout`: first the header row, then each data row (blank lines are skipped; a row shorter than the header gives empty cells for missing columns). An unknown column name is an error: write `error: unknown column '<name>'` to `stderr` and return 1 with nothing on stdout; with `--skip-missing` unknown names are ignored, but if no column remains write `error: no matching columns` to `stderr` and return 1. Empty input: `error: no input`, return 1. Usage errors (no columns, delimiter longer than one character) return 2 with a message on stderr (use argparse for the former) and nothing on stdout. `--help` prints usage to stdout and returns 0. Never write to the real `sys.stdout` or `sys.stderr`.",
+      "hints": [
+        "Separate the concerns: a parser (declare arguments), then validation of columns *before* any output, then the writing loop.",
+        "Catch `SystemExit` from `parse_args` while redirecting stdout/stderr to the streams you were given, so usage text and errors reach the right place.",
+        "Use `csv.reader(stdin, delimiter=...)` and `csv.writer(stdout, delimiter=..., lineterminator=\"\\n\")`; find unknown columns before writing the header."
+      ],
+      "explanation": "A good command-line tool is mostly discipline about interfaces: one place for each kind of output, one number for the outcome, validation before side effects, and no reliance on process-global streams. Injecting the streams (and redirecting `argparse`'s own output into them) means a plain function call tests everything the shell would exercise, including usage errors and `--help`.",
+      "starterCode": "import argparse, contextlib, csv, io\n\ndef build_parser():\n    pass\n\ndef main(argv, stdin, stdout, stderr):\n    pass",
+      "pythonTestHarness": "import contextlib, io\n\ndef run(argv, text):\n    out, err = io.StringIO(), io.StringIO()\n    real_out, real_err = io.StringIO(), io.StringIO()\n    with contextlib.redirect_stdout(real_out), contextlib.redirect_stderr(real_err):\n        code = main(argv, io.StringIO(text), out, err)\n    assert real_out.getvalue() == \"\" and real_err.getvalue() == \"\", \"the tool must write only to the streams it is given\"\n    return code, out.getvalue(), err.getvalue()\n\ndata = \"id,name,age\\n1,Ada,36\\n2,Bob\\n\\n3,Cy,41\\n\"\nassert run([\"name\", \"id\"], data) == (0, \"name,id\\nAda,1\\nBob,2\\nCy,3\\n\", \"\")\nassert run([\"name\", \"age\"], data) == (0, \"name,age\\nAda,36\\nBob,\\nCy,41\\n\", \"\")\nassert run([\"--delimiter\", \";\", \"b\", \"a\"], \"a;b\\n1;2\\n\") == (0, \"b;a\\n2;1\\n\", \"\")\nassert run([\"name\"], 'name,note\\n\"Doe, Jane\",x\\n') == (0, 'name\\n\"Doe, Jane\"\\n', \"\")\n\nassert run([\"zip\"], data) == (1, \"\", \"error: unknown column 'zip'\\n\")\nassert run([\"--skip-missing\", \"zip\", \"id\"], data) == (0, \"id\\n1\\n2\\n3\\n\", \"\")\nassert run([\"--skip-missing\", \"zip\"], data) == (1, \"\", \"error: no matching columns\\n\")\nassert run([\"id\"], \"\") == (1, \"\", \"error: no input\\n\")\n\ncode, out, err = run([], data)\nassert code == 2 and out == \"\" and \"usage\" in err.lower(), (code, out, err)\ncode, out, err = run([\"--delimiter\", \"ab\", \"id\"], data)\nassert code == 2 and out == \"\" and err.strip() != \"\", (code, out, err)\ncode, out, err = run([\"--help\"], data)\nassert code == 0 and \"usage\" in out.lower() and err == \"\", (code, out, err)",
+      "solutionCode": "import argparse, contextlib, csv, io\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"colpick\", description=\"Select CSV columns by name.\")\n    parser.add_argument(\"columns\", nargs=\"+\")\n    parser.add_argument(\"--delimiter\", default=\",\")\n    parser.add_argument(\"--skip-missing\", action=\"store_true\")\n    return parser\n\ndef main(argv, stdin, stdout, stderr):\n    parser = build_parser()\n    try:\n        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):\n            args = parser.parse_args(argv)\n    except SystemExit as exit_:\n        return exit_.code if isinstance(exit_.code, int) else 1\n    if len(args.delimiter) != 1:\n        stderr.write(\"error: delimiter must be a single character\\n\")\n        return 2\n    reader = csv.reader(stdin, delimiter=args.delimiter)\n    try:\n        header = next(reader)\n    except StopIteration:\n        stderr.write(\"error: no input\\n\")\n        return 1\n    index = {}\n    for position, name in enumerate(header):\n        index.setdefault(name, position)\n    wanted = []\n    for name in args.columns:\n        if name in index:\n            wanted.append(index[name])\n        elif not args.skip_missing:\n            stderr.write(\"error: unknown column \" + repr(name) + \"\\n\")\n            return 1\n    if not wanted:\n        stderr.write(\"error: no matching columns\\n\")\n        return 1\n    writer = csv.writer(stdout, delimiter=args.delimiter, lineterminator=\"\\n\")\n    writer.writerow([header[i] for i in wanted])\n    for row in reader:\n        if not row:\n            continue\n        writer.writerow([row[i] if i < len(row) else \"\" for i in wanted])\n    return 0",
+      "timeoutMs": 10000,
+      "title": "Mastery: Implement the filter tool `colpick`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

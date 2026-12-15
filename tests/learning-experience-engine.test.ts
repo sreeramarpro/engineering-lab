@@ -238,7 +238,7 @@ test('Content block schema & compatibility: validates all 9 block types, rejects
   assert.ok(tokens.some((t) => t.kind === 'comment'));
 
   // Legacy lesson adaptation compatibility (Linux book remains legacy narrative-only)
-  const LINUX_BOOK_DIR = path.join(ROOT, 'content/books/linux-fundamentals');
+  const LINUX_BOOK_DIR = path.join(ROOT, 'content/archive/linux-fundamentals');
   const linuxBook = loadBookFromDirectory(LINUX_BOOK_DIR);
   assert.equal(linuxBook.ok, true);
   if (!linuxBook.ok) return;
@@ -394,7 +394,7 @@ test('Assessment engine: validates all 11 types, grading modes, invalid inputs, 
 });
 
 test('Persistence & versioning: preserves legacy progress for v1.0.0 and invalidates mastery cleanly on questionVersion bump', () => {
-  const LINUX_BOOK_DIR = path.join(ROOT, 'content/books/linux-fundamentals');
+  const LINUX_BOOK_DIR = path.join(ROOT, 'content/archive/linux-fundamentals');
   const linuxBook = loadBookFromDirectory(LINUX_BOOK_DIR);
   assert.equal(linuxBook.ok, true);
   if (!linuxBook.ok) return;
@@ -438,23 +438,23 @@ test('Persistence & versioning: preserves legacy progress for v1.0.0 and invalid
   );
   assert.equal(computeTopicStatus(updatedLesson, legacyRecord), 'practiced');
 
-  // Verify Python Fundamentals 2.0.0 (py-01-variables-types) invalidates old v1.0.0 mastery while preserving attempts
+  // Verify Python Engineering Edition (pyf-02-values-types-expressions) preserves v1.0.0 mastery and invalidates on 2.0.0 bump
   const pyBook = loadBookFromDirectory(PYTHON_BOOK_DIR);
   assert.equal(pyBook.ok, true);
   if (!pyBook.ok) return;
-  const py01 = pyBook.book.chapters.find((c) => c.id === 'py-01-variables-types');
-  assert.ok(py01);
-  const py01Lesson = chapterToLesson(py01);
+  const py02 = pyBook.book.chapters.find((c) => c.id === 'pyf-02-values-types-expressions');
+  assert.ok(py02);
+  const py02Lesson = chapterToLesson(py02);
   const pyLegacyRecord: LessonProgressRecord = {
-    lessonId: py01Lesson.id,
+    lessonId: py02Lesson.id,
     status: 'mastered',
     experimentRun: true,
     visualizationExplored: true,
     practiceResults: Object.fromEntries(
-      py01Lesson.practice.map((p) => [p.id, { attempts: 2, solved: true, hintsUsed: 1, lastUpdatedAt: new Date().toISOString() }])
+      py02Lesson.practice.map((p) => [p.id, { attempts: 2, solved: true, hintsUsed: 1, lastUpdatedAt: new Date().toISOString() }])
     ),
     assessmentResults: Object.fromEntries(
-      [...py01Lesson.assessment.questions, py01Lesson.assessment.masteryChallenge].map((q) => [
+      [...py02Lesson.assessment.questions, py02Lesson.assessment.masteryChallenge].map((q) => [
         q.id,
         { attempts: 1, solved: true, hintsUsed: 0, lastUpdatedAt: new Date().toISOString() },
       ])
@@ -462,8 +462,11 @@ test('Persistence & versioning: preserves legacy progress for v1.0.0 and invalid
     masteryChallengePassed: true,
     lastVisitedAt: new Date().toISOString(),
   };
-  assert.equal(computeTopicStatus(py01Lesson, pyLegacyRecord), 'practiced');
-  assert.equal(pyLegacyRecord.practiceResults['py01-p1']?.attempts, 2);
+  assert.equal(computeTopicStatus(py02Lesson, pyLegacyRecord), 'mastered');
+  const bumpedPy02 = JSON.parse(JSON.stringify(py02Lesson)) as typeof py02Lesson;
+  bumpedPy02.assessment.questions[0].questionVersion = '2.0.0';
+  assert.equal(computeTopicStatus(bumpedPy02, pyLegacyRecord), 'practiced');
+  assert.equal(pyLegacyRecord.practiceResults[py02Lesson.practice[0].id]?.attempts, 2);
 
   // Recording a failed attempt under v2.0.0 resets solved=false without dropping attempt count
   const nextMap = upsertExerciseAttempt(
@@ -605,11 +608,11 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
   try {
     const legacyState = createInitialLearnerState('dark');
     const legacyPyIds = [
-      'py-01-variables-types',
-      'py-02-control-flow-functions',
-      'py-03-collections',
-      'py-08-http-rest-apis',
-      'py-11-venv-dependencies',
+      'pyf-02-values-types-expressions',
+      'pyf-05-functions-call-stack',
+      'pyf-07-dicts-and-sets',
+      'pyf-20-environments-project-layout',
+      'pyf-21-http-web-apis',
     ];
     for (const id of legacyPyIds) {
       legacyState.lessonProgress[id] = {
@@ -619,7 +622,7 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
         visualizationExplored: true,
         completedSections: ['A', 'B', 'E', 'F', 'H'],
         practiceResults: {
-          [`${id.slice(0, 2)}${id.slice(3, 5)}-p1`]: {
+          [`${id.slice(0, 3)}${id.slice(4, 6)}-p1`]: {
             attempts: 3,
             solved: true,
             hintsUsed: 1,
@@ -627,7 +630,7 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
           },
         },
         assessmentResults: {
-          [`${id.slice(0, 2)}${id.slice(3, 5)}-a1`]: {
+          [`${id.slice(0, 3)}${id.slice(4, 6)}-a1`]: {
             attempts: 1,
             solved: true,
             hintsUsed: 0,
@@ -640,10 +643,10 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
       };
     }
     legacyState.bookmarks = [
-      { id: 'bm-1', lessonId: 'py-08-http-rest-apis', label: 'HTTP & REST APIs', createdAt: '2026-12-09T10:08:00.000Z' },
-      { id: 'bm-2', lessonId: 'py-11-venv-dependencies', label: 'Virtual Environments', createdAt: '2026-12-09T10:09:00.000Z' },
+      { id: 'bm-1', lessonId: 'pyf-21-http-web-apis', label: 'HTTP & Web APIs', createdAt: '2026-12-09T10:08:00.000Z' },
+      { id: 'bm-2', lessonId: 'pyf-20-environments-project-layout', label: 'Environments & Layout', createdAt: '2026-12-09T10:09:00.000Z' },
     ];
-    legacyState.difficultTopics = ['py-03-collections'];
+    legacyState.difficultTopics = ['pyf-07-dicts-and-sets'];
     legacyState.notes.push(
       {
         id: 'legacy-note-1',
@@ -683,17 +686,17 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
     }
     assert.deepEqual(
       recovered.state.bookmarks.map((b) => b.lessonId),
-      ['py-08-http-rest-apis', 'py-11-venv-dependencies']
+      ['pyf-21-http-web-apis', 'pyf-20-environments-project-layout']
     );
-    assert.deepEqual(recovered.state.difficultTopics, ['py-03-collections']);
+    assert.deepEqual(recovered.state.difficultTopics, ['pyf-07-dicts-and-sets']);
     assert.equal(recovered.state.notes.filter((n) => n.isDifficult).length, 1);
     assert.equal(recovered.state.capstoneMilestones['m1']?.completed, true);
 
-    // Mount all 5 books and verify cross-book prerequisites and historical retention
+    // Mount active Python book and verify cross-book prerequisites and historical retention
     const idb = createIndexedDBLibraryStore(createMockIDBFactory());
     const lib = createLocalLibraryService({ idb });
     const installed: Parameters<typeof lib.installBook>[1] = [];
-    for (const id of ['python', 'linux', 'git', 'networking', 'cs']) {
+    for (const id of ['python']) {
       const r = await lib.installBook(id, installed);
       assert.equal(r.ok, true);
       if (r.ok) installed.push(r.data.record);
@@ -704,16 +707,21 @@ test('Learner-state migration compatibility: preserves v1.0.0 progress, attempts
     const engine = lib.buildInstalledEngine(reloadedState.data.installedBooks, reloadedState.data.installedPacks);
     for (const id of legacyPyIds) {
       const lesson = engine.getLessonById(id);
-      assert.ok(lesson, `Preserved chapter ID ${id} missing from 2.0.0 engine`);
+      assert.ok(lesson, `Chapter ID ${id} missing from installed engine`);
       assert.equal(computeTopicStatus(lesson, recovered.state.lessonProgress[id]), 'practiced');
       assert.equal(
-        recovered.state.lessonProgress[id].practiceResults[`${id.slice(0, 2)}${id.slice(3, 5)}-p1`]?.attempts,
+        recovered.state.lessonProgress[id].practiceResults[`${id.slice(0, 3)}${id.slice(4, 6)}-p1`]?.attempts,
         3
       );
     }
-    const linux05 = engine.getLessonById('linux-05-env-packages');
-    assert.ok(linux05?.prerequisites.includes('py-11-venv-dependencies'));
-    assert.ok(engine.getLessonById('py-11-venv-dependencies'));
+    assert.equal(engine.getLessonById('linux-05-env-packages'), undefined);
+    assert.ok(engine.getLessonById('pyf-20-environments-project-layout'));
+    const archivedLinux = loadBookFromDirectory(path.join(ROOT, 'content/archive/linux-fundamentals'));
+    assert.equal(archivedLinux.ok, true);
+    if (archivedLinux.ok) {
+      const archivedLinux05 = archivedLinux.book.chapters.find((c) => c.id === 'linux-05-env-packages');
+      assert.ok(archivedLinux05?.prerequisites.includes('pyf-20-environments-project-layout'));
+    }
   } finally {
     if (originalWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;

@@ -138,9 +138,9 @@ test('Authoring quality validator: catches actionable chapter/field diagnostics 
   broken.references.references[0].chapterIds = ['missing-ref-chapter'];
   // 5. Missing curriculumMap chapterOutcomes entry
   broken.curriculumMap.chapterOutcomes = [];
-  // 6. Unresolved cross-book prerequisite when workspace knownBookIds excludes "networking"
+  // 6. Unresolved cross-book prerequisite when workspace knownBookIds excludes "python"
   const audit = auditBookAuthoringQuality(broken, {
-    knownBookIds: new Set(['sample-resilient-http-clients', 'python']),
+    knownBookIds: new Set(['sample-resilient-http-clients']),
     knownChapterIds: new Set(['sample-http-01-timeouts-retries']),
     reproducibleZipPassed: false,
     reproducibilityError: 'Simulated packaging failure',
@@ -182,7 +182,7 @@ test('Sample chapter fixture: passes schema + authoring + reproducible ZIP valid
     knownChapterIds: new Set([
       'sample-http-01-timeouts-retries',
       'net-04-http-methods-status',
-      'py-08-http-rest-apis',
+      'pyf-21-http-web-apis',
     ]),
     reproducibleZipPassed: repro.ok,
   });

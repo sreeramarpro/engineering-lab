@@ -1,0 +1,1726 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-02-values-types-expressions",
+  "slug": "values-types-expressions",
+  "bookId": "python",
+  "moduleId": "pyf-m1-object-model",
+  "moduleTitle": "Programs, Values, and the Object Model",
+  "order": 2,
+  "week": 1,
+  "title": "Values, Types, and Expressions",
+  "shortDescription": "Every value is an object with a type; how integers, floats, booleans, None and strings really behave, and why 0.1 + 0.2 is not 0.3.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-01-programs-and-interpreter"
+  ],
+  "prerequisiteConcepts": [
+    "Running a script or the browser sandbox (Chapter 1)",
+    "Reading an error message by stage (Chapter 1)"
+  ],
+  "relatedChapters": [
+    "pyf-03-names-objects-memory",
+    "pyf-14-text-bytes-encodings"
+  ],
+  "keywords": [
+    "int",
+    "float",
+    "bool",
+    "None",
+    "str",
+    "type",
+    "operator precedence",
+    "floor division",
+    "IEEE 754",
+    "Decimal",
+    "bitwise"
+  ],
+  "objectives": [
+    "Explain that every value has a type that determines which operations are valid, and describe int, float, bool, None and str.",
+    "Evaluate and write expressions using correct precedence, floor division, modulo, comparison and explicit conversion.",
+    "Explain float rounding results and integer results from the underlying binary representations.",
+    "Choose between integer cents, float, Decimal and str for money, identifiers and measurements, and justify the choice."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf02-obj-1",
+      "statement": "Explain that every value has a type that determines which operations are valid, and describe int, float, bool, None and str.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf02-p3",
+        "pyf02-q2"
+      ]
+    },
+    {
+      "id": "pyf02-obj-2",
+      "statement": "Evaluate and write expressions using correct precedence, floor division, modulo, comparison and explicit conversion.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf02-p1",
+        "pyf02-mastery"
+      ]
+    },
+    {
+      "id": "pyf02-obj-3",
+      "statement": "Explain float rounding results and integer results from the underlying binary representations.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf02-p2",
+        "pyf02-p3",
+        "pyf02-q1",
+        "pyf02-q2",
+        "pyf02-mastery"
+      ]
+    },
+    {
+      "id": "pyf02-obj-4",
+      "statement": "Choose between integer cents, float, Decimal and str for money, identifiers and measurements, and justify the choice.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-02-values-types-expressions",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The invoice that is off by one cent",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A checkout system totals three line items and a tax rate. The finance team reconciles at the end of the month and finds that some invoices differ from the bank's records by exactly one cent. Nobody changed any code. The cause is not a bug in the usual sense: the program used a number type that cannot store the amounts it was asked to add. To prevent that class of error you need to know what kinds of values Python has, what each kind promises, and what it does not."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Every value is an object with a type",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In Python every value is an "
+        },
+        {
+          "type": "italic",
+          "text": "object"
+        },
+        {
+          "type": "text",
+          "text": ": a piece of data that carries its "
+        },
+        {
+          "type": "bold",
+          "text": "type"
+        },
+        {
+          "type": "text",
+          "text": " with it. You can ask any value for its type with "
+        },
+        {
+          "type": "code",
+          "text": "type()"
+        },
+        {
+          "type": "text",
+          "text": ". The type is not decoration; it is what decides which operations are legal and what they mean."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(type(42), type(3.5), type(\"hi\"), type(True), type(None))\nprint(2 + 3, \"2\" + \"3\", 2 * 3, \"2\" * 3)",
+      "title": "Same operator, different meaning",
+      "caption": "`+` adds numbers and concatenates strings; `*` multiplies numbers and repeats strings. The operation is chosen by the type.",
+      "section": "B",
+      "expectedOutput": "<class 'int'> <class 'float'> <class 'str'> <class 'bool'> <class 'NoneType'>\n5 23 6 222"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Mixing types that have no agreed meaning is an error, not a guess. Python will not convert for you silently."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(\"total: \" + 42)",
+      "title": "No implicit text-to-number guessing",
+      "section": "B",
+      "expectedOutput": "TypeError: can only concatenate str (not \"int\") to str"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The fix is an explicit conversion: "
+        },
+        {
+          "type": "code",
+          "text": "str(42)"
+        },
+        {
+          "type": "text",
+          "text": " turns the integer into text, "
+        },
+        {
+          "type": "code",
+          "text": "int(\"42\")"
+        },
+        {
+          "type": "text",
+          "text": " parses text into an integer, and "
+        },
+        {
+          "type": "code",
+          "text": "float(\"3.5\")"
+        },
+        {
+          "type": "text",
+          "text": " parses a float. Conversions that cannot succeed raise "
+        },
+        {
+          "type": "code",
+          "text": "ValueError"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Integers: exact, unbounded, and carefully divided",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An "
+        },
+        {
+          "type": "code",
+          "text": "int"
+        },
+        {
+          "type": "text",
+          "text": " is a whole number of any size. Python integers do not overflow; they grow as large as memory allows."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(2 ** 100)\nprint(len(str(2 ** 1000)))",
+      "title": "Integers do not overflow",
+      "section": "B",
+      "expectedOutput": "1267650600228229401496703205376\n302"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Division comes in two forms. "
+        },
+        {
+          "type": "code",
+          "text": "/"
+        },
+        {
+          "type": "text",
+          "text": " always produces a "
+        },
+        {
+          "type": "code",
+          "text": "float"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "//"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "bold",
+          "text": "floor division"
+        },
+        {
+          "type": "text",
+          "text": ": it rounds the exact quotient "
+        },
+        {
+          "type": "italic",
+          "text": "down"
+        },
+        {
+          "type": "text",
+          "text": ", toward negative infinity. The companion operator "
+        },
+        {
+          "type": "code",
+          "text": "%"
+        },
+        {
+          "type": "text",
+          "text": " (modulo) is defined so that "
+        },
+        {
+          "type": "code",
+          "text": "a == (a // b) * b + a % b"
+        },
+        {
+          "type": "text",
+          "text": " for integers a and b when b is nonzero. If b is zero, both // and % raise ZeroDivisionError. This is why the results with negative numbers can look surprising but are consistent."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(7 // 2, 7 % 2)\nprint(-7 // 2, -7 % 2)\nprint(7 // -2, 7 % -2)\nprint(divmod(-7, 2), (-7 // 2) * 2 + (-7 % 2))",
+      "title": "Floor division and modulo with negative numbers",
+      "section": "B",
+      "expectedOutput": "3 1\n-4 1\n-4 -1\n(-4, 1) -7"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Integers are also bit patterns, and Python lets you write and manipulate them as such: "
+        },
+        {
+          "type": "code",
+          "text": "0b1010"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "0xFF"
+        },
+        {
+          "type": "text",
+          "text": " are literals; "
+        },
+        {
+          "type": "code",
+          "text": "&"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "|"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "^"
+        },
+        {
+          "type": "text",
+          "text": " combine bits; "
+        },
+        {
+          "type": "code",
+          "text": "<<"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": ">>"
+        },
+        {
+          "type": "text",
+          "text": " shift them. These operators matter for flags, masks and for decoding data formats, which we will do by hand when we study text encodings in Chapter 14."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "flags = 0b1010\nprint(bin(flags), hex(255), flags & 0b0110, flags | 0b0001, flags ^ 0b1111, flags << 2, flags >> 1)",
+      "title": "Bits as numbers",
+      "section": "B",
+      "expectedOutput": "0b1010 0xff 2 11 5 40 5"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Floats: exact binary fractions, usually not the ones you typed",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "float"
+        },
+        {
+          "type": "text",
+          "text": " uses "
+        },
+        {
+          "type": "bold",
+          "text": "IEEE 754 binary64"
+        },
+        {
+          "type": "text",
+          "text": " in the course's target CPython runtime (Python 3.12.7 in Pyodide 0.27.3): one sign bit, eleven exponent bits, and 52 fraction bits. The value is the sign, times a power of two, times a number between 1 and 2 built from the fraction bits. Every float in this runtime is therefore a binary fraction. The decimal number "
+        },
+        {
+          "type": "code",
+          "text": "0.1"
+        },
+        {
+          "type": "text",
+          "text": " is not: in base two it repeats forever, like one third in base ten. This runtime stores the closest 64-bit value, and that is the number you actually compute with."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import struct\nfrom decimal import Decimal\n\nbits = int.from_bytes(struct.pack(\">d\", 0.1), \"big\")\nprint(format(bits, \"064b\"))\nprint(\"sign\", bits >> 63, \"exponent\", ((bits >> 52) & 0x7FF) - 1023, \"fraction\", hex(bits & ((1 << 52) - 1)))\nprint(Decimal(0.1))",
+      "title": "The float nearest to 0.1",
+      "caption": "The exponent is -4, so the value is about 1.6 x 2^-4. The long decimal expansion is the exact value of the stored float.",
+      "section": "B",
+      "expectedOutput": "0011111110111001100110011001100110011001100110011001100110011010\nsign 0 exponent -4 fraction 0x999999999999a\n0.1000000000000000055511151231257827021181583404541015625"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The sum of two such stored values is rounded to the nearest float again, and the result need not equal the float nearest to the decimal answer you expect."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nprint(abs((0.1 + 0.2) - 0.3) < 1e-9)",
+      "title": "Comparing floats",
+      "section": "B",
+      "expectedOutput": "0.30000000000000004\nFalse\nTrue"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The practical rule: never compare computed floats with "
+        },
+        {
+          "type": "code",
+          "text": "=="
+        },
+        {
+          "type": "text",
+          "text": ". Use "
+        },
+        {
+          "type": "code",
+          "text": "math.isclose(a, b)"
+        },
+        {
+          "type": "text",
+          "text": " or an explicit tolerance. Floats also include special values: "
+        },
+        {
+          "type": "code",
+          "text": "float('inf')"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "nan"
+        },
+        {
+          "type": "text",
+          "text": " (not a number), which is not equal even to itself."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import math\nprint(math.isclose(0.1 + 0.2, 0.3))\nnan = float(\"nan\")\nprint(nan == nan, math.isnan(nan), float(\"inf\") > 10 ** 308)\nprint(round(0.5), round(1.5), round(2.5), round(3.5))",
+      "title": "Tolerant comparison, nan, and round-half-to-even",
+      "caption": "`round` sends exact ties to the nearest even integer, which avoids a systematic upward bias across many roundings.",
+      "section": "B",
+      "expectedOutput": "True\nFalse True True\n0 2 2 4"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Overflow depends on the operation. In this target runtime, multiplying large finite floats can produce infinity, while converting a sufficiently large integer to float or raising a float to a large power can raise "
+        },
+        {
+          "type": "code",
+          "text": "OverflowError"
+        },
+        {
+          "type": "text",
+          "text": ". Do not assume every operation handles an out-of-range result in the same way."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def show_overflow(label, operation):\n    try:\n        operation()\n    except OverflowError:\n        print(label, \"raises OverflowError\")\n\nprint(1e308 * 1e308)\nshow_overflow(\"float conversion\", lambda: float(10**400))\nshow_overflow(\"float power\", lambda: 10.0**400)",
+      "title": "Overflow depends on the operation",
+      "section": "B",
+      "expectedOutput": "inf\nfloat conversion raises OverflowError\nfloat power raises OverflowError"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Exact alternatives",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When decimal exactness matters you have three honest choices. "
+        },
+        {
+          "type": "bold",
+          "text": "Integers"
+        },
+        {
+          "type": "text",
+          "text": " count the smallest unit (cents, not dollars). "
+        },
+        {
+          "type": "bold",
+          "text": "`decimal.Decimal`"
+        },
+        {
+          "type": "text",
+          "text": " stores decimal digits and lets you pick the rounding rule. "
+        },
+        {
+          "type": "bold",
+          "text": "`fractions.Fraction`"
+        },
+        {
+          "type": "text",
+          "text": " keeps exact ratios. Each is slower than a float but never silently drifts."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from decimal import Decimal, ROUND_HALF_UP\nfrom fractions import Fraction\n\nprint(Decimal(\"0.1\") + Decimal(\"0.2\") == Decimal(\"0.3\"))\nprint(Fraction(1, 3) + Fraction(1, 6))\nprint(Decimal(\"2.675\").quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP))",
+      "title": "Exact decimal and exact ratios",
+      "section": "B",
+      "expectedOutput": "True\n1/2\n2.68"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Quantity",
+        "Good representation",
+        "Why"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Money (amounts of a currency)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "int"
+            },
+            {
+              "type": "text",
+              "text": " cents, or "
+            },
+            {
+              "type": "code",
+              "text": "Decimal"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Every cent is exactly representable; you choose the rounding rule."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Measurements, physics, statistics"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "float"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Values are already approximate; speed matters; compare with a tolerance."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Identifiers such as account numbers"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "str"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "You never add them; leading zeros and length matter."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Counts, indices, sizes"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "int"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Exact and unbounded."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Yes/no flags"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "bool"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Two values; "
+            },
+            {
+              "type": "code",
+              "text": "True"
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "code",
+              "text": "False"
+            },
+            {
+              "type": "text",
+              "text": " are built in."
+            }
+          ]
+        ]
+      ],
+      "caption": "Choose the type for what the value means, not for what it looks like.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "bool, None, and strings",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "bool"
+        },
+        {
+          "type": "text",
+          "text": " has exactly two values, "
+        },
+        {
+          "type": "code",
+          "text": "True"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "False"
+        },
+        {
+          "type": "text",
+          "text": ", and is a subclass of "
+        },
+        {
+          "type": "code",
+          "text": "int"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "True == 1"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "False == 0"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "True + True"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": ". This is a deliberate historical choice and occasionally useful; it is also a source of surprises, so avoid arithmetic on booleans in real code. "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": " is the single value of type "
+        },
+        {
+          "type": "code",
+          "text": "NoneType"
+        },
+        {
+          "type": "text",
+          "text": ", used where a value is absent."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": " is an immutable sequence of Unicode characters (precisely: code points; Chapter 14 explains what that means for storage). You write string literals with single or double quotes, and use a backslash for escapes such as "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": " (newline). An "
+        },
+        {
+          "type": "italic",
+          "text": "f-string"
+        },
+        {
+          "type": "text",
+          "text": " embeds expressions: "
+        },
+        {
+          "type": "code",
+          "text": "f\"{price:.2f}\""
+        },
+        {
+          "type": "text",
+          "text": " formats a number with two decimals. "
+        },
+        {
+          "type": "code",
+          "text": "repr()"
+        },
+        {
+          "type": "text",
+          "text": " shows a string as source code, with quotes and escapes; "
+        },
+        {
+          "type": "code",
+          "text": "str()"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": " show it for people."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "name = \"Ada\"\ncount = 3\nprint(f\"{name} bought {count} items\")\nprint(repr(\"tab\\there\"), len(\"tab\\there\"))\nprint(f\"{2 / 3:.3f}\", f\"{1234567:,}\")",
+      "title": "f-strings, repr, and len",
+      "section": "B",
+      "expectedOutput": "Ada bought 3 items\n'tab\\there' 8\n0.667 1,234,567"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Expressions and precedence",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An expression combines values with operators. When several operators appear, "
+        },
+        {
+          "type": "bold",
+          "text": "precedence"
+        },
+        {
+          "type": "text",
+          "text": " decides the order. The tree you saw in Chapter 1 encodes it. The table lists the operators from this chapter, tightest binding first."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Operators (tightest first)",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "**"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Power; right-associative, and binds tighter than unary minus on its left: "
+            },
+            {
+              "type": "code",
+              "text": "-2 ** 2"
+            },
+            {
+              "type": "text",
+              "text": " is "
+            },
+            {
+              "type": "code",
+              "text": "-4"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "+x"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "-x"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "~x"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Unary plus, minus and bitwise inversion"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "*"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "/"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "//"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "%"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Multiply and divide family"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "+"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "-"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Add and subtract"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "<<"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": ">>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Bit shifts"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "&"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Bitwise AND"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "^"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Bitwise XOR"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "|"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Bitwise OR"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "<"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "<="
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": ">"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": ">="
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "=="
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "!="
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Comparisons (they can be chained: "
+            },
+            {
+              "type": "code",
+              "text": "1 < x < 10"
+            },
+            {
+              "type": "text",
+              "text": ")"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "not"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Boolean negation"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "and"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Boolean and"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "or"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Boolean or"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(-2 ** 2, (-2) ** 2, 2 ** 3 ** 2)\nprint(10 - 2 - 3, 100 / 10 / 5)\nprint(1 < 5 < 3, not 1 == 2)",
+      "title": "Precedence and associativity",
+      "section": "B",
+      "expectedOutput": "-4 4 512\n5 2.0\nFalse True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When in doubt, add parentheses. They cost nothing and tell the next reader what you meant."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How CPython stores these values",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In CPython an "
+        },
+        {
+          "type": "code",
+          "text": "int"
+        },
+        {
+          "type": "text",
+          "text": " is an object holding an array of digits, so its size grows with its value (you can inspect the digit size with "
+        },
+        {
+          "type": "code",
+          "text": "sys.int_info"
+        },
+        {
+          "type": "text",
+          "text": "). A "
+        },
+        {
+          "type": "code",
+          "text": "float"
+        },
+        {
+          "type": "text",
+          "text": " is a C "
+        },
+        {
+          "type": "code",
+          "text": "double"
+        },
+        {
+          "type": "text",
+          "text": ", the same 64 bits you decoded above, wrapped in an object. "
+        },
+        {
+          "type": "code",
+          "text": "True"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "False"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": " are single shared objects. These are implementation details of CPython; the language only promises the behaviour. They explain, however, why integer arithmetic is exact but slower than float arithmetic. In this course's CPython/Pyodide target, floats use binary64; Python does not require every implementation to use that exact representation or precision. Overflow handling depends on the operation: some float arithmetic produces infinity, while conversions and powers can raise OverflowError."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Sandbox note",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The browser build (Pyodide) is a 32-bit WebAssembly program, so sizes such as "
+        },
+        {
+          "type": "code",
+          "text": "sys.maxsize"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "sys.getsizeof(...)"
+        },
+        {
+          "type": "text",
+          "text": " can differ from a 64-bit Python on your machine. Numeric "
+        },
+        {
+          "type": "italic",
+          "text": "results"
+        },
+        {
+          "type": "text",
+          "text": " are identical; never compare absolute object sizes across environments."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Financial and billing systems store integer cents or decimals precisely because of the invoice problem above. Scientific and machine-learning code uses floats deliberately and compares with tolerances. APIs and databases distinguish integers from strings so that "
+        },
+        {
+          "type": "code",
+          "text": "\"007\""
+        },
+        {
+          "type": "text",
+          "text": " stays an identifier and not the number 7. Knowing which type you have is also how you read errors such as "
+        },
+        {
+          "type": "code",
+          "text": "TypeError: unsupported operand type(s)"
+        },
+        {
+          "type": "text",
+          "text": ": they are Python telling you the types do not support the operation."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-float-bit-layout",
+      "title": "Float bit-layout explorer",
+      "description": "Shows the sign, exponent and fraction fields of a float next to its exact decimal value.",
+      "whatYouAreSeeing": "Type a decimal number and watch the stored 64 bits and the exact value they represent. Numbers like 0.5 are exact; 0.1 shows a long exact expansion.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A checkout system totals three line items and a tax rate. The finance team reconciles at the end of the month and finds that some invoices differ from the bank's records by exactly one cent. Nobody changed any code. The cause is not a bug in the usual sense: the program used a number type that cannot store the amounts it was asked to add. To prevent that class of error you need to know what kinds of values Python has, what each kind promises, and what it does not.",
+      "In Python every value is an object: a piece of data that carries its type with it. You can ask any value for its type with type(). The type is not decoration; it is what decides which operations are legal and what they mean.",
+      "Mixing types that have no agreed meaning is an error, not a guess. Python will not convert for you silently."
+    ],
+    "whyItExists": "Programs are expressions over values. If you do not know what kind of value an expression produces, and what that kind promises, you cannot predict the result or explain a surprising one.",
+    "problemItSolves": "It removes two common sources of silent wrong answers: treating all numbers as the same kind of thing, and trusting float arithmetic to behave like school arithmetic.",
+    "definitions": [
+      {
+        "term": "type",
+        "definition": "The kind of an object. The type decides which operations are allowed and what they mean."
+      },
+      {
+        "term": "literal",
+        "definition": "Source text that directly denotes a value, such as 42, 3.5, \"hi\", True or None."
+      },
+      {
+        "term": "floor division",
+        "definition": "Division that rounds the exact quotient down toward negative infinity. For integer a and nonzero integer b, a // b and a % b satisfy a == (a // b) * b + a % b; either operator raises ZeroDivisionError when b is zero."
+      },
+      {
+        "term": "IEEE 754 binary64",
+        "definition": "The 64-bit floating-point format used by the target CPython runtime in this course: 1 sign bit, 11 exponent bits and 52 fraction bits. Other Python implementations are not universally required to use it.",
+        "analogy": "Scientific notation in base two: a sign, a power of two, and a fixed number of significant bits."
+      },
+      {
+        "term": "representation error",
+        "definition": "The gap between a decimal number you typed and the nearest value the format can store exactly."
+      },
+      {
+        "term": "operator precedence",
+        "definition": "The rule that decides which operator in an expression is applied first."
+      },
+      {
+        "term": "None",
+        "definition": "A single built-in object, of its own type, used to mean 'no value here'."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Python floats are inaccurate, buggy numbers.",
+        "reality": "Floats are exact binary fractions. 0.1 is simply not a binary fraction, so the stored number is the nearest one that is. Arithmetic on stored values is then done exactly as specified by the standard."
+      },
+      {
+        "myth": "// truncates toward zero, like integer division in some languages.",
+        "reality": "// floors: 7 // -2 is -4, not -3, and % takes the sign of the divisor so the identity a == (a//b)*b + a%b always holds."
+      },
+      {
+        "myth": "True and 1 are unrelated.",
+        "reality": "bool is a subclass of int: True == 1, and True + True is 2."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Designing an orders API: prices travel as integer minor units or decimal strings, never as floats, so reconciliation with the payment provider is exact.",
+      "Data scientist: A statistic is computed over 100 million floats; summation order changes the last digits, so comparisons in tests use tolerances.",
+      "Embedded engineer: A sensor reading is packed into 16 bits with shifts and masks; bitwise operators and hexadecimal literals are the daily tools."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Evaluate operands first",
+        "detail": "Operands are evaluated before the operator is applied; the shape of the syntax tree fixes the order for mixed operators.",
+        "step": 1
+      },
+      {
+        "title": "Dispatch on type",
+        "detail": "The operator looks at the types of its operands to find the matching operation; there is no guessing between unrelated types.",
+        "step": 2
+      },
+      {
+        "title": "Integer arithmetic",
+        "detail": "Integers are digit arrays; operations are exact and the result may need more digits, so there is no overflow.",
+        "step": 3
+      },
+      {
+        "title": "Float arithmetic",
+        "detail": "Operands are 64-bit binary fractions; the exact result is rounded to the nearest representable value.",
+        "step": 4
+      },
+      {
+        "title": "Result is a new object",
+        "detail": "The result is a new object with its own type, for example / always produces a float.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The float representation and behavior described here are those of the course's CPython/Pyodide target. IEEE 754 explains the binary64 arithmetic used by that runtime, but Python does not require every implementation to use the same representation or precision. How Python lays an int out in memory, and the size of its digits, is a CPython detail. Python 3.11 and later also limit the number of digits when converting between int and str (to avoid denial-of-service by huge numbers); the limit can be changed with sys.set_int_max_str_digits.",
+    "memoryOrStateNote": "Expression results are new objects. No names are changed by evaluating an expression; only an assignment statement (Chapter 3) changes which object a name refers to.",
+    "summary": "The internal mechanism progresses through Evaluate operands first -> Dispatch on type -> Integer arithmetic -> Float arithmetic -> Result is a new object."
+  },
+  "visualization": {
+    "id": "pyf-viz-float-bit-layout",
+    "title": "Float bit-layout explorer",
+    "description": "Shows the sign, exponent and fraction fields of a float next to its exact decimal value.",
+    "whatYouAreSeeing": "Type a decimal number and watch the stored 64 bits and the exact value they represent. Numbers like 0.5 are exact; 0.1 shows a long exact expansion."
+  },
+  "assets": [
+    {
+      "id": "pyf02-diagram",
+      "relativePath": "assets/pyf-02-values-types-expressions.svg",
+      "altText": "A float is a sign bit, eleven exponent bits and fifty-two fraction bits combined into a value.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Values, Types, and Expressions diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Inside a float",
+    "instructions": "Run the starter, then change `x` and re-run. Before each run, predict which fields change and whether the exact value will have a long decimal expansion.",
+    "runtime": "pyodide",
+    "starterCode": "import struct\nfrom decimal import Decimal\n\nx = 0.1\nbits = int.from_bytes(struct.pack(\">d\", x), \"big\")\ntext = format(bits, \"064b\")\nprint(\"value       \", x)\nprint(\"sign        \", text[0])\nprint(\"exponent    \", text[1:12], \"->\", int(text[1:12], 2) - 1023)\nprint(\"fraction    \", text[12:])\nprint(\"exact value \", Decimal(x))\nprint(\"0.1 + 0.2   \", 0.1 + 0.2, \" equals 0.3?\", 0.1 + 0.2 == 0.3)",
+    "suggestedTweaks": [
+      "Set `x = 0.5`, then `0.75`, then `0.1`. Which values have a short fraction field and an exact value equal to what you typed?",
+      "Set `x = 1e16` and compare `x + 1` with `x` by printing `x + 1 == x`. What does this say about the gaps between floats at large magnitudes?",
+      "Replace the last line with `print(Decimal('0.1') + Decimal('0.2') == Decimal('0.3'))` and explain the difference."
+    ],
+    "whyItHappens": "Values like 0.5 and 0.75 are sums of powers of two, so the fraction field holds them exactly. 0.1 is not, so the nearest 52-bit fraction is stored and the exact value differs slightly. Near 1e16 neighbouring floats are two apart, so adding one rounds back to the same float. Decimal stores decimal digits, so 0.1 + 0.2 is exactly 0.3.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_02_float.py",
+      "terminalCommands": [
+        "python exp_02_float.py",
+        "python -c \"import sys; print(sys.maxsize, sys.float_info.epsilon)\""
+      ],
+      "comparisonNote": "Locally and in the browser the float output is identical. `sys.maxsize` is 9223372036854775807 on a 64-bit Python but smaller in the 32-bit WebAssembly build."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf02-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`//` rounds down toward negative infinity, not toward zero.",
+        "`%` has the sign of the divisor, and `a == (a // b) * b + a % b` when `b != 0`.",
+        "`True` is a subclass of `int`."
+      ],
+      "explanation": "`7 // -2` floors the exact quotient -3.5 to -4. For `-7 % 3`, floor(-7/3) is -3, and -7 - (-3 * 3) is 2. `True + True` is 2. Truncating answers (-3) come from habits learned in languages that truncate.",
+      "codeSnippet": "print(7 // -2, -7 % 3, True + True)",
+      "options": [
+        "-3 -1 2",
+        "-4 2 2",
+        "-4 -1 2",
+        "-3 2 2"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf02-p2",
+      "kind": "numerical",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What is the value of `round(2.5) + round(3.5)`?",
+      "hints": [
+        "`round` uses round-half-to-even for exact ties on floats.",
+        "2.5 and 3.5 are both exact binary fractions, so they really are ties."
+      ],
+      "explanation": "2.5 rounds to the even neighbour 2, and 3.5 rounds to 4, so the sum is 6. Rounding half up would give 7.",
+      "correctNumber": 6,
+      "tolerance": 0,
+      "title": "Practice 2: What is the value of `round(2.5) + round(3.5)`"
+    },
+    {
+      "id": "pyf02-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "A line item costs 19 dollars and 99 cents each and the customer buys 3. Bind `subtotal_cents` (integer cents for the whole line), `tax_cents` (8 percent of the subtotal, rounded down to a whole cent with `//`), `total_cents`, and then `total_dollars` and `total_remainder` (the whole dollars and the leftover cents of the total).",
+      "hints": [
+        "Convert dollars to cents first, so that every later step is integer arithmetic.",
+        "`x * 8 // 100` computes eight percent and rounds down in one step.",
+        "Whole dollars come from `//`, the leftover cents from `%`."
+      ],
+      "explanation": "Working in cents keeps every intermediate value an exact `int`. `//` supplies the required round-down, and `//`/`%` by 100 split the total into dollars and cents without any float.",
+      "starterCode": "price_dollars = 19\nprice_cents = 99\nquantity = 3\n# Bind: subtotal_cents, tax_cents, total_cents, total_dollars, total_remainder",
+      "pythonTestHarness": "assert subtotal_cents == 5997, subtotal_cents\nassert tax_cents == 479, tax_cents\nassert total_cents == 6476, total_cents\nassert total_dollars == 64 and total_remainder == 76\nassert all(type(v) is int for v in (subtotal_cents, tax_cents, total_cents, total_dollars, total_remainder)), \"keep everything an int\"",
+      "solutionCode": "price_dollars = 19\nprice_cents = 99\nquantity = 3\nsubtotal_cents = (price_dollars * 100 + price_cents) * quantity\ntax_cents = subtotal_cents * 8 // 100\ntotal_cents = subtotal_cents + tax_cents\ntotal_dollars = total_cents // 100\ntotal_remainder = total_cents % 100",
+      "title": "Practice 3: A line item costs 19 dollars and 99 cents each and the customer buys 3"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "TypeError: can only concatenate str (not \"int\") to str",
+      "cause": "A `+` between text and a number; Python does not convert implicitly.",
+      "fix": "Convert explicitly with `str(n)` or use an f-string: `f\"total: {n}\"`."
+    },
+    {
+      "symptom": "ValueError: invalid literal for int() with base 10: '3.5'",
+      "cause": "`int()` parses integer text only; '3.5' is float text.",
+      "fix": "Use `float('3.5')`, then `int(...)` only if you really want truncation, or `round(...)`."
+    },
+    {
+      "symptom": "A test asserts 0.1 + 0.2 == 0.3 and fails",
+      "cause": "Comparing computed floats for exact equality.",
+      "fix": "Use `math.isclose(a, b, rel_tol=..., abs_tol=...)`, or switch to integers/Decimal if exactness is required."
+    },
+    {
+      "symptom": "A total is off by one cent in some invoices",
+      "cause": "Float arithmetic or Python's round-half-to-even was used where the business rule is round-half-up.",
+      "fix": "Store integer cents, apply the stated rounding rule explicitly, and test the exact tie cases."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Designing an orders API: prices travel as integer minor units or decimal strings, never as floats, so reconciliation with the payment provider is exact."
+      },
+      {
+        "role": "Data scientist",
+        "scenario": "A statistic is computed over 100 million floats; summation order changes the last digits, so comparisons in tests use tolerances."
+      },
+      {
+        "role": "Embedded engineer",
+        "scenario": "A sensor reading is packed into 16 bits with shifts and masks; bitwise operators and hexadecimal literals are the daily tools."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can predict arithmetic results (including floor division and rounding), explain float behaviour from its bit layout, and choose an exact representation for money.",
+    "questions": [
+      {
+        "id": "pyf02-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A billing service stores prices such as 19.99 and sums thousands of line items. Which representation is the most defensible?",
+        "hints": [
+          "Which representations can store 0.10 exactly?",
+          "Consider what happens to rounding error across thousands of additions."
+        ],
+        "explanation": "Integer cents (or Decimal) store each amount exactly and make the rounding policy explicit. Floats cannot store most decimal fractions exactly, so errors accumulate; rounding only at the end can hide but not remove drift, and converting strings repeatedly adds both cost and the same float problem.",
+        "options": [
+          "Float dollars, because floats are the standard numeric type.",
+          "Integer cents, or Decimal, because both represent every cent exactly.",
+          "A string, converting to float whenever arithmetic is needed.",
+          "Float dollars, rounding only the final total to two places."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: A billing service stores prices such as 19.99 and sums thousands of line items"
+      },
+      {
+        "id": "pyf02-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every expression that evaluates to True.",
+        "hints": [
+          "Remember the representation of 0.1.",
+          "`bool` is a subclass of `int`, but `type(True)` is `bool` itself."
+        ],
+        "explanation": "The float sum is not exactly 0.3, so `==` is False but `isclose` is True. `True == 1` is True because bool subclasses int. `10 // 3` floors to 3. `type(True)` is `bool`, not `int`, so the last is False.",
+        "options": [
+          "0.1 + 0.2 == 0.3",
+          "math.isclose(0.1 + 0.2, 0.3)",
+          "True == 1",
+          "10 // 3 == 3",
+          "type(True) is int"
+        ],
+        "correctIndices": [
+          1,
+          2,
+          3
+        ],
+        "title": "Assessment 2: Select every expression that evaluates to True"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf02-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "An order has `unit_cents = 1999` and `quantity = 10`. Business rules, all in integer cents: the subtotal is the unit price times the quantity; a 15 percent volume discount is applied and **rounded half up** to a whole cent (2998.5 becomes 2999); tax of 8.25 percent is charged on the discounted amount and also rounded half up. Bind `subtotal_cents`, `discount_cents`, `discounted_cents`, `tax_cents` and `total_cents`. Use integers only.",
+      "hints": [
+        "Percent rates become fractions of an integer: 15 percent is `* 15 / 100`, 8.25 percent is `* 825 / 10000`.",
+        "Rounding half up with integers: add half of the divisor before using `//`.",
+        "For the discount that is `(subtotal * 15 + 50) // 100`; the tax step has divisor 10000, so add 5000."
+      ],
+      "explanation": "Round-half-up on integers is `(x + divisor // 2) // divisor`. The chosen quantity makes the discount an exact tie (2998.5): Python's `round` would give 2998 (half to even), and a float calculation could drift, so only deliberate integer arithmetic meets the stated rule.",
+      "starterCode": "unit_cents = 1999\nquantity = 10\n# Bind: subtotal_cents, discount_cents, discounted_cents, tax_cents, total_cents",
+      "pythonTestHarness": "assert subtotal_cents == 19990, subtotal_cents\nassert discount_cents == 2999, (\"discount should round half up\", discount_cents)\nassert discounted_cents == 16991, discounted_cents\nassert tax_cents == 1402, tax_cents\nassert total_cents == 18393, total_cents\nassert all(type(v) is int for v in (subtotal_cents, discount_cents, discounted_cents, tax_cents, total_cents)), \"use ints, not floats\"",
+      "solutionCode": "unit_cents = 1999\nquantity = 10\nsubtotal_cents = unit_cents * quantity\ndiscount_cents = (subtotal_cents * 15 + 50) // 100\ndiscounted_cents = subtotal_cents - discount_cents\ntax_cents = (discounted_cents * 825 + 5000) // 10000\ntotal_cents = discounted_cents + tax_cents",
+      "title": "Mastery: An order has `unit_cents = 1999` and `quantity = 10`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

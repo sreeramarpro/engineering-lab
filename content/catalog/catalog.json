@@ -8,7 +8,7 @@
       "id": "programming",
       "slug": "programming",
       "title": "Programming",
-      "description": "Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and pytest work from first principles in Python 3.14.",
+      "description": "Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and testing work from first principles in Python.",
       "order": 1,
       "bookIds": [
         "python"
@@ -16,63 +16,7 @@
       "packIds": [
         "programming-foundations"
       ],
-      "estimatedHours": 14
-    },
-    {
-      "id": "operating-systems",
-      "slug": "operating-systems",
-      "title": "Operating Systems",
-      "description": "Understand Linux through WSL2 Ubuntu: filesystem trees, permissions, users, systemd services, environment configuration, and Unix CLI data pipelines.",
-      "order": 2,
-      "bookIds": [
-        "linux"
-      ],
-      "packIds": [
-        "programming-foundations"
-      ],
-      "estimatedHours": 3.6
-    },
-    {
-      "id": "version-control",
-      "slug": "version-control",
-      "title": "Version Control",
-      "description": "Reason accurately about Git commit DAGs, branching, merging vs. rebasing, conflict resolution, pull request workflows, repository hygiene, and GitHub Actions CI.",
-      "order": 3,
-      "bookIds": [
-        "git"
-      ],
-      "packIds": [
-        "programming-foundations"
-      ],
-      "estimatedHours": 2.9
-    },
-    {
-      "id": "computer-networking",
-      "slug": "computer-networking",
-      "title": "Computer Networking",
-      "description": "Trace packets from IP/CIDR addressing and TCP/UDP sockets to DNS lookup, HTTP semantics, TLS certificates, firewalls, and reverse proxies.",
-      "order": 4,
-      "bookIds": [
-        "networking"
-      ],
-      "packIds": [
-        "programming-foundations"
-      ],
-      "estimatedHours": 3.6
-    },
-    {
-      "id": "computer-science",
-      "slug": "computer-science",
-      "title": "Computer Science",
-      "description": "Connect data structures, searching/sorting, recursion, Big-O growth, CPU/RAM/storage architecture, and OS concurrency directly to everyday engineering code.",
-      "order": 5,
-      "bookIds": [
-        "cs"
-      ],
-      "packIds": [
-        "programming-foundations"
-      ],
-      "estimatedHours": 4.3
+      "estimatedHours": 49
     }
   ],
   "packs": [
@@ -82,98 +26,66 @@
       "slug": "programming-foundations",
       "title": "Programming Foundations Pack",
       "subtitle": "Phase 1: Become Technically Independent",
-      "shortDescription": "Cohesive 8-week engineering foundation uniting Python 3.14, Linux/WSL2, Git & GitHub, Networking, and Computer Science into a single structured curriculum.",
+      "shortDescription": "Single-book Python engineering launch baseline for Phase 1. Additional subjects (Linux, Git, Networking, and Computer Science) are offline for independent redesign.",
       "detailedDescription": "A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.",
       "educationalPurpose": "Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.",
       "intendedAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
       "subjectIds": [
-        "programming",
-        "operating-systems",
-        "version-control",
-        "computer-networking",
-        "computer-science"
+        "programming"
       ],
       "subjectTitles": [
-        "Programming",
-        "Operating Systems",
-        "Version Control",
-        "Computer Networking",
-        "Computer Science"
+        "Programming"
       ],
       "difficulty": "foundational",
       "bookIds": [
-        "python",
-        "linux",
-        "git",
-        "networking",
-        "cs"
+        "python"
       ],
-      "totalBooks": 5,
-      "totalChapters": 45,
-      "estimatedTotalHours": 28.4,
+      "totalBooks": 1,
+      "totalChapters": 21,
+      "estimatedTotalHours": 49,
       "estimatedWeeks": 8,
       "prerequisites": [
         "Basic familiarity with variables, loops, and editing text files on Windows."
       ],
       "learningOutcomes": [
-        "Python: Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
-        "Python: Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
-        "Linux: Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
-        "Linux: Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
-        "Git & GitHub: Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
-        "Git & GitHub: Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
-        "Networking: Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
-        "Networking: Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
-        "Computer Science: Calculate element memory offset `base + index * element_size` for contiguous arrays.",
-        "Computer Science: Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index."
+        "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
+        "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details."
       ],
       "learningSequence": [
         {
           "week": 1,
-          "title": "Week 1: Memory, Values & Shell Foundations",
-          "focus": "Python object model, control flow, Ubuntu WSL2 setup, and how RAM/CPU execute instructions.",
-          "chapterCount": 4
+          "title": "Week 1: Programs, Values, Memory & Control Flow",
+          "focus": "How Python executes source code, binds names to objects, controls execution flow, and builds call stack frames.",
+          "chapterCount": 5
         },
         {
           "week": 2,
-          "title": "Week 2: Collections, Strings & Filesystems",
-          "focus": "Python data structures paired with contiguous arrays, hash tables, and Linux filesystem trees.",
+          "title": "Week 2: Collections, Scope & Lazy Iteration",
+          "focus": "Sequences, hash-table collections (dict/set), LEGB closures, exceptions/context managers, and iterators/generators.",
           "chapterCount": 5
         },
         {
           "week": 3,
-          "title": "Week 3: Modularity, Permissions & Git Snapshots",
-          "focus": "Organizing Python code, OOP, Linux permissions, and Git DAG fundamentals.",
-          "chapterCount": 5
+          "title": "Week 3: Object Modeling & Package Architecture",
+          "focus": "Classes, instances, composition vs inheritance, Python's data model, and the module/package import system.",
+          "chapterCount": 3
         },
         {
           "week": 4,
-          "title": "Week 4: Algorithms, Complexity & Git Workflows",
-          "focus": "File I/O, searching/sorting, Big-O growth analysis, and merge/rebase conflict resolution.",
-          "chapterCount": 4
+          "title": "Week 4: Encodings, Files & Structured Data",
+          "focus": "Text vs bytes and UTF-8 encodings, filesystem operations with pathlib, and JSON/CSV parsing and serialization.",
+          "chapterCount": 3
         },
         {
           "week": 5,
-          "title": "Week 5: Networking & Talking to REST APIs",
-          "focus": "IP addressing, TCP/UDP, DNS, HTTP semantics, and Python HTTP clients.",
+          "title": "Week 5: Testing, Debugging & CLI Engineering",
+          "focus": "Automated testing, structured debugging/logging, command-line interfaces, environments/project layout, and HTTP/Web APIs.",
           "chapterCount": 5
         },
         {
           "week": 6,
-          "title": "Week 6: Reliability, TLS, Processes & Validation",
-          "focus": "Defensive Python validation, logging, Linux systemd processes, HTTPS/TLS, and OS concurrency.",
-          "chapterCount": 5
-        },
-        {
-          "week": 7,
-          "title": "Week 7: Environments, CLI Pipelines & CI/CD",
-          "focus": "venv/uv, type hints & pytest, Linux grep/jq/SSH, proxies, and GitHub Actions.",
-          "chapterCount": 8
-        },
-        {
-          "week": 8,
-          "title": "Week 8: Phase 1 Capstone — Personal Data Collector",
-          "focus": "Synthesize Python, HTTP, validation, logging, pytest, Linux, and GitHub into a shippable project.",
+          "title": "Week 6: Phase 1 Capstone — Personal Data Collector",
+          "focus": "Synthesize Python fundamentals, HTTP clients, validation, logging, and testing into a complete Personal Data Collector project.",
           "chapterCount": 0
         }
       ],
@@ -183,45 +95,35 @@
           "title": "Personal Data Collector Capstone Project",
           "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
           "milestoneCount": 8
-        },
-        {
-          "id": "cs-weekly-drills",
-          "title": "Weekly Algorithm & Systems Problem Set",
-          "summary": "16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.",
-          "problemCount": 16
         }
       ],
       "keywords": [
         "phase-1",
         "python",
-        "linux",
-        "git",
-        "networking",
-        "computer-science",
+        "program",
         "interpreter",
         "CPython",
-        "bytecode",
-        "AST",
-        "SyntaxError",
         "REPL",
+        "script",
+        "bytecode",
         "int",
         "float",
-        "str",
         "bool",
         "None",
-        "operators",
-        "reference",
-        "aliasing",
+        "str",
+        "type",
+        "name binding",
+        "object",
+        "identity",
         "mutability",
-        "rebinding",
+        "aliasing",
         "copy",
-        "deepcopy",
         "if",
         "elif",
-        "for",
-        "while",
-        "break",
-        "continue"
+        "else",
+        "truthiness",
+        "short-circuit",
+        "while"
       ],
       "version": "1.0.0",
       "compatibility": {
@@ -236,8 +138,8 @@
       "packageArtifact": {
         "fileName": "programming-foundations-1.0.0.zip",
         "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-        "sizeBytes": 293990,
-        "sha256": "ea05f7cbad44eef0d146f5ea8ea60169b8665c0179985039bcbcd01104b0178d",
+        "sizeBytes": 327071,
+        "sha256": "ce928c216b11195a2b4267da786539c8938e8f67c3037e3d74f3040aaed56f36",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"
@@ -248,558 +150,653 @@
       "schemaVersion": "1.0.0",
       "id": "python",
       "slug": "python-programming",
-      "title": "Python Fundamentals",
-      "shortTitle": "Python",
-      "shortDescription": "Build deep fluency in Python's execution model, references and mutability, control flow, data structures, exceptions, OOP, files and encodings, testing, CLI design, virtual environments, and defensive HTTP clients.",
-      "detailedDescription": "Build deep fluency in Python's execution model, references and mutability, control flow, data structures, exceptions, OOP, files and encodings, testing, CLI design, virtual environments, and defensive HTTP clients. Covers 21 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+      "title": "Python Fundamentals: Engineering Edition",
+      "shortTitle": "Python Core",
+      "shortDescription": "A first-principles, text-first introduction to Python for beginners who want to become capable software and systems engineers: the object model, functions, data structures, errors, iteration, classes, imports, text and files, JSON and CSV, testing, debugging, command-line tools, environments and HTTP clients, with a capstone project.",
+      "detailedDescription": "A first-principles, text-first introduction to Python for beginners who want to become capable software and systems engineers: the object model, functions, data structures, errors, iteration, classes, imports, text and files, JSON and CSV, testing, debugging, command-line tools, environments and HTTP clients, with a capstone project. Covers 21 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
       "subjectId": "programming",
       "subjectTitle": "Programming",
       "difficulty": "foundational",
-      "estimatedHours": 14,
+      "estimatedHours": 49,
       "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
       "prerequisites": [],
       "learningOutcomes": [
         {
-          "id": "py-outcome-1",
-          "statement": "Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
+          "id": "python-engineering-fundamentals-outcome-1",
+          "statement": "Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
           "bloomLevel": "understand",
           "assessedBy": [
-            "py13-mastery",
-            "py14-mastery"
+            "pyf01-mastery",
+            "pyf03-mastery",
+            "pyf05-mastery"
           ]
         },
         {
-          "id": "py-outcome-2",
-          "statement": "Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
-          "bloomLevel": "apply",
+          "id": "python-engineering-fundamentals-outcome-2",
+          "statement": "Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
+          "bloomLevel": "analyze",
           "assessedBy": [
-            "py16-mastery",
-            "py03-mastery"
+            "pyf03-mastery",
+            "pyf08-mastery",
+            "pyf09-mastery",
+            "pyf10-mastery"
           ]
         },
         {
-          "id": "py-outcome-3",
-          "statement": "Handle errors cleanly at I/O and validation boundaries using specific exceptions, context managers, and UTF-8 encodings.",
+          "id": "python-engineering-fundamentals-outcome-3",
+          "statement": "Choose and use str, bytes, list, tuple, dict and set according to their internal cost models, and justify the choice with counted operations.",
           "bloomLevel": "apply",
           "assessedBy": [
-            "py09-mastery",
-            "py19-mastery",
-            "py07-mastery"
+            "pyf06-mastery",
+            "pyf07-mastery"
           ]
         },
         {
-          "id": "py-outcome-4",
-          "statement": "Structure modular Python packages with type hints, automated unit tests, structured logging, argparse CLIs, and isolated virtual environments.",
+          "id": "python-engineering-fundamentals-outcome-4",
+          "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
           "bloomLevel": "apply",
           "assessedBy": [
-            "py05-mastery",
-            "py12-mastery",
-            "py10-mastery",
-            "py21-mastery"
+            "pyf05-mastery",
+            "pyf11-mastery",
+            "pyf12-mastery"
           ]
         },
         {
-          "id": "py-outcome-5",
-          "statement": "Build defensive HTTP JSON clients with explicit timeouts, URL encoding, response validation, and mockable transports.",
+          "id": "python-engineering-fundamentals-outcome-5",
+          "statement": "Diagnose text-encoding, newline, path and flush or durability failures and write input/output code that is correct on both Windows and Linux.",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "pyf14-mastery",
+            "pyf15-mastery"
+          ]
+        },
+        {
+          "id": "python-engineering-fundamentals-outcome-6",
+          "statement": "Exchange structured data (JSON, CSV, HTTP) with validation and explicit failure handling.",
           "bloomLevel": "apply",
           "assessedBy": [
-            "py08-mastery"
+            "pyf16-mastery",
+            "pyf21-mastery"
+          ]
+        },
+        {
+          "id": "python-engineering-fundamentals-outcome-7",
+          "statement": "Judge correctness and maintainability using tests, logs and a debugger; critique and strengthen a test suite.",
+          "bloomLevel": "evaluate",
+          "assessedBy": [
+            "pyf17-mastery",
+            "pyf18-mastery"
+          ]
+        },
+        {
+          "id": "python-engineering-fundamentals-outcome-8",
+          "statement": "Organise a multi-module project with a testable command-line entry point and an isolated environment.",
+          "bloomLevel": "create",
+          "assessedBy": [
+            "pyf13-mastery",
+            "pyf19-mastery",
+            "pyf20-mastery"
           ]
         }
       ],
       "chapterCount": 21,
       "chapters": [
         {
-          "id": "py-13-programs-and-interpreter",
+          "id": "pyf-01-programs-and-interpreter",
           "slug": "programs-and-interpreter",
           "order": 1,
           "week": 1,
-          "title": "Programs, Source Files, and the Python Interpreter",
-          "shortDescription": "Understand how CPython compiles Python source files into bytecode, executes statements on a stack machine, and separates compile-time syntax errors from runtime errors.",
-          "estimatedMinutes": 35,
+          "title": "Programs and the Python Interpreter",
+          "shortDescription": "What actually happens between pressing Run and seeing output: source text, tokens, syntax tree, bytecode, evaluation, and how to read the first error you meet.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect Bytecode & Compile-Time Parsing",
+          "experimentTitle": "Pipeline explorer",
           "experimentRuntime": "pyodide",
           "keywords": [
+            "program",
             "interpreter",
             "CPython",
-            "bytecode",
-            "AST",
-            "SyntaxError",
             "REPL",
-            "__pycache__",
-            "dis"
+            "script",
+            "bytecode",
+            "syntax error",
+            "traceback",
+            "indentation"
           ]
         },
         {
-          "id": "py-01-variables-types",
-          "slug": "variables-data-types-operators",
+          "id": "pyf-02-values-types-expressions",
+          "slug": "values-types-expressions",
           "order": 2,
           "week": 1,
-          "title": "Variables, Core Data Types, and Operators",
-          "shortDescription": "Master Python's core scalar types (`int`, `float`, `str`, `bool`, `None`), numeric precision, truthiness, and operator semantics.",
-          "estimatedMinutes": 35,
+          "title": "Values, Types, and Expressions",
+          "shortDescription": "Every value is an object with a type; how integers, floats, booleans, None and strings really behave, and why 0.1 + 0.2 is not 0.3.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Test Float Imprecision & Operator Semantics",
+          "experimentTitle": "Inside a float",
           "experimentRuntime": "pyodide",
           "keywords": [
             "int",
             "float",
-            "str",
             "bool",
             "None",
-            "operators",
-            "truthiness",
-            "isinstance"
+            "str",
+            "type",
+            "operator precedence",
+            "floor division",
+            "IEEE 754",
+            "Decimal",
+            "bitwise"
           ]
         },
         {
-          "id": "py-14-names-objects-memory",
+          "id": "pyf-03-names-objects-memory",
           "slug": "names-objects-memory",
           "order": 3,
           "week": 2,
-          "title": "Names, Objects, References, and Mutability",
-          "shortDescription": "Replace the 'variable-as-box' myth with Python's true name-to-object reference model, aliasing, mutation vs rebinding, and shallow vs deep copies.",
-          "estimatedMinutes": 40,
+          "title": "Names, Objects, and Memory",
+          "shortDescription": "Variables are names bound to objects: identity versus equality, mutation versus rebinding, aliasing, copying, and how CPython decides when an object disappears.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Expose Shallow vs Deep Aliasing",
+          "experimentTitle": "Object-graph tracer",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "reference",
-            "aliasing",
+            "name binding",
+            "object",
+            "identity",
             "mutability",
-            "rebinding",
+            "aliasing",
             "copy",
             "deepcopy",
-            "id()",
-            "refcount"
+            "reference counting",
+            "garbage collection",
+            "is"
           ]
         },
         {
-          "id": "py-15-control-flow",
-          "slug": "control-flow-conditionals-loops",
+          "id": "pyf-04-control-flow",
+          "slug": "control-flow",
           "order": 4,
           "week": 3,
-          "title": "Control Flow: Conditionals, Loops, and Iteration Patterns",
-          "shortDescription": "Master branching, short-circuit evaluation, `for` vs `while` loops, `break`/`continue`/`else`, `enumerate`, and `zip`.",
-          "estimatedMinutes": 35,
+          "title": "Decisions and Loops",
+          "shortDescription": "How programs choose and repeat: truthiness, short-circuit logic, while and for loops, break/continue/else, trace tables, invariants and termination.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Short-Circuiting & Loop `else`",
+          "experimentTitle": "Trace table runner",
           "experimentRuntime": "pyodide",
           "keywords": [
             "if",
             "elif",
-            "for",
+            "else",
+            "truthiness",
+            "short-circuit",
             "while",
+            "for",
+            "range",
             "break",
             "continue",
-            "enumerate",
-            "zip",
-            "short-circuit"
+            "trace table",
+            "invariant",
+            "off-by-one"
           ]
         },
         {
-          "id": "py-02-control-flow-functions",
-          "slug": "functions-parameters-call-stack",
+          "id": "pyf-05-functions-call-stack",
+          "slug": "functions-call-stack",
           "order": 5,
           "week": 3,
-          "title": "Functions, Parameter Passing, and the Call Stack",
-          "shortDescription": "Understand call-by-object-reference, stack frames, positional/keyword/`*args`/`**kwargs` binding, `return` vs `print()`, and pure functions.",
-          "estimatedMinutes": 40,
+          "title": "Functions and the Call Stack",
+          "shortDescription": "Functions as named, parameterised abstractions; what a call does (frames and the call stack); recursion; reading tracebacks; purity and first checks with assert.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect `__defaults__` & Frame Isolation",
+          "experimentTitle": "Call-stack tracer",
           "experimentRuntime": "pyodide",
           "keywords": [
+            "function",
             "def",
+            "parameter",
+            "argument",
             "return",
-            "call stack",
             "frame",
-            "*args",
-            "**kwargs",
-            "default argument",
+            "call stack",
+            "recursion",
+            "traceback",
+            "docstring",
+            "assert",
             "pure function"
           ]
         },
         {
-          "id": "py-16-sequences",
-          "slug": "sequences-lists-tuples-slicing",
+          "id": "pyf-06-sequences",
+          "slug": "sequences",
           "order": 6,
           "week": 4,
-          "title": "Sequences: Lists, Tuples, Indexing, and Slicing",
-          "shortDescription": "Master ordered sequences, negative indexing, slice mechanics (`[start:stop:step]`), tuple unpacking, and list mutation costs.",
-          "estimatedMinutes": 35,
+          "title": "Sequences: str, list, tuple",
+          "shortDescription": "The sequence protocol (indexing, slicing, iteration), lists as dynamic arrays and their cost model, tuples, strings, unpacking, sorting and copy semantics.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Slice Bounds, Unpacking & Single-Item Tuples",
+          "experimentTitle": "Growth and cost explorer",
           "experimentRuntime": "pyodide",
           "keywords": [
             "list",
             "tuple",
-            "slicing",
+            "str",
+            "index",
+            "slice",
             "unpacking",
-            "IndexError",
-            "append",
-            "pop",
-            "O(1)"
+            "sort",
+            "dynamic array",
+            "amortised",
+            "shallow copy",
+            "join"
           ]
         },
         {
-          "id": "py-03-collections",
-          "slug": "dictionaries-sets-hash-tables",
+          "id": "pyf-07-dicts-and-sets",
+          "slug": "dicts-and-sets",
           "order": 7,
-          "week": 4,
-          "title": "Dictionaries, Sets, and Hash-Table Lookup",
-          "shortDescription": "Understand O(1) hash-table lookups, compact ordered `dict` internals, hashability rules, `set` algebra, and `collections` helpers (`Counter`, `defaultdict`).",
-          "estimatedMinutes": 45,
+          "week": 5,
+          "title": "Hash Tables: dict and set",
+          "shortDescription": "Derive the hash table from the lookup problem, then learn dict and set semantics: hashability, ordering, views, set algebra, costs, and common failures.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Hashability, `get()`, and Set Algebra",
+          "experimentTitle": "Toy hash table: collisions and probes",
           "experimentRuntime": "pyodide",
           "keywords": [
             "dict",
             "set",
             "hash",
             "hashable",
-            "KeyError",
-            "get",
-            "setdefault",
+            "collision",
+            "load factor",
+            "key",
+            "membership",
+            "frozenset",
             "Counter",
             "defaultdict"
           ]
         },
         {
-          "id": "py-17-scope-closures-first-class",
-          "slug": "scope-closures-first-class-functions",
+          "id": "pyf-08-scope-closures-first-class",
+          "slug": "scope-closures-first-class",
           "order": 8,
           "week": 5,
-          "title": "Scope (LEGB), Closures, and First-Class Functions",
-          "shortDescription": "Master Python's LEGB name resolution, `UnboundLocalError`, closures, `nonlocal`, `lambda`, and passing functions as data (`sorted(..., key=...)`, decorators).",
-          "estimatedMinutes": 40,
+          "title": "Arguments, Scope, Closures, First-Class Functions",
+          "shortDescription": "Complete the function model: name resolution (LEGB), argument kinds, default-value timing, closures and late binding, higher-order functions and decorators.",
+          "estimatedMinutes": 165,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect `__closure__` & `UnboundLocalError`",
+          "experimentTitle": "Scope, defaults and closures inspector",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "LEGB",
             "scope",
-            "closure",
-            "nonlocal",
+            "LEGB",
             "global",
-            "UnboundLocalError",
+            "nonlocal",
+            "closure",
+            "default argument",
+            "args",
+            "kwargs",
             "lambda",
-            "first-class",
-            "decorator"
+            "decorator",
+            "higher-order",
+            "functools"
           ]
         },
         {
-          "id": "py-09-exceptions-validation",
-          "slug": "exception-handling-input-validation",
+          "id": "pyf-09-exceptions-context-managers",
+          "slug": "exceptions-context-managers",
           "order": 9,
-          "week": 5,
-          "title": "Exception Handling, Cleanup, and Input Validation",
-          "shortDescription": "Design resilient boundary validation using EAFP vs LBYL, specific `try/except/else/finally` blocks, context managers, and custom exceptions.",
-          "estimatedMinutes": 40,
+          "week": 6,
+          "title": "Exceptions and Context Managers",
+          "shortDescription": "Errors as control flow: raising, propagating and handling exceptions, try/except/else/finally ordering, chaining, custom exceptions, EAFP, and deterministic cleanup with with.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Trace `try/except/else/finally` & `__cause__`",
+          "experimentTitle": "Event-order tracer",
           "experimentRuntime": "pyodide",
           "keywords": [
+            "exception",
             "try",
             "except",
-            "else",
             "finally",
             "raise",
-            "ValueError",
+            "traceback",
             "EAFP",
-            "LBYL",
-            "with"
+            "assert",
+            "with",
+            "context manager",
+            "exception chaining"
           ]
         },
         {
-          "id": "py-04-strings-comprehensions",
-          "slug": "strings-formatting-comprehensions",
+          "id": "pyf-10-iterators-generators",
+          "slug": "iterators-generators",
           "order": 10,
-          "week": 6,
-          "title": "Strings, Formatting, Comprehensions, and Generators",
-          "shortDescription": "Master immutable string normalization, `split`/`join`, f-strings, list/dict/set comprehensions, and lazy generator expressions.",
-          "estimatedMinutes": 40,
+          "week": 7,
+          "title": "Iterators, Comprehensions, and Generators",
+          "shortDescription": "The iteration protocol behind for loops, comprehensions, generator functions as suspended frames, laziness, and streaming pipelines.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Single-Pass Generators & `join()`",
+          "experimentTitle": "Generator interleaving tracer",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "str",
-            "f-string",
-            "split",
-            "join",
+            "iterable",
+            "iterator",
+            "next",
+            "StopIteration",
             "comprehension",
             "generator",
             "yield",
-            "lazy"
+            "lazy evaluation",
+            "itertools",
+            "pipeline"
           ]
         },
         {
-          "id": "py-06-oop-basics",
-          "slug": "object-oriented-programming-classes",
+          "id": "pyf-11-classes-instances",
+          "slug": "classes-instances",
           "order": 11,
-          "week": 6,
-          "title": "Object-Oriented Programming: Classes, State, and Methods",
-          "shortDescription": "Bundle state and invariants into classes using `__init__`, `self`, `@property`, class attributes vs instance attributes, and `@dataclass`.",
-          "estimatedMinutes": 45,
+          "week": 8,
+          "title": "Classes and Instances",
+          "shortDescription": "Bundling state with behaviour: the class statement, __init__ and self, instance and class attributes, attribute lookup, bound methods, properties, and invariants enforced with exceptions.",
+          "estimatedMinutes": 165,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Instance `__dict__` vs Shared Class Attribute",
+          "experimentTitle": "Attribute lookup tracer",
           "experimentRuntime": "pyodide",
           "keywords": [
             "class",
-            "__init__",
+            "instance",
             "self",
-            "dataclass",
+            "__init__",
+            "attribute",
+            "method",
             "property",
+            "classmethod",
+            "staticmethod",
             "invariant",
-            "instance attribute",
-            "class attribute"
+            "__repr__"
           ]
         },
         {
-          "id": "py-18-inheritance-data-model",
-          "slug": "inheritance-protocols-data-model",
+          "id": "pyf-12-inheritance-data-model",
+          "slug": "inheritance-data-model",
           "order": 12,
-          "week": 7,
-          "title": "Composition, Inheritance, and Python's Data Model",
-          "shortDescription": "Understand dunder protocols (`__repr__`, `__eq__`, `__len__`, `__iter__`, `__enter__/__exit__`), composition vs inheritance, `super()`, and `abc` / `Protocol`.",
-          "estimatedMinutes": 40,
+          "week": 9,
+          "title": "Inheritance, Composition, and the Data Model",
+          "shortDescription": "Inheritance and super(), method resolution order, composition, duck typing; the special methods that make objects behave like built-ins; context managers; dataclasses.",
+          "estimatedMinutes": 165,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect MRO & Custom Context Manager",
+          "experimentTitle": "MRO explorer",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "dunder",
-            "__repr__",
-            "__eq__",
-            "__iter__",
-            "__enter__",
-            "__exit__",
+            "inheritance",
+            "super",
+            "MRO",
+            "polymorphism",
+            "duck typing",
             "composition",
-            "super()",
-            "MRO"
+            "__eq__",
+            "__hash__",
+            "__len__",
+            "__iter__",
+            "context manager",
+            "dataclass"
           ]
         },
         {
-          "id": "py-05-modules-packages",
-          "slug": "modules-packages-imports",
+          "id": "pyf-13-modules-imports-packages",
+          "slug": "modules-imports-packages",
           "order": 13,
-          "week": 7,
-          "title": "Modules, Packages, and the Import System",
-          "shortDescription": "Understand `sys.path`, `sys.modules` caching, `__name__ == '__main__'`, package `__init__.py`, relative vs absolute imports, and avoiding circular imports.",
-          "estimatedMinutes": 35,
+          "week": 9,
+          "title": "Modules, Imports, and Packages",
+          "shortDescription": "Modules as executed-once objects, the import steps (find, load, cache, bind), from-import binding, __main__, packages and relative imports, circular imports and shadowing.",
+          "estimatedMinutes": 150,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect `sys.modules` & `sys.path`",
+          "experimentTitle": "Import lab",
           "experimentRuntime": "pyodide",
           "keywords": [
+            "module",
             "import",
-            "sys.path",
             "sys.modules",
+            "sys.path",
+            "package",
+            "__init__.py",
             "__name__",
             "__main__",
-            "package",
-            "circular import"
+            "relative import",
+            "circular import",
+            "namespace"
           ]
         },
         {
-          "id": "py-19-text-bytes-encodings",
-          "slug": "text-bytes-and-encodings",
+          "id": "pyf-14-text-bytes-encodings",
+          "slug": "text-bytes-encodings",
           "order": 14,
-          "week": 7,
-          "title": "Text (`str`), Raw `bytes`, and UTF-8 Encodings",
-          "shortDescription": "Separate Unicode code points (`str`) from raw byte sequences (`bytes`), decode/encode cleanly at I/O boundaries, and avoid Windows `cp1252` mojibake.",
-          "estimatedMinutes": 35,
+          "week": 10,
+          "title": "Text, Bytes, and Encodings",
+          "shortDescription": "Separating abstract text from stored bytes: Unicode code points, str versus bytes, UTF-8 at the bit level, other encodings, error policies, mojibake, BOMs and normalisation.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Measure UTF-8 Byte Lengths & Decode Errors",
+          "experimentTitle": "Encoding lab",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "str",
             "bytes",
+            "str",
+            "Unicode",
+            "code point",
             "UTF-8",
-            "encode",
-            "decode",
-            "UnicodeDecodeError",
-            "cp1252",
-            "I/O"
+            "encoding",
+            "decoding",
+            "mojibake",
+            "BOM",
+            "normalisation",
+            "latin-1",
+            "cp1252"
           ]
         },
         {
-          "id": "py-07-file-handling",
-          "slug": "file-handling-pathlib-io",
+          "id": "pyf-15-files-filesystem",
+          "slug": "files-filesystem",
           "order": 15,
-          "week": 8,
-          "title": "File Handling, `pathlib.Path`, and Streaming I/O",
-          "shortDescription": "Work safely with cross-platform file paths via `pathlib.Path`, `with open(...)` context managers, streaming line iteration, and atomic writes.",
-          "estimatedMinutes": 40,
+          "week": 10,
+          "title": "Files and the Filesystem",
+          "shortDescription": "The layered file model (text, buffer, raw, descriptor), open modes, encodings and newlines, buffering and flush, pathlib and platform path rules, error handling, and atomic writes.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Pathlib, In-Memory `StringIO`, and Streaming",
+          "experimentTitle": "File lab: buffer, newline, and refusing to overwrite",
           "experimentRuntime": "pyodide",
           "keywords": [
+            "open",
+            "file object",
+            "mode",
+            "encoding",
+            "newline",
+            "buffer",
+            "flush",
             "pathlib",
             "Path",
-            "open",
-            "with",
-            "encoding",
-            "utf-8",
-            "streaming",
-            "atomic write"
+            "FileNotFoundError",
+            "atomic write",
+            "tempfile"
           ]
         },
         {
-          "id": "py-20-json-csv",
-          "slug": "structured-data-json-csv",
+          "id": "pyf-16-json-csv",
+          "slug": "json-csv",
           "order": 16,
-          "week": 8,
-          "title": "Structured Data: JSON and CSV Pipelines",
-          "shortDescription": "Serialize, parse, and validate structured records with `json` and `csv` (`DictReader`, `DictWriter`, `newline=''`, `JSONDecodeError`, and type mapping).",
-          "estimatedMinutes": 40,
+          "week": 11,
+          "title": "Structured Data: JSON and CSV",
+          "shortDescription": "Exchanging structured data: JSON and CSV grammars, the Python mappings, round-trip losses, correct use of the json and csv modules, validation of decoded data, and structural pattern matching.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Quoted CSV & JSON Round-Trip",
+          "experimentTitle": "Round-trip lab",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "json",
-            "csv",
+            "JSON",
+            "CSV",
+            "serialisation",
+            "json.loads",
+            "json.dumps",
+            "csv.reader",
             "DictReader",
-            "DictWriter",
-            "newline=''",
-            "JSONDecodeError",
-            "serialization"
+            "validation",
+            "round trip",
+            "match",
+            "ISO 8601"
           ]
         },
         {
-          "id": "py-12-typing-pytest",
-          "slug": "type-hints-and-testing-pytest",
+          "id": "pyf-17-testing",
+          "slug": "testing",
           "order": 17,
-          "week": 8,
-          "title": "Type Hints, Static Checks, and Automated Testing",
-          "shortDescription": "Use PEP 484/604 type annotations (`list[str]`, `int | None`) for static clarity, and write deterministic unit tests with `unittest`/`pytest` patterns, fixtures, and edge-case assertions.",
-          "estimatedMinutes": 45,
+          "week": 12,
+          "title": "Testing",
+          "shortDescription": "Tests as executable specifications: assert and unittest, test design from boundaries and equivalence classes, isolation and determinism, test doubles and dependency injection, and judging a test suite by the bugs it catches.",
+          "estimatedMinutes": 165,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect `__annotations__` & Run `unittest`",
+          "experimentTitle": "Mini test runner and a seeded bug",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "type hints",
-            "pytest",
             "unittest",
+            "TestCase",
             "assert",
-            "Optional",
-            "Union",
+            "test double",
+            "mock",
+            "dependency injection",
             "fixture",
-            "edge case"
+            "boundary",
+            "equivalence class",
+            "TDD",
+            "coverage",
+            "flaky test"
           ]
         },
         {
-          "id": "py-10-logging-debugging",
-          "slug": "logging-and-debugging",
+          "id": "pyf-18-debugging-logging",
+          "slug": "debugging-logging",
           "order": 18,
-          "week": 8,
-          "title": "Structured Logging, Tracebacks, and Debugging",
-          "shortDescription": "Replace ad-hoc `print()` debugging with Python's `logging` module (levels, handlers, formatters, `logger.exception`), reading tracebacks bottom-up, and `pdb`/`breakpoint()`.",
-          "estimatedMinutes": 35,
+          "week": 12,
+          "title": "Debugging and Logging",
+          "shortDescription": "A systematic debugging method (reproduce, minimise, hypothesise, observe, fix, regress), pdb, and the logging module: levels, loggers, handlers, formatters, exceptions and what never to log.",
+          "estimatedMinutes": 135,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Capture `logging` & `logger.exception()` into `StringIO`",
+          "experimentTitle": "Logging lab",
           "experimentRuntime": "pyodide",
           "keywords": [
-            "logging",
-            "DEBUG",
-            "INFO",
-            "WARNING",
-            "ERROR",
-            "traceback",
+            "debugging",
             "pdb",
-            "breakpoint"
+            "breakpoint",
+            "logging",
+            "logger",
+            "handler",
+            "formatter",
+            "log level",
+            "traceback",
+            "regression test",
+            "minimal reproducible example"
           ]
         },
         {
-          "id": "py-21-command-line-programs",
-          "slug": "command-line-programs-argparse",
+          "id": "pyf-19-command-line-programs",
+          "slug": "command-line-programs",
           "order": 19,
-          "week": 8,
-          "title": "Building Command-Line Programs with `argparse`",
-          "shortDescription": "Design Unix-friendly Python CLI tools with `argparse`, positional and `--flag` options, `stdin`/`stdout`/`stderr` separation, and meaningful exit codes.",
-          "estimatedMinutes": 35,
+          "week": 13,
+          "title": "Command-Line Programs",
+          "shortDescription": "Programs as composable tools: argv, argparse, standard streams, exit status, environment variables, and the main(argv, stdin, stdout, stderr) -> int pattern that makes them testable.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Test `argparse` with `argv` Lists",
-          "experimentRuntime": "pyodide",
+          "experimentTitle": "A simulated shell",
+          "experimentRuntime": "wsl-local",
           "keywords": [
+            "argv",
             "argparse",
-            "CLI",
-            "exit code",
+            "stdin",
             "stdout",
             "stderr",
+            "exit status",
+            "SystemExit",
+            "environment variable",
+            "pipe",
             "main",
-            "subparsers"
+            "CLI"
           ]
         },
         {
-          "id": "py-11-venv-dependencies",
-          "slug": "virtual-environments-and-dependencies",
+          "id": "pyf-20-environments-project-layout",
+          "slug": "environments-project-layout",
           "order": 20,
-          "week": 8,
-          "title": "Virtual Environments, `pip`, and Reproducible Dependencies",
-          "shortDescription": "Isolate project dependencies using `python -m venv`, understand `sys.prefix` and `pyproject.toml`/`requirements.txt` pinning, and troubleshoot Windows/WSL2 activation.",
-          "estimatedMinutes": 35,
+          "week": 13,
+          "title": "Environments, Dependencies, and Project Layout",
+          "shortDescription": "How Python finds installed packages, what a virtual environment physically is, pip and version specifiers, pyproject.toml, project layout and entry points, and the capstone project specification.",
+          "estimatedMinutes": 120,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Inspect `sys.prefix` & Parse Requirements",
-          "experimentRuntime": "pyodide",
+          "experimentTitle": "Resolution and configuration simulator",
+          "experimentRuntime": "wsl-local",
           "keywords": [
+            "virtual environment",
             "venv",
             "pip",
-            "requirements.txt",
+            "site-packages",
             "pyproject.toml",
-            "sys.prefix",
-            "isolation",
-            "version pinning"
+            "requirements",
+            "version specifier",
+            "src layout",
+            "entry point",
+            "editable install",
+            "reproducibility"
           ]
         },
         {
-          "id": "py-08-http-rest-apis",
-          "slug": "http-requests-rest-apis",
+          "id": "pyf-21-http-web-apis",
+          "slug": "http-web-apis",
           "order": 21,
-          "week": 8,
-          "title": "HTTP Clients, REST APIs, and Defensive Network Handling",
-          "shortDescription": "Master HTTP client fundamentals—requests, methods, status codes, headers, URL query encoding, HTTPS/TLS, timeouts, retries, and JSON response validation.",
-          "estimatedMinutes": 45,
+          "week": 14,
+          "title": "HTTP and Web APIs",
+          "shortDescription": "Client-side HTTP: the request/response model, URLs, status codes and idempotency, timeouts, a failure taxonomy, retries with backoff, and testing network code through injected transports; with the capstone checklist.",
+          "estimatedMinutes": 165,
           "practiceCount": 3,
           "assessmentQuestionCount": 3,
-          "experimentTitle": "Mock HTTP Transport & URL Query Encoding",
-          "experimentRuntime": "pyodide",
+          "experimentTitle": "Scripted-server protocol simulation",
+          "experimentRuntime": "network-sim",
           "keywords": [
             "HTTP",
-            "HTTPS",
-            "REST",
-            "API",
+            "URL",
             "status code",
-            "headers",
-            "Content-Type",
+            "idempotent",
             "timeout",
+            "retry",
+            "backoff",
+            "Retry-After",
             "urllib",
-            "query params"
+            "JSON API",
+            "transport",
+            "test double"
           ]
         }
       ],
       "practicalExercisesCount": 63,
       "interactiveExperimentsCount": 21,
       "assessmentQuestionsCount": 63,
-      "glossaryTermsCount": 23,
+      "glossaryTermsCount": 144,
       "projects": [
         {
           "id": "python-capstone",
@@ -809,298 +806,30 @@
         }
       ],
       "keywords": [
+        "program",
         "interpreter",
         "CPython",
-        "bytecode",
-        "AST",
-        "SyntaxError",
         "REPL",
+        "script",
+        "bytecode",
         "int",
         "float",
-        "str",
         "bool",
         "None",
-        "operators",
-        "reference",
-        "aliasing",
+        "str",
+        "type",
+        "name binding",
+        "object",
+        "identity",
         "mutability",
-        "rebinding",
+        "aliasing",
         "copy",
-        "deepcopy",
         "if",
         "elif",
-        "for",
-        "while",
-        "break",
-        "continue"
-      ],
-      "version": "2.0.0",
-      "compatibility": {
-        "minAppVersion": "1.0.0",
-        "packageSchemaVersion": "1.0.0",
-        "offlineSupported": true
-      },
-      "publicationStatus": "draft",
-      "curriculumLifecycleStatus": "draft",
-      "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
-      "includedInPackIds": [
-        "programming-foundations"
-      ],
-      "packageArtifact": {
-        "fileName": "python-programming-2.0.0.zip",
-        "downloadPath": "/downloads/python-programming-2.0.0.zip",
-        "sizeBytes": 142053,
-        "sha256": "54df1caa73528355e2df44fee81e2f652bfd786cc9d6b5e66a4c0c67c1bbc6ee",
-        "downloadAvailable": false
-      },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
-    },
-    {
-      "schemaVersion": "1.0.0",
-      "id": "linux",
-      "slug": "linux-fundamentals",
-      "title": "Course 2 — Linux Fundamentals",
-      "shortTitle": "Linux",
-      "shortDescription": "Transition from Windows to professional Linux workflows via Ubuntu on WSL2: filesystem hierarchy, permissions, systemd services, environment variables, and CLI data pipelines.",
-      "detailedDescription": "Transition from Windows to professional Linux workflows via Ubuntu on WSL2: filesystem hierarchy, permissions, systemd services, environment variables, and CLI data pipelines. Covers 6 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
-      "subjectId": "operating-systems",
-      "subjectTitle": "Operating Systems",
-      "difficulty": "foundational",
-      "estimatedHours": 3.6,
-      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
-      "prerequisites": [],
-      "learningOutcomes": [
-        {
-          "id": "linux-outcome-1",
-          "statement": "Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin01-mastery"
-          ]
-        },
-        {
-          "id": "linux-outcome-2",
-          "statement": "Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin02-mastery"
-          ]
-        },
-        {
-          "id": "linux-outcome-3",
-          "statement": "Read any 10-character permission string (`-rw-r--r--`, `drwxr-x---`) effortlessly.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin03-mastery"
-          ]
-        },
-        {
-          "id": "linux-outcome-4",
-          "statement": "Inspect process hierarchies (PID, PPID, CPU, memory) with `ps aux` and `htop`.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin04-mastery"
-          ]
-        },
-        {
-          "id": "linux-outcome-5",
-          "statement": "Explain how `PATH` resolves command names like `python3` or `git` without full file paths.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin05-mastery"
-          ]
-        },
-        {
-          "id": "linux-outcome-6",
-          "statement": "Chain Unix tools via pipes (`|`) and redirection (`>`, `2>&1`).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "lin06-mastery"
-          ]
-        }
-      ],
-      "chapterCount": 6,
-      "chapters": [
-        {
-          "id": "linux-01-wsl2-ubuntu",
-          "slug": "install-ubuntu-wsl2",
-          "order": 1,
-          "week": 1,
-          "title": "Install and Use Ubuntu through WSL2",
-          "shortDescription": "Run a genuine Ubuntu Linux kernel alongside Windows using WSL2, understand the Windows/Linux filesystem boundary, and connect VS Code cleanly.",
-          "estimatedMinutes": 30,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate WSL2 Path Translation & Performance Diagnostics",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "WSL2",
-            "Ubuntu",
-            "Windows",
-            "kernel",
-            "ext4",
-            "mnt/c",
-            "bash",
-            "VS Code"
-          ]
-        },
-        {
-          "id": "linux-02-filesystem-navigation",
-          "slug": "filesystem-navigation-manipulation",
-          "order": 2,
-          "week": 2,
-          "title": "Filesystem Navigation and File Manipulation",
-          "shortDescription": "Navigate the unified Linux directory tree (`/`), distinguish absolute vs relative paths, inspect files (`ls`, `cat`, `head`, `tail`), and manage files safely (`mkdir`, `cp`, `mv`, `rm`).",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulated Shell Navigation & Real WSL2 Practice",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "pwd",
-            "ls",
-            "cd",
-            "mkdir",
-            "cp",
-            "mv",
-            "rm",
-            "cat",
-            "head",
-            "tail",
-            "inode",
-            "symlink"
-          ]
-        },
-        {
-          "id": "linux-03-users-permissions",
-          "slug": "users-groups-permissions-ownership",
-          "order": 3,
-          "week": 3,
-          "title": "Users, Groups, Permissions and Ownership",
-          "shortDescription": "Decode `drwxr-xr-x`, read/write/execute bits for files vs directories, `chmod` octal/symbolic modes, `chown`, and `sudo` least privilege.",
-          "estimatedMinutes": 40,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Decode Symbolic Modes to Octal & Audit Security",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "chmod",
-            "chown",
-            "sudo",
-            "rwx",
-            "octal",
-            "755",
-            "644",
-            "600",
-            "UID",
-            "GID"
-          ]
-        },
-        {
-          "id": "linux-04-processes-systemd",
-          "slug": "processes-services-systemd",
-          "order": 4,
-          "week": 6,
-          "title": "Processes, Services and systemd",
-          "shortDescription": "Inspect running processes (`ps`, `top`, `pgrep`), send POSIX signals (`SIGTERM` vs `SIGKILL`), and manage background daemons with `systemd` and `journalctl`.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Inspect `ps` Output & Parse Process Memory Usage",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "process",
-            "PID",
-            "PPID",
-            "ps",
-            "kill",
-            "SIGTERM",
-            "SIGKILL",
-            "systemd",
-            "systemctl",
-            "journalctl"
-          ]
-        },
-        {
-          "id": "linux-05-env-packages",
-          "slug": "environment-variables-package-management",
-          "order": 5,
-          "week": 7,
-          "title": "Environment Variables and Package Management",
-          "shortDescription": "Configure runtime behavior cleanly with `export`, `PATH`, `.bashrc`, and `.env` patterns, and install OS packages safely with `apt`.",
-          "estimatedMinutes": 30,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate `which` Lookup Over `PATH` & Env Inheritance",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "env",
-            "export",
-            "PATH",
-            "which",
-            "apt",
-            "dpkg",
-            "PYTHONPATH",
-            ".bashrc"
-          ]
-        },
-        {
-          "id": "linux-06-cli-tools-ssh",
-          "slug": "grep-find-curl-jq-ssh",
-          "order": 6,
-          "week": 7,
-          "title": "grep, find, curl, jq and SSH",
-          "shortDescription": "Compose Unix pipelines with `stdin`/`stdout`/pipes (`|`), search files & text (`find`, `grep`), inspect REST APIs (`curl`, `jq`), and connect securely with SSH keys.",
-          "estimatedMinutes": 45,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate `grep` + `jq` Pipeline Filtering on JSON Events",
-          "experimentRuntime": "wsl-local",
-          "keywords": [
-            "grep",
-            "find",
-            "curl",
-            "jq",
-            "ssh",
-            "pipe",
-            "stdin",
-            "stdout",
-            "stderr",
-            "Ed25519"
-          ]
-        }
-      ],
-      "practicalExercisesCount": 12,
-      "interactiveExperimentsCount": 6,
-      "assessmentQuestionsCount": 12,
-      "glossaryTermsCount": 4,
-      "projects": [],
-      "keywords": [
-        "WSL2",
-        "Ubuntu",
-        "Windows",
-        "kernel",
-        "ext4",
-        "mnt/c",
-        "pwd",
-        "ls",
-        "cd",
-        "mkdir",
-        "cp",
-        "mv",
-        "chmod",
-        "chown",
-        "sudo",
-        "rwx",
-        "octal",
-        "755",
-        "process",
-        "PID",
-        "PPID",
-        "ps",
-        "kill",
-        "SIGTERM"
+        "else",
+        "truthiness",
+        "short-circuit",
+        "while"
       ],
       "version": "1.0.0",
       "compatibility": {
@@ -1116,796 +845,10 @@
         "programming-foundations"
       ],
       "packageArtifact": {
-        "fileName": "linux-fundamentals-1.0.0.zip",
-        "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
-        "sizeBytes": 36181,
-        "sha256": "0bd1a7c858598f114d426ee52fd5b03ff5c33f874dfb1e862bea0082ef891715",
-        "downloadAvailable": false
-      },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
-    },
-    {
-      "schemaVersion": "1.0.0",
-      "id": "git",
-      "slug": "git-and-github",
-      "title": "Course 3 — Git and GitHub",
-      "shortTitle": "Git & GitHub",
-      "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
-      "detailedDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows. Covers 5 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
-      "subjectId": "version-control",
-      "subjectTitle": "Version Control",
-      "difficulty": "foundational",
-      "estimatedHours": 2.9,
-      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
-      "prerequisites": [
-        "linux"
-      ],
-      "learningOutcomes": [
-        {
-          "id": "git-outcome-1",
-          "statement": "Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "git01-mastery"
-          ]
-        },
-        {
-          "id": "git-outcome-2",
-          "statement": "Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "git02-mastery"
-          ]
-        },
-        {
-          "id": "git-outcome-3",
-          "statement": "Prepare a clean PR: focused scope, passing tests, self-reviewed `git diff`, and clear context (\"Why\" + \"How tested\").",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "git03-mastery"
-          ]
-        },
-        {
-          "id": "git-outcome-4",
-          "statement": "Write `.gitignore` patterns for Python (`.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.env`).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "git04-mastery"
-          ]
-        },
-        {
-          "id": "git-outcome-5",
-          "statement": "Read and author a `.github/workflows/ci.yml` file with `on`, `jobs`, `runs-on`, and `steps`.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "git05-mastery"
-          ]
-        }
-      ],
-      "chapterCount": 5,
-      "chapters": [
-        {
-          "id": "git-01-repos-commits-branches",
-          "slug": "repositories-commits-and-branches",
-          "order": 1,
-          "week": 3,
-          "title": "Repositories, Commits and Branches",
-          "shortDescription": "Understand Git’s three areas (working tree, staging index, repository), commit snapshots as a DAG, cheap branches, and `git push`/`fetch`.",
-          "estimatedMinutes": 40,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate Git Snapshot DAG & Practice Real Repo Commands",
-          "experimentRuntime": "git-sim",
-          "keywords": [
-            "git init",
-            "git status",
-            "git add",
-            "git commit",
-            "git switch",
-            "HEAD",
-            "branch",
-            "DAG",
-            "remote",
-            "origin"
-          ]
-        },
-        {
-          "id": "git-02-merge-rebase-conflicts",
-          "slug": "merge-rebase-resolving-conflicts",
-          "order": 2,
-          "week": 4,
-          "title": "Merge, Rebase and Resolving Conflicts",
-          "shortDescription": "Compare fast-forward merge, 3-way merge, and rebase; read `<<<<<<< HEAD` conflict markers calmly; and follow the golden rule of rebasing.",
-          "estimatedMinutes": 40,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate a 3-Way Merge Engine in Python",
-          "experimentRuntime": "git-sim",
-          "keywords": [
-            "merge",
-            "fast-forward",
-            "3-way merge",
-            "rebase",
-            "conflict",
-            "<<<<<<<",
-            "=======",
-            ">>>>>>>",
-            "abort"
-          ]
-        },
-        {
-          "id": "git-03-pull-requests-reviews",
-          "slug": "pull-requests-and-code-reviews",
-          "order": 3,
-          "week": 7,
-          "title": "Pull Requests and Code Reviews",
-          "shortDescription": "Structure small, reviewable Pull Requests, write clear descriptions, respond constructively to review feedback, and choose merge vs squash.",
-          "estimatedMinutes": 30,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate PR Readiness & Diff Scope Linter",
-          "experimentRuntime": "git-sim",
-          "keywords": [
-            "Pull Request",
-            "PR",
-            "code review",
-            "squash",
-            "fork",
-            "branch protection"
-          ]
-        },
-        {
-          "id": "git-04-gitignore-hygiene",
-          "slug": "gitignore-rules-repository-hygiene",
-          "order": 4,
-          "week": 7,
-          "title": "Git Ignore Rules and Repository Hygiene",
-          "shortDescription": "Write accurate `.gitignore` patterns, keep secrets (`.env`), build artifacts, and `.venv/` out of history, and untrack accidentally staged files.",
-          "estimatedMinutes": 30,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate `.gitignore` Rule Evaluation & Secret Scanner",
-          "experimentRuntime": "git-sim",
-          "keywords": [
-            ".gitignore",
-            "git rm --cached",
-            ".env",
-            "__pycache__",
-            ".venv",
-            "secrets",
-            "hygiene"
-          ]
-        },
-        {
-          "id": "git-05-github-actions",
-          "slug": "github-actions-basics",
-          "order": 5,
-          "week": 7,
-          "title": "GitHub Actions Basics",
-          "shortDescription": "Automate `pytest` and linting on every push and Pull Request using `.github/workflows/ci.yml`, triggers, runners, and steps.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate a CI Runner Step Executor in Python",
-          "experimentRuntime": "git-sim",
-          "keywords": [
-            "GitHub Actions",
-            "CI",
-            "workflow",
-            "YAML",
-            "on: push",
-            "pull_request",
-            "runs-on",
-            "steps"
-          ]
-        }
-      ],
-      "practicalExercisesCount": 10,
-      "interactiveExperimentsCount": 5,
-      "assessmentQuestionsCount": 10,
-      "glossaryTermsCount": 2,
-      "projects": [],
-      "keywords": [
-        "git init",
-        "git status",
-        "git add",
-        "git commit",
-        "git switch",
-        "HEAD",
-        "merge",
-        "fast-forward",
-        "3-way merge",
-        "rebase",
-        "conflict",
-        "<<<<<<<",
-        "Pull Request",
-        "PR",
-        "code review",
-        "squash",
-        "fork",
-        "branch protection",
-        ".gitignore",
-        "git rm --cached",
-        ".env",
-        "__pycache__",
-        ".venv",
-        "secrets"
-      ],
-      "version": "1.0.0",
-      "compatibility": {
-        "minAppVersion": "1.0.0",
-        "packageSchemaVersion": "1.0.0",
-        "offlineSupported": true
-      },
-      "publicationStatus": "draft",
-      "curriculumLifecycleStatus": "draft",
-      "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
-      "includedInPackIds": [
-        "programming-foundations"
-      ],
-      "packageArtifact": {
-        "fileName": "git-and-github-1.0.0.zip",
-        "downloadPath": "/downloads/git-and-github-1.0.0.zip",
-        "sizeBytes": 29382,
-        "sha256": "1dc3686a82a2635681c838e21a631cf833e09a5798714efdcf8c43ee5b92492a",
-        "downloadAvailable": false
-      },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
-    },
-    {
-      "schemaVersion": "1.0.0",
-      "id": "networking",
-      "slug": "networking-fundamentals",
-      "title": "Course 4 — Networking Fundamentals",
-      "shortTitle": "Networking",
-      "shortDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
-      "detailedDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies. Covers 6 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
-      "subjectId": "computer-networking",
-      "subjectTitle": "Computer Networking",
-      "difficulty": "foundational",
-      "estimatedHours": 3.6,
-      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
-      "prerequisites": [
-        "cs"
-      ],
-      "learningOutcomes": [
-        {
-          "id": "networking-outcome-1",
-          "statement": "Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net01-mastery"
-          ]
-        },
-        {
-          "id": "networking-outcome-2",
-          "statement": "Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net02-mastery"
-          ]
-        },
-        {
-          "id": "networking-outcome-3",
-          "statement": "Trace a cache-miss DNS query across Root (`.`), TLD (`.com`), and Authoritative nameservers.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net03-mastery"
-          ]
-        },
-        {
-          "id": "networking-outcome-4",
-          "statement": "Anatomy-check an HTTP/1.1 request and response (start-line, headers, blank CRLF line, body).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net04-mastery"
-          ]
-        },
-        {
-          "id": "networking-outcome-5",
-          "statement": "Explain the three guarantees of TLS: Confidentiality (encryption), Integrity (tamper detection), and Authentication (server identity).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net05-mastery"
-          ]
-        },
-        {
-          "id": "networking-outcome-6",
-          "statement": "Write default-deny firewall allowlists allowing only required ports (`22`, `80`, `443`) while keeping database ports (`5432`) private.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "net06-mastery"
-          ]
-        }
-      ],
-      "chapterCount": 6,
-      "chapters": [
-        {
-          "id": "net-01-ip-ports-subnetting",
-          "slug": "ip-addresses-ports-subnetting",
-          "order": 1,
-          "week": 5,
-          "title": "IP Addresses, Ports and Subnetting",
-          "shortDescription": "Understand IPv4 32-bit addresses, private vs public ranges, loopback (`127.0.0.1`), TCP/UDP ports (`0–65535`), and CIDR subnet masks.",
-          "estimatedMinutes": 40,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Calculate Subnets & Check IP Membership with `ipaddress`",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "IPv4",
-            "CIDR",
-            "subnet",
-            "port",
-            "127.0.0.1",
-            "localhost",
-            "0.0.0.0",
-            "NAT",
-            "RFC1918"
-          ]
-        },
-        {
-          "id": "net-02-tcp-vs-udp",
-          "slug": "tcp-versus-udp",
-          "order": 2,
-          "week": 5,
-          "title": "TCP versus UDP",
-          "shortDescription": "Contrast TCP’s reliable, ordered byte stream (3-way handshake, ACKs, retransmissions, flow control) with UDP’s low-latency datagrams.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate TCP Reordering & Retransmission Buffer",
-          "experimentRuntime": "network-sim",
-          "keywords": [
-            "TCP",
-            "UDP",
-            "SYN",
-            "SYN-ACK",
-            "ACK",
-            "handshake",
-            "RTT",
-            "packet loss",
-            "retransmission"
-          ]
-        },
-        {
-          "id": "net-03-dns-resolution",
-          "slug": "dns-and-domain-resolution",
-          "order": 3,
-          "week": 5,
-          "title": "DNS and Domain Resolution",
-          "shortDescription": "Trace hierarchical DNS resolution from stub resolver -> recursive resolver -> Root -> TLD -> Authoritative nameserver, record types (`A`, `AAAA`, `CNAME`), and TTL caching.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate Recursive DNS Resolution & TTL Caching",
-          "experimentRuntime": "network-sim",
-          "keywords": [
-            "DNS",
-            "A record",
-            "AAAA",
-            "CNAME",
-            "TTL",
-            "resolver",
-            "NXDOMAIN",
-            "dig",
-            "nslookup"
-          ]
-        },
-        {
-          "id": "net-04-http-methods-status",
-          "slug": "http-methods-and-status-codes",
-          "order": 4,
-          "week": 5,
-          "title": "HTTP Methods and Status Codes",
-          "shortDescription": "Read raw HTTP request/response wire messages, choose `GET`/`POST`/`PUT`/`PATCH`/`DELETE` properly, and decode `2xx`/`3xx`/`4xx`/`5xx` status families.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Parse Raw HTTP/1.1 Wire Messages in Python",
-          "experimentRuntime": "network-sim",
-          "keywords": [
-            "HTTP",
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE",
-            "headers",
-            "200",
-            "201",
-            "400",
-            "401",
-            "403",
-            "404",
-            "429",
-            "500"
-          ]
-        },
-        {
-          "id": "net-05-https-tls-certs",
-          "slug": "https-tls-and-certificates",
-          "order": 5,
-          "week": 6,
-          "title": "HTTPS, TLS and Certificates",
-          "shortDescription": "Understand why plaintext HTTP leaks tokens, how TLS combines asymmetric certificates with fast symmetric encryption, and how X.509 trust chains verify servers.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate X.509 Certificate Verification Rules",
-          "experimentRuntime": "network-sim",
-          "keywords": [
-            "HTTPS",
-            "TLS",
-            "X.509",
-            "CA",
-            "certificate",
-            "asymmetric",
-            "symmetric",
-            "MITM",
-            "SNI"
-          ]
-        },
-        {
-          "id": "net-06-firewalls-proxies-lb",
-          "slug": "firewalls-proxies-load-balancing",
-          "order": 6,
-          "week": 7,
-          "title": "Firewalls, Proxies and Load Balancing",
-          "shortDescription": "Control traffic with stateful firewalls (`ufw`), contrast forward proxies vs reverse proxies (Nginx), and distribute traffic across backends with health-checked load balancers.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate Stateful Firewall & Round-Robin Load Balancer",
-          "experimentRuntime": "network-sim",
-          "keywords": [
-            "firewall",
-            "ufw",
-            "forward proxy",
-            "reverse proxy",
-            "load balancer",
-            "Nginx",
-            "TLS termination",
-            "health check"
-          ]
-        }
-      ],
-      "practicalExercisesCount": 12,
-      "interactiveExperimentsCount": 6,
-      "assessmentQuestionsCount": 12,
-      "glossaryTermsCount": 4,
-      "projects": [],
-      "keywords": [
-        "IPv4",
-        "CIDR",
-        "subnet",
-        "port",
-        "127.0.0.1",
-        "localhost",
-        "TCP",
-        "UDP",
-        "SYN",
-        "SYN-ACK",
-        "ACK",
-        "handshake",
-        "DNS",
-        "A record",
-        "AAAA",
-        "CNAME",
-        "TTL",
-        "resolver",
-        "HTTP",
-        "GET",
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE"
-      ],
-      "version": "1.0.0",
-      "compatibility": {
-        "minAppVersion": "1.0.0",
-        "packageSchemaVersion": "1.0.0",
-        "offlineSupported": true
-      },
-      "publicationStatus": "draft",
-      "curriculumLifecycleStatus": "draft",
-      "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
-      "includedInPackIds": [
-        "programming-foundations"
-      ],
-      "packageArtifact": {
-        "fileName": "networking-fundamentals-1.0.0.zip",
-        "downloadPath": "/downloads/networking-fundamentals-1.0.0.zip",
-        "sizeBytes": 35396,
-        "sha256": "3cf5acb2b7e623dbf3abc78604e5d70787f2994810e6224f7810c5efe698c11f",
-        "downloadAvailable": false
-      },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
-    },
-    {
-      "schemaVersion": "1.0.0",
-      "id": "cs",
-      "slug": "computer-science-fundamentals",
-      "title": "Course 5 — Computer Science Fundamentals",
-      "shortTitle": "Computer Science",
-      "shortDescription": "Integrated alongside every week of Phase 1: memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
-      "detailedDescription": "Integrated alongside every week of Phase 1: memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism. Covers 7 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
-      "subjectId": "computer-science",
-      "subjectTitle": "Computer Science",
-      "difficulty": "foundational",
-      "estimatedHours": 4.3,
-      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
-      "prerequisites": [],
-      "learningOutcomes": [
-        {
-          "id": "cs-outcome-1",
-          "statement": "Calculate element memory offset `base + index * element_size` for contiguous arrays.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs01-mastery"
-          ]
-        },
-        {
-          "id": "cs-outcome-2",
-          "statement": "Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs02-mastery"
-          ]
-        },
-        {
-          "id": "cs-outcome-3",
-          "statement": "Implement LIFO stacks (`append`/`pop`) and FIFO queues (`collections.deque` `append`/`popleft`) in O(1).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs03-mastery"
-          ]
-        },
-        {
-          "id": "cs-outcome-4",
-          "statement": "Implement bug-free binary search on sorted arrays and explain why it takes at most ~20 steps for 1,000,000 items.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs04-mastery"
-          ]
-        },
-        {
-          "id": "cs-outcome-5",
-          "statement": "Derive Big-O time and space complexity from loops, nested loops, recursion depth, and Python container operations.",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs05-mastery"
-          ]
-        },
-        {
-          "id": "cs-outcome-6",
-          "statement": "Compare order-of-magnitude latencies across L1 cache (~1ns), RAM (~100ns), NVMe SSD (~50µs), and network (~50ms).",
-          "bloomLevel": "apply",
-          "assessedBy": [
-            "cs06-mastery"
-          ]
-        }
-      ],
-      "chapterCount": 7,
-      "chapters": [
-        {
-          "id": "cs-01-arrays-lists",
-          "slug": "arrays-and-lists",
-          "order": 1,
-          "week": 2,
-          "title": "Arrays and Dynamic Lists",
-          "shortDescription": "Learn why contiguous memory enables O(1) random indexing (`base + i * stride`), how dynamic lists resize geometrically, and why `insert(0, x)` is O(n).",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Measure `append()` vs `insert(0)` & Inspect Allocation Jumps",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "array",
-            "dynamic array",
-            "contiguous",
-            "O(1)",
-            "O(n)",
-            "amortized",
-            "linked list"
-          ]
-        },
-        {
-          "id": "cs-02-hash-maps-sets",
-          "slug": "hash-maps-and-sets",
-          "order": 2,
-          "week": 2,
-          "title": "Hash Maps and Sets",
-          "shortDescription": "See how hash functions map arbitrary keys to array indices for O(1) average lookup, handle hash collisions, and resize when load factor rises.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Test Hash Collisions & Load Factor Distribution",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "hash map",
-            "hash table",
-            "set",
-            "hash function",
-            "collision",
-            "load factor",
-            "O(1)"
-          ]
-        },
-        {
-          "id": "cs-03-stacks-queues",
-          "slug": "stacks-and-queues",
-          "order": 3,
-          "week": 3,
-          "title": "Stacks and Queues",
-          "shortDescription": "Master LIFO stacks (function call stacks, undo, bracket parsing) and FIFO queues (`collections.deque`, BFS, task buffers).",
-          "estimatedMinutes": 30,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Trace Bracket Balancing & Compare `deque` vs `list.pop(0)`",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "stack",
-            "queue",
-            "LIFO",
-            "FIFO",
-            "deque",
-            "call stack",
-            "push",
-            "pop"
-          ]
-        },
-        {
-          "id": "cs-04-algorithms-search-sort-recursion",
-          "slug": "algorithms-searching-sorting-recursion",
-          "order": 4,
-          "week": 4,
-          "title": "Algorithms: Searching, Sorting and Recursion",
-          "shortDescription": "Compare linear vs binary search (O(n) vs O(log n)), trace sorting algorithms (Insertion, Merge, Timsort), and understand recursion base cases & call stacks.",
-          "estimatedMinutes": 45,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Compare Binary Search vs Linear Search Step Counts & Trace Recursion",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "binary search",
-            "linear search",
-            "sorting",
-            "merge sort",
-            "recursion",
-            "base case",
-            "Timsort"
-          ]
-        },
-        {
-          "id": "cs-05-big-o-complexity",
-          "slug": "big-o-time-space-complexity",
-          "order": 5,
-          "week": 4,
-          "title": "Big-O Notation, Time and Space Complexity",
-          "shortDescription": "Analyze how time and memory scale as `n` grows across O(1), O(log n), O(n), O(n log n), O(n²), and O(2^n), dropping constants and tracking space trade-offs.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Benchmark Hidden O(n²) vs O(n) Intersection",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "Big-O",
-            "time complexity",
-            "space complexity",
-            "O(1)",
-            "O(log n)",
-            "O(n)",
-            "O(n log n)",
-            "O(n^2)"
-          ]
-        },
-        {
-          "id": "cs-06-memory-cpu-storage",
-          "slug": "memory-cpu-and-storage",
-          "order": 6,
-          "week": 1,
-          "title": "Memory, CPU and Storage",
-          "shortDescription": "Build a real hardware mental model: CPU registers & L1/L2/L3 cache vs RAM vs NVMe SSD, stack vs heap memory, and why sequential I/O crushes random disk seeks.",
-          "estimatedMinutes": 35,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Measure Buffered vs Unbuffered Writing & Latency Ratios",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "CPU",
-            "cache",
-            "RAM",
-            "SSD",
-            "stack",
-            "heap",
-            "latency",
-            "virtual memory"
-          ]
-        },
-        {
-          "id": "cs-07-processes-threads-concurrency",
-          "slug": "processes-threads-concurrency-parallelism",
-          "order": 7,
-          "week": 6,
-          "title": "Processes, Threads, Concurrency and Parallelism",
-          "shortDescription": "Contrast OS processes (isolated memory) vs threads (shared memory), concurrency vs parallelism, race conditions, and I/O-bound vs CPU-bound execution in Python 3.14.",
-          "estimatedMinutes": 40,
-          "practiceCount": 2,
-          "assessmentQuestionCount": 2,
-          "experimentTitle": "Simulate Unlocked Race Condition vs Locked Atomic Update",
-          "experimentRuntime": "pyodide",
-          "keywords": [
-            "process",
-            "thread",
-            "concurrency",
-            "parallelism",
-            "GIL",
-            "async",
-            "race condition",
-            "mutex",
-            "lock"
-          ]
-        }
-      ],
-      "practicalExercisesCount": 14,
-      "interactiveExperimentsCount": 7,
-      "assessmentQuestionsCount": 14,
-      "glossaryTermsCount": 3,
-      "projects": [
-        {
-          "id": "cs-weekly-drills",
-          "title": "Weekly Algorithm & Systems Problem Set",
-          "summary": "16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.",
-          "problemCount": 16
-        }
-      ],
-      "keywords": [
-        "array",
-        "dynamic array",
-        "contiguous",
-        "O(1)",
-        "O(n)",
-        "amortized",
-        "hash map",
-        "hash table",
-        "set",
-        "hash function",
-        "collision",
-        "load factor",
-        "stack",
-        "queue",
-        "LIFO",
-        "FIFO",
-        "deque",
-        "call stack",
-        "binary search",
-        "linear search",
-        "sorting",
-        "merge sort",
-        "recursion",
-        "base case"
-      ],
-      "version": "1.0.0",
-      "compatibility": {
-        "minAppVersion": "1.0.0",
-        "packageSchemaVersion": "1.0.0",
-        "offlineSupported": true
-      },
-      "publicationStatus": "draft",
-      "curriculumLifecycleStatus": "draft",
-      "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
-      "includedInPackIds": [
-        "programming-foundations"
-      ],
-      "packageArtifact": {
-        "fileName": "computer-science-fundamentals-1.0.0.zip",
-        "downloadPath": "/downloads/computer-science-fundamentals-1.0.0.zip",
-        "sizeBytes": 44213,
-        "sha256": "8cf0a3482b05fd83f1e6a625e13e10715bb71bfb1b20db7aeeace4a6839e015e",
+        "fileName": "python-programming-1.0.0.zip",
+        "downloadPath": "/downloads/python-programming-1.0.0.zip",
+        "sizeBytes": 322775,
+        "sha256": "f5cdf7e37f795333caddfb8a776c814e3a98d06bfa13161d9ee6660c850d5def",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-09T10:55:00.000Z"

@@ -1,0 +1,1411 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-12-inheritance-data-model",
+  "slug": "inheritance-data-model",
+  "bookId": "python",
+  "moduleId": "pyf-m3-errors-iteration-objects",
+  "moduleTitle": "Errors, Iteration, and Objects",
+  "order": 12,
+  "week": 9,
+  "title": "Inheritance, Composition, and the Data Model",
+  "shortDescription": "Inheritance and super(), method resolution order, composition, duck typing; the special methods that make objects behave like built-ins; context managers; dataclasses.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-10-iterators-generators",
+    "pyf-11-classes-instances"
+  ],
+  "prerequisiteConcepts": [
+    "Classes and instances (Chapter 11)",
+    "Exceptions and the with statement (Chapter 9)",
+    "Iterators and generators (Chapter 10)",
+    "Hashing (Chapter 7)"
+  ],
+  "relatedChapters": [
+    "pyf-07-dicts-and-sets",
+    "pyf-13-modules-imports-packages",
+    "pyf-17-testing"
+  ],
+  "keywords": [
+    "inheritance",
+    "super",
+    "MRO",
+    "polymorphism",
+    "duck typing",
+    "composition",
+    "__eq__",
+    "__hash__",
+    "__len__",
+    "__iter__",
+    "context manager",
+    "dataclass"
+  ],
+  "objectives": [
+    "Use inheritance and super() correctly, and explain method resolution order.",
+    "Predict method resolution in multiple inheritance and explain duck typing and polymorphism.",
+    "Implement container, equality/hash, ordering and context-manager protocols with special methods, and use dataclasses.",
+    "Choose between composition and inheritance for a design scenario."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf12-obj-1",
+      "statement": "Use inheritance and super() correctly, and explain method resolution order.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf12-p1"
+      ]
+    },
+    {
+      "id": "pyf12-obj-2",
+      "statement": "Predict method resolution in multiple inheritance and explain duck typing and polymorphism.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf12-p1",
+        "pyf12-p2"
+      ]
+    },
+    {
+      "id": "pyf12-obj-3",
+      "statement": "Implement container, equality/hash, ordering and context-manager protocols with special methods, and use dataclasses.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf12-p3",
+        "pyf12-q2",
+        "pyf12-mastery"
+      ]
+    },
+    {
+      "id": "pyf12-obj-4",
+      "statement": "Choose between composition and inheritance for a design scenario.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf12-q1",
+        "pyf12-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-12-inheritance-data-model",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A record that vanishes from a set",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A team defines "
+        },
+        {
+          "type": "code",
+          "text": "class Tag"
+        },
+        {
+          "type": "text",
+          "text": " with an "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": " so that two tags with the same name compare equal. They put tags in a set to remove duplicates, and Python refuses: "
+        },
+        {
+          "type": "code",
+          "text": "unhashable type: 'Tag'"
+        },
+        {
+          "type": "text",
+          "text": ". They add "
+        },
+        {
+          "type": "code",
+          "text": "__hash__"
+        },
+        {
+          "type": "text",
+          "text": " returning "
+        },
+        {
+          "type": "code",
+          "text": "id(self)"
+        },
+        {
+          "type": "text",
+          "text": " to silence the error, and now the set contains duplicates again, because equal tags have different hashes. The cause is a protocol the class did not honour completely. This chapter is about those protocols, and about the two ways of building one class from another."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Inheritance",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A class can name one or more "
+        },
+        {
+          "type": "bold",
+          "text": "base classes"
+        },
+        {
+          "type": "text",
+          "text": ". It inherits their attributes and methods and may "
+        },
+        {
+          "type": "bold",
+          "text": "override"
+        },
+        {
+          "type": "text",
+          "text": " them. Inside a method, "
+        },
+        {
+          "type": "code",
+          "text": "super()"
+        },
+        {
+          "type": "text",
+          "text": " gives access to the base class's version, which is how an override extends rather than replaces behaviour."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def describe(self):\n        return f\"{self.owner}: {self.balance}\"\n\nclass Savings(Account):\n    def __init__(self, owner, balance=0, rate=0.02):\n        super().__init__(owner, balance)\n        self.rate = rate\n\n    def describe(self):\n        return super().describe() + f\" (rate {self.rate})\"\n\ns = Savings(\"ada\", 100)\nprint(s.describe(), isinstance(s, Account), issubclass(Savings, Account))",
+      "title": "Override and extend with super()",
+      "caption": "`isinstance` is true for the class and for its bases: a `Savings` is an `Account`.",
+      "section": "B",
+      "expectedOutput": "ada: 100 (rate 0.02) True True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Method resolution order",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "With several bases the search order must be unambiguous. Python computes a linear "
+        },
+        {
+          "type": "bold",
+          "text": "method resolution order"
+        },
+        {
+          "type": "text",
+          "text": " from the class's bases, using a rule (C3 linearisation) that keeps each class before its bases and preserves the order bases are listed. You can see it as "
+        },
+        {
+          "type": "code",
+          "text": "Class.__mro__"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "super()"
+        },
+        {
+          "type": "text",
+          "text": " does not mean 'the parent': it means 'the next class after this one in the MRO of the "
+        },
+        {
+          "type": "italic",
+          "text": "instance's"
+        },
+        {
+          "type": "text",
+          "text": " type'. That is what makes cooperative multiple inheritance work."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Trace an MRO and a super() call"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The trace below uses the MRO "
+        },
+        {
+          "type": "code",
+          "text": "D, B, C, A, object"
+        },
+        {
+          "type": "text",
+          "text": ". Calling "
+        },
+        {
+          "type": "code",
+          "text": "D().describe()"
+        },
+        {
+          "type": "text",
+          "text": " enters D, then each "
+        },
+        {
+          "type": "code",
+          "text": "super()"
+        },
+        {
+          "type": "text",
+          "text": " continues to the next class in that runtime MRO: B, C, then A. Each method must cooperate by calling "
+        },
+        {
+          "type": "code",
+          "text": "super()"
+        },
+        {
+          "type": "text",
+          "text": "; if one omits it, the chain stops there. The terminal implementation A does not call super because object has no "
+        },
+        {
+          "type": "code",
+          "text": "describe"
+        },
+        {
+          "type": "text",
+          "text": " method. In cooperative mixins, methods must also accept and forward compatible arguments so the next implementation can run."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "class A:\n    def describe(self):\n        print(\"A: terminal implementation\")\n        return [\"A\"]\n\nclass B(A):\n    def describe(self):\n        print(\"B: before super()\")\n        result = super().describe()\n        print(\"B: after super() ->\", result)\n        return [\"B\"] + result\n\nclass C(A):\n    def describe(self):\n        print(\"C: before super()\")\n        result = super().describe()\n        print(\"C: after super() ->\", result)\n        return [\"C\"] + result\n\nclass D(B, C):\n    def describe(self):\n        print(\"D: before super()\")\n        result = super().describe()\n        print(\"D: after super() ->\", result)\n        return [\"D\"] + result\n\nprint(\"MRO:\", \" -> \".join(cls.__name__ for cls in D.__mro__))\nprint(\"result:\", D().describe())",
+      "title": "MRO execution trace",
+      "caption": "The before/after messages show the call stack descending through D, B, C, A, then returning through C, B, D. `super()` follows the next MRO entry rather than naming a fixed parent.",
+      "expectedOutput": "MRO: D -> B -> C -> A -> object\nD: before super()\nB: before super()\nC: before super()\nA: terminal implementation\nC: after super() -> ['A']\nB: after super() -> ['C', 'A']\nD: after super() -> ['B', 'C', 'A']\nresult: ['D', 'B', 'C', 'A']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Duck typing and polymorphism",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python does not require an object to inherit from a particular class to be used in a particular way. A function that calls "
+        },
+        {
+          "type": "code",
+          "text": ".read()"
+        },
+        {
+          "type": "text",
+          "text": " works with files, "
+        },
+        {
+          "type": "code",
+          "text": "io.StringIO"
+        },
+        {
+          "type": "text",
+          "text": ", network responses, and your class, as long as they have a "
+        },
+        {
+          "type": "code",
+          "text": "read"
+        },
+        {
+          "type": "text",
+          "text": " method. Polymorphism in Python is mostly this: objects of unrelated classes responding to the same calls. Abstract base classes and "
+        },
+        {
+          "type": "code",
+          "text": "typing.Protocol"
+        },
+        {
+          "type": "text",
+          "text": " let you "
+        },
+        {
+          "type": "italic",
+          "text": "document and check"
+        },
+        {
+          "type": "text",
+          "text": " an expected interface, but they are optional."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Duck:\n    def speak(self):\n        return \"quack\"\n\nclass Robot:\n    def speak(self):\n        return \"beep\"\n\ndef announce(things):\n    return [t.speak() for t in things]\n\nprint(announce([Duck(), Robot()]))",
+      "title": "No common base needed",
+      "section": "B",
+      "expectedOutput": "['quack', 'beep']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Composition over inheritance",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Inheritance ties the subclass to the base's implementation and makes the subclass usable wherever the base is expected. That is a strong promise. When the relationship is really 'uses' rather than 'is a kind of', hold the other object as an attribute and call it. This is "
+        },
+        {
+          "type": "bold",
+          "text": "composition"
+        },
+        {
+          "type": "text",
+          "text": ", and it keeps parts replaceable and testable."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class FileSink:\n    def write(self, text):\n        return \"file:\" + text\n\nclass Mailer:\n    def send(self, text):\n        return \"mail:\" + text\n\nclass Report:\n    def __init__(self, sink, mailer):\n        self.sink = sink            # composition: Report has a sink and a mailer\n        self.mailer = mailer\n\n    def publish(self, text):\n        return [self.sink.write(text), self.mailer.send(text)]\n\nprint(Report(FileSink(), Mailer()).publish(\"Q3\"))",
+      "title": "Has-a instead of is-a",
+      "caption": "A `Report` that inherited from both `FileSink` and `Mailer` would be a file sink and a mailer, which is not what it is. Passing the collaborators in also lets a test supply fakes.",
+      "section": "B",
+      "expectedOutput": "['file:Q3', 'mail:Q3']"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Choose inheritance or composition deliberately"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Inheritance expresses \"is-a\" and should share a substitutable interface. Composition expresses \"has-a\" or \"uses-a\" and usually keeps dependencies replaceable. The decision should be based on behavior and substitutability, not merely on convenience."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "class Writer:\n    def write(self, text):\n        return \"wrote:\" + text\n\nclass Service:\n    def __init__(self, writer):\n        self.writer = writer\n    def publish(self, text):\n        return self.writer.write(text)\n\nprint(Service(Writer()).publish(\"report\"))",
+      "title": "Composition as an injected dependency",
+      "caption": "Changing `Writer` later is possible because `Service` depends on the write behavior, not on a large inheritance family.",
+      "expectedOutput": "wrote:report"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The data model: special methods",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python's syntax and built-in functions are implemented by calling special methods on the object's "
+        },
+        {
+          "type": "italic",
+          "text": "type"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "len(x)"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "x.__len__()"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "x[i]"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "__getitem__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "a == b"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "__iter__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "__enter__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__exit__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "hash(x)"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "__hash__"
+        },
+        {
+          "type": "text",
+          "text": ". Implement the methods and your objects take part in the language."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Equality and hashing"
+        },
+        {
+          "type": "text",
+          "text": " go together. If two objects are equal, they must have equal hashes (Chapter 7), or sets and dicts misbehave. If you define "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": " and nothing else, Python sets "
+        },
+        {
+          "type": "code",
+          "text": "__hash__"
+        },
+        {
+          "type": "text",
+          "text": " to "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ", making instances unhashable, because the default identity-based hash would violate the rule. A hashable value must keep equality-relevant state stable: if two objects compare equal, their hashes must match, and the fields used for equality and hashing must not change while used as keys."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Tag:\n    name: str\n\nprint(Tag(\"a\") == Tag(\"a\"), hash(Tag(\"a\")) == hash(Tag(\"a\")))\nprint(len({Tag(\"a\"), Tag(\"a\"), Tag(\"b\")}))",
+      "title": "The equality/hash contract",
+      "caption": "Hash only from the attributes that equality compares, and only attributes that do not change while the object is in a set or used as a key.",
+      "section": "B",
+      "expectedOutput": "True True\n2"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Ordering"
+        },
+        {
+          "type": "text",
+          "text": " needs "
+        },
+        {
+          "type": "code",
+          "text": "__lt__"
+        },
+        {
+          "type": "text",
+          "text": " (and friends). Defining "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": " and one comparison, then decorating with "
+        },
+        {
+          "type": "code",
+          "text": "functools.total_ordering"
+        },
+        {
+          "type": "text",
+          "text": ", fills in the rest. "
+        },
+        {
+          "type": "bold",
+          "text": "Containers"
+        },
+        {
+          "type": "text",
+          "text": " implement "
+        },
+        {
+          "type": "code",
+          "text": "__len__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "__getitem__"
+        },
+        {
+          "type": "text",
+          "text": " (indexing and slicing), "
+        },
+        {
+          "type": "code",
+          "text": "__iter__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__contains__"
+        },
+        {
+          "type": "text",
+          "text": ". A class with "
+        },
+        {
+          "type": "code",
+          "text": "__len__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__getitem__"
+        },
+        {
+          "type": "text",
+          "text": " is already iterable and supports "
+        },
+        {
+          "type": "code",
+          "text": "in"
+        },
+        {
+          "type": "text",
+          "text": " through a fallback."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Playlist:\n    def __init__(self, songs):\n        self._songs = list(songs)\n    def __len__(self):\n        return len(self._songs)\n    def __getitem__(self, index):\n        return self._songs[index]\n\np = Playlist([\"a\", \"b\", \"c\"])\nprint(len(p), p[1], p[1:], \"b\" in p, list(p), list(reversed(p)), bool(p), bool(Playlist([])))",
+      "title": "A container from two special methods",
+      "caption": "Truthiness comes for free: an object with `__len__` is falsy when its length is 0.",
+      "section": "B",
+      "expectedOutput": "3 b ['b', 'c'] True ['a', 'b', 'c'] ['c', 'b', 'a'] True False"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Operators"
+        },
+        {
+          "type": "text",
+          "text": " map to special methods too ("
+        },
+        {
+          "type": "code",
+          "text": "+"
+        },
+        {
+          "type": "text",
+          "text": " to "
+        },
+        {
+          "type": "code",
+          "text": "__add__"
+        },
+        {
+          "type": "text",
+          "text": "), and are worth implementing only for types where the operation is natural, like vectors or money. Keep them predictable: "
+        },
+        {
+          "type": "code",
+          "text": "+"
+        },
+        {
+          "type": "text",
+          "text": " should not modify its operands."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Vector:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\nprint(Vector(1, 2) + Vector(10, 20))",
+      "title": "Operator overloading",
+      "section": "B",
+      "expectedOutput": "Vector(11, 22)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Writing your own context managers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Chapter 9 used "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " on ready-made objects. A context manager is any object with "
+        },
+        {
+          "type": "code",
+          "text": "__enter__"
+        },
+        {
+          "type": "text",
+          "text": " (runs at the start; its return value is bound by "
+        },
+        {
+          "type": "code",
+          "text": "as"
+        },
+        {
+          "type": "text",
+          "text": ") and "
+        },
+        {
+          "type": "code",
+          "text": "__exit__"
+        },
+        {
+          "type": "text",
+          "text": " (runs at the end, always, receiving exception details). The "
+        },
+        {
+          "type": "code",
+          "text": "contextlib.contextmanager"
+        },
+        {
+          "type": "text",
+          "text": " decorator builds one from a generator: code before "
+        },
+        {
+          "type": "code",
+          "text": "yield"
+        },
+        {
+          "type": "text",
+          "text": " is the entry, the yielded value is bound by "
+        },
+        {
+          "type": "code",
+          "text": "as"
+        },
+        {
+          "type": "text",
+          "text": ", and code after "
+        },
+        {
+          "type": "code",
+          "text": "yield"
+        },
+        {
+          "type": "text",
+          "text": " (in a "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": ") is the exit."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from contextlib import contextmanager\n\nevents = []\n\n@contextmanager\ndef tracked(name):\n    events.append(\"open \" + name)\n    try:\n        yield name.upper()\n    finally:\n        events.append(\"close \" + name)\n\nwith tracked(\"db\") as conn:\n    events.append(\"use \" + conn)\ntry:\n    with tracked(\"net\"):\n        raise ValueError(\"boom\")\nexcept ValueError:\n    events.append(\"caught\")\nprint(events)",
+      "title": "A generator-based context manager",
+      "caption": "The cleanup ran before the exception reached the outer handler, exactly like a finally block.",
+      "section": "B",
+      "expectedOutput": "['open db', 'use DB', 'close db', 'open net', 'close net', 'caught']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Dataclasses",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Much of what you write in classes about data is repetitive: "
+        },
+        {
+          "type": "code",
+          "text": "__init__"
+        },
+        {
+          "type": "text",
+          "text": " assigning fields, "
+        },
+        {
+          "type": "code",
+          "text": "__repr__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": ". A "
+        },
+        {
+          "type": "bold",
+          "text": "dataclass"
+        },
+        {
+          "type": "text",
+          "text": " generates these from annotated fields. "
+        },
+        {
+          "type": "code",
+          "text": "frozen=True"
+        },
+        {
+          "type": "text",
+          "text": " prevents reassignment of fields and (with the default "
+        },
+        {
+          "type": "code",
+          "text": "eq=True"
+        },
+        {
+          "type": "text",
+          "text": ") causes the dataclass to generate a hash. Hashing still fails at runtime if any compared field is unhashable, and equality/hash fields must remain stable while used as a set member or dict key. Freezing is shallow, not a deep copy or recursive immutability: a frozen dataclass with a list or dict field still allows mutation through that nested object, and such a generated hash cannot hash the list or dict. "
+        },
+        {
+          "type": "code",
+          "text": "order=True"
+        },
+        {
+          "type": "text",
+          "text": " adds comparisons by field order; mutable defaults need "
+        },
+        {
+          "type": "code",
+          "text": "field(default_factory=...)"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from dataclasses import dataclass, field\n\n@dataclass(frozen=True, order=True)\nclass Version:\n    major: int\n    minor: int = 0\n\n@dataclass\nclass Order:\n    id: int\n    items: list = field(default_factory=list)\n\n@dataclass(frozen=True)\nclass FrozenLabels:\n    labels: list\n\nprint(Version(1, 2) < Version(1, 10), Version(1) == Version(1, 0), {Version(2): \"ok\"})\no = Order(7)\no.items.append(\"pen\")\nprint(o, Order(8).items)\nrecord = FrozenLabels([\"draft\"])\nrecord.labels.append(\"reviewed\")\nprint(record.labels)\ntry:\n    hash(record)\nexcept TypeError:\n    print(\"TypeError: unhashable nested list\")",
+      "title": "@dataclass",
+      "caption": "The annotations (`major: int`) define the fields; Python does not enforce the types. A frozen dataclass is suitable as a dictionary key only while its fields remain hash-stable; nested mutable fields can undermine that guarantee.",
+      "section": "B",
+      "expectedOutput": "True True {Version(major=2, minor=0): 'ok'}\nOrder(id=7, items=['pen']) []\n['draft', 'reviewed']\nTypeError: unhashable nested list"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why special methods live on the type",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you write "
+        },
+        {
+          "type": "code",
+          "text": "len(x)"
+        },
+        {
+          "type": "text",
+          "text": ", Python looks up "
+        },
+        {
+          "type": "code",
+          "text": "__len__"
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "code",
+          "text": "type(x)"
+        },
+        {
+          "type": "text",
+          "text": ", not in the instance's dict, and calls it. This is why you cannot make a single instance iterable by assigning "
+        },
+        {
+          "type": "code",
+          "text": "x.__iter__ = ..."
+        },
+        {
+          "type": "text",
+          "text": ", and why the built-in operations are fast: the interpreter has direct slots for these methods in the type object. The MRO is stored on the class as a tuple and computed once when the class is created. Dataclasses are ordinary classes whose methods are generated by a decorator at class creation time. Since Python 3.14 evaluates annotations lazily, the field annotations of a dataclass are processed through that mechanism, with no change in how you use them."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Libraries are built on these protocols: ORMs return objects you can iterate and compare, pandas and NumPy implement indexing and operators, and web frameworks use context managers for transactions. Day to day, you write value objects (frozen dataclasses), domain objects with "
+        },
+        {
+          "type": "code",
+          "text": "__repr__"
+        },
+        {
+          "type": "text",
+          "text": ", and small context managers for setup and teardown. The same design questions recur in reviews: is this inheritance justified, or should it be composition? Do "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__hash__"
+        },
+        {
+          "type": "text",
+          "text": " agree? Does "
+        },
+        {
+          "type": "code",
+          "text": "__repr__"
+        },
+        {
+          "type": "text",
+          "text": " help whoever debugs this at 3 a.m.?"
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-mro-explorer",
+      "title": "MRO explorer",
+      "description": "A class diagram with the MRO of a chosen class drawn as a numbered path, and the chain of super() calls highlighted.",
+      "whatYouAreSeeing": "Reorder the base classes of D and see the MRO and the call chain change; drop a super() call and see the chain stop.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A team defines class Tag with an __eq__ so that two tags with the same name compare equal. They put tags in a set to remove duplicates, and Python refuses: unhashable type: 'Tag'. The correct design is to keep the value immutable and hash it from the same fields equality compares, or deliberately mark a mutable value unhashable. The cause is a protocol the class did not honour completely. This chapter is about those protocols, and about the two ways of building one class from another.",
+      "A class can name one or more base classes. It inherits their attributes and methods and may override them. Inside a method, super() gives access to the base class's version, which is how an override extends rather than replaces behaviour.",
+      "With several bases the search order must be unambiguous. Python computes a linear method resolution order from the class's bases, using a rule (C3 linearisation) that keeps each class before its bases and preserves the order bases are listed. You can see it as Class.__mro__. super() does not mean 'the parent': it means 'the next class after this one in the MRO of the instance's type'. That is what makes cooperative multiple inheritance work."
+    ],
+    "whyItExists": "Python's built-in types behave the way they do because of a protocol of special methods. When your own objects implement the same protocols they work with len, in, for, with, sorted, sets and dict keys, and the rest of the language.",
+    "problemItSolves": "Without these protocols every class invents its own vocabulary (mylist.get_length()), and nothing generic works with it. With them, your classes plug into the language and the standard library.",
+    "definitions": [
+      {
+        "term": "inheritance",
+        "definition": "Defining a class in terms of another (its base), reusing and overriding its behaviour; the subclass 'is a' kind of the base."
+      },
+      {
+        "term": "method resolution order (MRO)",
+        "definition": "The linear order in which Python searches a class and its bases for an attribute. super() follows it."
+      },
+      {
+        "term": "polymorphism",
+        "definition": "Different objects responding to the same call in their own way."
+      },
+      {
+        "term": "duck typing",
+        "definition": "Using an object by what it can do (which methods it has) rather than by its declared type.",
+        "analogy": "If it walks and quacks like a duck, treat it as a duck."
+      },
+      {
+        "term": "composition",
+        "definition": "Building an object by holding other objects as attributes and delegating to them; a 'has a' relationship."
+      },
+      {
+        "term": "special (dunder) method",
+        "definition": "A method with a double-underscore name, such as __len__, that Python calls implicitly to implement an operation or protocol."
+      },
+      {
+        "term": "dataclass",
+        "definition": "A class decorated with @dataclass, which generates __init__, __repr__, __eq__ and optionally ordering and hashing from annotated fields."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "super() calls the parent class.",
+        "reality": "super() calls the next class in the MRO of the instance's type. In multiple inheritance that can be a sibling, not the parent."
+      },
+      {
+        "myth": "Defining __eq__ is enough to make objects work in sets.",
+        "reality": "Defining __eq__ without __hash__ makes instances unhashable (Python sets __hash__ to None). Equal objects must have equal hashes."
+      },
+      {
+        "myth": "Inheritance is the way to reuse code.",
+        "reality": "Composition is usually more flexible. Inherit when the subclass really is a kind of the base and can stand in for it everywhere."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Frozen dataclasses model immutable API payloads and cache keys; a context manager wraps each database transaction so it commits or rolls back on every path.",
+      "Library author: Implements `__iter__`, `__len__` and `__getitem__` so that a custom collection works with `sorted`, `list` and slicing without special documentation.",
+      "Test engineer: Composes the system under test with injected fakes instead of subclassing it, so tests replace network and clock dependencies."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Compute the MRO",
+        "detail": "At class creation Python merges the linearisations of the bases (C3) into one tuple, stored as __mro__.",
+        "step": 1
+      },
+      {
+        "title": "Look up an attribute",
+        "detail": "Instance dict first, then each class in the MRO until the name is found.",
+        "step": 2
+      },
+      {
+        "title": "super()",
+        "detail": "Returns a proxy that continues the search from the class after the current one in the instance type's MRO.",
+        "step": 3
+      },
+      {
+        "title": "Implicit special-method call",
+        "detail": "Syntax and built-ins call the matching dunder on the type: len(x) -> type(x).__len__(x).",
+        "step": 4
+      },
+      {
+        "title": "Dataclass decoration",
+        "detail": "The decorator reads the annotations and adds __init__, __repr__, __eq__ (and others) to the class.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "Inheritance semantics, the MRO rule, special-method protocols and the equality/hash contract are part of the language. Slot-based fast paths for special methods, the way c3 is implemented and the code generated for dataclasses are CPython details. Abstract base classes (abc) and typing.Protocol exist to document and check interfaces; they are introduced in later books.",
+    "memoryOrStateNote": "Instances still hold state in their own dict (or slots); inheritance affects only where behaviour and class attributes are found. Hash-based containers hold references to keys, so mutating a key's hashed fields after insertion breaks lookups.",
+    "summary": "The internal mechanism progresses through Compute the MRO -> Look up an attribute -> super() -> Implicit special-method call -> Dataclass decoration."
+  },
+  "visualization": {
+    "id": "pyf-viz-mro-explorer",
+    "title": "MRO explorer",
+    "description": "A class diagram with the MRO of a chosen class drawn as a numbered path, and the chain of super() calls highlighted.",
+    "whatYouAreSeeing": "Reorder the base classes of D and see the MRO and the call chain change; drop a super() call and see the chain stop."
+  },
+  "assets": [
+    {
+      "id": "pyf12-diagram",
+      "relativePath": "assets/pyf-12-inheritance-data-model.svg",
+      "altText": "The method resolution order of class D is D, B, C, A, object.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Inheritance, Composition, and the Data Model diagram"
+    }
+  ],
+  "experiment": {
+    "title": "MRO explorer",
+    "instructions": "Run the starter. Then change the order of the bases of `D`, and remove `super()` calls one at a time. Predict the lists before you run.",
+    "runtime": "pyodide",
+    "starterCode": "class A:\n    def hello(self):\n        return [\"A\"]\n\nclass B(A):\n    def hello(self):\n        return [\"B\"] + super().hello()\n\nclass C(A):\n    def hello(self):\n        return [\"C\"] + super().hello()\n\nclass D(B, C):\n    def hello(self):\n        return [\"D\"] + super().hello()\n\nprint(D().hello())\nprint([k.__name__ for k in D.__mro__])",
+    "suggestedTweaks": [
+      "Change `class D(B, C):` to `class D(C, B):`. Compare both lines of output.",
+      "Replace `return [\"C\"] + super().hello()` with `return [\"C\"]`. What happens to `A` in the chain, and why?",
+      "Add `class E(A, B): pass` and print `E.__mro__`. What error appears and what rule of the MRO does it break?"
+    ],
+    "whyItHappens": "`super()` follows the instance type's MRO, so the order of the bases decides the chain. If `C` does not call `super()`, the chain stops at `C` and `A` is never reached. `class E(A, B)` lists a base before its own subclass, which cannot be linearised consistently, so Python raises a TypeError at class creation.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_12_mro.py",
+      "terminalCommands": [
+        "python exp_12_mro.py",
+        "python -c \"print(int.__mro__, bool.__mro__)\""
+      ],
+      "comparisonNote": "The behaviour is identical locally. Compare the built-in hierarchy with `bool.__mro__`: `bool` inherits from `int`, which is why `True + True == 2` (Chapter 2)."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf12-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`D` defines no `hello`; which class is searched first?",
+        "What is the next class after `B` in the MRO of a `D` instance?"
+      ],
+      "explanation": "The MRO of `D` is D, B, C, A. `B.hello` runs first; its `super()` continues to `C`, whose `super()` continues to `A`. The result is `B` + `C` + `A`.",
+      "codeSnippet": "class A:\n    def hello(self):\n        return \"A\"\n\nclass B(A):\n    def hello(self):\n        return \"B\" + super().hello()\n\nclass C(A):\n    def hello(self):\n        return \"C\" + super().hello()\n\nclass D(B, C):\n    pass\n\nprint(D().hello())",
+      "options": [
+        "BA",
+        "BCA",
+        "CBA",
+        "BAC"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf12-p2",
+      "kind": "multiple-select",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Select every accurate statement.",
+      "hints": [
+        "Which of these describe what the *language* does implicitly?",
+        "`__init__` initialises an existing object; what does it return?"
+      ],
+      "explanation": "Python sets `__hash__` to None when `__eq__` is defined alone. `len` calls `__len__`. Special methods are found on the type. `__init__` returns None, and `super()` follows the MRO, which is not always the direct parent.",
+      "options": [
+        "Defining `__eq__` without `__hash__` makes instances unhashable.",
+        "`len(obj)` calls `obj.__len__()`.",
+        "`__init__` must return the new instance.",
+        "`super()` always calls the direct parent class.",
+        "Special methods are looked up on an object's type."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        4
+      ],
+      "title": "Practice 2: Select every accurate statement"
+    },
+    {
+      "id": "pyf12-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write a class `Vector` with `x` and `y`. It must support `+` (returning a new `Vector`), `==`, use as a dict key or set member (consistent hash), `repr` such as `Vector(1, 2)`, `abs(v)` (the Euclidean length as a float), and truthiness: the zero vector is falsy.",
+      "hints": [
+        "Which special method does each requirement map to?",
+        "Equal vectors must have equal hashes: hash the same data that `__eq__` compares.",
+        "Return `NotImplemented` from `__eq__` for other types so Python can fall back sensibly."
+      ],
+      "explanation": "Each requirement is one special method: `__add__`, `__eq__`, `__hash__`, `__repr__`, `__abs__`, `__bool__`. Hashing a tuple of the compared fields keeps the equality/hash contract.",
+      "starterCode": "class Vector:\n    pass",
+      "pythonTestHarness": "a, b = Vector(1, 2), Vector(10, 20)\nc = a + b\nassert c == Vector(11, 22) and repr(c) == \"Vector(11, 22)\"\nassert a == Vector(1, 2) and a != b\nassert a is not Vector(1, 2)\nassert len({Vector(1, 2), Vector(1, 2), b}) == 2\nassert {Vector(0, 1): \"up\"}[Vector(0, 1)] == \"up\"\nassert abs(Vector(3, 4)) == 5.0 and isinstance(abs(Vector(3, 4)), float)\nassert not Vector(0, 0) and Vector(0, 1)\nassert a == Vector(1, 2) and (a + b) is not a and a.x == 1\nassert (a == \"nope\") is False",
+      "solutionCode": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __eq__(self, other):\n        if not isinstance(other, Vector):\n            return NotImplemented\n        return (self.x, self.y) == (other.x, other.y)\n\n    def __hash__(self):\n        return hash((self.x, self.y))\n\n    def __abs__(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\n    def __bool__(self):\n        return bool(self.x or self.y)\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"",
+      "title": "Practice 3: Write a class `Vector` with `x` and `y`"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "TypeError: unhashable type: 'X'",
+      "cause": "The class defines `__eq__` without `__hash__`, or is mutable and meant to be unhashable.",
+      "fix": "Add a `__hash__` over the same immutable fields `__eq__` uses, or use `@dataclass(frozen=True)`."
+    },
+    {
+      "symptom": "A subclass's `__init__` leaves attributes unset",
+      "cause": "The subclass overrides `__init__` but forgets `super().__init__(...)`.",
+      "fix": "Call `super().__init__(...)` at the start of the override."
+    },
+    {
+      "symptom": "The method called is not the one expected in multiple inheritance",
+      "cause": "The MRO differs from what you assumed.",
+      "fix": "Print `Class.__mro__` and follow it; make every cooperating method call `super()`."
+    },
+    {
+      "symptom": "ValueError: mutable default <class 'list'> is not allowed: use default_factory",
+      "cause": "A dataclass field uses a list, dict or set as its default.",
+      "fix": "Use `field(default_factory=list)`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Frozen dataclasses model immutable API payloads and cache keys; a context manager wraps each database transaction so it commits or rolls back on every path."
+      },
+      {
+        "role": "Library author",
+        "scenario": "Implements `__iter__`, `__len__` and `__getitem__` so that a custom collection works with `sorted`, `list` and slicing without special documentation."
+      },
+      {
+        "role": "Test engineer",
+        "scenario": "Composes the system under test with injected fakes instead of subclassing it, so tests replace network and clock dependencies."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can predict method resolution, keep equality and hashing consistent, choose composition appropriately, and implement container and context-manager protocols with special methods and dataclasses.",
+    "questions": [
+      {
+        "id": "pyf12-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A `Report` needs to save itself to a file and also e-mail itself. Which design is better?",
+        "hints": [
+          "Is a report a kind of file writer?",
+          "Which design lets a test replace the mailer?"
+        ],
+        "explanation": "Composition models 'uses' relationships and makes parts replaceable (including with test fakes). Inheriting from unrelated capabilities claims 'is a' relationships that do not exist and couples the class to both implementations.",
+        "options": [
+          "`Report` inherits from both `FileWriter` and `Emailer`.",
+          "`Report` holds a writer object and a mailer object and delegates to them.",
+          "`Report` copies the code of both classes into its own methods.",
+          "`Report` is a subclass of `object` only, and calls global functions for both jobs."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: A `Report` needs to save itself to a file and also e-mail itself"
+      },
+      {
+        "id": "pyf12-q2",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Two `Tag` objects with the same name should count as one member of a set and work as one dict key. At the moment creating the set fails. Fix the class without changing how equality is defined.",
+        "hints": [
+          "What does Python do to `__hash__` when a class defines `__eq__`?",
+          "Equal objects must have equal hashes.",
+          "Keep the value immutable, or explicitly make a mutable value unhashable."
+        ],
+        "explanation": "Defining `__eq__` alone sets `__hash__` to `None`. A hashable value type must keep both equality data and its hash stable. The frozen dataclass generates both stable equality and a hash from the immutable field.",
+        "starterCode": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Tag:\n    name: str",
+        "pythonTestHarness": "assert len({Tag(\"a\"), Tag(\"a\"), Tag(\"b\")}) == 2\nassert {Tag(\"x\"): 1}[Tag(\"x\")] == 1\nassert Tag(\"a\") == Tag(\"a\") and Tag(\"a\") != Tag(\"b\")\nassert hash(Tag(\"a\")) == hash(Tag(\"a\"))\ntry:\n    Tag(\"a\").name = \"b\"\nexcept AttributeError:\n    pass\nelse:\n    raise AssertionError(\"frozen Tag must reject field assignment\")",
+        "solutionCode": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Tag:\n    name: str",
+        "title": "Assessment 2: Two `Tag` objects with the same name should count as one member of a set and work as..."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf12-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement a frozen, ordered dataclass `Entry` with fields `key: str` and `weight: int = 1`. Then implement `SortedBag`, a mutable collection that keeps its items in sorted order and may contain duplicates: `SortedBag(items=())`; `add(item)`; `remove(item)` (removes one occurrence, `ValueError` if absent); `count(item)`; `len`; iteration in sorted order; `in`; indexing and slicing (a slice returns a list); `==` against another `SortedBag` with the same items; `repr` like `SortedBag([1, 2, 2, 5])`. A `SortedBag` is mutable, so it must not be hashable. It must work with `Entry` objects too.",
+      "hints": [
+        "Which special method does each operation (`len`, `in`, iteration, indexing, `==`, `repr`, `hash`) map to?",
+        "`bisect.insort` keeps a list sorted as you insert; `bisect_left` finds a position.",
+        "A mutable object must not be hashable; the dataclass should be `frozen=True, order=True`."
+      ],
+      "explanation": "The challenge pulls the chapter together: a dataclass for an immutable value, and a container that honours the protocols the language expects. `bisect` keeps the underlying list ordered. Making the bag unhashable is a deliberate part of the equality/hash contract: equal contents today could be unequal tomorrow, so it cannot safely be a key. Returning `NotImplemented` from `__eq__` lets comparisons with other types fall back cleanly.",
+      "starterCode": "import bisect\nfrom dataclasses import dataclass\n\n# Define Entry (frozen, ordered dataclass) and SortedBag here.",
+      "pythonTestHarness": "e1, e2, e3 = Entry(\"b\"), Entry(\"a\", 5), Entry(\"a\", 2)\nassert e1.weight == 1 and e1 == Entry(\"b\", 1)\nassert sorted([e1, e2, e3]) == [e3, e2, e1]\nassert {e1: \"x\"}[Entry(\"b\")] == \"x\"\ntry:\n    e1.weight = 9\nexcept AttributeError:\n    pass\nelse:\n    raise AssertionError(\"Entry must be frozen\")\n\nbag = SortedBag([5, 1, 2, 2])\nbag.add(3)\nassert list(bag) == [1, 2, 2, 3, 5]\nassert len(bag) == 5 and 2 in bag and 4 not in bag\nassert bag[0] == 1 and bag[-1] == 5 and bag[1:3] == [2, 2]\nassert bag.count(2) == 2 and bag.count(9) == 0\nassert repr(bag) == \"SortedBag([1, 2, 2, 3, 5])\", repr(bag)\nbag.remove(2)\nassert list(bag) == [1, 2, 3, 5]\ntry:\n    bag.remove(42)\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"remove of a missing item must raise ValueError\")\nassert SortedBag([3, 1, 2]) == SortedBag([1, 2, 3])\nassert SortedBag([1]) != SortedBag([1, 1])\nassert (SortedBag([1]) == [1]) is False\nassert not SortedBag() and SortedBag([0])\ntry:\n    hash(bag)\nexcept TypeError:\n    pass\nelse:\n    raise AssertionError(\"a mutable bag must not be hashable\")\neb = SortedBag([e1, e2, e3])\nassert list(eb) == [e3, e2, e1] and Entry(\"a\", 5) in eb\nother = SortedBag()\nassert len(other) == 0, \"bags must not share state\"",
+      "solutionCode": "import bisect\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True, order=True)\nclass Entry:\n    key: str\n    weight: int = 1\n\nclass SortedBag:\n    def __init__(self, items=()):\n        self._items = []\n        for item in items:\n            self.add(item)\n\n    def add(self, item):\n        bisect.insort(self._items, item)\n\n    def _find(self, item):\n        i = bisect.bisect_left(self._items, item)\n        if i < len(self._items) and self._items[i] == item:\n            return i\n        return -1\n\n    def remove(self, item):\n        i = self._find(item)\n        if i < 0:\n            raise ValueError(\"item not in bag\")\n        del self._items[i]\n\n    def count(self, item):\n        return bisect.bisect_right(self._items, item) - bisect.bisect_left(self._items, item)\n\n    def __len__(self):\n        return len(self._items)\n\n    def __iter__(self):\n        return iter(self._items)\n\n    def __contains__(self, item):\n        return self._find(item) >= 0\n\n    def __getitem__(self, index):\n        return self._items[index]\n\n    def __eq__(self, other):\n        if not isinstance(other, SortedBag):\n            return NotImplemented\n        return self._items == other._items\n\n    __hash__ = None\n\n    def __repr__(self):\n        return f\"SortedBag({self._items!r})\"",
+      "timeoutMs": 10000,
+      "title": "Mastery: Implement a frozen, ordered dataclass `Entry` with fields `key: str` and `weight: int..."
+    }
+  },
+  "lifecycleStatus": "draft"
+}

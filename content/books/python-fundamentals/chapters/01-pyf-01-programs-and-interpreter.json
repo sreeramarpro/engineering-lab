@@ -1,0 +1,1210 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-01-programs-and-interpreter",
+  "slug": "programs-and-interpreter",
+  "bookId": "python",
+  "moduleId": "pyf-m1-object-model",
+  "moduleTitle": "Programs, Values, and the Object Model",
+  "order": 1,
+  "week": 1,
+  "title": "Programs and the Python Interpreter",
+  "shortDescription": "What actually happens between pressing Run and seeing output: source text, tokens, syntax tree, bytecode, evaluation, and how to read the first error you meet.",
+  "estimatedMinutes": 120,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "Using files and folders",
+    "Typing commands in a terminal or editor"
+  ],
+  "relatedChapters": [
+    "pyf-02-values-types-expressions",
+    "pyf-05-functions-call-stack"
+  ],
+  "keywords": [
+    "program",
+    "interpreter",
+    "CPython",
+    "REPL",
+    "script",
+    "bytecode",
+    "syntax error",
+    "traceback",
+    "indentation"
+  ],
+  "objectives": [
+    "Distinguish the Python language, the CPython implementation, and an interpreter session (REPL, script, module run).",
+    "Describe the pipeline source text -> tokens -> syntax tree -> code object -> evaluation, and say which stages Python lets you observe.",
+    "Run a snippet and a script and predict exactly what `print` writes, including its `sep` and `end` options.",
+    "Classify a failure as a compile-time error (`SyntaxError`, `IndentationError`) or a run-time exception, and locate it from the message."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf01-obj-1",
+      "statement": "Distinguish the Python language, the CPython implementation, and an interpreter session (REPL, script, module run).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf01-q1"
+      ]
+    },
+    {
+      "id": "pyf01-obj-2",
+      "statement": "Describe the pipeline source text -> tokens -> syntax tree -> code object -> evaluation, and say which stages Python lets you observe.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf01-p2",
+        "pyf01-q1"
+      ]
+    },
+    {
+      "id": "pyf01-obj-3",
+      "statement": "Run a snippet and a script and predict exactly what `print` writes, including its `sep` and `end` options.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf01-p1",
+        "pyf01-q2"
+      ]
+    },
+    {
+      "id": "pyf01-obj-4",
+      "statement": "Classify a failure as a compile-time error (`SyntaxError`, `IndentationError`) or a run-time exception, and locate it from the message.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf01-p3",
+        "pyf01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-01-programs-and-interpreter",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A script fails at 2 a.m.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Imagine you inherit a small script that converts a nightly export into a report. At 2 a.m. it stops and leaves a screenful of text in a log. You did not write the script, you cannot ask anyone, and the report is due at 9. What you need is not more Python syntax. You need a "
+        },
+        {
+          "type": "italic",
+          "text": "model of what the machine did"
+        },
+        {
+          "type": "text",
+          "text": " with that file, so that the text in the log becomes evidence instead of noise."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "This chapter builds that model. We will follow a few lines of source text through every stage Python applies to them, run small pieces of code in the browser, and learn to read the two families of failure you will meet first."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a program is",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "program"
+        },
+        {
+          "type": "text",
+          "text": " is a list of instructions plus the data those instructions work on. A processor can only follow instructions in its own very small machine language, which is awkward for people to write. High-level languages exist so that a person can write "
+        },
+        {
+          "type": "code",
+          "text": "total = 40 + 2"
+        },
+        {
+          "type": "text",
+          "text": " and let other software take responsibility for what the processor actually does."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "That other software comes in two broad forms. A "
+        },
+        {
+          "type": "italic",
+          "text": "compiler"
+        },
+        {
+          "type": "text",
+          "text": " translates a whole program into another language ahead of time. An "
+        },
+        {
+          "type": "italic",
+          "text": "interpreter"
+        },
+        {
+          "type": "text",
+          "text": " is itself a program that reads your program and carries it out. Real systems mix both ideas, and Python is a good example."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Language, implementation, session",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Three words are often blurred together, and keeping them apart will save you confusion later."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "The "
+          },
+          {
+            "type": "bold",
+            "text": "language"
+          },
+          {
+            "type": "text",
+            "text": " is a specification: what the syntax means and which behaviours are guaranteed. It lives in the Python Language Reference."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "An "
+          },
+          {
+            "type": "bold",
+            "text": "implementation"
+          },
+          {
+            "type": "text",
+            "text": " is a program that follows the specification. "
+          },
+          {
+            "type": "bold",
+            "text": "CPython"
+          },
+          {
+            "type": "text",
+            "text": ", written in C, is the reference implementation and the one this book uses. Others exist (PyPy, MicroPython), and they agree on the language while differing in internals."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "A "
+          },
+          {
+            "type": "bold",
+            "text": "session"
+          },
+          {
+            "type": "text",
+            "text": " is one run of an implementation: an interactive prompt (the "
+          },
+          {
+            "type": "italic",
+            "text": "REPL"
+          },
+          {
+            "type": "text",
+            "text": "), a script run as "
+          },
+          {
+            "type": "code",
+            "text": "python script.py"
+          },
+          {
+            "type": "text",
+            "text": ", or a module run as "
+          },
+          {
+            "type": "code",
+            "text": "python -m package.module"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When this book says "
+        },
+        {
+          "type": "italic",
+          "text": "the language guarantees"
+        },
+        {
+          "type": "text",
+          "text": " something, any conforming implementation must behave that way. When it says "
+        },
+        {
+          "type": "italic",
+          "text": "CPython does"
+        },
+        {
+          "type": "text",
+          "text": " something, that is an implementation detail which may differ elsewhere or change in a later release. Chapters mark such statements explicitly."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "From source text to running code",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CPython does not execute your text directly. It applies four stages, each of which can fail in its own way."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Tokenizing."
+          },
+          {
+            "type": "text",
+            "text": " The text is split into "
+          },
+          {
+            "type": "italic",
+            "text": "tokens"
+          },
+          {
+            "type": "text",
+            "text": ": names, numbers, operators, and the end-of-line and indentation markers that Python's grammar needs."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Parsing."
+          },
+          {
+            "type": "text",
+            "text": " Tokens are arranged into a "
+          },
+          {
+            "type": "italic",
+            "text": "syntax tree"
+          },
+          {
+            "type": "text",
+            "text": " (an abstract syntax tree, or AST) according to the grammar. If the tokens cannot form a valid tree you get a "
+          },
+          {
+            "type": "code",
+            "text": "SyntaxError"
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "italic",
+            "text": "nothing runs at all"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Compiling."
+          },
+          {
+            "type": "text",
+            "text": " The tree is turned into a "
+          },
+          {
+            "type": "italic",
+            "text": "code object"
+          },
+          {
+            "type": "text",
+            "text": " containing bytecode, plus the constants and names that bytecode refers to."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Evaluating."
+          },
+          {
+            "type": "text",
+            "text": " A virtual machine executes the bytecode one instruction at a time. Failures here are "
+          },
+          {
+            "type": "italic",
+            "text": "exceptions"
+          },
+          {
+            "type": "text",
+            "text": ", and they happen only when execution reaches the offending line."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "title": "The four stages",
+      "altText": "Source text flows through tokenizing, parsing, compiling and evaluating.",
+      "caption": "Each stage consumes the output of the previous one; a failure in an early stage prevents all later stages.",
+      "textFallback": "Source text -> tokens -> syntax tree (AST) -> code object (bytecode) -> evaluation by the virtual machine.",
+      "assetId": "pyf01-diagram",
+      "relativePath": "assets/pyf-01-programs-and-interpreter.svg",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python's standard library exposes the first three stages, so you can watch them. Here is the token stream for one line. Notice that spaces vanish, and that the line end is itself a token."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, tokenize\n\nsource = \"x = 1 + 2\\n\"\nfor tok in tokenize.generate_tokens(io.StringIO(source).readline):\n    print(tokenize.tok_name[tok.type], repr(tok.string))",
+      "title": "Stage 1: tokens",
+      "section": "B",
+      "expectedOutput": "NAME 'x'\nOP '='\nNUMBER '1'\nOP '+'\nNUMBER '2'\nNEWLINE '\\n'\nENDMARKER ''"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The parser arranges those tokens into a tree. Operator precedence is not a property of the text; it is "
+        },
+        {
+          "type": "italic",
+          "text": "encoded in the shape of the tree"
+        },
+        {
+          "type": "text",
+          "text": ". The multiplication below sits deeper than the addition, so it is evaluated first."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import ast\n\ntree = ast.parse(\"x = 1 + 2 * 3\")\nprint(ast.dump(tree.body[0], indent=2))",
+      "title": "Stage 2: the syntax tree",
+      "section": "B",
+      "expectedOutput": "Assign(\n  targets=[\n    Name(id='x', ctx=Store())],\n  value=BinOp(\n    left=Constant(value=1),\n    op=Add(),\n    right=BinOp(\n      left=Constant(value=2),\n      op=Mult(),\n      right=Constant(value=3))))"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Compiling produces a code object. We will not memorise bytecode, but the code object shows what the program needs: constants, names, and a sequence of instructions."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "code = compile(\"total = 40 + 2\\nprint(total)\", \"<demo>\", \"exec\")\nprint(code.co_names)\nprint(code.co_consts)\nexec(code)",
+      "title": "Stage 3 and 4: compile, then evaluate",
+      "caption": "The constant 42 appears in the constants: CPython folded 40 + 2 into a single constant at compile time.",
+      "section": "B",
+      "expectedOutput": "('total', 'print')\n(42, None)\n42"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Observing bytecode",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "code",
+          "text": "dis"
+        },
+        {
+          "type": "text",
+          "text": " module prints the instructions of a code object. Its output changes between Python releases, so treat it as a window for curiosity, never as something to memorise or to test against."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why 'interpreted versus compiled' is the wrong question",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because CPython compiles to bytecode and then interprets that bytecode, calling Python simply 'interpreted' hides half the story. More importantly, interpreted-versus-compiled is a property of an "
+        },
+        {
+          "type": "italic",
+          "text": "implementation"
+        },
+        {
+          "type": "text",
+          "text": ", not of a language. The same Python source can be run by CPython, by PyPy (which compiles hot code to machine instructions while the program runs), or by a tool that translates it ahead of time."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "For imported modules, CPython also saves the bytecode in a "
+        },
+        {
+          "type": "code",
+          "text": "__pycache__"
+        },
+        {
+          "type": "text",
+          "text": " directory so that unchanged source modules can reuse compiled bytecode. Running `python script.py` normally compiles the top-level script for that process and does not save that script's code in `__pycache__`; imported modules can use their caches. By contrast, `python -m package.module` locates and executes a module through the import machinery, so its source loader may read or write the usual cache, depending on the loader and cache settings. (Modules are Chapter 13.)"
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Statements, expressions, indentation, and print",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An "
+        },
+        {
+          "type": "bold",
+          "text": "expression"
+        },
+        {
+          "type": "text",
+          "text": " has a value. "
+        },
+        {
+          "type": "code",
+          "text": "40 + 2"
+        },
+        {
+          "type": "text",
+          "text": " is an expression and its value is "
+        },
+        {
+          "type": "code",
+          "text": "42"
+        },
+        {
+          "type": "text",
+          "text": ". A "
+        },
+        {
+          "type": "bold",
+          "text": "statement"
+        },
+        {
+          "type": "text",
+          "text": " performs an action, like binding a name to a value ("
+        },
+        {
+          "type": "code",
+          "text": "total = 40 + 2"
+        },
+        {
+          "type": "text",
+          "text": ") or calling "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": ". In the interactive prompt the value of a bare expression is shown for you; in a script nothing is shown unless you ask with "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python's grammar uses "
+        },
+        {
+          "type": "bold",
+          "text": "indentation"
+        },
+        {
+          "type": "text",
+          "text": " to group statements. A line that is indented more than the previous one starts a block; a line indented unexpectedly is an error. This is why the rule is not cosmetic."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": " is a function that writes text to standard output. Two keyword options control its layout: "
+        },
+        {
+          "type": "code",
+          "text": "sep"
+        },
+        {
+          "type": "text",
+          "text": ", placed between the items, and "
+        },
+        {
+          "type": "code",
+          "text": "end"
+        },
+        {
+          "type": "text",
+          "text": ", written after the last one. Defaults are a single space and a newline."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(\"a\", \"b\", \"c\")\nprint(\"a\", \"b\", \"c\", sep=\"-\")\nprint(\"no newline here\", end=\" | \")\nprint(\"so this continues the same line\")",
+      "title": "print, sep and end",
+      "section": "B",
+      "expectedOutput": "a b c\na-b-c\nno newline here | so this continues the same line"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reading the first two kinds of failure",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The four stages give you a simple diagnostic question: "
+        },
+        {
+          "type": "italic",
+          "text": "which stage stopped?"
+        },
+        {
+          "type": "text",
+          "text": " If parsing fails, the code was never started. If evaluation fails, some earlier lines already ran, and the failure is an exception raised by a specific line."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "compile(\"total = (40 + 2\", \"<demo>\", \"exec\")",
+      "title": "A parse-time failure",
+      "caption": "Nothing in the file would have run. The reported line may be later than the real mistake, because the parser only notices when the tokens stop making sense.",
+      "section": "B",
+      "expectedOutput": "SyntaxError: '(' was never closed"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(\"before\")\nprint(1 / 0)\nprint(\"after\")",
+      "title": "A run-time failure",
+      "caption": "'before' is printed: evaluation had started. 'after' never runs, because the exception unwinds the program.",
+      "section": "B",
+      "expectedOutput": "before\nZeroDivisionError: division by zero"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A traceback reads from the top, where the program started, to the bottom line, which gives the exception type and message. In this chapter your programs are only one level deep, so the traceback is short. Chapter 5 shows how it grows with function calls."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where code runs: the browser and your machine",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The experiments in this book run Python in your browser using Pyodide, which is CPython compiled to WebAssembly. It behaves like normal Python for pure computation, but it is an isolated sandbox: it has its own in-memory files, it cannot start processes or reach the network the way a local program can, and changes it makes never touch your disk. Each chapter pairs the browser experiment with a "
+        },
+        {
+          "type": "italic",
+          "text": "local guide"
+        },
+        {
+          "type": "text",
+          "text": " of commands to run on your own machine, and it says plainly which behaviour each one demonstrates."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Running locally",
+      "runs": [
+        {
+          "type": "text",
+          "text": "On Windows you can usually run "
+        },
+        {
+          "type": "code",
+          "text": "py script.py"
+        },
+        {
+          "type": "text",
+          "text": " (the launcher) or "
+        },
+        {
+          "type": "code",
+          "text": "python script.py"
+        },
+        {
+          "type": "text",
+          "text": "; inside WSL2 Ubuntu use "
+        },
+        {
+          "type": "code",
+          "text": "python3 script.py"
+        },
+        {
+          "type": "text",
+          "text": ". If neither command is found, the Python installer's PATH option was not enabled. The troubleshooting section at the end shows how to check."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why this matters in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Production incidents begin with text: a traceback, a log line, an exit status. Engineers who can say "
+        },
+        {
+          "type": "italic",
+          "text": "which stage failed and why"
+        },
+        {
+          "type": "text",
+          "text": " fix problems in minutes. The same skill drives code review (spotting what a change can break at compile time versus run time) and CI pipelines (where a syntax-check stage runs before any test)."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-pipeline-stages",
+      "title": "Source-to-result pipeline",
+      "description": "A stage-by-stage view of how a few lines of Python become output or an error.",
+      "whatYouAreSeeing": "Each box is one stage. Edit the source and see which stage fails first: a bracket error stops at parsing, a division by zero survives until evaluation.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Imagine you inherit a small script that converts a nightly export into a report. At 2 a.m. it stops and leaves a screenful of text in a log. You did not write the script, you cannot ask anyone, and the report is due at 9. What you need is not more Python syntax. You need a model of what the machine did with that file, so that the text in the log becomes evidence instead of noise.",
+      "This chapter builds that model. We will follow a few lines of source text through every stage Python applies to them, run small pieces of code in the browser, and learn to read the two families of failure you will meet first.",
+      "A program is a list of instructions plus the data those instructions work on. A processor can only follow instructions in its own very small machine language, which is awkward for people to write. High-level languages exist so that a person can write total = 40 + 2 and let other software take responsibility for what the processor actually does."
+    ],
+    "whyItExists": "Every later chapter explains behaviour by pointing at a stage of execution. Without a correct picture of what the interpreter does with a file, mistakes feel random and error messages feel hostile.",
+    "problemItSolves": "It replaces the vague idea that code is magically 'run' with an inspectable pipeline, so each failure can be attributed to a stage (reading, parsing, compiling, or evaluating).",
+    "definitions": [
+      {
+        "term": "program",
+        "definition": "A finite sequence of instructions, together with the data it works on, that a computer can carry out."
+      },
+      {
+        "term": "interpreter",
+        "definition": "A program whose input is another program; it carries out the instructions of its input rather than being the machine code itself.",
+        "analogy": "A translator at a meeting who follows a script line by line, as opposed to a printed book that was translated in advance."
+      },
+      {
+        "term": "CPython",
+        "definition": "The reference implementation of Python, written in C. When people say 'Python' without qualification they almost always mean CPython."
+      },
+      {
+        "term": "bytecode",
+        "definition": "A compact instruction set for a virtual machine. CPython compiles your source into bytecode and then executes that bytecode."
+      },
+      {
+        "term": "REPL",
+        "definition": "Read-Eval-Print Loop: an interactive session that reads one statement, evaluates it, prints the value of expressions, and repeats."
+      },
+      {
+        "term": "expression",
+        "definition": "A piece of code that evaluates to a value, such as 40 + 2."
+      },
+      {
+        "term": "statement",
+        "definition": "A complete instruction that does something, such as total = 40 + 2 or print(total); it need not produce a value."
+      },
+      {
+        "term": "traceback",
+        "definition": "The report Python prints when an exception is not handled: the chain of active calls, then the exception type and message."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Python is interpreted, so nothing is compiled.",
+        "reality": "CPython compiles every module to bytecode first; the bytecode is then executed by a virtual machine. 'Interpreted' describes how the final step runs, not the absence of compilation."
+      },
+      {
+        "myth": "Indentation is a style choice, like in other languages.",
+        "reality": "In Python indentation is grammar. It decides which statements belong to a block, and inconsistent indentation is a compile-time error."
+      },
+      {
+        "myth": "The error message points to the exact mistake.",
+        "reality": "It points to where Python noticed the problem. An unclosed bracket is often reported on a later line."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A deployment fails on startup with a SyntaxError in a rarely used module; knowing the parse stage covers the whole file explains why it failed before serving any request.",
+      "DevOps engineer: A CI pipeline runs a compile check before tests; understanding that compile-time and run-time failures differ explains why some bugs are caught instantly and others only in production.",
+      "Data engineer: A nightly job crashes halfway through, leaving partial output; the traceback and the order of prints show exactly which lines had executed."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Tokenize",
+        "detail": "The source text is converted into tokens: names, numbers, operators, NEWLINE, INDENT and DEDENT. Indentation becomes explicit INDENT/DEDENT tokens here.",
+        "step": 1
+      },
+      {
+        "title": "Parse",
+        "detail": "Tokens are matched against the grammar to produce an abstract syntax tree. Failure raises SyntaxError and stops everything.",
+        "step": 2
+      },
+      {
+        "title": "Compile",
+        "detail": "The tree is translated to a code object holding bytecode, constants and referenced names. Simple constant arithmetic can be folded here.",
+        "step": 3
+      },
+      {
+        "title": "Evaluate",
+        "detail": "The virtual machine runs the bytecode instruction by instruction inside a frame. Exceptions raised here carry a traceback.",
+        "step": 4
+      },
+      {
+        "title": "Reuse eligible source-module caches",
+        "detail": "CPython's import machinery may read or write bytecode in __pycache__ for imported source modules and modules selected with -m. The code of a script run directly is normally compiled for that run rather than cached there.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The four stages are CPython behaviour. The language specification describes grammar and meaning but not bytecode, so the exact instructions, the optimisations (such as constant folding) and the __pycache__ file format can change between releases. Recent Python releases have also improved error messages (for example suggesting a correctly spelled keyword), so the exact text of a SyntaxError may differ from what you see in your Python version; the stage that fails does not.",
+    "memoryOrStateNote": "A new process starts a fresh execution. CPython may reuse valid bytecode caches for imported source modules and modules selected with -m; the top-level code of a directly run script is normally compiled again. Files you wrote also survive between runs.",
+    "summary": "The internal mechanism progresses through Tokenize -> Parse -> Compile -> Evaluate -> Reuse eligible source-module caches."
+  },
+  "visualization": {
+    "id": "pyf-viz-pipeline-stages",
+    "title": "Source-to-result pipeline",
+    "description": "A stage-by-stage view of how a few lines of Python become output or an error.",
+    "whatYouAreSeeing": "Each box is one stage. Edit the source and see which stage fails first: a bracket error stops at parsing, a division by zero survives until evaluation."
+  },
+  "assets": [
+    {
+      "id": "pyf01-diagram",
+      "relativePath": "assets/pyf-01-programs-and-interpreter.svg",
+      "altText": "Source text flows through tokenizing, parsing, compiling and evaluating.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Programs and the Python Interpreter diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Pipeline explorer",
+    "instructions": "Run the starter code unchanged and read each section of the output. Then make the tweaks below, one at a time, and predict the output before you run it.",
+    "runtime": "pyodide",
+    "starterCode": "import ast, io, tokenize\n\nsource = \"total = 40 + 2\\nprint('total is', total)\\n\"\n\nprint(\"TOKENS\")\nfor tok in tokenize.generate_tokens(io.StringIO(source).readline):\n    if tok.type not in (tokenize.NEWLINE, tokenize.ENDMARKER, tokenize.NL):\n        print(\" \", tokenize.tok_name[tok.type], repr(tok.string))\n\nprint(\"TREE\")\nprint(ast.dump(ast.parse(source), indent=1))\n\ncode = compile(source, \"<experiment>\", \"exec\")\nprint(\"NAMES\", code.co_names)\nprint(\"CONSTANTS\", code.co_consts)\n\nprint(\"RUN\")\nexec(code)",
+    "suggestedTweaks": [
+      "Change `40 + 2` to `40 * 2` and compare the tree and the constants. Which stage changed, and why did the constants change as well?",
+      "Delete the final quote of `'total is'`. Wrap the `compile` call in `try ... except SyntaxError as e:` and print `e.msg`. Which later stages never happen?",
+      "Put a single space at the start of the second source line (inside the string). Which exception type do you get, and at which stage?"
+    ],
+    "whyItHappens": "The tree records structure, so changing an operator changes one node; the compiler then folds constant arithmetic into one constant. A missing quote makes the token stream invalid, so parsing fails and compile, and therefore run, never happens. A stray leading space becomes an unexpected-indent token, which the grammar rejects before any code runs.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_01_pipeline.py",
+      "terminalCommands": [
+        "python --version",
+        "python exp_01_pipeline.py",
+        "python -c \"import dis; dis.dis('total = 40 + 2')\""
+      ],
+      "comparisonNote": "Locally the same code runs in a normal operating-system process; the browser runs it in WebAssembly. Token and tree output are identical. The `dis` output depends on your exact Python version, and neither environment writes anything to disk here."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf01-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program write to standard output? Be careful about where the line ends.",
+      "hints": [
+        "`end` replaces the newline that `print` normally writes after the last item.",
+        "The first call writes `a-b!` and no newline, so the second call continues on the same line."
+      ],
+      "explanation": "The first call joins `a` and `b` with `sep` and ends with `!` instead of a newline, so `c` follows directly. The default `end` of the second call adds the final newline. `a b c` ignores both options; `a-b!\\nc` assumes `end` adds a newline in addition to `!`.",
+      "codeSnippet": "print(\"a\", \"b\", sep=\"-\", end=\"!\")\nprint(\"c\")",
+      "options": [
+        "a-b!c",
+        "a-b!\nc",
+        "a b c",
+        "a-b!c!"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program write to standard output"
+    },
+    {
+      "id": "pyf01-p2",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Put the stages in the order CPython applies them to a source file.",
+      "hints": [
+        "Each stage consumes the output of the stage before it.",
+        "Text cannot be parsed until it has been split into tokens."
+      ],
+      "explanation": "Tokens come first because grammar rules work on tokens, not characters. The tree is compiled to bytecode, and only then does the virtual machine run anything.",
+      "orderingItems": [
+        {
+          "id": "ev",
+          "text": "Evaluate the bytecode in the virtual machine"
+        },
+        {
+          "id": "ast",
+          "text": "Parse tokens into a syntax tree"
+        },
+        {
+          "id": "tok",
+          "text": "Split the text into tokens"
+        },
+        {
+          "id": "co",
+          "text": "Compile the tree into a code object"
+        }
+      ],
+      "correctOrder": [
+        "tok",
+        "ast",
+        "co",
+        "ev"
+      ],
+      "title": "Practice 2: Put the stages in the order CPython applies them to a source file"
+    },
+    {
+      "id": "pyf01-p3",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "The script below should compute `area == 60` and `perimeter == 34`, but Python refuses to start it. Fix it.",
+      "hints": [
+        "Read the error type first: it tells you which stage stopped.",
+        "An unexpected indent is a grammar error, so no line has run yet.",
+        "Each top-level statement must start in the same column."
+      ],
+      "explanation": "Line four starts one space to the right of its neighbours, so the tokenizer emits an INDENT the grammar does not allow at that position. Removing the space fixes it; the other lines were never the problem.",
+      "starterCode": "width = 12\nheight = 5\narea = width * height\n perimeter = 2 * (width + height)\nprint(\"area\", area, \"perimeter\", perimeter)",
+      "pythonTestHarness": "assert area == 60, \"area should be 60\"\nassert perimeter == 34, \"perimeter should be 34\"",
+      "solutionCode": "width = 12\nheight = 5\narea = width * height\nperimeter = 2 * (width + height)\nprint(\"area\", area, \"perimeter\", perimeter)",
+      "title": "Practice 3: The script below should compute `area == 60` and `perimeter == 34`, but Python refuse..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "'python' is not recognized as an internal or external command",
+      "cause": "Python is not installed, or the installer's option to add Python to PATH was not selected.",
+      "fix": "Run `py --version` (the Windows launcher). If that also fails, reinstall Python from python.org and tick 'Add python.exe to PATH', or use WSL2 and `python3 --version`."
+    },
+    {
+      "symptom": "SyntaxError points to a line that looks correct",
+      "cause": "An earlier line left a bracket or quote open; the parser only fails when the tokens stop making sense.",
+      "fix": "Look at the lines above the reported one for an unclosed bracket, quote or triple-quote."
+    },
+    {
+      "symptom": "IndentationError: unindent does not match any outer indentation level, or inconsistent tabs and spaces",
+      "cause": "Lines in one block use different indentation, often a mix of tabs and spaces.",
+      "fix": "Configure your editor to insert four spaces for Tab, and re-indent the block consistently."
+    },
+    {
+      "symptom": "python: can't open file '...': No such file or directory",
+      "cause": "The terminal's current directory is not the directory containing the script.",
+      "fix": "Use `cd` to move to the folder (or pass the full path), and check the spelling with `ls` or `dir`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A deployment fails on startup with a SyntaxError in a rarely used module; knowing the parse stage covers the whole file explains why it failed before serving any request."
+      },
+      {
+        "role": "DevOps engineer",
+        "scenario": "A CI pipeline runs a compile check before tests; understanding that compile-time and run-time failures differ explains why some bugs are caught instantly and others only in production."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A nightly job crashes halfway through, leaving partial output; the traceback and the order of prints show exactly which lines had executed."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain which stage stopped a failing program, predict the output of print calls, and repair a script with grammar and run-time defects.",
+    "questions": [
+      {
+        "id": "pyf01-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement about the claim 'Python is an interpreted language'.",
+        "hints": [
+          "Think about which stage happens before the virtual machine runs anything.",
+          "Separate the *language* from the *implementations* of it."
+        ],
+        "explanation": "CPython does compile to bytecode, and the interpreted/compiled distinction describes implementations (PyPy, CPython, and others implement the same language differently). Imported source modules and modules run with `-m` may use CPython's bytecode cache; a script run directly is normally compiled for that process. The processor cannot execute Python source, and other implementations exist.",
+        "options": [
+          "CPython compiles source code to bytecode before executing it.",
+          "A .py file is executed directly by the processor.",
+          "Whether a language is interpreted or compiled is a property of an implementation, not of the language definition.",
+          "Python code can only ever be run by CPython.",
+          "For imported modules, CPython can cache bytecode in a __pycache__ directory."
+        ],
+        "correctIndices": [
+          0,
+          2,
+          4
+        ],
+        "title": "Assessment 1: Select every accurate statement about the claim 'Python is an interpreted language'"
+      },
+      {
+        "id": "pyf01-q2",
+        "kind": "matching",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Match each failure to the best description of its cause.",
+        "hints": [
+          "Decide for each failure whether the program could have started.",
+          "Two of these are grammar problems; two happen while evaluating."
+        ],
+        "explanation": "SyntaxError and IndentationError are raised while parsing, before the first line executes. ZeroDivisionError and NameError are raised while evaluating a particular line, so earlier lines have already run.",
+        "matchingPairs": [
+          {
+            "id": "syn",
+            "left": "SyntaxError",
+            "right": "The text is not valid Python grammar, so nothing runs"
+          },
+          {
+            "id": "ind",
+            "left": "IndentationError",
+            "right": "Statements are grouped inconsistently, detected before running"
+          },
+          {
+            "id": "zer",
+            "left": "ZeroDivisionError",
+            "right": "Valid code that divides by zero while running"
+          },
+          {
+            "id": "nam",
+            "left": "NameError",
+            "right": "A name is used before anything has bound it"
+          }
+        ],
+        "title": "Assessment 2: Match each failure to the best description of its cause"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf01-mastery",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "A shipping script has three separate defects. Fix them so that `cost == 63`, `cost_per_item == 15.75`, and `rebate` is one tenth of `cost_per_item`. Four identical items are being shipped; their total weight is 12 kg at 4 per kg plus a fixed fee of 15.",
+      "hints": [
+        "Fix defects in the order Python reports them. Only one error is visible at a time.",
+        "First the parser stops (look at the brackets), then evaluation stops (look at the numbers), then a name error appears.",
+        "The cost formula should add the fee to weight times rate; check where the parenthesis belongs and how many items there are."
+      ],
+      "explanation": "Three stages, three defects. The unclosed bracket is a parse-time failure (and the formula inside it was also wrong: the fee must be added, not multiplied). Fixing that exposes a ZeroDivisionError at evaluation because `items` was 0 rather than 4. Fixing that exposes a NameError from the misspelt `cost_pr_item`. Reading each error as 'which stage stopped?' finds all three quickly.",
+      "starterCode": "weight_kg = 12\nrate_per_kg = 4\nbase_fee = 15\nitems = 0\ncost = weight_kg * (rate_per_kg + base_fee\ncost_per_item = cost / items\nrebate = cost_pr_item * 0.1\nprint(\"cost\", cost, \"per item\", cost_per_item, \"rebate\", rebate)",
+      "pythonTestHarness": "assert cost == 63, \"cost should be 63\"\nassert cost_per_item == 15.75, \"cost per item should be 15.75\"\nassert abs(rebate - 1.575) < 1e-9, \"rebate should be one tenth of the per-item cost\"",
+      "solutionCode": "weight_kg = 12\nrate_per_kg = 4\nbase_fee = 15\nitems = 4\ncost = weight_kg * rate_per_kg + base_fee\ncost_per_item = cost / items\nrebate = cost_per_item * 0.1\nprint(\"cost\", cost, \"per item\", cost_per_item, \"rebate\", rebate)",
+      "title": "Mastery: A shipping script has three separate defects"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

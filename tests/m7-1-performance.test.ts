@@ -125,27 +125,23 @@ test('Finding 2: Priority single-book IDB hydration loads only requested book_pa
   const idb = createIndexedDBLibraryStore(factory);
   const lib = createLocalLibraryService({ idb });
 
-  assert.equal((await lib.installBook('networking', [])).ok, true);
-  const netBookRecord = (await lib.loadInstalledState());
-  assert.equal(netBookRecord.ok, true);
-  if (!netBookRecord.ok) return;
-  assert.equal((await lib.installBook('linux', netBookRecord.data.installedBooks.map((b) => b.record))).ok, true);
+  assert.equal((await lib.installBook('python', [])).ok, true);
 
   stats.bookPackagesGetAllCalls = 0;
   stats.bookPackagesGetCalls = 0;
 
-  const targetBookId = lib.findCatalogBookIdForChapter('net-02-tcp-vs-udp');
-  assert.equal(targetBookId, 'networking');
+  const targetBookId = lib.findCatalogBookIdForChapter('pyf-03-names-objects-memory');
+  assert.equal(targetBookId, 'python');
 
-  const fastRes = await lib.loadPriorityState('networking');
+  const fastRes = await lib.loadPriorityState('python');
   assert.equal(fastRes.ok, true);
   if (!fastRes.ok) return;
 
   assert.equal(stats.bookPackagesGetCalls, 1, 'Must fetch only the priority book package');
   assert.equal(stats.bookPackagesGetAllCalls, 0, 'Must NOT scan all book_packages during priority load');
-  assert.equal(fastRes.data.priorityBook?.record.bookId, 'networking');
-  assert.equal(fastRes.data.installedRecords.length, 2);
-  assert.equal(fastRes.data.hasPendingBooks, true);
+  assert.equal(fastRes.data.priorityBook?.record.bookId, 'python');
+  assert.equal(fastRes.data.installedRecords.length, 1);
+  assert.equal(fastRes.data.hasPendingBooks, false);
 });
 
 test('Finding 3: PyodideRunner releases idle worker after consumers unmount and recreates cleanly on demand', async () => {

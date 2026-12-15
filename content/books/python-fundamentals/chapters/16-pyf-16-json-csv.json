@@ -1,0 +1,1238 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-16-json-csv",
+  "slug": "json-csv",
+  "bookId": "python",
+  "moduleId": "pyf-m4-modules-data",
+  "moduleTitle": "Modules and Data Exchange",
+  "order": 16,
+  "week": 11,
+  "title": "Structured Data: JSON and CSV",
+  "shortDescription": "Exchanging structured data: JSON and CSV grammars, the Python mappings, round-trip losses, correct use of the json and csv modules, validation of decoded data, and structural pattern matching.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "pyf-07-dicts-and-sets",
+    "pyf-14-text-bytes-encodings",
+    "pyf-15-files-filesystem"
+  ],
+  "prerequisiteConcepts": [
+    "Dicts and sets (Chapter 7)",
+    "Text, bytes and encodings (Chapter 14)",
+    "Files (Chapter 15)"
+  ],
+  "relatedChapters": [
+    "pyf-17-testing",
+    "pyf-19-command-line-programs",
+    "pyf-21-http-web-apis"
+  ],
+  "keywords": [
+    "JSON",
+    "CSV",
+    "serialisation",
+    "json.loads",
+    "json.dumps",
+    "csv.reader",
+    "DictReader",
+    "validation",
+    "round trip",
+    "match",
+    "ISO 8601"
+  ],
+  "objectives": [
+    "State the JSON and CSV formats and the mapping between JSON and Python types.",
+    "Use the json and csv modules correctly, including encoding, newline and BOM handling.",
+    "Predict what is lost or changed in a JSON round trip, and diagnose CSV quoting problems.",
+    "Validate decoded data defensively and dispatch on its shape with structural pattern matching."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf16-obj-1",
+      "statement": "State the JSON and CSV formats and the mapping between JSON and Python types.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf16-q1"
+      ]
+    },
+    {
+      "id": "pyf16-obj-2",
+      "statement": "Use the json and csv modules correctly, including encoding, newline and BOM handling.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf16-p2",
+        "pyf16-p3",
+        "pyf16-q2",
+        "pyf16-mastery"
+      ]
+    },
+    {
+      "id": "pyf16-obj-3",
+      "statement": "Predict what is lost or changed in a JSON round trip, and diagnose CSV quoting problems.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf16-p1",
+        "pyf16-p2",
+        "pyf16-q1"
+      ]
+    },
+    {
+      "id": "pyf16-obj-4",
+      "statement": "Validate decoded data defensively and dispatch on its shape with structural pattern matching.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf16-p3",
+        "pyf16-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-16-json-csv",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The export that broke the importer",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A finance team exports a spreadsheet to CSV and a nightly job imports it with "
+        },
+        {
+          "type": "code",
+          "text": "line.split(\",\")"
+        },
+        {
+          "type": "text",
+          "text": ". It works for months, until a customer named "
+        },
+        {
+          "type": "code",
+          "text": "Doe, Jane"
+        },
+        {
+          "type": "text",
+          "text": " arrives: the name splits into two fields, every column shifts, and an age field ends up in the email column. The job does not crash; it loads wrong data. Two lessons follow. Use real parsers for real formats. And treat every decoded value as untrusted until it has been validated."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "JSON",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "JSON is a small text format with six kinds of value: "
+        },
+        {
+          "type": "bold",
+          "text": "objects"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "{\"key\": value}"
+        },
+        {
+          "type": "text",
+          "text": ", with string keys), "
+        },
+        {
+          "type": "bold",
+          "text": "arrays"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "[1, 2]"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "bold",
+          "text": "strings"
+        },
+        {
+          "type": "text",
+          "text": " (double-quoted, with escapes), "
+        },
+        {
+          "type": "bold",
+          "text": "numbers"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "true"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "false"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "null"
+        },
+        {
+          "type": "text",
+          "text": ". There are no comments, no trailing commas, no single-quoted strings, and no date type. JSON text is UTF-8 by specification. The standard-library mapping is direct."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "JSON",
+        "Python"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "object"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "dict"
+            },
+            {
+              "type": "text",
+              "text": " (keys become "
+            },
+            {
+              "type": "code",
+              "text": "str"
+            },
+            {
+              "type": "text",
+              "text": ")"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "array"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "list"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "string"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "str"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "number"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "int"
+            },
+            {
+              "type": "text",
+              "text": " or "
+            },
+            {
+              "type": "code",
+              "text": "float"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "true"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "false"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "True"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "False"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "null"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "None"
+            }
+          ]
+        ]
+      ],
+      "caption": "`json.dumps` also accepts tuples (written as arrays) and int/float/bool/None keys (converted to strings).",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\n\nrecord = {\"name\": \"Zo\\u00eb\", \"scores\": [9, 7.5], \"active\": True, \"boss\": None}\nprint(json.dumps(record))\nprint(json.dumps(record, ensure_ascii=False))\nprint(json.dumps(record, indent=2, sort_keys=True))\nback = json.loads('{\"n\": 1, \"x\": 2.0, \"ok\": true, \"none\": null, \"list\": [1, \"a\"]}')\nprint(back, type(back[\"n\"]).__name__, type(back[\"x\"]).__name__)",
+      "title": "dumps and loads",
+      "caption": "By default `dumps` escapes non-ASCII characters (`ensure_ascii=True`), which is safe but hard to read. With `ensure_ascii=False` you must still write the result using a UTF-8 file.",
+      "section": "B",
+      "expectedOutput": "{\"name\": \"Zo\\u00eb\", \"scores\": [9, 7.5], \"active\": true, \"boss\": null}\n{\"name\": \"Zoë\", \"scores\": [9, 7.5], \"active\": true, \"boss\": null}\n{\n  \"active\": true,\n  \"boss\": null,\n  \"name\": \"Zo\\u00eb\",\n  \"scores\": [\n    9,\n    7.5\n  ]\n}\n{'n': 1, 'x': 2.0, 'ok': True, 'none': None, 'list': [1, 'a']} int float"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "json.load(f)"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "json.dump(obj, f)"
+        },
+        {
+          "type": "text",
+          "text": " work with open file objects; open them in text mode with "
+        },
+        {
+          "type": "code",
+          "text": "encoding=\"utf-8\""
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 15). "
+        },
+        {
+          "type": "code",
+          "text": "loads"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "dumps"
+        },
+        {
+          "type": "text",
+          "text": " work with strings."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a round trip changes",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "JSON cannot represent every Python value, so a round trip may change the data, silently or loudly. Tuples come back as lists. Non-string keys come back as strings. "
+        },
+        {
+          "type": "code",
+          "text": "NaN"
+        },
+        {
+          "type": "text",
+          "text": " and infinity are written as non-standard tokens that many other parsers reject. Sets, bytes, dates and your own objects raise "
+        },
+        {
+          "type": "code",
+          "text": "TypeError"
+        },
+        {
+          "type": "text",
+          "text": " unless you provide a conversion."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\n\ndata = {\"t\": (1, 2), 3: \"int key\", \"x\": 0.1 + 0.2}\ntext = json.dumps(data)\nback = json.loads(text)\nprint(text)\nprint(back, back == data)\nprint(json.dumps(float(\"nan\")))\njson.dumps({\"tags\": {\"a\", \"b\"}})",
+      "title": "Silent changes and loud failures",
+      "section": "B",
+      "expectedOutput": "{\"t\": [1, 2], \"3\": \"int key\", \"x\": 0.30000000000000004}\n{'t': [1, 2], '3': 'int key', 'x': 0.30000000000000004} False\nNaN\nTypeError: Object of type set is not JSON serializable"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Dates are the standard example of something you must convert yourself. The convention is to write them as ISO 8601 strings and convert back explicitly. The "
+        },
+        {
+          "type": "code",
+          "text": "default="
+        },
+        {
+          "type": "text",
+          "text": " argument of "
+        },
+        {
+          "type": "code",
+          "text": "dumps"
+        },
+        {
+          "type": "text",
+          "text": " is called for objects it cannot serialise."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json, datetime\n\ndef encode(obj):\n    if isinstance(obj, (datetime.date, datetime.datetime)):\n        return obj.isoformat()\n    raise TypeError(\"cannot serialise \" + type(obj).__name__)\n\ntext = json.dumps({\"when\": datetime.date(2024, 3, 1), \"at\": datetime.datetime(2024, 3, 1, 12, 30)}, default=encode)\nprint(text)\nprint(datetime.date.fromisoformat(json.loads(text)[\"when\"]).year)",
+      "title": "Dates as ISO 8601 strings",
+      "section": "B",
+      "expectedOutput": "{\"when\": \"2024-03-01\", \"at\": \"2024-03-01T12:30:00\"}\n2024"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When the text itself is malformed, "
+        },
+        {
+          "type": "code",
+          "text": "json.loads"
+        },
+        {
+          "type": "text",
+          "text": " raises "
+        },
+        {
+          "type": "code",
+          "text": "json.JSONDecodeError"
+        },
+        {
+          "type": "text",
+          "text": " (a "
+        },
+        {
+          "type": "code",
+          "text": "ValueError"
+        },
+        {
+          "type": "text",
+          "text": ") with the position of the problem, which makes error messages specific."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\n\ntry:\n    json.loads('{\"a\": 1,}')\nexcept json.JSONDecodeError as err:\n    print(err.msg, \"| line\", err.lineno, \"column\", err.colno)",
+      "title": "Malformed JSON",
+      "section": "B",
+      "expectedOutput": "Expecting property name enclosed in double quotes | line 1 column 9"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Validate what you decode",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A syntactically valid document can still be wrong: a missing key, a string where you need a number, a negative age. Python's dynamic typing means such errors surface far from their cause. The defensive pattern is to validate at the boundary: check shape and types once, convert into the form the rest of your program uses, and raise a clear error (Chapter 9) at once if anything is off. Beware that "
+        },
+        {
+          "type": "code",
+          "text": "bool"
+        },
+        {
+          "type": "text",
+          "text": " is a subclass of "
+        },
+        {
+          "type": "code",
+          "text": "int"
+        },
+        {
+          "type": "text",
+          "text": ", so "
+        },
+        {
+          "type": "code",
+          "text": "isinstance(True, int)"
+        },
+        {
+          "type": "text",
+          "text": " is true."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def parse_user(obj):\n    if not isinstance(obj, dict):\n        raise ValueError(\"user must be an object\")\n    name = obj.get(\"name\")\n    age = obj.get(\"age\")\n    if not isinstance(name, str) or not name.strip():\n        raise ValueError(\"name must be a non-empty string\")\n    if isinstance(age, bool) or not isinstance(age, int) or not 0 <= age <= 150:\n        raise ValueError(\"age must be an integer from 0 to 150\")\n    return {\"name\": name.strip(), \"age\": age}\n\nprint(parse_user({\"name\": \" Ada \", \"age\": 36}))\nfor bad in ({\"name\": \"Ada\", \"age\": True}, {\"name\": \"\", \"age\": 3}, [\"x\"]):\n    try:\n        parse_user(bad)\n    except ValueError as err:\n        print(\"rejected:\", err)",
+      "title": "Validate and normalise at the boundary",
+      "section": "B",
+      "expectedOutput": "{'name': 'Ada', 'age': 36}\nrejected: age must be an integer from 0 to 150\nrejected: name must be a non-empty string\nrejected: user must be an object"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Matching on the shape of data",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Decoded JSON is nested dicts, lists and scalars. Python's "
+        },
+        {
+          "type": "bold",
+          "text": "structural pattern matching"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "match"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "case"
+        },
+        {
+          "type": "text",
+          "text": ") describes shapes directly: mapping patterns match dicts with certain keys, sequence patterns match lists, and names in a pattern capture the matched parts. Cases are tried in order; "
+        },
+        {
+          "type": "code",
+          "text": "_"
+        },
+        {
+          "type": "text",
+          "text": " matches anything."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def describe(event):\n    match event:\n        case {\"type\": \"click\", \"pos\": [x, y]}:\n            return f\"click at {x},{y}\"\n        case {\"type\": \"key\", \"key\": str(k)}:\n            return \"key \" + k\n        case {\"type\": t}:\n            return \"unknown event \" + str(t)\n        case _:\n            return \"malformed\"\n\nfor e in ({\"type\": \"click\", \"pos\": [3, 4]}, {\"type\": \"key\", \"key\": \"q\"}, {\"type\": \"scroll\"}, {\"type\": \"click\", \"pos\": [1]}, 42):\n    print(describe(e))",
+      "title": "match with mapping and sequence patterns",
+      "caption": "The fourth event has a `type` but a bad `pos`, so it falls to the third case. Order of cases matters.",
+      "section": "B",
+      "expectedOutput": "click at 3,4\nkey q\nunknown event scroll\nunknown event click\nmalformed"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "CSV",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CSV has no single official grammar, but RFC 4180 and common practice agree on the core: one record per line; fields separated by a delimiter (usually a comma); a field containing the delimiter, a double quote or a line break is wrapped in double quotes, with embedded quotes doubled ("
+        },
+        {
+          "type": "code",
+          "text": "\"\""
+        },
+        {
+          "type": "text",
+          "text": "). That is why splitting on commas fails. The "
+        },
+        {
+          "type": "code",
+          "text": "csv"
+        },
+        {
+          "type": "text",
+          "text": " module implements these rules for readers and writers."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import csv, io\n\ntext = 'name,notes\\r\\n\"Doe, Jane\",\"said \"\"hi\"\"\\nthen left\"\\r\\nBob,\\r\\n'\nrows = list(csv.reader(io.StringIO(text, newline=\"\")))\nprint(rows)\nprint(text.splitlines()[1])",
+      "title": "Quoted commas, quotes and newlines",
+      "caption": "`io.StringIO` stands in for a file here. With real files, open with `newline=\"\"` so the csv module sees the original line endings and can handle newlines inside quoted fields.",
+      "section": "B",
+      "expectedOutput": "[['name', 'notes'], ['Doe, Jane', 'said \"hi\"\\nthen left'], ['Bob', '']]\n\"Doe, Jane\",\"said \"\"hi\"\""
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A logical CSV record is one row returned by "
+        },
+        {
+          "type": "code",
+          "text": "csv.reader"
+        },
+        {
+          "type": "text",
+          "text": ". It is not necessarily one physical line: quoted fields can contain embedded newline characters, so the first and second output records above correspond to several physical file lines. Use logical record numbering when reporting which application record failed; physical line or `reader.line_num` is useful for locating the source text."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "csv.DictReader"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "csv.DictWriter"
+        },
+        {
+          "type": "text",
+          "text": " use the header row as keys. Remember: after reading, every field is a "
+        },
+        {
+          "type": "bold",
+          "text": "string"
+        },
+        {
+          "type": "text",
+          "text": "; you must convert and validate."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import csv, io\n\nout = io.StringIO()\nwriter = csv.DictWriter(out, fieldnames=[\"id\", \"name\"], lineterminator=\"\\n\")\nwriter.writeheader()\nwriter.writerow({\"id\": 1, \"name\": 'A \"quoted\", name'})\nwritten = out.getvalue()\nprint(written, end=\"\")\n\nrows = list(csv.DictReader(io.StringIO(written)))\nprint(rows, type(rows[0][\"id\"]).__name__)",
+      "title": "DictWriter and DictReader",
+      "section": "B",
+      "expectedOutput": "id,name\n1,\"A \"\"quoted\"\", name\"\n[{'id': '1', 'name': 'A \"quoted\", name'}] str"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Spreadsheet programs often add a BOM to UTF-8 CSV files (Chapter 14). Open such files with "
+        },
+        {
+          "type": "code",
+          "text": "encoding=\"utf-8-sig\""
+        },
+        {
+          "type": "text",
+          "text": ", or the first header becomes "
+        },
+        {
+          "type": "code",
+          "text": "\\ufeffid"
+        },
+        {
+          "type": "text",
+          "text": ". And be aware that not every file uses commas: semicolons are common where the comma is the decimal separator. "
+        },
+        {
+          "type": "code",
+          "text": "csv.Sniffer"
+        },
+        {
+          "type": "text",
+          "text": " can guess, but agree on the format with the producer if you can."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import csv, io\n\nraw = \"id,name\\r\\n1,Ada\\r\\n\".encode(\"utf-8-sig\")\nwrapper = io.TextIOWrapper(io.BytesIO(raw), encoding=\"utf-8-sig\", newline=\"\")\nreader = csv.DictReader(wrapper)\nprint(reader.fieldnames, list(reader))",
+      "title": "Reading a file with a BOM",
+      "caption": "`io.TextIOWrapper` over `io.BytesIO` reproduces what `open(path, encoding=\"utf-8-sig\", newline=\"\")` does for a real file.",
+      "section": "B",
+      "expectedOutput": "['id', 'name'] [{'id': '1', 'name': 'Ada'}]"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Streaming formats",
+      "runs": [
+        {
+          "type": "text",
+          "text": "For very large or endless data use "
+        },
+        {
+          "type": "bold",
+          "text": "JSON Lines"
+        },
+        {
+          "type": "text",
+          "text": ": one JSON value per line. You can process it lazily with a generator (Chapter 10) and append to it safely, which a single big JSON array does not allow."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An end-to-end import should make each boundary explicit: bytes → decode → parse → validate → normalize → use. Decoding turns bytes into text, parsing creates Python structures, validation checks that structure and its types/ranges, normalization converts application values to a consistent representation, and use applies them only after prior stages succeed."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\n\nraw = b'{\"name\":\" Ada \",\"age\":\"36\"}'\ntext = raw.decode(\"utf-8\")\nvalue = json.loads(text)\nif not isinstance(value, dict):\n    raise ValueError(\"expected a JSON object\")\nif not isinstance(value.get(\"name\"), str) or not value[\"name\"].strip():\n    raise ValueError(\"name is required\")\nif not isinstance(value.get(\"age\"), str) or not value[\"age\"].isdigit():\n    raise ValueError(\"age must be numeric text\")\nnormalized = {\"name\": value[\"name\"].strip(), \"age\": int(value[\"age\"])}\nprint(normalized)",
+      "title": "A bytes-to-use data pipeline",
+      "section": "B",
+      "expectedOutput": "{'name': 'Ada', 'age': 36}"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\n\ntext = '{\"id\":1,\"ok\":true}\\n{\"id\":2,\"ok\":false}\\n'\nfor record_number, line in enumerate(text.splitlines(), 1):\n    if not line:\n        continue\n    try:\n        record = json.loads(line)\n    except json.JSONDecodeError as err:\n        print(\"record\", record_number, \"malformed JSON:\", err.msg)\n        continue\n    print(record_number, record)",
+      "title": "Incremental JSON Lines records",
+      "caption": "JSON Lines is a line-oriented format: each line is one complete JSON value. It is not ordinary JSON with formatting that permits arbitrary pretty-print line breaks.",
+      "section": "B",
+      "expectedOutput": "1 {'id': 1, 'ok': True}\n2 {'id': 2, 'ok': False}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What the parsers do",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "json.loads"
+        },
+        {
+          "type": "text",
+          "text": " runs a fast scanner (written in C in CPython) that builds Python objects directly from the text, which is why it accepts exactly the JSON grammar plus a few non-standard extras ("
+        },
+        {
+          "type": "code",
+          "text": "NaN"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Infinity"
+        },
+        {
+          "type": "text",
+          "text": ") unless told otherwise. Integers become arbitrary-precision "
+        },
+        {
+          "type": "code",
+          "text": "int"
+        },
+        {
+          "type": "text",
+          "text": " (so very large integers survive in Python but may lose precision in other languages that use 64-bit floats). The csv module is a state machine over characters: unquoted, quoted, and after-quote states, which is how it handles delimiters and line breaks inside quotes. It reads lazily, one record at a time, so it can process files larger than memory."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "JSON is the language of web APIs, configuration and logs; CSV is the lingua franca of spreadsheets and data exports. Most data-integration failures are boundary failures: encodings, BOMs, delimiters, dates, nulls represented as empty strings, numbers larger than a partner's integer type, silent type changes after a round trip. Mature pipelines reject bad records with a reason and a row number rather than guessing, and report counts of good and bad rows."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-round-trip-lab",
+      "title": "Round-trip lab",
+      "description": "A two-pane view: the Python value on the left, its JSON text on the right, and a diff of what changed when decoded again.",
+      "whatYouAreSeeing": "Edit the value (add a tuple, an int key, a NaN) and see which parts of the left pane do not equal the decoded result.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A finance team exports a spreadsheet to CSV and a nightly job imports it with line.split(\",\"). It works for months, until a customer named Doe, Jane arrives: the name splits into two fields, every column shifts, and an age field ends up in the email column. The job does not crash; it loads wrong data. Two lessons follow. Use real parsers for real formats. And treat every decoded value as untrusted until it has been validated.",
+      "JSON is a small text format with six kinds of value: objects ({\"key\": value}, with string keys), arrays ([1, 2]), strings (double-quoted, with escapes), numbers, true/false, and null. There are no comments, no trailing commas, no single-quoted strings, and no date type. JSON text is UTF-8 by specification. The standard-library mapping is direct.",
+      "json.load(f) and json.dump(obj, f) work with open file objects; open them in text mode with encoding=\"utf-8\" (Chapter 15). loads and dumps work with strings."
+    ],
+    "whyItExists": "Programs rarely live alone. They exchange data with spreadsheets, APIs, databases and other programs, and every such exchange is a place where data can silently change shape, lose precision, or arrive malformed.",
+    "problemItSolves": "It replaces ad-hoc string splitting and hope with standard parsers plus an explicit validation step that turns untrusted text into data your program can rely on.",
+    "definitions": [
+      {
+        "term": "serialisation",
+        "definition": "Converting in-memory objects to a byte or text representation that can be stored or sent, and back (deserialisation)."
+      },
+      {
+        "term": "JSON",
+        "definition": "JavaScript Object Notation: a text format with objects, arrays, strings, numbers, true, false and null (RFC 8259)."
+      },
+      {
+        "term": "CSV",
+        "definition": "Comma-separated values: rows of text fields separated by a delimiter, with quoting rules for fields containing delimiters, quotes or newlines."
+      },
+      {
+        "term": "round trip",
+        "definition": "Encoding data and decoding the result. A faithful round trip returns an equal value."
+      },
+      {
+        "term": "validation",
+        "definition": "Checking that decoded data has the expected structure, types and ranges before using it."
+      },
+      {
+        "term": "ISO 8601",
+        "definition": "A standard text format for dates and times, such as 2024-03-01 or 2024-03-01T12:30:00+00:00."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A CSV line can be parsed with line.split(\",\").",
+        "reality": "Fields may contain commas, quotes and even newlines inside quotes. Use the csv module, which implements the quoting rules."
+      },
+      {
+        "myth": "JSON round-trips any Python value.",
+        "reality": "JSON has fewer types: tuples become lists, dict keys become strings, and sets, datetimes and custom objects are not supported without help."
+      },
+      {
+        "myth": "Values read from a CSV file have types.",
+        "reality": "Every CSV field is a string. Converting and validating them is your job."
+      },
+      {
+        "myth": "If json.loads succeeds the data is valid.",
+        "reality": "It only proves the text is well-formed JSON. It says nothing about whether the keys, types and ranges are what your program expects."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A webhook handler decodes JSON, validates required fields and types at the edge, and returns a precise 400 error with the offending field instead of crashing deeper in the code.",
+      "Data engineer: An ingestion job reads partner CSV files with explicit encodings, converts types, rejects bad rows with row numbers into a quarantine file, and publishes counts of valid and invalid rows.",
+      "Analytics engineer: Stores events as JSON Lines so that logs can be appended, streamed and processed lazily with generator pipelines."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Scan",
+        "detail": "The parser reads characters and recognises tokens (braces, brackets, strings, numbers) in order.",
+        "step": 1
+      },
+      {
+        "title": "Build",
+        "detail": "JSON tokens are turned into dicts, lists, strings, numbers, bools and None; CSV records become lists of strings.",
+        "step": 2
+      },
+      {
+        "title": "Report errors",
+        "detail": "Malformed JSON raises JSONDecodeError with position information; CSV errors depend on dialect strictness.",
+        "step": 3
+      },
+      {
+        "title": "Validate",
+        "detail": "Your code checks structure, types and ranges and converts to domain types, raising errors with context.",
+        "step": 4
+      },
+      {
+        "title": "Encode",
+        "detail": "dumps walks the object tree and writes text; unsupported types call default or raise TypeError.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The JSON and CSV formats are defined by external specifications (RFC 8259, RFC 4180 and de facto practice); the json and csv modules are standard-library code that follow them with a few extensions. How fast the scanner is, and its C implementation, are CPython details. Python's match statement is a language feature since 3.10; the structural patterns used here are valid on every version this book targets.",
+    "memoryOrStateNote": "Parsing creates new, independent Python objects from text; nothing is shared with the source. Round-tripping preserves only what the format can express, so keep a clear separation between 'wire format' data and 'domain' objects.",
+    "summary": "The internal mechanism progresses through Scan -> Build -> Report errors -> Validate -> Encode."
+  },
+  "visualization": {
+    "id": "pyf-viz-round-trip-lab",
+    "title": "Round-trip lab",
+    "description": "A two-pane view: the Python value on the left, its JSON text on the right, and a diff of what changed when decoded again.",
+    "whatYouAreSeeing": "Edit the value (add a tuple, an int key, a NaN) and see which parts of the left pane do not equal the decoded result."
+  },
+  "assets": [
+    {
+      "id": "pyf16-diagram",
+      "relativePath": "assets/pyf-16-json-csv.svg",
+      "altText": "Python objects are encoded to text and decoded back; the result may differ from the original.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Structured Data: JSON and CSV diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Round-trip lab",
+    "instructions": "Run the starter. Predict what changes in the round trip and what the CSV reader returns, then use the tweaks to push the formats to their limits.",
+    "runtime": "pyodide",
+    "starterCode": "import csv, io, json\n\ndata = {\"name\": \"Zo\\u00eb\", \"tags\": (\"a\", \"b\"), 7: \"seven\", \"ratio\": 0.1 + 0.2}\ntext = json.dumps(data, ensure_ascii=False)\nprint(\"dumps:\", text)\nback = json.loads(text)\nprint(\"back: \", back)\nprint(\"tuple became:\", type(back[\"tags\"]).__name__)\nprint(\"int key became:\", [k for k in back if k not in (\"name\", \"tags\", \"ratio\")])\nprint(\"equal after round trip?\", back == data)\n\ncsv_text = 'name,notes\\r\\n\"Doe, Jane\",\"said \"\"hi\"\"\\nthen left\"\\r\\nBob,\\r\\n'\nfor row in csv.reader(io.StringIO(csv_text, newline=\"\")):\n    print(row)",
+    "suggestedTweaks": [
+      "Add `\"when\": datetime.date(2024, 3, 1)` to `data` (import `datetime`) and observe the `TypeError`. Fix it with `default=str`, then explain why an explicit ISO conversion is better.",
+      "Replace the CSV text by `'a,b\\n1,2\\n'.split(\",\")`-style splitting of your own for the first quoted row. Which rows does naive splitting get wrong?",
+      "Change the first float to `float('nan')` and compare `json.dumps` output with `json.dumps(..., allow_nan=False)`. What does the second one do?"
+    ],
+    "whyItHappens": "The round trip changes the tuple to a list and the integer key to a string, so the decoded dict is not equal to the original. The csv reader keeps the quoted comma and the quoted newline inside one field, while naive splitting cuts at them. `allow_nan=False` makes `dumps` refuse values that are not valid JSON.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell and WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_16_formats.py",
+      "terminalCommands": [
+        "python exp_16_formats.py",
+        "echo '{\"b\": 1, \"a\": [1, 2]}' | python -m json.tool",
+        "echo '{\"b\": 1}' | jq .",
+        "python -c \"import csv, sys; print(list(csv.reader(open('people.csv', encoding='utf-8-sig', newline=''))))\""
+      ],
+      "comparisonNote": "`python -m json.tool` reformats JSON from standard input in the terminal; `jq` is a separate command-line JSON processor (install it with your package manager if you want it). In the browser the code runs on in-memory strings; nothing is read from your disk."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf16-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "What does JSON do with tuples? With integer keys?",
+        "What does `None` become and come back as?"
+      ],
+      "explanation": "JSON has arrays, not tuples, and object keys are always strings. `None` becomes `null` and returns as `None`. The decoded dict is therefore not equal to the original.",
+      "codeSnippet": "import json\ndata = {\"a\": (1, 2), 1: \"x\", \"b\": None}\nprint(json.loads(json.dumps(data)))",
+      "options": [
+        "{'a': (1, 2), 1: 'x', 'b': None}",
+        "{'a': [1, 2], '1': 'x', 'b': None}",
+        "{'a': [1, 2], 1: 'x', 'b': None}",
+        "TypeError"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf16-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`to_csv_line(values)` should return one CSV record (without a trailing line break) for a list of values, quoting fields correctly. The naive join breaks on commas and quotes. Fix it using the csv module.",
+      "hints": [
+        "What are the quoting rules for fields that contain commas or quotes?",
+        "Which module knows them? It writes to a file-like object.",
+        "Use `csv.writer(io.StringIO(), lineterminator=\"\")`, call `writerow`, and read `getvalue()`."
+      ],
+      "explanation": "The csv writer applies the quoting rules (wrap in quotes, double embedded quotes). Setting `lineterminator=\"\"` removes the record terminator so only the line content remains.",
+      "starterCode": "def to_csv_line(values):\n    return \",\".join(values)",
+      "pythonTestHarness": "assert to_csv_line([\"a\", \"b\", \"c\"]) == \"a,b,c\"\nassert to_csv_line([\"a, b\", 'say \"hi\"', \"c\"]) == '\"a, b\",\"say \"\"hi\"\"' + '\",c'\nassert to_csv_line([\"x\\ny\"]) == '\"x\\ny\"'\nassert to_csv_line([]) == \"\"\nassert \"\\n\" not in to_csv_line([\"a\", \"b\"]) and \"\\r\" not in to_csv_line([\"a\", \"b\"])",
+      "solutionCode": "import csv, io\n\ndef to_csv_line(values):\n    buffer = io.StringIO()\n    csv.writer(buffer, lineterminator=\"\").writerow(values)\n    return buffer.getvalue()",
+      "timeoutMs": 8000,
+      "title": "Practice 2: `to_csv_line(values)` should return one CSV record (without a trailing line break) fo..."
+    },
+    {
+      "id": "pyf16-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `read_scores(csv_text)` for text with a header `name,score`. Return a dict mapping each name (surrounding spaces removed) to its score as an `int`. Fields may be quoted and may contain commas. A later row for the same name replaces an earlier one. Use the csv module.",
+      "hints": [
+        "`csv.DictReader` takes a file-like object; `io.StringIO` makes one from a string.",
+        "Every field is a string: convert the score yourself.",
+        "Strip the name and convert with `int(row[\"score\"])` (whitespace around digits is accepted)."
+      ],
+      "explanation": "`DictReader` handles the quoting and gives dicts keyed by the header; the conversion to `int` is explicit because CSV fields are strings. Writing into a dict makes later rows replace earlier ones.",
+      "starterCode": "def read_scores(csv_text):\n    pass",
+      "pythonTestHarness": "text = 'name,score\\r\\n\"Doe, Jane\", 40\\r\\nBob,7\\r\\n  Ada ,12\\r\\n\"Doe, Jane\",41\\r\\n'\nassert read_scores(text) == {\"Doe, Jane\": 41, \"Bob\": 7, \"Ada\": 12}, read_scores(text)\nassert list(read_scores(text)) == [\"Doe, Jane\", \"Bob\", \"Ada\"]\nassert read_scores(\"name,score\\n\") == {}\nassert read_scores(\"\") == {}",
+      "solutionCode": "import csv, io\n\ndef read_scores(csv_text):\n    scores = {}\n    for row in csv.DictReader(io.StringIO(csv_text, newline=\"\")):\n        scores[row[\"name\"].strip()] = int(row[\"score\"])\n    return scores",
+      "title": "Practice 3: Write `read_scores(csv_text)` for text with a header `name,score`"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes",
+      "cause": "The text is not valid JSON: a trailing comma, single quotes, or a Python dict repr was used.",
+      "fix": "Produce JSON with `json.dumps`, not `str(dict)`; check line and column in the error."
+    },
+    {
+      "symptom": "TypeError: Object of type X is not JSON serializable",
+      "cause": "The data contains a type JSON has no representation for (datetime, set, bytes, custom object).",
+      "fix": "Convert explicitly (ISO strings, lists), or provide a `default=` function."
+    },
+    {
+      "symptom": "A blank line appears between every CSV row on Windows, or quoted newlines break",
+      "cause": "The file was opened without `newline=\"\"`, so line endings were translated twice.",
+      "fix": "Open CSV files with `newline=\"\"` for both reading and writing."
+    },
+    {
+      "symptom": "The first column header is '\\ufeffid' and `row['id']` raises KeyError",
+      "cause": "The file starts with a UTF-8 BOM.",
+      "fix": "Open with `encoding=\"utf-8-sig\"`."
+    },
+    {
+      "symptom": "Numbers are strings, comparisons are wrong ('10' < '9')",
+      "cause": "CSV fields are always text; no conversion was done.",
+      "fix": "Convert and validate each field immediately after reading."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A webhook handler decodes JSON, validates required fields and types at the edge, and returns a precise 400 error with the offending field instead of crashing deeper in the code."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "An ingestion job reads partner CSV files with explicit encodings, converts types, rejects bad rows with row numbers into a quarantine file, and publishes counts of valid and invalid rows."
+      },
+      {
+        "role": "Analytics engineer",
+        "scenario": "Stores events as JSON Lines so that logs can be appended, streamed and processed lazily with generator pipelines."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can predict JSON round-trip changes, parse and write CSV correctly, and write a validating importer that reports precise errors.",
+    "questions": [
+      {
+        "id": "pyf16-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Which value is unchanged (equal to the original) after `json.loads(json.dumps(value))`?",
+        "hints": [
+          "Which of these types does JSON not have?",
+          "Which keys survive as they are?"
+        ],
+        "explanation": "A dict with string keys whose values are lists, numbers, None and bools survives exactly. The tuple becomes a list, the integer key becomes a string, and a set raises TypeError.",
+        "options": [
+          "The tuple (1, 2)",
+          "The dict {1: 'a'}",
+          "The set {1, 2}",
+          "The dict {'a': [1, 2.5, None, True]}"
+        ],
+        "correctAnswer": 3,
+        "title": "Assessment 1: Which value is unchanged (equal to the original) after `json.loads(json.dumps(value))`"
+      },
+      {
+        "id": "pyf16-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which statements describe things the csv module needs from you?",
+          "Which statements describe the *grammar* of the formats?"
+        ],
+        "explanation": "CSV fields are strings, `newline=\"\"` lets the module see the original line endings, and `utf-8-sig` strips the BOM. Splitting on commas fails for quoted fields, and JSON forbids comments and trailing commas.",
+        "options": [
+          "Every field read by the csv module is a string.",
+          "CSV files should be opened with newline=\"\" when using the csv module.",
+          "Splitting a line on commas is a reliable way to parse CSV.",
+          "Reading with encoding=\"utf-8-sig\" removes a leading BOM.",
+          "JSON allows comments and trailing commas."
+        ],
+        "correctIndices": [
+          0,
+          1,
+          3
+        ],
+        "title": "Assessment 2: Select every accurate statement"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf16-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement a validating importer. `validate_records(text)` parses CSV text whose header is exactly `id,name,age,email` (after removing a leading BOM and stripping header cells; otherwise raise `ValueError`, also for empty text). Skip completely blank lines. Number the other rows 1, 2, 3, ... in order. For each row return a record `{\"id\": int, \"name\": str, \"age\": int or None, \"email\": str or None}` or, if invalid, an error string `\"row N: reason\"` using the *first* failing check from this list: wrong number of fields (`expected 4 fields`); id not a positive integer (`id must be a positive integer`); id already used by an earlier valid row (`duplicate id`); empty name after stripping (`name is required`); age present but not an integer from 0 to 150 (`age must be an integer between 0 and 150`); email present but invalid (`invalid email`). Empty age or email becomes `None`. A valid email, after stripping, has exactly one `@`, a non-empty local part, a domain containing a dot, and no spaces; it is stored lowercase. Return `(records, errors)`. Also write `to_report(records, errors)` returning a JSON string of an object with keys `valid`, `invalid`, `records` and `errors`, sorted by key, keeping non-ASCII characters unescaped.",
+      "hints": [
+        "Decide the order of checks first and write one small helper per field. The *first* failing check wins, so order matters.",
+        "Use `csv.reader` on `io.StringIO(text, newline=\"\")`; keep a counter of non-blank rows; track valid ids in a set.",
+        "For the report use `json.dumps(..., sort_keys=True, ensure_ascii=False)`."
+      ],
+      "explanation": "The task is the whole chapter in one function: a real CSV parser, explicit validation with specific errors, row numbers that help a human fix the source, tolerance for BOMs and blank lines, and a machine-readable report. Note how each rule is small and testable; separating helpers (`_int`, `_email`) keeps `validate_records` readable. The email rule is intentionally simplified application validation, not an implementation of the full email standards or a guarantee that an address is deliverable. Only valid rows claim their id, so a later valid row with the same id is correctly flagged.",
+      "starterCode": "import csv, io, json\n\ndef validate_records(text):\n    pass\n\ndef to_report(records, errors):\n    pass",
+      "pythonTestHarness": "import json\ntext = ('\\ufeffid,name,age,email\\r\\n'\n        '1,\"Doe, Jane\",34,Jane@Example.com\\r\\n'\n        '2,Bob,,\\r\\n'\n        '\\r\\n'\n        'x,Bad Id,20,a@b.co\\r\\n'\n        '3,,20,a@b.co\\r\\n'\n        '4,Old,200,a@b.co\\r\\n'\n        '5,Mail,20,not-an-email\\r\\n'\n        '1,Dup,20,d@e.fg\\r\\n'\n        '6,Short\\r\\n'\n        '7,\"Multi\\nline\",41,m@l.io\\r\\n')\nrecords, errors = validate_records(text)\nassert records == [\n    {\"id\": 1, \"name\": \"Doe, Jane\", \"age\": 34, \"email\": \"jane@example.com\"},\n    {\"id\": 2, \"name\": \"Bob\", \"age\": None, \"email\": None},\n    {\"id\": 7, \"name\": \"Multi\\nline\", \"age\": 41, \"email\": \"m@l.io\"},\n], records\nassert errors == [\n    \"row 3: id must be a positive integer\",\n    \"row 4: name is required\",\n    \"row 5: age must be an integer between 0 and 150\",\n    \"row 6: invalid email\",\n    \"row 7: duplicate id\",\n    \"row 8: expected 4 fields\",\n], errors\n\nassert validate_records(\"id,name,age,email\\n\") == ([], [])\nfor bad in (\"\", \"id,name\\n1,a\\n\", \"name,id,age,email\\n\"):\n    try:\n        validate_records(bad)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError((\"bad header must raise ValueError\", bad))\nrecs, errs = validate_records(\"id,name,age,email\\n0,A,1,\\n-3,B,1,\\n 8 , Zed , 7 , X@Y.ORG \\n9,C,abc,\\n10,D,,a b@c.d\\n11,E,,a@@c.d\\n12,F,,@c.d\\n13,G,,a@cd\\n\")\nassert recs == [{\"id\": 8, \"name\": \"Zed\", \"age\": 7, \"email\": \"x@y.org\"}], recs\nassert errs == [\"row 1: id must be a positive integer\", \"row 2: id must be a positive integer\", \"row 4: age must be an integer between 0 and 150\",\n                \"row 5: invalid email\", \"row 6: invalid email\", \"row 7: invalid email\", \"row 8: invalid email\"], errs\n\nreport = to_report([{\"id\": 1, \"name\": \"Jos\\u00e9\", \"age\": None, \"email\": None}], [\"row 2: invalid email\"])\nassert json.loads(report) == {\"valid\": 1, \"invalid\": 1, \"records\": [{\"id\": 1, \"name\": \"Jos\\u00e9\", \"age\": None, \"email\": None}], \"errors\": [\"row 2: invalid email\"]}\nassert \"Jos\\u00e9\" in report, \"non-ASCII characters must stay unescaped\"\nassert report.index('\"errors\"') < report.index('\"invalid\"') < report.index('\"records\"') < report.index('\"valid\"'), \"keys must be sorted\"",
+      "solutionCode": "import csv, io, json\n\nHEADER = [\"id\", \"name\", \"age\", \"email\"]\n\ndef _int(text):\n    try:\n        return int(text.strip())\n    except ValueError:\n        return None\n\ndef _email(text):\n    email = text.strip()\n    if email.count(\"@\") != 1 or \" \" in email:\n        return None\n    local, domain = email.split(\"@\")\n    if not local or \".\" not in domain:\n        return None\n    return email.lower()\n\ndef validate_records(text):\n    if text.startswith(\"\\ufeff\"):\n        text = text[1:]\n    reader = csv.reader(io.StringIO(text, newline=\"\"))\n    try:\n        header = [cell.strip() for cell in next(reader)]\n    except StopIteration:\n        raise ValueError(\"empty input\")\n    if header != HEADER:\n        raise ValueError(\"unexpected header\")\n    records, errors, seen = [], [], set()\n    number = 0\n    for row in reader:\n        if not row:\n            continue\n        number += 1\n\n        def fail(reason):\n            errors.append(\"row \" + str(number) + \": \" + reason)\n\n        if len(row) != 4:\n            fail(\"expected 4 fields\")\n            continue\n        raw_id, raw_name, raw_age, raw_email = row\n        rid = _int(raw_id)\n        if rid is None or rid <= 0:\n            fail(\"id must be a positive integer\")\n            continue\n        if rid in seen:\n            fail(\"duplicate id\")\n            continue\n        name = raw_name.strip()\n        if not name:\n            fail(\"name is required\")\n            continue\n        age = None\n        if raw_age.strip():\n            age = _int(raw_age)\n            if age is None or not 0 <= age <= 150:\n                fail(\"age must be an integer between 0 and 150\")\n                continue\n        email = None\n        if raw_email.strip():\n            email = _email(raw_email)\n            if email is None:\n                fail(\"invalid email\")\n                continue\n        seen.add(rid)\n        records.append({\"id\": rid, \"name\": name, \"age\": age, \"email\": email})\n    return records, errors\n\ndef to_report(records, errors):\n    return json.dumps({\"valid\": len(records), \"invalid\": len(errors), \"records\": records, \"errors\": errors},\n                      sort_keys=True, ensure_ascii=False)",
+      "timeoutMs": 10000,
+      "title": "Mastery: Implement a validating importer"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,1742 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-20-environments-project-layout",
+  "slug": "environments-project-layout",
+  "bookId": "python",
+  "moduleId": "pyf-m5-engineering-practice",
+  "moduleTitle": "Engineering Practice and Integration",
+  "order": 20,
+  "week": 13,
+  "title": "Environments, Dependencies, and Project Layout",
+  "shortDescription": "How Python finds installed packages, what a virtual environment physically is, pip and version specifiers, pyproject.toml, project layout and entry points, and the capstone project specification.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "pyf-13-modules-imports-packages",
+    "pyf-19-command-line-programs"
+  ],
+  "prerequisiteConcepts": [
+    "The import system and sys.path (Chapter 13)",
+    "Command-line programs and exit status (Chapter 19)",
+    "Testing (Chapter 17)"
+  ],
+  "relatedChapters": [
+    "pyf-17-testing",
+    "pyf-21-http-web-apis",
+    "pyf-18-debugging-logging"
+  ],
+  "keywords": [
+    "virtual environment",
+    "venv",
+    "pip",
+    "site-packages",
+    "pyproject.toml",
+    "requirements",
+    "version specifier",
+    "src layout",
+    "entry point",
+    "editable install",
+    "reproducibility"
+  ],
+  "objectives": [
+    "Explain how Python finds installed packages (sys.path, site-packages) and what a virtual environment physically is.",
+    "Create and use virtual environments and pip on Windows and in WSL2.",
+    "Diagnose ModuleNotFoundError and version conflicts from the active interpreter and environment.",
+    "Judge a pyproject.toml for completeness, correctness and reproducibility."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf20-obj-1",
+      "statement": "Explain how Python finds installed packages (sys.path, site-packages) and what a virtual environment physically is.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf20-p1",
+        "pyf20-p3",
+        "pyf20-q1"
+      ]
+    },
+    {
+      "id": "pyf20-obj-2",
+      "statement": "Create and use virtual environments and pip on Windows and in WSL2.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf20-p3",
+        "pyf20-q2"
+      ]
+    },
+    {
+      "id": "pyf20-obj-3",
+      "statement": "Diagnose ModuleNotFoundError and version conflicts from the active interpreter and environment.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf20-p1",
+        "pyf20-p2"
+      ]
+    },
+    {
+      "id": "pyf20-obj-4",
+      "statement": "Judge a pyproject.toml for completeness, correctness and reproducibility.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf20-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-20-environments-project-layout",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Works on my machine",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two projects share a laptop. Project A needs a library at version 1.x; Project B needs version 2.x, which changed an interface. A developer installs the newer version for B, and A breaks with an "
+        },
+        {
+          "type": "code",
+          "text": "ImportError"
+        },
+        {
+          "type": "text",
+          "text": ". Later a new colleague cannot run Project A at all because nobody wrote down which versions it used. Both problems have the same root: the packages live in one global place, and the project does not say what it needs."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A terminal and VS Code can select different interpreters. In VS Code, use the Command Palette action “Python: Select Interpreter” and inspect the status bar. In the integrated terminal run "
+        },
+        {
+          "type": "code",
+          "text": "python -c \"import sys; print(sys.executable)\""
+        },
+        {
+          "type": "text",
+          "text": ". The editor's run/debug configuration may use a different interpreter, so compare "
+        },
+        {
+          "type": "code",
+          "text": "sys.executable"
+        },
+        {
+          "type": "text",
+          "text": " with "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip --version"
+        },
+        {
+          "type": "text",
+          "text": ". Installing with a terminal pip or GUI extension into one environment does not install into every environment; use "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip install -r requirements.txt"
+        },
+        {
+          "type": "text",
+          "text": " with the interpreter that will run the project."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where Python finds installed packages",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Chapter 13 explained that an import searches "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": ". For installed packages the important entry is a directory called "
+        },
+        {
+          "type": "bold",
+          "text": "site-packages"
+        },
+        {
+          "type": "text",
+          "text": ", which belongs to a particular Python installation. "
+        },
+        {
+          "type": "code",
+          "text": "pip install requests"
+        },
+        {
+          "type": "text",
+          "text": " downloads the package and unpacks it into the site-packages directory of "
+        },
+        {
+          "type": "italic",
+          "text": "the Python that pip belongs to"
+        },
+        {
+          "type": "text",
+          "text": ". Because every project run by that Python sees the same directory, versions collide. The cure is to give each project its own directory."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, site\n\nprint(\"interpreter prefix:\", sys.prefix)\nprint(\"base prefix:       \", sys.base_prefix)\nprint(\"inside a venv:     \", sys.prefix != sys.base_prefix)\nprint([p for p in sys.path if p.endswith(\"site-packages\")][:1] or site.getsitepackages()[:1])",
+      "title": "Which Python am I running?",
+      "caption": "The output depends on your machine, so this example shows no expected output. Run it with the system Python and again with an activated virtual environment: `sys.prefix` then points inside the environment and `inside a venv` is `True`.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a virtual environment is",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "virtual environment"
+        },
+        {
+          "type": "text",
+          "text": " is just a directory. "
+        },
+        {
+          "type": "code",
+          "text": "python -m venv .venv"
+        },
+        {
+          "type": "text",
+          "text": " creates it with a small configuration file "
+        },
+        {
+          "type": "code",
+          "text": "pyvenv.cfg"
+        },
+        {
+          "type": "text",
+          "text": ", a "
+        },
+        {
+          "type": "code",
+          "text": "bin"
+        },
+        {
+          "type": "text",
+          "text": " directory (called "
+        },
+        {
+          "type": "code",
+          "text": "Scripts"
+        },
+        {
+          "type": "text",
+          "text": " on Windows) holding a "
+        },
+        {
+          "type": "code",
+          "text": "python"
+        },
+        {
+          "type": "text",
+          "text": " that is linked to the base installation, and an empty site-packages for this environment only. When that interpreter starts it reads "
+        },
+        {
+          "type": "code",
+          "text": "pyvenv.cfg"
+        },
+        {
+          "type": "text",
+          "text": ", notices it is inside an environment, and puts the environment's site-packages on "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": " instead of the global one."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import pathlib, tempfile, venv\n\nwith tempfile.TemporaryDirectory() as d:\n    env = pathlib.Path(d) / \".venv\"\n    venv.EnvBuilder(with_pip=False).create(env)\n    config = (env / \"pyvenv.cfg\").read_text(encoding=\"utf-8\")\n    names = {line.split(\"=\")[0].strip() for line in config.splitlines() if \"=\" in line}\n    print(sorted(names & {\"home\", \"include-system-site-packages\", \"version\"}))\n    print(\"include-system-site-packages = false\" in config)\n    print((env / (\"Scripts\" if (env / \"Scripts\").exists() else \"bin\")).name in (\"bin\", \"Scripts\"))",
+      "title": "Creating an environment and looking inside",
+      "caption": "`venv.EnvBuilder` is what `python -m venv` uses. The environment is copied from the interpreter that ran the command, so create it with the Python version you want.",
+      "section": "B",
+      "expectedOutput": "['home', 'include-system-site-packages', 'version']\nTrue\nTrue"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Activation"
+        },
+        {
+          "type": "text",
+          "text": " is a convenience: it puts the environment's "
+        },
+        {
+          "type": "code",
+          "text": "bin"
+        },
+        {
+          "type": "text",
+          "text": " (or "
+        },
+        {
+          "type": "code",
+          "text": "Scripts"
+        },
+        {
+          "type": "text",
+          "text": ") directory at the front of "
+        },
+        {
+          "type": "code",
+          "text": "PATH"
+        },
+        {
+          "type": "text",
+          "text": ", so typing "
+        },
+        {
+          "type": "code",
+          "text": "python"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "pip"
+        },
+        {
+          "type": "text",
+          "text": " finds the environment's programs first. You never "
+        },
+        {
+          "type": "italic",
+          "text": "need"
+        },
+        {
+          "type": "text",
+          "text": " to activate: running "
+        },
+        {
+          "type": "code",
+          "text": ".venv/bin/python -m pip install ..."
+        },
+        {
+          "type": "text",
+          "text": " (or "
+        },
+        {
+          "type": "code",
+          "text": ".venv\\Scripts\\python.exe"
+        },
+        {
+          "type": "text",
+          "text": " on Windows) works the same way. Using "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip"
+        },
+        {
+          "type": "text",
+          "text": " rather than a bare "
+        },
+        {
+          "type": "code",
+          "text": "pip"
+        },
+        {
+          "type": "text",
+          "text": " guarantees that the pip belongs to the interpreter you mean."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Task",
+        "bash / WSL2 Ubuntu",
+        "Windows PowerShell"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Create"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "python3 -m venv .venv"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "py -3.12 -m venv .venv"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Activate"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "source .venv/bin/activate"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": ".venv\\Scripts\\Activate.ps1"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Install"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "python -m pip install requests"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "python -m pip install requests"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Leave"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "deactivate"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "deactivate"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Which python?"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "which python"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "Get-Command python"
+            }
+          ]
+        ]
+      ],
+      "caption": "If PowerShell refuses to run the activation script, its execution policy needs adjusting for your user; the Python documentation and your organisation's policy explain how.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "pip and version specifiers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "python -m pip install name"
+        },
+        {
+          "type": "text",
+          "text": " installs the newest version that suits your Python, together with everything it depends on. Useful commands: "
+        },
+        {
+          "type": "code",
+          "text": "pip list"
+        },
+        {
+          "type": "text",
+          "text": " (what is installed here), "
+        },
+        {
+          "type": "code",
+          "text": "pip freeze"
+        },
+        {
+          "type": "text",
+          "text": " (exact versions in a form pip can read back), "
+        },
+        {
+          "type": "code",
+          "text": "pip install -r requirements.txt"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "pip uninstall name"
+        },
+        {
+          "type": "text",
+          "text": ". A "
+        },
+        {
+          "type": "bold",
+          "text": "version specifier"
+        },
+        {
+          "type": "text",
+          "text": " limits what is acceptable: "
+        },
+        {
+          "type": "code",
+          "text": "==1.4.2"
+        },
+        {
+          "type": "text",
+          "text": " (exactly), "
+        },
+        {
+          "type": "code",
+          "text": ">=2.31"
+        },
+        {
+          "type": "text",
+          "text": " (at least), "
+        },
+        {
+          "type": "code",
+          "text": "<3"
+        },
+        {
+          "type": "text",
+          "text": " (below), "
+        },
+        {
+          "type": "code",
+          "text": "~=2.31"
+        },
+        {
+          "type": "text",
+          "text": " (compatible release: at least 2.31, below 3), "
+        },
+        {
+          "type": "code",
+          "text": "!=2.0"
+        },
+        {
+          "type": "text",
+          "text": ". Specifiers combine with commas: "
+        },
+        {
+          "type": "code",
+          "text": "requests>=2.31,<3"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two levels of precision serve different goals. A project's "
+        },
+        {
+          "type": "italic",
+          "text": "declared"
+        },
+        {
+          "type": "text",
+          "text": " dependencies state what it needs and tolerates ("
+        },
+        {
+          "type": "code",
+          "text": "requests>=2.31,<3"
+        },
+        {
+          "type": "text",
+          "text": "), so that it can coexist with other projects' needs. A "
+        },
+        {
+          "type": "italic",
+          "text": "locked"
+        },
+        {
+          "type": "text",
+          "text": " set lists exact versions of everything installed, including indirect dependencies ("
+        },
+        {
+          "type": "code",
+          "text": "pip freeze"
+        },
+        {
+          "type": "text",
+          "text": " output, or a lock file produced by tools such as pip-tools, Poetry or uv), so that a deployment is repeatable. Exact versions improve reproducibility but do not guarantee identical bytes across platforms or artifact builds; reproducible deployments also require the same Python/OS/architecture, artifact hashes or provenance, and native dependencies."
+        },
+        {
+          "type": "text",
+          "text": " Applications deploy a complete environment: they commonly commit a lock file and build it exactly in CI and production. Reusable libraries declare compatible lower/upper bounds for downstream users and should avoid over-pinning transitive choices, because a library must coexist with the applications that install it. Libraries may provide lock files for their own test jobs, but those locks should not be treated as the dependency contract shipped to every downstream consumer."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import re\n\nSPEC = re.compile(r\"(==|>=|<=|~=|!=|>|<)(\\d+(?:\\.\\d+)*)\")\nNAME = re.compile(r\"[A-Za-z0-9][A-Za-z0-9._-]*\")\n\ndef parse_requirement(text):\n    \"\"\"Return (normalized_name, [(operator, version), ...]) or None when malformed.\"\"\"\n    text = text.replace(\" \", \"\")\n    match = NAME.match(text)\n    if not match:\n        return None\n    rest = text[match.end():]\n    specs = []\n    if rest:\n        for part in rest.split(\",\"):\n            found = SPEC.fullmatch(part)\n            if not found:\n                return None\n            specs.append((found.group(1), found.group(2)))\n    return re.sub(r\"[-_.]+\", \"-\", match.group()).lower(), specs\n\nfor text in [\"requests>=2.31,<3\", \"Flask_Login~=0.6\", \"rich\", \"oops>>1\", \"numpy>=1.2.x\"]:\n    print(text.ljust(18), parse_requirement(text))",
+      "title": "Reading a requirement string",
+      "caption": "This helper uses the standard-library `re` module, which is outside this book; treat its internals as a black box. Names are *normalised*: case-insensitive, with runs of `-`, `_` and `.` equal.",
+      "section": "B",
+      "expectedOutput": "requests>=2.31,<3  ('requests', [('>=', '2.31'), ('<', '3')])\nFlask_Login~=0.6   ('flask-login', [('~=', '0.6')])\nrich               ('rich', [])\noops>>1            None\nnumpy>=1.2.x       None"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "pyproject.toml",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Modern Python projects describe themselves in "
+        },
+        {
+          "type": "code",
+          "text": "pyproject.toml"
+        },
+        {
+          "type": "text",
+          "text": ", a TOML file. Its "
+        },
+        {
+          "type": "code",
+          "text": "[project]"
+        },
+        {
+          "type": "text",
+          "text": " table holds the name, version, the Python versions supported ("
+        },
+        {
+          "type": "code",
+          "text": "requires-python"
+        },
+        {
+          "type": "text",
+          "text": "), the "
+        },
+        {
+          "type": "code",
+          "text": "dependencies"
+        },
+        {
+          "type": "text",
+          "text": " list, optional extras, and "
+        },
+        {
+          "type": "code",
+          "text": "[project.scripts]"
+        },
+        {
+          "type": "text",
+          "text": ", which maps command names to functions: this is how the "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " of Chapter 19 becomes an installed command. "
+        },
+        {
+          "type": "code",
+          "text": "[build-system]"
+        },
+        {
+          "type": "text",
+          "text": " says which tool builds the project. The standard library can read TOML with "
+        },
+        {
+          "type": "code",
+          "text": "tomllib"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tomllib\n\nconfig = '''\n[project]\nname = \"colpick\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"requests>=2.31,<3\"]\n\n[project.optional-dependencies]\ntest = [\"pytest>=8\"]\n\n[project.scripts]\ncolpick = \"colpick.cli:main\"\n'''\ndata = tomllib.loads(config)\nproject = data[\"project\"]\nprint(project[\"name\"], project[\"requires-python\"])\nprint(project[\"dependencies\"], project[\"optional-dependencies\"][\"test\"])\nprint(project[\"scripts\"])",
+      "title": "Reading a pyproject.toml",
+      "section": "B",
+      "expectedOutput": "colpick >=3.12\n['requests>=2.31,<3'] ['pytest>=8']\n{'colpick': 'colpick.cli:main'}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Laying out a project",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A widely used layout puts the importable code in a "
+        },
+        {
+          "type": "code",
+          "text": "src"
+        },
+        {
+          "type": "text",
+          "text": " directory, so tests run against the "
+        },
+        {
+          "type": "italic",
+          "text": "installed"
+        },
+        {
+          "type": "text",
+          "text": " package rather than whatever happens to be next to them in the current directory. The tests, documentation and metadata sit beside it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "code": "colpick/\n|-- pyproject.toml          project metadata, dependencies, entry points\n|-- README.md\n|-- .gitignore              ignore .venv/, __pycache__/, build outputs\n|-- src/\n|   `-- colpick/\n|       |-- __init__.py\n|       |-- cli.py          main(argv, stdin, stdout, stderr) -> int\n|       `-- core.py         pure functions, easy to test\n`-- tests/\n    `-- test_core.py        unittest or pytest tests",
+      "title": "A src layout",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "With the environment active, "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip install -e ."
+        },
+        {
+          "type": "text",
+          "text": " performs an "
+        },
+        {
+          "type": "bold",
+          "text": "editable install"
+        },
+        {
+          "type": "text",
+          "text": ": it installs the package's metadata and a link to "
+        },
+        {
+          "type": "code",
+          "text": "src/"
+        },
+        {
+          "type": "text",
+          "text": ", so "
+        },
+        {
+          "type": "code",
+          "text": "import colpick"
+        },
+        {
+          "type": "text",
+          "text": " works from anywhere in that environment and edits take effect immediately. It also creates the command "
+        },
+        {
+          "type": "code",
+          "text": "colpick"
+        },
+        {
+          "type": "text",
+          "text": " from "
+        },
+        {
+          "type": "code",
+          "text": "[project.scripts]"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "python -m unittest"
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 17) then runs against the installed package, and "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip install pytest"
+        },
+        {
+          "type": "text",
+          "text": " adds the popular third-party runner, which also executes "
+        },
+        {
+          "type": "code",
+          "text": "unittest"
+        },
+        {
+          "type": "text",
+          "text": " tests."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Resolving a name, simulated",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The core idea is Chapter 13's search along "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": "; an environment simply changes which directories are on that path. We can model it without touching the disk, as a dictionary of directories and the modules they contain."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "filesystem = {\n    \"/project/src\": {\"colpick\"},\n    \"/project/.venv/lib/site-packages\": {\"requests\", \"utils\"},\n    \"/usr/lib/python3.12\": {\"json\", \"random\"},\n    \"/usr/lib/python3/site-packages\": {\"requests\", \"numpy\"},\n}\n\ndef find(name, search_path):\n    for directory in search_path:\n        if name in filesystem.get(directory, ()):\n            return directory\n    return None\n\ninside_venv = [\"/project/src\", \"/project/.venv/lib/site-packages\", \"/usr/lib/python3.12\"]\noutside = [\"/usr/lib/python3.12\", \"/usr/lib/python3/site-packages\"]\nfor name in (\"colpick\", \"requests\", \"numpy\"):\n    print(name.ljust(8), \"inside:\", find(name, inside_venv), \"| outside:\", find(name, outside))",
+      "title": "Different search paths, different answers",
+      "caption": "Inside the environment `numpy` is *missing*, because the environment's path does not include the global site-packages. That is isolation working, and also the source of 'ModuleNotFoundError after pip install' when the install went to the other place.",
+      "section": "B",
+      "expectedOutput": "colpick  inside: /project/src | outside: None\nrequests inside: /project/.venv/lib/site-packages | outside: /usr/lib/python3/site-packages\nnumpy    inside: None | outside: /usr/lib/python3/site-packages"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "A five-line debugging routine for import problems",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Print "
+        },
+        {
+          "type": "code",
+          "text": "sys.executable"
+        },
+        {
+          "type": "text",
+          "text": " (which Python?), "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": " (where does it look?), "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip --version"
+        },
+        {
+          "type": "text",
+          "text": " (which pip?), "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip show name"
+        },
+        {
+          "type": "text",
+          "text": " (installed where?), and "
+        },
+        {
+          "type": "code",
+          "text": "name.__file__"
+        },
+        {
+          "type": "text",
+          "text": " (which file was actually loaded?). The mismatch is almost always visible in these five answers."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The capstone: Incident Data Toolkit",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The book ends with a substantial project that draws on every module. You build a command-line toolkit, "
+        },
+        {
+          "type": "code",
+          "text": "incident-toolkit"
+        },
+        {
+          "type": "text",
+          "text": ", for an operations team that receives incident data as CSV exports, JSON API payloads and plain log files. The project spec follows; the pieces are named after the chapters you will use. It is a local project: create it in a folder of your own, in a virtual environment."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Milestone",
+        "Deliverable",
+        "Chapters used"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "1. Core functions"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Pure functions that parse and normalise one incident record from a dict; "
+            },
+            {
+              "type": "code",
+              "text": "assert"
+            },
+            {
+              "type": "text",
+              "text": "-checked"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "2, 5, 6, 7"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2. Records and streams"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A frozen dataclass "
+            },
+            {
+              "type": "code",
+              "text": "Incident"
+            },
+            {
+              "type": "text",
+              "text": "; a generator that streams records from a file; an exception hierarchy with clear errors"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "9, 10, 11, 12"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "3. Readers and writers"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Readers for CSV, JSON Lines and log files with explicit encodings; a validating importer reporting row numbers; an atomic report writer"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "13, 14, 15, 16"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "4. Tests and logs"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A "
+            },
+            {
+              "type": "code",
+              "text": "unittest"
+            },
+            {
+              "type": "text",
+              "text": " suite with boundary, error-path and injected-clock tests; logging configured at the entry point only"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "17, 18"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "5. CLI and packaging"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "main(argv, stdin, stdout, stderr) -> int"
+            },
+            {
+              "type": "text",
+              "text": " with "
+            },
+            {
+              "type": "code",
+              "text": "argparse"
+            },
+            {
+              "type": "text",
+              "text": " subcommands ("
+            },
+            {
+              "type": "code",
+              "text": "summary"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "validate"
+            },
+            {
+              "type": "text",
+              "text": "); "
+            },
+            {
+              "type": "code",
+              "text": "pyproject.toml"
+            },
+            {
+              "type": "text",
+              "text": " with a script entry point; an optional enrichment step using an injected HTTP transport with retries"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "19, 20, 21"
+            }
+          ]
+        ]
+      ],
+      "caption": "Each milestone should leave the project runnable and tested.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Acceptance criteria for the finished toolkit: it installs into a fresh virtual environment with "
+        },
+        {
+          "type": "code",
+          "text": "python -m pip install -e ."
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "incident-toolkit --help"
+        },
+        {
+          "type": "text",
+          "text": " documents every command; invalid input produces a message on standard error and a non-zero exit status, with nothing corrupting standard output; "
+        },
+        {
+          "type": "code",
+          "text": "python -m unittest"
+        },
+        {
+          "type": "text",
+          "text": " passes in the environment; no test touches the network or the real clock; and the report file is replaced atomically."
+        },
+        {
+          "type": "text",
+          "text": "Milestone acceptance: M1 has pure parsing and normalized records with explicit tests; M2 streams frozen Incident records and reports domain errors; M3 reads CSV/JSON Lines/log inputs with explicit encodings and writes a validated atomic report; M4 has passing unit tests for boundaries and failures plus entry-point-only logging; M5 has installable argparse commands, a complete pyproject.toml, and reproducible environment setup. The completed project passes the full test suite from a fresh environment, produces only structured stdout and diagnostics on stderr, returns the documented status for success/usage/runtime failure, and uses no real network or clock in tests."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How the interpreter knows it is in an environment",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a Python executable starts, it looks for a "
+        },
+        {
+          "type": "code",
+          "text": "pyvenv.cfg"
+        },
+        {
+          "type": "text",
+          "text": " file in the directory of the executable or its parent. If it finds one, it sets "
+        },
+        {
+          "type": "code",
+          "text": "sys.prefix"
+        },
+        {
+          "type": "text",
+          "text": " to the environment directory and "
+        },
+        {
+          "type": "code",
+          "text": "sys.base_prefix"
+        },
+        {
+          "type": "text",
+          "text": " to the original installation named by the "
+        },
+        {
+          "type": "code",
+          "text": "home"
+        },
+        {
+          "type": "text",
+          "text": " key, and the "
+        },
+        {
+          "type": "code",
+          "text": "site"
+        },
+        {
+          "type": "text",
+          "text": " module adds the environment's site-packages to "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": " instead of the global one (unless "
+        },
+        {
+          "type": "code",
+          "text": "include-system-site-packages"
+        },
+        {
+          "type": "text",
+          "text": " is true). Nothing is copied except the small launcher: the standard library still comes from the base installation, which is why a virtual environment breaks if you delete or upgrade the Python it was created from. Python 3.15 retains this core model; platform-specific layout details remain implementation/version-specific."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every team has a documented way of creating the development environment from the repository: a "
+        },
+        {
+          "type": "code",
+          "text": "pyproject.toml"
+        },
+        {
+          "type": "text",
+          "text": ", a lock file, and a one-line setup command. Continuous integration builds a fresh environment for each run, which is what catches missing dependency declarations. Containers (a topic for later books) are the same idea at the operating-system level. Dependency hygiene (pinning, scanning for known vulnerabilities, updating regularly) is part of everyday maintenance, and the "
+        },
+        {
+          "type": "code",
+          "text": "pyproject.toml"
+        },
+        {
+          "type": "text",
+          "text": " is the file a reviewer reads first to learn what a project is."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-environment-lookup",
+      "title": "Environment lookup",
+      "description": "Two search paths side by side, one with the virtual environment active and one without, with a module name moving along each.",
+      "whatYouAreSeeing": "Pick a module name and watch which directory answers first on each path; toggle activation to see sys.path change.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Two projects share a laptop. Project A needs a library at version 1.x; Project B needs version 2.x, which changed an interface. A developer installs the newer version for B, and A breaks with an ImportError. Later a new colleague cannot run Project A at all because nobody wrote down which versions it used. Both problems have the same root: the packages live in one global place, and the project does not say what it needs.",
+      "Chapter 13 explained that an import searches sys.path. For installed packages the important entry is a directory called site-packages, which belongs to a particular Python installation. pip install requests downloads the package and unpacks it into the site-packages directory of the Python that pip belongs to. Because every project run by that Python sees the same directory, versions collide. The cure is to give each project its own directory.",
+      "A virtual environment is just a directory. python -m venv .venv creates it with a small configuration file pyvenv.cfg, a bin directory (called Scripts on Windows) holding a python that is linked to the base installation, and an empty site-packages for this environment only. When that interpreter starts it reads pyvenv.cfg, notices it is inside an environment, and puts the environment's site-packages on sys.path instead of the global one."
+    ],
+    "whyItExists": "Real projects depend on code written by others, and different projects need different versions of it. Without isolation, installing something for one project breaks another, and no one can reproduce a colleague's setup.",
+    "problemItSolves": "It gives each project its own packages and a written, checkable list of what it needs, so 'works on my machine' becomes 'works from this file on any machine'.",
+    "definitions": [
+      {
+        "term": "virtual environment",
+        "definition": "A directory containing a Python interpreter link, its own site-packages folder and a configuration file, used to isolate one project's installed packages."
+      },
+      {
+        "term": "site-packages",
+        "definition": "The directory where installed third-party packages live; it is on sys.path."
+      },
+      {
+        "term": "pip",
+        "definition": "The standard installer for Python packages, run as python -m pip."
+      },
+      {
+        "term": "version specifier",
+        "definition": "A constraint on acceptable versions, such as >=2.31,<3 or ==1.4.2."
+      },
+      {
+        "term": "pyproject.toml",
+        "definition": "The configuration file that declares a project's metadata, dependencies, entry points and build system."
+      },
+      {
+        "term": "entry point",
+        "definition": "A named command that the installer creates, mapping to a function in your package (such as module:main)."
+      },
+      {
+        "term": "editable install",
+        "definition": "An installation that links to your source directory, so code changes take effect without reinstalling."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "pip install installs for the project.",
+        "reality": "It installs into whichever environment the pip you ran belongs to, which may be the global one. The project does not even have to be involved."
+      },
+      {
+        "myth": "Activating a venv changes how Python works.",
+        "reality": "Activation only puts the environment's bin/Scripts directory first on PATH (and sets a prompt); the isolation comes from the interpreter inside the environment."
+      },
+      {
+        "myth": "A requirements.txt with unpinned names is reproducible.",
+        "reality": "Unpinned names install whatever is newest today. Reproducibility needs exact versions for everything, including indirect dependencies."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Keeps `pyproject.toml` and a lock file in version control so CI and production build exactly the environment developers tested.",
+      "Data engineer: Pins versions of numerical libraries in a project environment so reports are reproducible months later.",
+      "Platform engineer: Reviews dependency declarations for unpinned or conflicting entries in an automated check before every merge, as in this chapter's challenge."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Start the interpreter",
+        "detail": "Python finds pyvenv.cfg next to the executable; if present it sets sys.prefix to the environment.",
+        "step": 1
+      },
+      {
+        "title": "Build sys.path",
+        "detail": "The site module adds the environment's site-packages (and not the global one, by default).",
+        "step": 2
+      },
+      {
+        "title": "Install",
+        "detail": "pip resolves requested packages and their dependencies and unpacks them into the active site-packages, recording metadata.",
+        "step": 3
+      },
+      {
+        "title": "Import",
+        "detail": "The ordinary import system (Chapter 13) searches sys.path, so only packages installed in this environment are found.",
+        "step": 4
+      },
+      {
+        "title": "Entry point",
+        "detail": "An editable install of a project with [project.scripts] creates a command that imports the named function and exits with its return value.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "Virtual environments, site-packages and pip are Python-ecosystem mechanisms rather than language features; they are specified by Python Enhancement Proposals and packaging standards (including PEP 405 for venv, PEP 440 for versions and PEPs 518 and 621 for pyproject.toml). Newer tools (for example uv) implement the same ideas faster and are widely used; their commands differ but the concepts here transfer unchanged. Released Python 3.15 retains the virtual-environment model and also implements PEP 829 package startup configuration; these 3.12/Pyodide examples do not depend on that feature.",
+    "memoryOrStateNote": "The state of an environment is the contents of its site-packages and its configuration file. It is not stored in your project's source files, which is why the project must declare what it needs and why an environment directory is never committed to version control.",
+    "summary": "The internal mechanism progresses through Start the interpreter -> Build sys.path -> Install -> Import -> Entry point."
+  },
+  "visualization": {
+    "id": "pyf-viz-environment-lookup",
+    "title": "Environment lookup",
+    "description": "Two search paths side by side, one with the virtual environment active and one without, with a module name moving along each.",
+    "whatYouAreSeeing": "Pick a module name and watch which directory answers first on each path; toggle activation to see sys.path change."
+  },
+  "assets": [
+    {
+      "id": "pyf20-diagram",
+      "relativePath": "assets/pyf-20-environments-project-layout.svg",
+      "altText": "Creating a venv, activating it, installing packages into it, and importing them from its site-packages.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Environments, Dependencies, and Project Layout diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Resolution and configuration simulator",
+    "instructions": "This is a browser simulation of what a virtual environment changes: it models `sys.path` search over a pretend filesystem and reads a `pyproject.toml` with `tomllib`. It creates no environment and installs nothing on your computer. Run it, try the tweaks, then do the real steps with the local guide.",
+    "runtime": "wsl-local",
+    "starterCode": "import tomllib\n\nfilesystem = {\n    \"/project/src\": {\"colpick\"},\n    \"/project/.venv/lib/site-packages\": {\"requests\", \"utils\"},\n    \"/usr/lib/python3.12\": {\"json\", \"random\"},\n    \"/usr/lib/python3/site-packages\": {\"requests\", \"numpy\", \"utils\"},\n}\n\ndef find(name, search_path):\n    for directory in search_path:\n        if name in filesystem.get(directory, ()):\n            return directory\n    return None\n\ninside_venv = [\"/project/src\", \"/project/.venv/lib/site-packages\", \"/usr/lib/python3.12\"]\noutside = [\"/usr/lib/python3.12\", \"/usr/lib/python3/site-packages\"]\nfor name in (\"colpick\", \"requests\", \"numpy\", \"utils\", \"json\"):\n    print(name.ljust(9), \"inside:\", find(name, inside_venv), \"| outside:\", find(name, outside))\n\nconfig = '''\n[project]\nname = \"demo\"\nversion = \"0.1.0\"\ndependencies = [\"requests>=2.31\", \"rich\"]\n'''\nproject = tomllib.loads(config)[\"project\"]\nprint(project[\"name\"], project[\"dependencies\"])\nprint(\"missing requires-python:\", \"requires-python\" not in project)",
+    "suggestedTweaks": [
+      "Add `\"/project\"` containing `\"json\"` to the front of `inside_venv` (as `\"/project\"` mapped to `{\"json\"}` in `filesystem`). Which `json` is found inside, and what is this called in Chapter 13?",
+      "Install `numpy` 'into the environment' by adding it to the venv site-packages entry. How does the 'inside' answer change, and what did the global installation have to do with it?",
+      "Make the `config` TOML invalid by deleting the closing bracket of the dependencies list and catch `tomllib.TOMLDecodeError`. What message does it give?"
+    ],
+    "whyItHappens": "Inside the environment the search path lists the project's own directories and the environment's site-packages first, and does not include the global site-packages, so numpy is unreachable until it is installed there. A local file with a standard-library name placed first wins, which is the shadowing problem. TOML is parsed strictly, so a syntax slip raises an error with a position.",
+    "localGuide": {
+      "environmentLabel": "WSL2 Ubuntu bash, and Windows PowerShell (Python 3.12 or newer)",
+      "filename": "setup_env.sh",
+      "terminalCommands": [
+        "python3 -m venv .venv",
+        "source .venv/bin/activate",
+        "python -c \"import sys; print(sys.prefix != sys.base_prefix)\"",
+        "python -m pip install --upgrade pip",
+        "python -m pip install pytest",
+        "python -m pip freeze",
+        "python -m pytest -q",
+        "deactivate",
+        "py -3.12 -m venv .venv",
+        ".venv\\Scripts\\Activate.ps1",
+        ".venv\\Scripts\\python.exe -m pip list"
+      ],
+      "comparisonNote": "Run the first group of commands in WSL2 bash and the second group in PowerShell, each in a scratch folder. The browser simulation changed nothing on your machine; these commands create real directories and install real packages. Do not commit `.venv/` to version control: list it in `.gitignore`."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf20-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Two directories each contain a module `cfg.py`. Which value is printed?",
+      "hints": [
+        "Which directory comes first in the list after the insertion?",
+        "The first match along `sys.path` wins."
+      ],
+      "explanation": "`sys.path[:0] = [b, a]` puts `b` before `a`, so `cfg` is found in `b` first and the search stops there.",
+      "codeSnippet": "import sys, tempfile, pathlib\na = pathlib.Path(tempfile.mkdtemp())\nb = pathlib.Path(tempfile.mkdtemp())\n(a / \"cfg.py\").write_text(\"WHO = 'a'\\n\")\n(b / \"cfg.py\").write_text(\"WHO = 'b'\\n\")\nsys.path[:0] = [str(b), str(a)]\nimport cfg\nprint(cfg.WHO)",
+      "options": [
+        "a",
+        "b",
+        "ab",
+        "ImportError"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: Two directories each contain a module `cfg.py`"
+    },
+    {
+      "id": "pyf20-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each symptom with its most likely cause.",
+      "hints": [
+        "Which cases are about *which interpreter* ran? Which are about *which file* was found?",
+        "Use `sys.executable` and `module.__file__` to tell the cases apart."
+      ],
+      "explanation": "Most environment problems are mismatches between the interpreter used to install, the one used to run, and the directories on its search path. Shadowing is the same search rule biting from inside the project.",
+      "matchingPairs": [
+        {
+          "id": "a",
+          "left": "ModuleNotFoundError right after a successful pip install",
+          "right": "pip belongs to a different Python or environment than the one running the script"
+        },
+        {
+          "id": "b",
+          "left": "The program works in the terminal but not from the editor's Run button",
+          "right": "The editor is using a different interpreter than the activated environment"
+        },
+        {
+          "id": "c",
+          "left": "Calling a standard-library function raises AttributeError",
+          "right": "A local file such as random.py is shadowing the standard module"
+        },
+        {
+          "id": "d",
+          "left": "Installing a library for one project breaks another",
+          "right": "Both projects share a single global site-packages"
+        }
+      ],
+      "title": "Practice 2: Match each symptom with its most likely cause"
+    },
+    {
+      "id": "pyf20-p3",
+      "kind": "practical-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "rubric-self",
+      "prompt": "Create a real virtual environment on your machine and prove it is isolated. In a scratch folder: create `.venv`, activate it (or call its Python directly), install `pytest` and run it, then show that the global Python cannot import it.",
+      "hints": [
+        "The steps are the table in this chapter. Use PowerShell equivalents on Windows.",
+        "If an import fails, run the five-line debugging routine and compare `sys.executable` in each case.",
+        "Do the isolation check last: after `deactivate`, the global interpreter should not see the environment's packages."
+      ],
+      "explanation": "Isolation is something you demonstrate, not assume. The activation prefix changes, the package appears only in the environment's listing, and the global interpreter cannot import it. The browser cannot create environments, so this item is a self-checked local checklist.",
+      "checklistCriteria": [
+        "I created the environment with `python -m venv .venv` (using Python 3.12 or newer) and listed its folder to find `pyvenv.cfg` and `bin` or `Scripts`. (criterion create; required)",
+        "I activated it (or used its python directly) and confirmed that `sys.prefix != sys.base_prefix` prints True. (criterion active; required)",
+        "I installed pytest with `python -m pip install pytest` and saw it in `python -m pip freeze`. (criterion install; required)",
+        "I deactivated and confirmed `python -c \"import pytest\"` fails with the global Python (or that `pip list` there does not show it). (criterion isolated; required)",
+        "I wrote a `.gitignore` containing `.venv/` and `__pycache__/`. (criterion ignore; required)"
+      ],
+      "localCommands": [
+        "python3 -m venv .venv",
+        "source .venv/bin/activate",
+        "python -c \"import sys; print(sys.prefix != sys.base_prefix)\"",
+        "python -m pip install pytest",
+        "python -m pip freeze",
+        "deactivate",
+        "python3 -c \"import pytest\""
+      ],
+      "title": "Practice 3: Create a real virtual environment on your machine and prove it is isolated"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ModuleNotFoundError: No module named 'x' after `pip install x`",
+      "cause": "pip belongs to a different Python or environment than the interpreter that runs the script.",
+      "fix": "Use `python -m pip install x` with the very interpreter that runs the code; compare `sys.executable` and `python -m pip --version`."
+    },
+    {
+      "symptom": "The activation script cannot be loaded on Windows PowerShell",
+      "cause": "The execution policy blocks running scripts.",
+      "fix": "Call the environment's python directly (`.venv\\Scripts\\python.exe`), or adjust the execution policy for your user as your organisation permits."
+    },
+    {
+      "symptom": "`pip install -r requirements.txt` installs different versions on another machine",
+      "cause": "The requirements are unpinned or only list direct dependencies.",
+      "fix": "Pin exact versions (`pip freeze`) for deployments, or use a lock file tool; keep declared ranges in pyproject.toml."
+    },
+    {
+      "symptom": "The venv stops working after a Python upgrade",
+      "cause": "The environment links to the base interpreter it was created from.",
+      "fix": "Delete and recreate it from the project's declared dependencies; never edit environments by hand."
+    },
+    {
+      "symptom": "The repository is huge or contains .venv",
+      "cause": "The environment directory was committed.",
+      "fix": "Add `.venv/` to `.gitignore`, remove it from the index, and document the setup command in the README."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Keeps `pyproject.toml` and a lock file in version control so CI and production build exactly the environment developers tested."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Pins versions of numerical libraries in a project environment so reports are reproducible months later."
+      },
+      {
+        "role": "Platform engineer",
+        "scenario": "Reviews dependency declarations for unpinned or conflicting entries in an automated check before every merge, as in this chapter's challenge."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain how an environment changes the import search path, create and use a virtual environment, read and review a pyproject.toml, and diagnose environment mismatches.",
+    "questions": [
+      {
+        "id": "pyf20-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "What is a virtual environment, physically?",
+        "hints": [
+          "What does the interpreter read to know it is inside an environment?",
+          "What does activation actually change?"
+        ],
+        "explanation": "The environment is a directory with configuration, a launcher and its own site-packages. The standard library still comes from the base installation. Activation is a convenience that adjusts PATH.",
+        "options": [
+          "A copy of the entire Python installation including the standard library.",
+          "A directory with a pyvenv.cfg file, a launcher for the base interpreter and its own site-packages; activation only changes PATH.",
+          "A running background process that isolates packages.",
+          "A Docker container."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: What is a virtual environment, physically"
+      },
+      {
+        "id": "pyf20-q2",
+        "kind": "ordering",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Put the steps of starting a new project in a fresh environment in order.",
+        "hints": [
+          "The environment must exist before anything can be installed into it.",
+          "Install before you run anything that imports the packages."
+        ],
+        "explanation": "Create, activate, install, run. Installing before activating would put the packages in the wrong environment.",
+        "orderingItems": [
+          {
+            "id": "run",
+            "text": "Run the tests or the tool"
+          },
+          {
+            "id": "inst",
+            "text": "Install the dependencies into the environment"
+          },
+          {
+            "id": "mk",
+            "text": "Create the virtual environment"
+          },
+          {
+            "id": "act",
+            "text": "Activate it (or call its python directly)"
+          }
+        ],
+        "correctOrder": [
+          "mk",
+          "act",
+          "inst",
+          "run"
+        ],
+        "title": "Assessment 2: Put the steps of starting a new project in a fresh environment in order"
+      }
+    ],
+    "practice": [
+      {
+        "id": "pyf20-p3",
+        "kind": "code-challenge",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Write `review_project(layout, pyproject_text)`. `layout` is a set of repository-relative paths; `pyproject_text` is TOML text. Return a sorted list of review findings: `missing .gitignore` if `.gitignore` is absent; `missing src layout` if no path starts with `src/`; `missing lock file` if neither `uv.lock`, `poetry.lock`, nor `requirements.lock` exists for an application project; `missing test directory` if no path starts with `tests/`; `missing entry point` if `[project.scripts]` is absent or empty; `missing requires-python` if `[project]` lacks `requires-python`. Application status is inferred only when `[project]` contains `dependencies` and not `[build-system]`; otherwise do not require a lock file.",
+        "hints": [
+          "Parse TOML first and inspect only stable path prefixes.",
+          "An application here is defined by the exercise rules, not guessed from a package name.",
+          "Use a set and sorted() for deterministic findings."
+        ],
+        "explanation": "This review accepts multiple valid layouts: it flags missing evidence rather than a preferred folder name. A lock file is required only in the explicitly defined application case; libraries and buildable packages are not automatically penalized.",
+        "starterCode": "import tomllib\n\ndef review_project(layout, pyproject_text):\n    pass",
+        "pythonTestHarness": "good = '''\n[project]\nname = \"demo\"\nversion = \"1.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"requests\"]\n[project.scripts]\ndemo = \"demo.cli:main\"\n'''\nlayout = {\".gitignore\", \"src/demo/cli.py\", \"tests/test_cli.py\", \"requirements.lock\", \"pyproject.toml\"}\nassert review_project(layout, good) == []\n\nbad_layout = {\"demo.py\", \"pyproject.toml\"}\nbad_config = '''\n[project]\nname = \"demo\"\ndependencies = [\"requests\"]\n'''\nassert review_project(bad_layout, bad_config) == [\n    \"missing .gitignore\", \"missing entry point\", \"missing lock file\",\n    \"missing requires-python\", \"missing src layout\", \"missing test directory\"\n]\n\nlibrary = '''\n[build-system]\nrequires = [\"setuptools\"]\n[project]\nname = \"demo\"\nrequires-python = \">=3.12\"\ndependencies = [\"requests>=2\"]\n'''\nassert review_project({\".gitignore\", \"src/demo/__init__.py\", \"tests/test_demo.py\"}, library) == [\"missing entry point\"]",
+        "solutionCode": "import tomllib\n\ndef review_project(layout, pyproject_text):\n    data = tomllib.loads(pyproject_text)\n    project = data.get(\"project\", {})\n    findings = set()\n    if \".gitignore\" not in layout:\n        findings.add(\"missing .gitignore\")\n    if not any(path.startswith(\"src/\") for path in layout):\n        findings.add(\"missing src layout\")\n    if not any(path.startswith(\"tests/\") for path in layout):\n        findings.add(\"missing test directory\")\n    scripts = project.get(\"scripts\", {})\n    if not scripts:\n        findings.add(\"missing entry point\")\n    if \"requires-python\" not in project:\n        findings.add(\"missing requires-python\")\n    is_application = \"dependencies\" in project and \"build-system\" not in data\n    locks = {\"uv.lock\", \"poetry.lock\", \"requirements.lock\"}\n    if is_application and locks.isdisjoint(layout):\n        findings.add(\"missing lock file\")\n    return sorted(findings)",
+        "timeoutMs": 8000,
+        "title": "Practice 3: Review a project layout and dependency configuration"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf20-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `check_project_config(pyproject_text)`, which reviews a `pyproject.toml` and returns a sorted list of unique problem strings (an empty list means no problems). Use `tomllib`. This exercise deliberately provides a limited teaching parser, not a full PEP 508 parser. Rules: invalid TOML returns `[\"invalid TOML\"]`; no `[project]` table returns `[\"missing [project] table\"]`; otherwise report `project.name is required` (missing or empty), `project.version is required` (missing and not listed in `dynamic`), `project.requires-python is required`; for each entry in `dependencies`, use the provided `parse_requirement`: `malformed dependency: <repr of the original string>` if it returns `None`, `unpinned dependency: <name>` if it has no version specifiers; for a name that appears more than once report `duplicate dependency: <name>`, and also `conflicting pins: <name>` if the repeats contain different `==` versions; for each entry of `[project.scripts]` whose value is not of the form `module:function` (dotted identifier, colon, identifier) report `bad entry point: <key>`. Names are the normalised names from `parse_requirement`.",
+      "hints": [
+        "Parse first and return early for invalid TOML or a missing table; then collect problems in a set so duplicates cannot appear twice.",
+        "Group the parsed requirements by normalised name: a name seen twice is a duplicate; collect the `==` versions among the repeats to find conflicts.",
+        "An entry point is valid when it has exactly one colon, a function part that is an identifier, and a module part whose dot-separated pieces are identifiers (`str.isidentifier`)."
+      ],
+      "explanation": "A configuration checker is a small program over data: parse, then apply rules, then report. Using sets avoids repeated messages; grouping by normalised name is what makes `Requests` and `requests` the same dependency. The supplied parser intentionally covers only a small numeric-specifier subset. Real projects should use a maintained PEP 508 implementation for extras, markers, direct references, wildcards, and the full PEP 440 version grammar.",
+      "starterCode": "import tomllib\nimport re\n\nSPEC = re.compile(r\"(==|>=|<=|~=|!=|>|<)(\\d+(?:\\.\\d+)*)\")\nNAME = re.compile(r\"[A-Za-z0-9][A-Za-z0-9._-]*\")\n\ndef parse_requirement(text):\n    \"\"\"Return (normalized_name, [(operator, version), ...]) or None when malformed.\"\"\"\n    text = text.replace(\" \", \"\")\n    match = NAME.match(text)\n    if not match:\n        return None\n    rest = text[match.end():]\n    specs = []\n    if rest:\n        for part in rest.split(\",\"):\n            found = SPEC.fullmatch(part)\n            if not found:\n                return None\n            specs.append((found.group(1), found.group(2)))\n    return re.sub(r\"[-_.]+\", \"-\", match.group()).lower(), specs\n\ndef check_project_config(pyproject_text):\n    pass",
+      "pythonTestHarness": "good = '''\n[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"requests>=2.31,<3\", \"rich==13.7.1\", \"Flask_Login~=0.6\"]\n\n[project.scripts]\ndemo = \"demo.cli:main\"\n'''\nassert check_project_config(good) == []\n\nbad = '''\n[project]\nname = \"\"\ndependencies = [\"requests\", \"Requests>=2\", \"rich==1.0\", \"rich==2.0\", \"oops>>1\", \"numpy>=1.2.x\"]\n\n[project.scripts]\na = \"demo.cli\"\nb = \"demo.cli:main\"\nc = \"1bad:main\"\n'''\nexpected = [\n    \"bad entry point: a\",\n    \"bad entry point: c\",\n    \"conflicting pins: rich\",\n    \"duplicate dependency: requests\",\n    \"duplicate dependency: rich\",\n    \"malformed dependency: 'numpy>=1.2.x'\",\n    \"malformed dependency: 'oops>>1'\",\n    \"project.name is required\",\n    \"project.requires-python is required\",\n    \"project.version is required\",\n    \"unpinned dependency: requests\",\n]\ngot = check_project_config(bad)\nassert got == expected, got\n\ndynamic = '''\n[project]\nname = \"x\"\ndynamic = [\"version\"]\nrequires-python = \">=3.12\"\n'''\nassert check_project_config(dynamic) == []\nassert check_project_config(\"[project\") == [\"invalid TOML\"]\nassert check_project_config(\"[tool.x]\\na = 1\\n\") == [\"missing [project] table\"]\nsame = '''\n[project]\nname = \"x\"\nversion = \"1\"\nrequires-python = \">=3.12\"\ndependencies = [\"pkg==1.0\", \"PKG==1.0\"]\n'''\nassert check_project_config(same) == [\"duplicate dependency: pkg\"]\nonly = '''\n[project]\nname = \"x\"\nversion = \"1\"\nrequires-python = \">=3.12\"\ndependencies = [\"a-b_c.d>=1\", \"tool\"]\n'''\nassert check_project_config(only) == [\"unpinned dependency: tool\"]",
+      "solutionCode": "import tomllib\nimport re\n\nSPEC = re.compile(r\"(==|>=|<=|~=|!=|>|<)(\\d+(?:\\.\\d+)*)\")\nNAME = re.compile(r\"[A-Za-z0-9][A-Za-z0-9._-]*\")\n\ndef parse_requirement(text):\n    \"\"\"Return (normalized_name, [(operator, version), ...]) or None when malformed.\"\"\"\n    text = text.replace(\" \", \"\")\n    match = NAME.match(text)\n    if not match:\n        return None\n    rest = text[match.end():]\n    specs = []\n    if rest:\n        for part in rest.split(\",\"):\n            found = SPEC.fullmatch(part)\n            if not found:\n                return None\n            specs.append((found.group(1), found.group(2)))\n    return re.sub(r\"[-_.]+\", \"-\", match.group()).lower(), specs\n\ndef check_project_config(pyproject_text):\n    try:\n        data = tomllib.loads(pyproject_text)\n    except tomllib.TOMLDecodeError:\n        return [\"invalid TOML\"]\n    project = data.get(\"project\")\n    if not isinstance(project, dict):\n        return [\"missing [project] table\"]\n    problems = set()\n    name = project.get(\"name\")\n    if not isinstance(name, str) or not name.strip():\n        problems.add(\"project.name is required\")\n    if \"version\" not in project and \"version\" not in project.get(\"dynamic\", []):\n        problems.add(\"project.version is required\")\n    if \"requires-python\" not in project:\n        problems.add(\"project.requires-python is required\")\n    seen = {}\n    for dep in project.get(\"dependencies\", []):\n        parsed = parse_requirement(dep) if isinstance(dep, str) else None\n        if parsed is None:\n            problems.add(\"malformed dependency: \" + repr(dep))\n            continue\n        dep_name, specs = parsed\n        if not specs:\n            problems.add(\"unpinned dependency: \" + dep_name)\n        seen.setdefault(dep_name, []).append(specs)\n    for dep_name, spec_lists in seen.items():\n        if len(spec_lists) > 1:\n            problems.add(\"duplicate dependency: \" + dep_name)\n            pins = {version for specs in spec_lists for op, version in specs if op == \"==\"}\n            if len(pins) > 1:\n                problems.add(\"conflicting pins: \" + dep_name)\n    for key, target in project.get(\"scripts\", {}).items():\n        ok = isinstance(target, str) and target.count(\":\") == 1\n        if ok:\n            module, function = target.split(\":\")\n            ok = function.isidentifier() and all(part.isidentifier() for part in module.split(\".\"))\n        if not ok:\n            problems.add(\"bad entry point: \" + key)\n    return sorted(problems)",
+      "timeoutMs": 10000,
+      "title": "Mastery: Write `check_project_config(pyproject_text)`, which reviews a `pyproject.toml` and re..."
+    }
+  },
+  "lifecycleStatus": "draft"
+}

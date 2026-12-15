@@ -1,0 +1,1290 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-17-testing",
+  "slug": "testing",
+  "bookId": "python",
+  "moduleId": "pyf-m5-engineering-practice",
+  "moduleTitle": "Engineering Practice and Integration",
+  "order": 17,
+  "week": 12,
+  "title": "Testing",
+  "shortDescription": "Tests as executable specifications: assert and unittest, test design from boundaries and equivalence classes, isolation and determinism, test doubles and dependency injection, and judging a test suite by the bugs it catches.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-12-inheritance-data-model",
+    "pyf-13-modules-imports-packages"
+  ],
+  "prerequisiteConcepts": [
+    "Exceptions and assert (Chapter 9)",
+    "Classes and inheritance (Chapters 11 and 12)",
+    "Modules and imports (Chapter 13)"
+  ],
+  "relatedChapters": [
+    "pyf-18-debugging-logging",
+    "pyf-20-environments-project-layout",
+    "pyf-21-http-web-apis"
+  ],
+  "keywords": [
+    "unittest",
+    "TestCase",
+    "assert",
+    "test double",
+    "mock",
+    "dependency injection",
+    "fixture",
+    "boundary",
+    "equivalence class",
+    "TDD",
+    "coverage",
+    "flaky test"
+  ],
+  "objectives": [
+    "Write unittest cases with fixtures, assertRaises and subTest.",
+    "Derive boundary and equivalence-class test cases from a specification.",
+    "Diagnose order dependence, shared state and time- or randomness-based flakiness.",
+    "Judge a test suite by its ability to detect seeded bugs, not by its line coverage."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf17-obj-1",
+      "statement": "Write unittest cases with fixtures, assertRaises and subTest.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf17-q2"
+      ]
+    },
+    {
+      "id": "pyf17-obj-2",
+      "statement": "Derive boundary and equivalence-class test cases from a specification.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf17-p1",
+        "pyf17-p3",
+        "pyf17-mastery"
+      ]
+    },
+    {
+      "id": "pyf17-obj-3",
+      "statement": "Diagnose order dependence, shared state and time- or randomness-based flakiness.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf17-p2",
+        "pyf17-q2"
+      ]
+    },
+    {
+      "id": "pyf17-obj-4",
+      "statement": "Judge a test suite by its ability to detect seeded bugs, not by its line coverage.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf17-p1",
+        "pyf17-p3",
+        "pyf17-q1",
+        "pyf17-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-17-testing",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The refactor that shipped a regression",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A team simplifies a function that builds URL slugs for blog posts. The change is small and the code review looks fine. Two days later customers report that posts with punctuation in the title have broken links. No test covered punctuation. A single, six-line test would have failed the moment the change was made. Testing is not bureaucracy; it is the cheapest way yet found to make changes safely."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The simplest test: assert",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "You met "
+        },
+        {
+          "type": "code",
+          "text": "assert"
+        },
+        {
+          "type": "text",
+          "text": " in Chapter 5. In a test, an assertion states what must be true, and an "
+        },
+        {
+          "type": "code",
+          "text": "AssertionError"
+        },
+        {
+          "type": "text",
+          "text": " is a failure. Here is a function and its first checks."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def slugify(title):\n    out = []\n    for ch in title.lower():\n        if ch.isalnum():\n            out.append(ch)\n        elif out and out[-1] != \"-\":\n            out.append(\"-\")\n    return \"\".join(out).strip(\"-\")\n\nassert slugify(\"Hello, World!\") == \"hello-world\"\nassert slugify(\"  Many   spaces \") == \"many-spaces\"\nassert slugify(\"\") == \"\"\nassert slugify(\"---\") == \"\"\nassert slugify(\"Python 3.12\") == \"python-3-12\"\nprint(\"all checks passed\")",
+      "title": "A function and checks",
+      "caption": "This is also how Engineering Lab's own exercise harnesses work: your code is run, then plain `assert` statements check it.",
+      "section": "B",
+      "expectedOutput": "all checks passed"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Bare asserts are fine for small cases but stop at the first failure and give little context. They are also removed when Python runs with the "
+        },
+        {
+          "type": "code",
+          "text": "-O"
+        },
+        {
+          "type": "text",
+          "text": " option, so never put application logic in an assert. A test framework runs many checks, reports all failures, isolates them from each other and can be run from the command line."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "unittest",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The standard library's "
+        },
+        {
+          "type": "code",
+          "text": "unittest"
+        },
+        {
+          "type": "text",
+          "text": " organises tests as methods of a class derived from "
+        },
+        {
+          "type": "code",
+          "text": "unittest.TestCase"
+        },
+        {
+          "type": "text",
+          "text": ". Methods whose names begin with "
+        },
+        {
+          "type": "code",
+          "text": "test"
+        },
+        {
+          "type": "text",
+          "text": " are discovered and run, each independently. "
+        },
+        {
+          "type": "code",
+          "text": "TestCase"
+        },
+        {
+          "type": "text",
+          "text": " supplies assertion methods ("
+        },
+        {
+          "type": "code",
+          "text": "assertEqual"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "assertTrue"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "assertIn"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "assertAlmostEqual"
+        },
+        {
+          "type": "text",
+          "text": ", ...) that print helpful messages, and "
+        },
+        {
+          "type": "code",
+          "text": "assertRaises"
+        },
+        {
+          "type": "text",
+          "text": " as a context manager for exceptions (Chapter 9). "
+        },
+        {
+          "type": "code",
+          "text": "setUp"
+        },
+        {
+          "type": "text",
+          "text": " runs before each test and "
+        },
+        {
+          "type": "code",
+          "text": "tearDown"
+        },
+        {
+          "type": "text",
+          "text": " after it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, unittest\n\ndef run(case):\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)\n    return unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)\n\ndef slugify(title):\n    out = []\n    for ch in title.lower():\n        if ch.isalnum():\n            out.append(ch)\n        elif out and out[-1] != \"-\":\n            out.append(\"-\")\n    return \"\".join(out).strip(\"-\")\n\nclass SlugifyTests(unittest.TestCase):\n    def test_punctuation_is_removed(self):\n        self.assertEqual(slugify(\"Hello, World!\"), \"hello-world\")\n\n    def test_empty_string(self):\n        self.assertEqual(slugify(\"\"), \"\")\n\n    def test_boundaries_with_many_spacers(self):\n        for text, expected in [(\"  a  \", \"a\"), (\"a--b\", \"a-b\"), (\"--\", \"\")]:\n            with self.subTest(text=text):\n                self.assertEqual(slugify(text), expected)\n\n    def test_none_is_rejected(self):\n        with self.assertRaises(AttributeError):\n            slugify(None)\n\nresult = run(SlugifyTests)\nprint(result.testsRun, len(result.failures), len(result.errors), result.wasSuccessful())",
+      "title": "A TestCase",
+      "caption": "`subTest` reports each case separately inside one test method. The helper `run` executes the case and returns a result object (the usual command is `python -m unittest`).",
+      "section": "B",
+      "expectedOutput": "4 0 0 True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a test fails, the report shows which assertion and the values involved. Here the function is deliberately wrong."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, unittest\n\ndef run(case):\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)\n    return unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)\n\ndef add(a, b):\n    return a - b\n\nclass AddTests(unittest.TestCase):\n    def test_zero(self):\n        self.assertEqual(add(0, 0), 0)\n\n    def test_positive(self):\n        self.assertEqual(add(2, 3), 5)\n\nresult = run(AddTests)\nprint(result.testsRun, len(result.failures))\nprint(result.failures[0][1].strip().splitlines()[-1])",
+      "title": "A failing test says what it saw",
+      "section": "B",
+      "expectedOutput": "2 1\nAssertionError: -1 != 5"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Designing test cases",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Where do cases come from? From the "
+        },
+        {
+          "type": "italic",
+          "text": "specification"
+        },
+        {
+          "type": "text",
+          "text": ", not from the code. Two techniques give most of the value. "
+        },
+        {
+          "type": "bold",
+          "text": "Equivalence classes"
+        },
+        {
+          "type": "text",
+          "text": ": inputs that the specification treats alike need one representative each (an ordinary title, an empty title, a title with punctuation). "
+        },
+        {
+          "type": "bold",
+          "text": "Boundaries"
+        },
+        {
+          "type": "text",
+          "text": ": bugs cluster at the edges of classes, so test the first and last valid value and the first invalid one (0, 1, the maximum, one past the maximum, empty, a single item). Add the unexpected: "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ", a very long input, Unicode, duplicates."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Specification fragment",
+        "Equivalence classes",
+        "Boundary cases"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Age is an integer from 0 to 150"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "negative, valid, too large, not an integer"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "-1, 0, 150, 151"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Return the first n items"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "n = 0, n within length, n larger than length"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "0, 1, len, len+1, empty input"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Slug of a title"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "letters, digits, punctuation, spaces, empty"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "only punctuation, leading/trailing separators"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Structure each test as "
+        },
+        {
+          "type": "bold",
+          "text": "arrange, act, assert"
+        },
+        {
+          "type": "text",
+          "text": ": set up the input, call the code once, check one behaviour. A test with one reason to fail tells you what broke."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Isolation and determinism",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A test must give the same result every time and must not depend on other tests. Four things make tests flaky: "
+        },
+        {
+          "type": "bold",
+          "text": "shared state"
+        },
+        {
+          "type": "text",
+          "text": " (module-level lists, class attributes, files left behind), "
+        },
+        {
+          "type": "bold",
+          "text": "order dependence"
+        },
+        {
+          "type": "text",
+          "text": " (test B passes only after test A ran), "
+        },
+        {
+          "type": "bold",
+          "text": "the clock"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "bold",
+          "text": "randomness"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "bold",
+          "text": "the network"
+        },
+        {
+          "type": "text",
+          "text": ". The cures are the same as for good design: create fresh state in "
+        },
+        {
+          "type": "code",
+          "text": "setUp"
+        },
+        {
+          "type": "text",
+          "text": " or inside the test, use temporary directories (Chapter 15), seed random generators ("
+        },
+        {
+          "type": "code",
+          "text": "random.Random(42)"
+        },
+        {
+          "type": "text",
+          "text": "), and "
+        },
+        {
+          "type": "italic",
+          "text": "inject"
+        },
+        {
+          "type": "text",
+          "text": " the dependency instead of reaching for a global."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Test doubles and dependency injection",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Suppose a function decides whether a token has expired by calling "
+        },
+        {
+          "type": "code",
+          "text": "time.time()"
+        },
+        {
+          "type": "text",
+          "text": " itself. To test the boundary you would have to wait. If instead the current time is a parameter, with the real clock as the default, the test supplies any time it likes. This is "
+        },
+        {
+          "type": "bold",
+          "text": "dependency injection"
+        },
+        {
+          "type": "text",
+          "text": ", and the injected stand-in is a "
+        },
+        {
+          "type": "bold",
+          "text": "test double"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io, unittest\n\ndef run(case):\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)\n    return unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)\n\nimport time\n\ndef is_expired(created_at, ttl, now=None):\n    if now is None:\n        now = time.time()\n    return now - created_at > ttl\n\nclass ExpiryTests(unittest.TestCase):\n    def test_boundary_is_not_expired(self):\n        self.assertFalse(is_expired(100, 10, now=110))\n\n    def test_one_past_is_expired(self):\n        self.assertTrue(is_expired(100, 10, now=111))\n\n    def test_real_clock_default(self):\n        self.assertTrue(is_expired(time.time() - 1000, 10))\n\nprint(run(ExpiryTests).wasSuccessful())",
+      "title": "Injecting the clock",
+      "section": "B",
+      "expectedOutput": "True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "For dependencies that are objects (an HTTP client, a database connection), "
+        },
+        {
+          "type": "code",
+          "text": "unittest.mock.Mock"
+        },
+        {
+          "type": "text",
+          "text": " creates a configurable stand-in that records how it was called."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from unittest.mock import Mock\n\ndef notify(user, sender):\n    if user[\"email\"]:\n        sender.send(user[\"email\"], \"welcome\")\n        return True\n    return False\n\nsender = Mock()\nprint(notify({\"email\": \"a@b.co\"}, sender), notify({\"email\": \"\"}, sender))\nsender.send.assert_called_once_with(\"a@b.co\", \"welcome\")\nprint(sender.send.call_count)",
+      "title": "A mock records calls",
+      "caption": "No e-mail was sent: the `Mock` stood in for the real sender, and the test verified the interaction.",
+      "section": "B",
+      "expectedOutput": "True False\n1"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Testing file and I/O code",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Do not let tests touch the real filesystem outside a temporary directory, and prefer in-memory substitutes: "
+        },
+        {
+          "type": "code",
+          "text": "io.StringIO"
+        },
+        {
+          "type": "text",
+          "text": " for text streams, "
+        },
+        {
+          "type": "code",
+          "text": "tempfile.TemporaryDirectory"
+        },
+        {
+          "type": "text",
+          "text": " for files. Functions that accept a file-like object or a path (rather than opening a hard-coded location) are testable."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How good is a suite? Seeded bugs, not coverage",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Coverage"
+        },
+        {
+          "type": "text",
+          "text": " tools report which lines ran during the tests. It is useful for finding code that nothing exercises, but it cannot tell you whether anything "
+        },
+        {
+          "type": "italic",
+          "text": "checked"
+        },
+        {
+          "type": "text",
+          "text": " the results. A test with no assertions can reach 100% coverage and catch nothing."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def discount(price, member):\n    if member:\n        return price * 90 // 100\n    return price\n\ndef test_with_no_assertions():\n    discount(100, True)\n    discount(100, False)\n\ntest_with_no_assertions()\nprint(\"every line ran; nothing was checked\")",
+      "title": "Full coverage, zero checking",
+      "section": "B",
+      "expectedOutput": "every line ran; nothing was checked"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A better question is: "
+        },
+        {
+          "type": "italic",
+          "text": "if I introduced a plausible bug, would a test fail?"
+        },
+        {
+          "type": "text",
+          "text": " The idea of "
+        },
+        {
+          "type": "bold",
+          "text": "mutation testing"
+        },
+        {
+          "type": "text",
+          "text": " is to make small deliberate changes (flip "
+        },
+        {
+          "type": "code",
+          "text": "<"
+        },
+        {
+          "type": "text",
+          "text": " to "
+        },
+        {
+          "type": "code",
+          "text": "<="
+        },
+        {
+          "type": "text",
+          "text": ", drop a branch, change a constant) and see whether the suite notices. A mutant the tests cannot tell from the original reveals a missing test. The mastery challenge of this chapter grades your tests exactly this way: they must pass on the correct function and fail on each of a set of broken ones."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Choose unit, integration, or boundary tests"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A unit test checks one small behavior with collaborators replaced or isolated. A module-boundary test checks that a public function communicates correctly with a real small boundary, such as a temporary file or an in-memory stream. An integration test checks two or more real components together. The suite needs all three, with unit tests as the fast feedback base."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "import io, unittest\n\nclass FileParser:\n    def parse(self, stream):\n        return [line.strip() for line in stream if line.strip()]\n\nclass ParserTests(unittest.TestCase):\n    def test_empty_lines_are_removed(self):\n        stream = io.StringIO(\"Ada\\\\n\\\\nLin\\\\n\")\n        self.assertEqual(FileParser().parse(stream), [\"Ada\", \"Lin\"])\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(ParserTests)\nresult = unittest.TextTestRunner(verbosity=0).run(suite)\nprint(result.wasSuccessful())",
+      "title": "A module-boundary test with an in-memory stream",
+      "caption": "This tests the parser's public behavior without a real filesystem. A separate integration test could use a real temporary file.",
+      "expectedOutput": "True"
+    },
+    {
+      "type": "callout",
+      "section": "B",
+      "variant": "important-concept",
+      "title": "Fixtures establish state; mocks verify interaction",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A fixture creates controlled input or setup. Dependency injection makes the dependency visible as an argument or constructor field. A mock is appropriate when the test must verify an interaction, but a simple fake return value is often more readable for output-based behavior."
+        }
+      ],
+      "items": [
+        "Use setUp or temporary resources for repeated initial state.",
+        "Inject clocks, transports, and record writers rather than patching globals unpredictably.",
+        "Assert output and state first; assert calls only when the interaction is the behavior."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The test-driven loop and habits",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "Write a small failing test for the next bit of behaviour (red)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Write just enough code to pass it (green)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Clean up the code while the tests stay green (refactor)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Repeat."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "You do not have to practise strict test-driven development to benefit from its habits: write the test for a bug before you fix it, so that it can never return; keep tests fast, so that they are run constantly; name tests after the behaviour they specify. Run everything with "
+        },
+        {
+          "type": "code",
+          "text": "python -m unittest"
+        },
+        {
+          "type": "text",
+          "text": " (discovery finds "
+        },
+        {
+          "type": "code",
+          "text": "test*.py"
+        },
+        {
+          "type": "text",
+          "text": " files); in Chapter 20, with a virtual environment in place, you will meet "
+        },
+        {
+          "type": "code",
+          "text": "pytest"
+        },
+        {
+          "type": "text",
+          "text": ", a popular third-party runner that also executes "
+        },
+        {
+          "type": "code",
+          "text": "unittest"
+        },
+        {
+          "type": "text",
+          "text": " tests."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How a runner works",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A test loader imports the module and collects classes derived from "
+        },
+        {
+          "type": "code",
+          "text": "TestCase"
+        },
+        {
+          "type": "text",
+          "text": ", then methods whose names start with "
+        },
+        {
+          "type": "code",
+          "text": "test"
+        },
+        {
+          "type": "text",
+          "text": ". For each method the runner creates a "
+        },
+        {
+          "type": "italic",
+          "text": "new instance"
+        },
+        {
+          "type": "text",
+          "text": " of the class (which is why state set on "
+        },
+        {
+          "type": "code",
+          "text": "self"
+        },
+        {
+          "type": "text",
+          "text": " in one test is not visible in another), calls "
+        },
+        {
+          "type": "code",
+          "text": "setUp"
+        },
+        {
+          "type": "text",
+          "text": ", runs the method, calls "
+        },
+        {
+          "type": "code",
+          "text": "tearDown"
+        },
+        {
+          "type": "text",
+          "text": ", and records the outcome. An assertion failure raises "
+        },
+        {
+          "type": "code",
+          "text": "AssertionError"
+        },
+        {
+          "type": "text",
+          "text": ", which the runner reports as a "
+        },
+        {
+          "type": "bold",
+          "text": "failure"
+        },
+        {
+          "type": "text",
+          "text": "; any other exception is an "
+        },
+        {
+          "type": "bold",
+          "text": "error"
+        },
+        {
+          "type": "text",
+          "text": ". Because all of this is ordinary Python (classes, exceptions, introspection), a runner is small enough to write yourself, which is what exercise harnesses do."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Continuous integration runs the suite on every change and blocks merges that break it. Bug reports become tests. Teams track flaky tests as defects because they erode trust in the suite. Library authors publish test suites as part of their contract. Design reviews ask: what are the seams where a dependency can be injected? Which behaviours deserve a test, and which would be tests of the implementation rather than the requirement?"
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-test-runner",
+      "title": "Mini test runner",
+      "description": "A list of test cases that light up green or red as they run, with the failing assertion shown.",
+      "whatYouAreSeeing": "Introduce a bug in the function and see exactly which cases fail; add a boundary case that catches a bug the existing cases missed.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A team simplifies a function that builds URL slugs for blog posts. The change is small and the code review looks fine. Two days later customers report that posts with punctuation in the title have broken links. No test covered punctuation. A single, six-line test would have failed the moment the change was made. Testing is not bureaucracy; it is the cheapest way yet found to make changes safely.",
+      "You met assert in Chapter 5. In a test, an assertion states what must be true, and an AssertionError is a failure. Here is a function and its first checks.",
+      "Bare asserts are fine for small cases but stop at the first failure and give little context. They are also removed when Python runs with the -O option, so never put application logic in an assert. A test framework runs many checks, reports all failures, isolates them from each other and can be run from the command line."
+    ],
+    "whyItExists": "Code changes constantly. Without executable checks, every change is a gamble, and the only people who find regressions are users. A good test suite is the specification of the program that tells you, within seconds, whether a change broke something.",
+    "problemItSolves": "It converts 'I think it still works' into evidence, and it makes refactoring safe. It also exposes design problems: code that is hard to test is usually code with hidden dependencies.",
+    "definitions": [
+      {
+        "term": "test",
+        "definition": "A small program that runs some code with chosen inputs and checks the outcome, failing loudly if it is not as specified."
+      },
+      {
+        "term": "assertion",
+        "definition": "A statement that a condition holds; in a test, a failed assertion fails the test."
+      },
+      {
+        "term": "fixture",
+        "definition": "Code that prepares (and cleans up) the state a test needs."
+      },
+      {
+        "term": "test double",
+        "definition": "A stand-in for a real dependency (clock, network, database) that the test controls: a fake, stub or mock.",
+        "analogy": "A stunt double: it does the dangerous part of the scene so you can control the shot."
+      },
+      {
+        "term": "dependency injection",
+        "definition": "Passing a dependency into a function or object instead of having it reach out to a global, so a test can supply a double."
+      },
+      {
+        "term": "flaky test",
+        "definition": "A test that sometimes passes and sometimes fails without any change to the code, because it depends on time, randomness, order, or the network."
+      },
+      {
+        "term": "regression",
+        "definition": "A bug in behaviour that previously worked."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If the tests pass, the code is correct.",
+        "reality": "Tests prove that the checked behaviours hold for the inputs used. Weak tests pass on broken code. Strong suites are judged by how many plausible bugs they catch."
+      },
+      {
+        "myth": "100% coverage means the code is well tested.",
+        "reality": "Coverage says which lines ran, not whether anything verified their results. A test with no assertions can execute every line."
+      },
+      {
+        "myth": "A test should mirror the implementation.",
+        "reality": "A test states the required behaviour. Tests that copy the implementation repeat its bugs."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Writes a regression test for every production bug, injects clocks and HTTP clients so tests are deterministic, and runs the suite in CI on every pull request.",
+      "Data engineer: Tests a transformation on a handful of tiny hand-made inputs that cover empty, malformed and boundary records, so a schema change fails fast instead of corrupting a warehouse.",
+      "Library maintainer: Uses the test suite as the specification when accepting external contributions; a change without tests for its behaviour is not merged."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Discover",
+        "detail": "The loader collects TestCase subclasses and methods named test*.",
+        "step": 1
+      },
+      {
+        "title": "Isolate",
+        "detail": "For each test method a fresh TestCase instance is created; setUp runs first and tearDown after, even if the test fails.",
+        "step": 2
+      },
+      {
+        "title": "Run and judge",
+        "detail": "The method runs; AssertionError is recorded as a failure, other exceptions as errors, normal return as a pass.",
+        "step": 3
+      },
+      {
+        "title": "Report",
+        "detail": "The runner prints the outcomes and an overall result (and an exit status for CI).",
+        "step": 4
+      }
+    ],
+    "deepDiveNote": "unittest is part of the standard library and its structure (TestCase, assertion methods, loader, runner) is library behaviour. Assert statements and exceptions are language features. Coverage measurement is done by third-party tools hooking into the interpreter's tracing support; pytest is a third-party runner. Newer Python versions improve unittest reporting and options, but the model in this chapter is stable.",
+    "memoryOrStateNote": "Each test should construct all the state it needs and leave nothing behind. Module-level or class-level mutable state is shared between tests and is the usual cause of order dependence.",
+    "summary": "The internal mechanism progresses through Discover -> Isolate -> Run and judge -> Report."
+  },
+  "visualization": {
+    "id": "pyf-viz-test-runner",
+    "title": "Mini test runner",
+    "description": "A list of test cases that light up green or red as they run, with the failing assertion shown.",
+    "whatYouAreSeeing": "Introduce a bug in the function and see exactly which cases fail; add a boundary case that catches a bug the existing cases missed."
+  },
+  "assets": [
+    {
+      "id": "pyf17-diagram",
+      "relativePath": "assets/pyf-17-testing.svg",
+      "altText": "A test arranges inputs, acts by calling the code once, asserts the outcome, and cleans up.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Testing diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Mini test runner and a seeded bug",
+    "instructions": "Run the starter: it runs three tests against `slugify`. Then break `slugify` in the ways suggested and see which tests notice.",
+    "runtime": "pyodide",
+    "starterCode": "import io, unittest\n\ndef slugify(title):\n    out = []\n    for ch in title.lower():\n        if ch.isalnum():\n            out.append(ch)\n        elif out and out[-1] != \"-\":\n            out.append(\"-\")\n    return \"\".join(out).strip(\"-\")\n\nclass SlugifyTests(unittest.TestCase):\n    def test_punctuation(self):\n        self.assertEqual(slugify(\"Hello, World!\"), \"hello-world\")\n    def test_empty(self):\n        self.assertEqual(slugify(\"\"), \"\")\n    def test_only_separators(self):\n        self.assertEqual(slugify(\"---\"), \"\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(SlugifyTests)\nresult = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)\nprint(\"tests run:\", result.testsRun, \"| failures:\", len(result.failures), \"| errors:\", len(result.errors))\nfor test, trace in result.failures:\n    print(\"FAILED\", test.id().split(\".\")[-1], \"->\", trace.strip().splitlines()[-1])",
+    "suggestedTweaks": [
+      "Change `.strip(\"-\")` to `.strip()` in `slugify`. Which test fails? Is there a case the three tests never exercised that would also catch a *different* bug in `strip`?",
+      "Add the test `test_collapses_repeats` asserting `slugify('a   b')` equals `'a-b'`, then change `out[-1] != \"-\"` to `True`. Does the new test catch the bug? Do the original three?",
+      "Add a test that has no assertion, and note that the suite still passes. Then add a counter-example: a bug that the empty test cannot detect."
+    ],
+    "whyItHappens": "Each seeded bug is detected only if some test depends on the behaviour it breaks. The first tweak is caught by the test with only separators; the second is invisible to the original suite and caught only by the test you added; a test with no assertion passes whatever the code does.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell and WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "test_slugify.py",
+      "terminalCommands": [
+        "python -m unittest -v test_slugify",
+        "python -m unittest discover -v",
+        "python -O -c \"assert False; print('asserts are removed with -O')\""
+      ],
+      "comparisonNote": "Save the module and the tests in a folder and run `python -m unittest -v`; the output lists each test and the final `OK` or the failures, and the process exit status reflects the result. The browser runs the same code but reports through the printed summary; nothing is written to disk."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf17-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "How many tests are run and how many fail?",
+      "hints": [
+        "Evaluate each assertion by hand with the buggy `add`.",
+        "`0 - 0` is 0. What are `2 - 3`, `1 - 2` and `2 - 1`?"
+      ],
+      "explanation": "`add(0, 0)` is 0, so the first test passes by accident. `add(2, 3)` is -1, failing the second. `add(1, 2)` is -1 and `add(2, 1)` is 1, so the commutativity test fails too: 3 tests, 2 failures. Note how the test with zero input could not have detected the bug.",
+      "codeSnippet": "import io, unittest\n\ndef run(case):\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)\n    return unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)\n\ndef add(a, b):\n    return a - b\n\nclass T(unittest.TestCase):\n    def test_zero(self):\n        self.assertEqual(add(0, 0), 0)\n    def test_pos(self):\n        self.assertEqual(add(2, 3), 5)\n    def test_commutes(self):\n        self.assertEqual(add(1, 2), add(2, 1))\n\nr = run(T)\nprint(r.testsRun, len(r.failures))",
+      "options": [
+        "3 0",
+        "3 1",
+        "3 2",
+        "2 2"
+      ],
+      "correctAnswer": 2,
+      "title": "Practice 1: How many tests are run and how many fail"
+    },
+    {
+      "id": "pyf17-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`is_expired` reads the clock directly, so it cannot be tested at the boundary without waiting. Change it so the current time can be injected through an optional `now` parameter (default: the real clock), keeping the rule that a token is expired only when strictly more than `ttl` seconds have passed.",
+      "hints": [
+        "Treat the clock as an input to the function.",
+        "Add a boundary test for exactly TTL and one unit past it.",
+        "Keep the default clock behavior, but make the injected value testable."
+      ],
+      "explanation": "The hidden dependency was the global clock. An optional parameter makes the dependency explicit; production callers keep calling with two arguments, while tests choose the time and can check the exact boundary.",
+      "starterCode": "import time\n\ndef is_expired(created_at, ttl):\n    return time.time() - created_at > ttl",
+      "pythonTestHarness": "import time\nassert is_expired(100, 10, now=110) is False\nassert is_expired(100, 10, now=111) is True\nassert is_expired(100, 0, now=100) is False\nassert is_expired(time.time() - 1000, 10) is True\nassert is_expired(time.time(), 1000) is False",
+      "solutionCode": "import time\n\ndef is_expired(created_at, ttl, now=None):\n    if now is None:\n        now = time.time()\n    return now - created_at > ttl",
+      "timeoutMs": 8000,
+      "title": "Practice 2: `is_expired` reads the clock directly, so it cannot be tested at the boundary without..."
+    },
+    {
+      "id": "pyf17-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`clamp(x, low, high)` (integers, `low <= high`) limits `x` to the range. Fill the list `CASES` with `((x, low, high), expected)` tuples: your cases must all pass against the correct `clamp`, and together they must fail against each of three broken versions the checks contain (one ignores the upper limit, one returns the wrong value below the range, one wrongly clamps the value just below the upper limit). Include at least four cases.",
+      "hints": [
+        "Think of the three equivalence classes (below, inside, above) and the edges between them.",
+        "Which mutant only misbehaves for a value that is *just below* the upper limit?",
+        "Include cases below the range, above it, and inside it with one value right at `high - 1`."
+      ],
+      "explanation": "Each broken version is wrong in a different region: above the range, below it, and at a boundary. The only way to catch all three is to cover each class and its edges. A test that merely checks one ordinary value would pass all the mutants.",
+      "starterCode": "def clamp(x, low, high):\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x\n\nCASES = []   # e.g. ((5, 0, 10), 5)",
+      "pythonTestHarness": "assert len(CASES) >= 4, \"write at least four cases\"\n\ndef passes(fn):\n    return all(fn(*args) == expected for args, expected in CASES)\n\nassert passes(clamp), \"your cases must pass on the correct clamp\"\n\ndef no_upper_limit(x, low, high):\n    return low if x < low else x\n\ndef wrong_below(x, low, high):\n    if x < low:\n        return high\n    if x > high:\n        return high\n    return x\n\ndef off_by_one_high(x, low, high):\n    if x < low:\n        return low\n    if x >= high - 1:\n        return high\n    return x\n\nassert not passes(no_upper_limit), \"no case catches a missing upper limit\"\nassert not passes(wrong_below), \"no case catches the wrong value below the range\"\nassert not passes(off_by_one_high), \"no case catches the off-by-one near the upper boundary\"",
+      "solutionCode": "def clamp(x, low, high):\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x\n\nCASES = [\n    ((5, 0, 10), 5),\n    ((-3, 0, 10), 0),\n    ((99, 0, 10), 10),\n    ((10, 0, 10), 10),\n    ((9, 0, 10), 9),\n    ((0, 0, 10), 0),\n]",
+      "title": "Practice 3: `clamp(x, low, high)` (integers, `low <= high`) limits `x` to the range"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "A test passes alone but fails with the others",
+      "cause": "Shared state: a module-level object, class attribute or file is modified by another test.",
+      "fix": "Create state in `setUp` or in the test; reset or avoid module-level mutables; use temporary directories."
+    },
+    {
+      "symptom": "A test fails randomly or only at certain times",
+      "cause": "It depends on the clock, random numbers, thread timing or the network.",
+      "fix": "Inject the dependency, seed the random generator, and use fakes instead of real services."
+    },
+    {
+      "symptom": "Tests pass but a bug reached production",
+      "cause": "The tests did not cover the input class or boundary that triggered the bug.",
+      "fix": "Reproduce the bug as a failing test first, then fix it; derive boundary cases from the specification."
+    },
+    {
+      "symptom": "ModuleNotFoundError when running tests",
+      "cause": "The tests are run from a directory where the code under test cannot be imported.",
+      "fix": "Run `python -m unittest` from the project root, or install the project in the environment (Chapter 20)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Writes a regression test for every production bug, injects clocks and HTTP clients so tests are deterministic, and runs the suite in CI on every pull request."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Tests a transformation on a handful of tiny hand-made inputs that cover empty, malformed and boundary records, so a schema change fails fast instead of corrupting a warehouse."
+      },
+      {
+        "role": "Library maintainer",
+        "scenario": "Uses the test suite as the specification when accepting external contributions; a change without tests for its behaviour is not merged."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can write isolated, deterministic tests from a specification, inject dependencies, and judge a suite by the bugs it detects.",
+    "questions": [
+      {
+        "id": "pyf17-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A test suite has 100% line coverage and all tests pass. What can you conclude?",
+        "hints": [
+          "What does a coverage tool measure?",
+          "Think of a test with no assertions."
+        ],
+        "explanation": "Coverage measures execution, not verification. Lines can run without anyone checking their results, and bugs often depend on inputs the tests never used.",
+        "options": [
+          "The code is correct.",
+          "Every line ran at least once during the tests; nothing is implied about whether results were checked.",
+          "There are no bugs in the code that was executed.",
+          "Adding more tests would be pointless."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: A test suite has 100% line coverage and all tests pass"
+      },
+      {
+        "id": "pyf17-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which statements are about determinism?",
+          "Which are about what coverage actually measures?"
+        ],
+        "explanation": "Asserts can be stripped, so they are not for application logic. Test order independence, `assertRaises`, and test doubles are standard practice. Coverage does not prove correctness and the real clock introduces non-determinism.",
+        "options": [
+          "`assert` statements can be removed entirely by running Python with -O.",
+          "100% line coverage proves the code is correct.",
+          "Tests should not depend on the order in which they run.",
+          "`assertRaises` can be used as a context manager to check that code raises an exception.",
+          "Using the real clock in a test makes the test more deterministic.",
+          "A test double replaces a real dependency with one the test controls."
+        ],
+        "correctIndices": [
+          0,
+          2,
+          3,
+          5
+        ],
+        "title": "Assessment 2: Select every accurate statement"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf17-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "A function `parse_version(text)` is specified as: strip surrounding whitespace; an optional leading `v` is allowed; the rest is one to three dot-separated parts, each made only of digits; missing parts count as 0; the result is a tuple of three ints. Anything else raises `ValueError`. The correct function is given. Fill `TEST_CASES` with `(text, expected)` pairs, where `expected` is a tuple or the class `ValueError`. Your cases must all pass on the correct function, and each of nine broken versions in the checks (missing strip, missing `v` support, accepts four parts, does not pad, accepts negatives, accepts empty parts, accepts the empty string, accepts non-numeric parts, reads only the first digit of each part) must fail at least one of your cases.",
+      "hints": [
+        "Write one case per rule in the specification, then one per *edge* of each rule: first valid, last valid, first invalid.",
+        "For every broken version in the list, name the input that tells it apart from the correct one. Whitespace around a `v`, a leading `v` alone, four parts, multi-digit numbers, an empty part and a negative number are all worth a case.",
+        "Cases whose expected value is `ValueError` check the failure paths; cases with tuples check the results."
+      ],
+      "explanation": "The challenge shows what a good suite is: not many tests, but tests that each pin down a different piece of the specification. Every broken version is plausible (an overlooked strip, a forgotten branch, an off-by-one in a limit), and each is caught only by the input that exercises its rule. If your cases pass a mutant, they would also let that bug ship.",
+      "starterCode": "def parse_version(text):\n    text = text.strip()\n    if text.startswith(\"v\"):\n        text = text[1:]\n    parts = text.split(\".\")\n    if not 1 <= len(parts) <= 3:\n        raise ValueError(\"bad version\")\n    nums = []\n    for part in parts:\n        if not part.isdigit():\n            raise ValueError(\"bad part\")\n        nums.append(int(part))\n    while len(nums) < 3:\n        nums.append(0)\n    return tuple(nums)\n\nTEST_CASES = []    # for example (\"1.2.3\", (1, 2, 3)) or (\"1.2.3.4\", ValueError)",
+      "pythonTestHarness": "assert len(TEST_CASES) >= 6, \"write more cases\"\n\ndef outcome(fn, text):\n    try:\n        return fn(text)\n    except ValueError:\n        return ValueError\n\ndef passes(fn):\n    return all(outcome(fn, text) == expected for text, expected in TEST_CASES)\n\nassert passes(parse_version), \"your cases must all pass on the correct function\"\n\ndef split_parts(text, strip=True, allow_v=True, max_parts=3, pad=True, negatives=False, empty_parts=False, empty_ok=False, non_numeric=False, first_digit=False):\n    if strip:\n        text = text.strip()\n    if allow_v and text.startswith(\"v\"):\n        text = text[1:]\n    if text == \"\" and empty_ok:\n        return (0, 0, 0)\n    parts = text.split(\".\")\n    if not 1 <= len(parts) <= max_parts:\n        raise ValueError\n    nums = []\n    for part in parts:\n        if part == \"\" and empty_parts:\n            nums.append(0)\n            continue\n        body = part[1:] if negatives and part.startswith(\"-\") else part\n        if non_numeric and not body.isdigit():\n            nums.append(0)\n            continue\n        if not body.isdigit():\n            raise ValueError\n        value = int(body[0]) if first_digit else int(body)\n        nums.append(-value if (negatives and part.startswith(\"-\")) else value)\n    while pad and len(nums) < 3:\n        nums.append(0)\n    return tuple(nums)\n\nmutants = {\n    \"no strip\": lambda t: split_parts(t, strip=False),\n    \"no v support\": lambda t: split_parts(t, allow_v=False),\n    \"four parts allowed\": lambda t: split_parts(t, max_parts=4),\n    \"no padding\": lambda t: split_parts(t, pad=False),\n    \"negatives allowed\": lambda t: split_parts(t, negatives=True),\n    \"empty parts allowed\": lambda t: split_parts(t, empty_parts=True),\n    \"empty string allowed\": lambda t: split_parts(t, empty_ok=True),\n    \"non-numeric allowed\": lambda t: split_parts(t, non_numeric=True),\n    \"first digit only\": lambda t: split_parts(t, first_digit=True),\n}\nfor name, mutant in mutants.items():\n    assert not passes(mutant), \"your tests do not detect the bug: \" + name",
+      "solutionCode": "def parse_version(text):\n    text = text.strip()\n    if text.startswith(\"v\"):\n        text = text[1:]\n    parts = text.split(\".\")\n    if not 1 <= len(parts) <= 3:\n        raise ValueError(\"bad version\")\n    nums = []\n    for part in parts:\n        if not part.isdigit():\n            raise ValueError(\"bad part\")\n        nums.append(int(part))\n    while len(nums) < 3:\n        nums.append(0)\n    return tuple(nums)\n\nTEST_CASES = [\n    (\"1.2.3\", (1, 2, 3)),\n    (\"1.2\", (1, 2, 0)),\n    (\"1\", (1, 0, 0)),\n    (\" v1.2 \", (1, 2, 0)),\n    (\"v1.2.3\", (1, 2, 3)),\n    (\"10.20.30\", (10, 20, 30)),\n    (\"\", ValueError),\n    (\"1.2.3.4\", ValueError),\n    (\"1..2\", ValueError),\n    (\"1.-2\", ValueError),\n    (\"1.x\", ValueError),\n    (\"v\", ValueError),\n]",
+      "timeoutMs": 10000,
+      "title": "Mastery: A function `parse_version(text)` is specified as: strip surrounding whitespace; an op..."
+    }
+  },
+  "lifecycleStatus": "draft"
+}

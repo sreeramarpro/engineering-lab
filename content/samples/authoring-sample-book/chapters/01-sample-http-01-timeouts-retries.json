@@ -17,8 +17,7 @@
     "Python exception handling"
   ],
   "relatedChapters": [
-    "net-04-http-methods-status",
-    "py-08-http-rest-apis"
+    "pyf-21-http-web-apis"
   ],
   "keywords": [
     "timeout",

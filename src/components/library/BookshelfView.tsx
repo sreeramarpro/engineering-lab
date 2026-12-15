@@ -129,12 +129,28 @@ export function BookshelfView() {
     return Object.keys(state.lessonProgress).filter((lid) => allBookChapterIds.has(lid));
   };
 
+  const activeCatalogBookIds = useMemo(
+    () => new Set(catalogPacks.flatMap((entry) => entry.pack.books.map((b) => b.bookId))),
+    [catalogPacks]
+  );
+
+  const ARCHIVED_OFFLINE_BOOK_IDS = useMemo(
+    () => new Set(['cs', 'linux', 'git', 'networking']),
+    []
+  );
+
   const renderBookCard = (book: CatalogBookEntry) => {
     const busy = busyBookIds.includes(book.bookId);
     const savedChapters = getSavedChaptersForBook(book);
     const masteredCount = savedChapters.filter(
       (lid) => state.lessonProgress[lid]?.status === 'mastered'
     ).length;
+    const isArchivedBundled =
+      book.installed &&
+      !activeCatalogBookIds.has(book.bookId) &&
+      (ARCHIVED_OFFLINE_BOOK_IDS.has(book.bookId) ||
+        book.installedRecord?.sourceKind === 'bundled-book' ||
+        book.installedRecord?.sourceKind === 'bundled-pack');
 
     return (
       <BookCatalogCard
@@ -144,6 +160,7 @@ export function BookshelfView() {
         opKind={bookOpStatus[book.bookId]}
         savedChapterCount={savedChapters.length}
         masteredCount={masteredCount}
+        isArchivedBundled={isArchivedBundled}
         onInstall={() => void installBook(book.bookId)}
         onReinstall={() => void installBook(book.bookId, { allowReinstall: true })}
         onRequestUninstall={() => openUninstallDialog(book)}
@@ -659,6 +676,7 @@ function BookCatalogCard({
   opKind,
   savedChapterCount,
   masteredCount,
+  isArchivedBundled = false,
   onInstall,
   onReinstall,
   onRequestUninstall,
@@ -668,6 +686,7 @@ function BookCatalogCard({
   opKind?: BookOperationKind;
   savedChapterCount: number;
   masteredCount: number;
+  isArchivedBundled?: boolean;
   onInstall: () => void;
   onReinstall: () => void;
   onRequestUninstall: () => void;
@@ -726,12 +745,29 @@ function BookCatalogCard({
                 Not installed
               </span>
             )}
+            {isArchivedBundled && (
+              <span
+                className="rounded border px-1.5 py-0.5 uppercase"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-elevated)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Archived · Offline for redesign
+              </span>
+            )}
           </div>
 
           <h3 className="text-base font-semibold tracking-tight">{book.title}</h3>
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {book.description}
           </p>
+          {isArchivedBundled && (
+            <p className="max-w-3xl text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              This book has been taken offline for future redesign and is no longer in the active catalog. Your saved progress is preserved; you may uninstall it safely anytime.
+            </p>
+          )}
 
           <div
             className="flex flex-wrap items-center gap-4 font-mono text-xs"
@@ -803,20 +839,22 @@ function BookCatalogCard({
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onReinstall}
-                  title="Verify and refresh installed book copy from bundle"
-                  className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <RefreshCw className={`h-3 w-3 ${opKind === 'reinstalling' ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  {opKind === 'reinstalling' ? 'Reinstalling…' : 'Reinstall'}
-                </button>
+                {!isArchivedBundled && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={onReinstall}
+                    title="Verify and refresh installed book copy from bundle"
+                    className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${opKind === 'reinstalling' ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    {opKind === 'reinstalling' ? 'Reinstalling…' : 'Reinstall'}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy}

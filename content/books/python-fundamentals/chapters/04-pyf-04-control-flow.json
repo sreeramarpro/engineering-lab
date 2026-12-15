@@ -1,0 +1,1458 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-04-control-flow",
+  "slug": "control-flow",
+  "bookId": "python",
+  "moduleId": "pyf-m1-object-model",
+  "moduleTitle": "Programs, Values, and the Object Model",
+  "order": 4,
+  "week": 3,
+  "title": "Decisions and Loops",
+  "shortDescription": "How programs choose and repeat: truthiness, short-circuit logic, while and for loops, break/continue/else, trace tables, invariants and termination.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-02-values-types-expressions",
+    "pyf-03-names-objects-memory"
+  ],
+  "prerequisiteConcepts": [
+    "Values, types and comparison operators (Chapter 2)",
+    "Names bound to objects (Chapter 3)"
+  ],
+  "relatedChapters": [
+    "pyf-05-functions-call-stack",
+    "pyf-10-iterators-generators"
+  ],
+  "keywords": [
+    "if",
+    "elif",
+    "else",
+    "truthiness",
+    "short-circuit",
+    "while",
+    "for",
+    "range",
+    "break",
+    "continue",
+    "trace table",
+    "invariant",
+    "off-by-one"
+  ],
+  "objectives": [
+    "Write correct if/elif/else logic using comparison chaining and the boolean operators.",
+    "Hand-trace a loop with a trace table and identify off-by-one and non-termination defects.",
+    "Use while, for, break, continue and loop-else appropriately.",
+    "State an informal loop invariant and a termination argument for a loop you wrote."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf04-obj-1",
+      "statement": "Write correct if/elif/else logic using comparison chaining and the boolean operators.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf04-p1",
+        "pyf04-p3"
+      ]
+    },
+    {
+      "id": "pyf04-obj-2",
+      "statement": "Hand-trace a loop with a trace table and identify off-by-one and non-termination defects.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf04-p2",
+        "pyf04-q1",
+        "pyf04-q2",
+        "pyf04-mastery"
+      ]
+    },
+    {
+      "id": "pyf04-obj-3",
+      "statement": "Use while, for, break, continue and loop-else appropriately.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf04-p3",
+        "pyf04-mastery"
+      ]
+    },
+    {
+      "id": "pyf04-obj-4",
+      "statement": "State an informal loop invariant and a termination argument for a loop you wrote.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf04-p3",
+        "pyf04-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-04-control-flow",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The upload that retried forever",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A nightly job uploads a file and, if the upload fails, tries again. In the first version the retry loop was written as "
+        },
+        {
+          "type": "code",
+          "text": "while failed: try_again()"
+        },
+        {
+          "type": "text",
+          "text": ", and the counter that was meant to give up after five attempts was updated in the wrong place. One bad night the remote server was down; the job spun for nine hours, then took the whole machine's connection pool with it. Loops and decisions are where programs become capable and where they become dangerous. We will learn both the syntax and a method for reasoning about them."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Decisions with if, elif, else",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An "
+        },
+        {
+          "type": "code",
+          "text": "if"
+        },
+        {
+          "type": "text",
+          "text": " statement runs its indented block when its condition is true. Optional "
+        },
+        {
+          "type": "code",
+          "text": "elif"
+        },
+        {
+          "type": "text",
+          "text": " branches are tried in order, and an optional "
+        },
+        {
+          "type": "code",
+          "text": "else"
+        },
+        {
+          "type": "text",
+          "text": " handles everything left. Exactly one branch runs, the first whose condition holds."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "weight_kg = 7.5\n\nif weight_kg <= 0:\n    label = \"invalid\"\nelif weight_kg <= 2:\n    label = \"letter\"\nelif weight_kg <= 10:\n    label = \"parcel\"\nelse:\n    label = \"freight\"\n\nprint(label)",
+      "title": "A decision ladder",
+      "caption": "Order matters: because branches are tried top to bottom, each later condition can assume the earlier ones were false.",
+      "section": "B",
+      "expectedOutput": "parcel"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Comparisons can be chained: "
+        },
+        {
+          "type": "code",
+          "text": "2 < x <= 10"
+        },
+        {
+          "type": "text",
+          "text": " means "
+        },
+        {
+          "type": "code",
+          "text": "2 < x and x <= 10"
+        },
+        {
+          "type": "text",
+          "text": ", with "
+        },
+        {
+          "type": "code",
+          "text": "x"
+        },
+        {
+          "type": "text",
+          "text": " evaluated once. This reads like mathematics and avoids a class of mistakes."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Truthiness",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A condition does not have to be a boolean. Python asks the object whether it is "
+        },
+        {
+          "type": "italic",
+          "text": "truthy"
+        },
+        {
+          "type": "text",
+          "text": ". Numbers equal to zero, empty strings and empty collections, "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "False"
+        },
+        {
+          "type": "text",
+          "text": " are falsy; everything else is truthy. This lets you write "
+        },
+        {
+          "type": "code",
+          "text": "if items:"
+        },
+        {
+          "type": "text",
+          "text": " instead of "
+        },
+        {
+          "type": "code",
+          "text": "if len(items) > 0:"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "for value in [0, 1, \"\", \"a\", None, 0.0, [], [0]]:\n    print(repr(value), bool(value))",
+      "title": "What counts as false",
+      "section": "B",
+      "expectedOutput": "0 False\n1 True\n'' False\n'a' True\nNone False\n0.0 False\n[] False\n[0] True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Be explicit when 'absent' and 'zero' mean different things. A balance of "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " is falsy, but it is a valid balance; "
+        },
+        {
+          "type": "code",
+          "text": "if balance is None:"
+        },
+        {
+          "type": "text",
+          "text": " asks the right question."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Boolean operators short-circuit",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "and"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "or"
+        },
+        {
+          "type": "text",
+          "text": " evaluate left to right and "
+        },
+        {
+          "type": "italic",
+          "text": "stop as soon as the answer is known"
+        },
+        {
+          "type": "text",
+          "text": ". They return the operand that decided the outcome. "
+        },
+        {
+          "type": "code",
+          "text": "a or b"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " if "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " is truthy, otherwise "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "a and b"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " if "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " is falsy, otherwise "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": ". This is useful for defaults and for guarding a risky expression."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(0 or \"default\")\nprint(\"name\" or \"default\")\nprint(\"a\" and \"b\")\nprint(None and 1 / 0)       # the division never happens\ncount = 0\nprint(count > 0 and 100 / count > 5)",
+      "title": "Short-circuiting",
+      "caption": "The last line is safe because `count > 0` is already false, so the division on the right is never evaluated.",
+      "section": "B",
+      "expectedOutput": "default\nname\nb\nNone\nFalse"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "conditional expression"
+        },
+        {
+          "type": "text",
+          "text": " picks a value in one line: "
+        },
+        {
+          "type": "code",
+          "text": "status = \"even\" if n % 2 == 0 else \"odd\""
+        },
+        {
+          "type": "text",
+          "text": ". Use it when both branches are simple values; use a full "
+        },
+        {
+          "type": "code",
+          "text": "if"
+        },
+        {
+          "type": "text",
+          "text": " when they do work."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Repetition with while",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "while"
+        },
+        {
+          "type": "text",
+          "text": " loop tests its condition, runs the body if it is true, and repeats. The standard shape has three parts: an initial state, a condition, and a body that changes the state toward making the condition false. If the body never changes the state in a way that matters, the loop never ends."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "balance = 100.0\nyears = 0\nwhile balance < 200:\n    balance = balance * 1.07\n    years = years + 1\nprint(years, round(balance, 2))",
+      "title": "Compound growth until a target",
+      "section": "B",
+      "expectedOutput": "11 210.49"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "To understand a loop, do not guess: write a "
+        },
+        {
+          "type": "bold",
+          "text": "trace table"
+        },
+        {
+          "type": "text",
+          "text": ". List the variables, and for each pass record their values at the same point (say, just after the condition is tested). Here is the beginning of the table for the loop above, run by hand."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Pass",
+        "balance at start",
+        "condition `balance < 200`",
+        "years after pass"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "100.00"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "True"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "107.00"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "True"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "2"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "3"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "114.49"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "True"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "3"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "..."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "..."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "..."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "..."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "11"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "196.72"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "True"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "11"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "end"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "210.49"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "False"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "11"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Repetition with for, and range",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " loop takes each item of a collection in turn and binds it to a name. Strings give their characters, lists their elements, and "
+        },
+        {
+          "type": "code",
+          "text": "range"
+        },
+        {
+          "type": "text",
+          "text": " produces numbers. (How "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " actually asks a collection for its items is the "
+        },
+        {
+          "type": "italic",
+          "text": "iteration protocol"
+        },
+        {
+          "type": "text",
+          "text": ", the subject of Chapter 10.)"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "range(stop)"
+        },
+        {
+          "type": "text",
+          "text": " yields "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " up to "
+        },
+        {
+          "type": "code",
+          "text": "stop - 1"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "range(start, stop)"
+        },
+        {
+          "type": "text",
+          "text": " yields "
+        },
+        {
+          "type": "code",
+          "text": "start"
+        },
+        {
+          "type": "text",
+          "text": " up to "
+        },
+        {
+          "type": "code",
+          "text": "stop - 1"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "range(start, stop, step)"
+        },
+        {
+          "type": "text",
+          "text": " moves by "
+        },
+        {
+          "type": "code",
+          "text": "step"
+        },
+        {
+          "type": "text",
+          "text": ". The upper bound is excluded, which is the source of many off-by-one errors. With the default step 1, "
+        },
+        {
+          "type": "code",
+          "text": "range(a, b)"
+        },
+        {
+          "type": "text",
+          "text": " produces "
+        },
+        {
+          "type": "code",
+          "text": "b - a"
+        },
+        {
+          "type": "text",
+          "text": " numbers only when "
+        },
+        {
+          "type": "code",
+          "text": "a < b"
+        },
+        {
+          "type": "text",
+          "text": "; non-unit steps or descending ranges are not described by b-a. If "
+        },
+        {
+          "type": "code",
+          "text": "a >= b"
+        },
+        {
+          "type": "text",
+          "text": ", a positive step produces an empty range; "
+        },
+        {
+          "type": "code",
+          "text": "range(0, 10, 3)"
+        },
+        {
+          "type": "text",
+          "text": " produces "
+        },
+        {
+          "type": "code",
+          "text": "[0, 3, 6, 9]"
+        },
+        {
+          "type": "text",
+          "text": ", not ten numbers."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "print(list(range(5)), list(range(1, 6)), list(range(10, 0, -3)))\nfor ch in \"py\":\n    print(ch.upper())\ntotal = 0\nfor n in range(1, 101):\n    total += n\nprint(total)",
+      "title": "range and for",
+      "section": "B",
+      "expectedOutput": "[0, 1, 2, 3, 4] [1, 2, 3, 4, 5] [10, 7, 4, 1]\nP\nY\n5050"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "break, continue, and loop-else",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "break"
+        },
+        {
+          "type": "text",
+          "text": " leaves the nearest loop immediately. "
+        },
+        {
+          "type": "code",
+          "text": "continue"
+        },
+        {
+          "type": "text",
+          "text": " skips the rest of the current pass and starts the next. A loop may have an "
+        },
+        {
+          "type": "code",
+          "text": "else"
+        },
+        {
+          "type": "text",
+          "text": " block that runs only if the loop finished "
+        },
+        {
+          "type": "italic",
+          "text": "without"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "break"
+        },
+        {
+          "type": "text",
+          "text": ", which is exactly what a search needs: 'if I did not find it, then...'."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "for n in range(2, 12):\n    for d in range(2, n):\n        if n % d == 0:\n            break\n    else:\n        print(n, \"is prime\")",
+      "title": "loop-else: a prime search",
+      "section": "B",
+      "expectedOutput": "2 is prime\n3 is prime\n5 is prime\n7 is prime\n11 is prime"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reasoning about loops: invariants and termination",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A trace table tells you what "
+        },
+        {
+          "type": "italic",
+          "text": "did"
+        },
+        {
+          "type": "text",
+          "text": " happen. To know what "
+        },
+        {
+          "type": "italic",
+          "text": "will always"
+        },
+        {
+          "type": "text",
+          "text": " happen you need an argument. Two small ideas are enough. A "
+        },
+        {
+          "type": "bold",
+          "text": "loop invariant"
+        },
+        {
+          "type": "text",
+          "text": " is something that is true before the first pass and stays true after each pass. A "
+        },
+        {
+          "type": "bold",
+          "text": "termination argument"
+        },
+        {
+          "type": "text",
+          "text": " names a quantity that moves strictly toward the stopping condition on every pass."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Take summing 1 to n with "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": ". The invariant is: after finishing the pass for "
+        },
+        {
+          "type": "code",
+          "text": "i"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "total"
+        },
+        {
+          "type": "text",
+          "text": " equals the sum of 1 through "
+        },
+        {
+          "type": "code",
+          "text": "i"
+        },
+        {
+          "type": "text",
+          "text": ". It is true at the start (empty sum), each pass keeps it true by adding "
+        },
+        {
+          "type": "code",
+          "text": "i"
+        },
+        {
+          "type": "text",
+          "text": ", and when the loop ends at "
+        },
+        {
+          "type": "code",
+          "text": "n"
+        },
+        {
+          "type": "text",
+          "text": " it gives exactly what we wanted. Termination is easy because "
+        },
+        {
+          "type": "code",
+          "text": "range"
+        },
+        {
+          "type": "text",
+          "text": " is finite."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "For a "
+        },
+        {
+          "type": "code",
+          "text": "while"
+        },
+        {
+          "type": "text",
+          "text": " loop you must do the termination work yourself. In the compound growth loop, "
+        },
+        {
+          "type": "code",
+          "text": "balance"
+        },
+        {
+          "type": "text",
+          "text": " is multiplied by a number greater than one every pass, so it strictly increases and must eventually reach 200. In the retry loop of the opening story, no quantity was guaranteed to move: the argument could not be made, which is why the loop could not be trusted."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "A loop-writing checklist",
+      "runs": [
+        {
+          "type": "text",
+          "text": "State what changes each pass. State what is true after each pass. State why it ends. Test the first pass, the last pass, and a case where the loop body never runs."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every retry, poll, pagination and batch job is a loop with a termination argument: a maximum attempt count, a deadline, or a finite data source. Production incidents often trace to a loop whose stop condition depended on something outside the program (a remote service, a file that stopped growing). Boundary reasoning (first, last, empty) is also what thorough code review and unit tests focus on."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A note on how the machine does it",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The compiled bytecode contains jump instructions: a decision is a test followed by a conditional jump over the block, and a loop is a jump back to the test. There is no hidden 'loop machinery'. This is why "
+        },
+        {
+          "type": "code",
+          "text": "break"
+        },
+        {
+          "type": "text",
+          "text": " is simply a jump out and why "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": "..."
+        },
+        {
+          "type": "code",
+          "text": "else"
+        },
+        {
+          "type": "text",
+          "text": " is a control-flow rule, not a special search operation or a claim about runtime cost: the else block runs when the loop completes normally and is skipped when break exits the loop. In the browser sandbox a runaway loop would freeze the page, so Engineering Lab stops assessment code after a time limit; on your machine, press Ctrl-C to interrupt."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-trace-table",
+      "title": "Loop trace table",
+      "description": "A step-through table of variable values for a while loop, one row per pass.",
+      "whatYouAreSeeing": "Each row is the state after one pass; the highlighted row shows the pass about to run. Change the condition from < to <= and see the extra row appear.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A nightly job uploads a file and, if the upload fails, tries again. In the first version the retry loop was written as while failed: try_again(), and the counter that was meant to give up after five attempts was updated in the wrong place. One bad night the remote server was down; the job spun for nine hours, then took the whole machine's connection pool with it. Loops and decisions are where programs become capable and where they become dangerous. We will learn both the syntax and a method for reasoning about them.",
+      "An if statement runs its indented block when its condition is true. Optional elif branches are tried in order, and an optional else handles everything left. Exactly one branch runs, the first whose condition holds.",
+      "Comparisons can be chained: 2 < x <= 10 means 2 < x and x <= 10, with x evaluated once. This reads like mathematics and avoids a class of mistakes."
+    ],
+    "whyItExists": "Straight-line code does the same thing every time. Real programs must react to data (decisions) and process an unknown amount of it (repetition). Both are also where most logic bugs live.",
+    "problemItSolves": "It gives you a method, not just syntax: trace the state of the program step by step, and argue why a loop ends and what stays true on every pass.",
+    "definitions": [
+      {
+        "term": "condition",
+        "definition": "An expression whose truth value decides which branch runs or whether a loop repeats."
+      },
+      {
+        "term": "truthiness",
+        "definition": "Every object can be tested for truth. Zero, empty collections, None and False are false; nearly everything else is true."
+      },
+      {
+        "term": "short-circuit evaluation",
+        "definition": "and/or evaluate the right operand only if the left one does not already decide the result, and they return one of the operands, not necessarily a bool."
+      },
+      {
+        "term": "loop invariant",
+        "definition": "A statement about the program's state that is true before the loop starts and remains true after every iteration."
+      },
+      {
+        "term": "termination argument",
+        "definition": "A reason, usually a quantity that strictly moves toward a limit, why a loop must eventually stop."
+      },
+      {
+        "term": "off-by-one error",
+        "definition": "A boundary mistake that repeats a loop one time too many or too few."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "and/or always return True or False.",
+        "reality": "They return one of their operands: 0 or \"x\" is \"x\" and \"a\" and \"b\" is \"b\"."
+      },
+      {
+        "myth": "range(1, 5) includes 5.",
+        "reality": "range(start, stop) is half-open: it includes start and excludes stop, so range(1, 5) yields 1, 2, 3, 4."
+      },
+      {
+        "myth": "A loop condition is checked continuously.",
+        "reality": "It is checked once per pass, before the body. A value that becomes false in the middle of the body does not stop that pass."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: An API client retries a request with a maximum attempt count and a deadline so a failing dependency cannot hang the service.",
+      "Data engineer: A pagination loop requests pages until the server returns an empty page; the loop must handle zero pages and a server that never returns an empty page.",
+      "Site reliability engineer: A health-check script polls a service every few seconds and gives up after a bounded time, exiting with a failing status that the scheduler can alert on."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Test",
+        "detail": "The condition is evaluated; its truthiness selects a branch or decides whether the loop body runs.",
+        "step": 1
+      },
+      {
+        "title": "Run the block",
+        "detail": "The selected block executes top to bottom; names it assigns are rebound as usual.",
+        "step": 2
+      },
+      {
+        "title": "Jump back (loops)",
+        "detail": "After a while body, control jumps back to the test. A for loop fetches the next item first.",
+        "step": 3
+      },
+      {
+        "title": "Exit",
+        "detail": "A false condition, an exhausted iterable, or a break ends the loop; loop-else runs only if no break occurred.",
+        "step": 4
+      }
+    ],
+    "deepDiveNote": "Decision and loop semantics are part of the language. The conditional jumps in bytecode are CPython detail. One compile-time check you will meet: placing an elif after an else is a syntax error, because else must close the chain.",
+    "memoryOrStateNote": "Loops mutate names, not objects, unless the body mutates a mutable object. The only state that matters for reasoning is the set of names the loop reads and writes each pass.",
+    "summary": "The internal mechanism progresses through Test -> Run the block -> Jump back (loops) -> Exit."
+  },
+  "visualization": {
+    "id": "pyf-viz-trace-table",
+    "title": "Loop trace table",
+    "description": "A step-through table of variable values for a while loop, one row per pass.",
+    "whatYouAreSeeing": "Each row is the state after one pass; the highlighted row shows the pass about to run. Change the condition from < to <= and see the extra row appear."
+  },
+  "assets": [
+    {
+      "id": "pyf04-diagram",
+      "relativePath": "assets/pyf-04-control-flow.svg",
+      "altText": "A while loop tests its condition, runs the body, jumps back to the test, and leaves when the test is false.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Decisions and Loops diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Trace table runner",
+    "instructions": "Run the starter to trace the Collatz sequence from a positive integer starting value. Predict how many passes other positive starting values need, then check. This experiment examines selected starts; it does not prove the conjecture for all positive integers. The `steps < 200` guard stops the experiment if a run does not reach 1 within the limit.",
+    "runtime": "pyodide",
+    "starterCode": "n = 6\nif isinstance(n, bool) or not isinstance(n, int):\n    raise TypeError(\"n must be an integer\")\nif n <= 0:\n    raise ValueError(\"n must be positive\")\n\nsteps = 0\nprint(\"step\", \"n\")\nwhile n != 1 and steps < 200:\n    print(steps, n)\n    if n % 2 == 0:\n        n = n // 2\n    else:\n        n = 3 * n + 1\n    steps = steps + 1\nif n == 1:\n    print(\"reached 1 after\", steps, \"steps\")\nelse:\n    print(\"stopped at guard after\", steps, \"steps; n =\", n)",
+    "suggestedTweaks": [
+      "Change `n = 6` to `n = 27` and predict whether it finishes before the guard stops it. Is the output a proof that it always terminates for every start value?",
+      "Change `n != 1` to `n > 1`. Does the trace change? Then try `n = 1`. What happens when the body never runs?",
+      "Change `n // 2` to `n / 2` and look at the printed values. The sequence no longer stays in positive integers; what changed in the type of `n`, and what does that do to the comparison `n != 1`?"
+    ],
+    "whyItHappens": "The Collatz conjecture concerns sequences starting from positive integers and says each such sequence eventually reaches 1. This bounded experiment can trace only selected starts and cannot establish the conjecture for all positive integers. Using `n / 2` turns `n` into a float, so the sequence no longer follows the positive-integer experiment; a loop whose condition is false at the start runs zero times.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_04_trace.py",
+      "terminalCommands": [
+        "python exp_04_trace.py",
+        "python -i exp_04_trace.py"
+      ],
+      "comparisonNote": "Locally you can interrupt a runaway loop with Ctrl-C, which raises KeyboardInterrupt. The browser sandbox cannot be interrupted the same way, so keep a guard on every experiment loop."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf04-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`or` returns the first truthy operand, or the last operand if none is truthy.",
+        "`and` returns the first falsy operand, or the last operand if all are truthy.",
+        "Which side of `None and ...` is ever evaluated?"
+      ],
+      "explanation": "`0 or \"default\"` returns the right operand because 0 is falsy. `\"a\" and \"b\"` returns `\"b\"`. `None and ...` stops at `None`, so the division never happens and the value is `None`.",
+      "codeSnippet": "print(0 or \"default\", \"a\" and \"b\", None and 1 / 0)",
+      "options": [
+        "default b None",
+        "default a None",
+        "default b ZeroDivisionError",
+        "False True False"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf04-p2",
+      "kind": "numerical",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What is the value of `i` after this loop finishes?\n\ntotal = 0\ni = 1\nwhile total < 20:\n    total += i\n    i += 2",
+      "hints": [
+        "Make a trace table with columns i, total.",
+        "Check the condition before every pass, including the first."
+      ],
+      "explanation": "The passes add 1, 3, 5, 7, 9: totals 1, 4, 9, 16, 25. After the fifth pass total is 25, so the condition fails, and `i` has been increased five times from 1 to 11.",
+      "correctNumber": 11,
+      "tolerance": 0,
+      "title": "Practice 2: What is the value of `i` after this loop finishes"
+    },
+    {
+      "id": "pyf04-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Bind `root` to the largest whole number whose square is at most `n` (the integer square root), using a loop and no `**0.5`. For `n = 200` the answer is 14. The starter only sets up the names.",
+      "hints": [
+        "State what must stay true after every pass: `root * root <= n`.",
+        "You should keep growing `root` while the *next* candidate still fits.",
+        "Test `(root + 1) * (root + 1) <= n` in the loop condition."
+      ],
+      "explanation": "The invariant is `root * root <= n`. The condition tests whether the next number also fits; when it does not, `root` is the answer. `root` grows by one each pass and `n` is finite, so the loop terminates.",
+      "starterCode": "n = 200\nroot = 0\n# Use a loop to increase root while the next number's square still fits.",
+      "pythonTestHarness": "assert root == 14, root\nassert root * root <= n < (root + 1) * (root + 1)\nassert type(root) is int",
+      "solutionCode": "n = 200\nroot = 0\nwhile (root + 1) * (root + 1) <= n:\n    root += 1",
+      "timeoutMs": 5000,
+      "title": "Practice 3: Bind `root` to the largest whole number whose square is at most `n` (the integer squa..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The program hangs and never prints",
+      "cause": "A while loop's condition never becomes false: the state it tests is not changed, or is changed in the wrong direction.",
+      "fix": "Print the variables in the condition each pass; make sure the body moves them toward the exit; add a maximum-iteration guard."
+    },
+    {
+      "symptom": "The loop runs one time too many or too few",
+      "cause": "An off-by-one in `range` bounds or in `<` versus `<=`.",
+      "fix": "Check the first and last values by hand; remember `range(a, b)` excludes `b`."
+    },
+    {
+      "symptom": "SyntaxError: invalid syntax pointing at `else`",
+      "cause": "An `else` placed after the wrong indentation, or an `elif` after an `else`.",
+      "fix": "Align `else`/`elif` with the `if` they belong to; the `else` must be last in the chain."
+    },
+    {
+      "symptom": "A condition on a float never becomes true",
+      "cause": "Float equality (`x == 0.3`) fails due to representation error.",
+      "fix": "Use `<=`/`>=` thresholds or `math.isclose` instead of exact equality."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "An API client retries a request with a maximum attempt count and a deadline so a failing dependency cannot hang the service."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A pagination loop requests pages until the server returns an empty page; the loop must handle zero pages and a server that never returns an empty page."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "A health-check script polls a service every few seconds and gives up after a bounded time, exiting with a failing status that the scheduler can alert on."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can trace a loop by hand, give a termination argument, predict short-circuit results, and implement loop-based calculations that handle zero-pass and boundary cases.",
+    "questions": [
+      {
+        "id": "pyf04-q1",
+        "kind": "ordering",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Put the actions Python performs for a `while` loop in the order they happen.",
+        "hints": [
+          "The condition is checked before the body, not after.",
+          "Jumping back to the test happens after the body finishes."
+        ],
+        "explanation": "The test comes first (so the body may run zero times), then the body, then back to the test; only when the test fails does execution continue after the loop.",
+        "orderingItems": [
+          {
+            "id": "f",
+            "text": "When the condition is false, continue with the statement after the loop"
+          },
+          {
+            "id": "b",
+            "text": "If it is true, run the whole body once"
+          },
+          {
+            "id": "c",
+            "text": "Evaluate the condition"
+          },
+          {
+            "id": "r",
+            "text": "Return to evaluate the condition again"
+          }
+        ],
+        "correctOrder": [
+          "c",
+          "b",
+          "r",
+          "f"
+        ],
+        "title": "Assessment 1: Put the actions Python performs for a `while` loop in the order they happen"
+      },
+      {
+        "id": "pyf04-q2",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Which loop prints each of the numbers 1, 2, 3, 4, 5 exactly once?",
+        "hints": [
+          "`range(a, b)` includes `a` and excludes `b`.",
+          "For `range(a, b)` with the default step 1, use `b - a` only when `a < b`; otherwise count the values or use `len(range(...))`."
+        ],
+        "explanation": "`range(1, 6)` produces five numbers starting at 1 and stopping before 6. `range(5)` starts at 0, `range(1, 5)` stops at 4, and `range(0, 6)` includes 0.",
+        "options": [
+          "for i in range(5):",
+          "for i in range(1, 5):",
+          "for i in range(1, 6):",
+          "for i in range(0, 6):"
+        ],
+        "correctAnswer": 2,
+        "title": "Assessment 2: Which loop prints each of the numbers 1, 2, 3, 4, 5 exactly once"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf04-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "A savings plan adds interest of 1 percent of the balance (rounded down with `//`, in whole cents) plus a deposit of 2500 cents at the end of every month. For each `(start, target)` pair in `scenarios`, count the whole months needed for the balance to reach at least the target. Build a list `results` with one number per scenario, in order. A scenario whose start already reaches the target needs 0 months.",
+      "hints": [
+        "You need a loop over the scenarios and, inside it, a loop over the months. Reset the balance and counter for each scenario.",
+        "The inner loop's condition is `balance < target`; a scenario that already meets the target should run its body zero times.",
+        "Why must the inner loop terminate? Each month adds at least 2500 cents."
+      ],
+      "explanation": "The outer `for` handles one scenario at a time (resetting `balance` and `months` each time, a common bug when they are set outside it). The inner `while` has the termination argument that the balance rises by at least 2500 per pass. A zero-pass loop correctly gives 0 for the second scenario.",
+      "starterCode": "scenarios = [(100000, 150000), (150000, 150000), (0, 10000), (99999, 100000)]\nresults = []\n# For each scenario, simulate month by month and append the number of months.",
+      "pythonTestHarness": "assert results == [14, 0, 4, 1], results\nassert len(results) == len(scenarios)\nassert all(type(r) is int for r in results)",
+      "solutionCode": "scenarios = [(100000, 150000), (150000, 150000), (0, 10000), (99999, 100000)]\nresults = []\nfor start, target in scenarios:\n    balance = start\n    months = 0\n    while balance < target:\n        balance = balance + balance // 100 + 2500\n        months += 1\n    results.append(months)",
+      "timeoutMs": 5000,
+      "title": "Mastery: A savings plan adds interest of 1 percent of the balance (rounded down with `//`, in..."
+    }
+  },
+  "lifecycleStatus": "draft"
+}

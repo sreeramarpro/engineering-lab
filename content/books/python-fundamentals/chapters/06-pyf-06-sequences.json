@@ -1,0 +1,1362 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-06-sequences",
+  "slug": "sequences",
+  "bookId": "python",
+  "moduleId": "pyf-m2-functions-data",
+  "moduleTitle": "Functions and Core Data Structures",
+  "order": 6,
+  "week": 4,
+  "title": "Sequences: str, list, tuple",
+  "shortDescription": "The sequence protocol (indexing, slicing, iteration), lists as dynamic arrays and their cost model, tuples, strings, unpacking, sorting and copy semantics.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-03-names-objects-memory",
+    "pyf-04-control-flow",
+    "pyf-05-functions-call-stack"
+  ],
+  "prerequisiteConcepts": [
+    "Mutability and aliasing (Chapter 3)",
+    "Loops and range (Chapter 4)",
+    "Writing functions (Chapter 5)"
+  ],
+  "relatedChapters": [
+    "pyf-07-dicts-and-sets",
+    "pyf-10-iterators-generators"
+  ],
+  "keywords": [
+    "list",
+    "tuple",
+    "str",
+    "index",
+    "slice",
+    "unpacking",
+    "sort",
+    "dynamic array",
+    "amortised",
+    "shallow copy",
+    "join"
+  ],
+  "objectives": [
+    "Index and slice sequences correctly, including negative indices, steps and out-of-range slices.",
+    "Predict the cost class of common operations (append, insert at the front, membership test, slicing).",
+    "Copy, unpack and sort sequences correctly, avoiding aliasing traps.",
+    "Choose between list, tuple and join-based string building for a task, citing cost and mutability."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf06-obj-1",
+      "statement": "Index and slice sequences correctly, including negative indices, steps and out-of-range slices.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf06-p1",
+        "pyf06-q2",
+        "pyf06-mastery"
+      ]
+    },
+    {
+      "id": "pyf06-obj-2",
+      "statement": "Predict the cost class of common operations (append, insert at the front, membership test, slicing).",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf06-p2",
+        "pyf06-p3",
+        "pyf06-mastery"
+      ]
+    },
+    {
+      "id": "pyf06-obj-3",
+      "statement": "Copy, unpack and sort sequences correctly, avoiding aliasing traps.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf06-p3",
+        "pyf06-q1",
+        "pyf06-q2",
+        "pyf06-mastery"
+      ]
+    },
+    {
+      "id": "pyf06-obj-4",
+      "statement": "Choose between list, tuple and join-based string building for a task, citing cost and mutability.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-06-sequences",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The queue that got slower every day",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A support team keeps pending tickets in a list and always takes the oldest one with "
+        },
+        {
+          "type": "code",
+          "text": "tickets.pop(0)"
+        },
+        {
+          "type": "text",
+          "text": ". With ten tickets it is invisible. With a hundred thousand the service starts to crawl, though the code never changed. The cause is not mysterious once you know how a list is stored. This chapter introduces Python's ordered collections and, for each operation, what it costs."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The sequence protocol",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "list"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "tuple"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "range"
+        },
+        {
+          "type": "text",
+          "text": " are all "
+        },
+        {
+          "type": "bold",
+          "text": "sequences"
+        },
+        {
+          "type": "text",
+          "text": ": they have a length, support integer indexing from zero, can be iterated, and support membership tests with "
+        },
+        {
+          "type": "code",
+          "text": "in"
+        },
+        {
+          "type": "text",
+          "text": ". Negative indices count from the end."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "word = \"python\"\nnums = [10, 20, 30, 40, 50]\npair = (3, 4)\nprint(len(word), word[0], word[-1], nums[2], nums[-2], pair[1])\nprint(\"th\" in word, 30 in nums, 99 in nums)",
+      "title": "Indexing, length and membership",
+      "section": "B",
+      "expectedOutput": "6 p n 30 40 4\nTrue True False"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "slice"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "seq[start:stop:step]"
+        },
+        {
+          "type": "text",
+          "text": " selects a range. "
+        },
+        {
+          "type": "code",
+          "text": "start"
+        },
+        {
+          "type": "text",
+          "text": " is included and "
+        },
+        {
+          "type": "code",
+          "text": "stop"
+        },
+        {
+          "type": "text",
+          "text": " is excluded, so "
+        },
+        {
+          "type": "code",
+          "text": "seq[a:b]"
+        },
+        {
+          "type": "text",
+          "text": " has the number of items selected after bounds are clamped and the step is applied. It is not generally "
+        },
+        {
+          "type": "code",
+          "text": "b - a"
+        },
+        {
+          "type": "text",
+          "text": ": for example, `nums[1:99]` clamps at the end and `nums[::2]` skips every second item. Omitted bounds default to the ends, and a negative step walks backwards. Slices never raise "
+        },
+        {
+          "type": "code",
+          "text": "IndexError"
+        },
+        {
+          "type": "text",
+          "text": "; they clamp to the available range."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:3], nums[:2], nums[3:], nums[-2:])\nprint(nums[::2], nums[::-1], nums[1:99], nums[5:])\nprint(\"python\"[1:4], \"python\"[::-1])",
+      "title": "Slicing",
+      "section": "B",
+      "expectedOutput": "[20, 30] [10, 20] [40, 50] [40, 50]\n[10, 30, 50] [50, 40, 30, 20, 10] [20, 30, 40, 50] []\nyth nohtyp"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Lists: changeable sequences",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A list is mutable, so it has methods that change it: "
+        },
+        {
+          "type": "code",
+          "text": "append"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "extend"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "insert"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "pop"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "remove"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "sort"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "reverse"
+        },
+        {
+          "type": "text",
+          "text": ", and item or slice assignment. Remember from Chapter 3 that these mutate the object, so every alias sees the change. Methods that mutate return "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ", which is a deliberate signal."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "tickets = [\"A\", \"B\", \"C\"]\ntickets.append(\"D\")\ntickets.insert(1, \"X\")\nfirst = tickets.pop(0)\ntickets[1:3] = [\"Y\"]\nprint(first, tickets)\nprint(tickets.sort())     # sorts in place and returns None\nprint(tickets)",
+      "title": "Changing a list",
+      "section": "B",
+      "expectedOutput": "A ['X', 'Y', 'D']\nNone\n['D', 'X', 'Y']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How a list is stored, and what operations cost",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In CPython a list is a "
+        },
+        {
+          "type": "bold",
+          "text": "dynamic array"
+        },
+        {
+          "type": "text",
+          "text": ": one contiguous block holding references to the items, plus a length and a capacity. Indexing computes an address, so it takes the same time for any position. Appending writes to the next free slot; when the capacity is exhausted CPython allocates a larger block (with spare room) and copies the references over. That occasional copy is spread across many appends, so "
+        },
+        {
+          "type": "code",
+          "text": "append"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "bold",
+          "text": "amortised O(1)"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Removing from or inserting at the "
+        },
+        {
+          "type": "italic",
+          "text": "front"
+        },
+        {
+          "type": "text",
+          "text": " is different. Every following reference must shift one slot, so "
+        },
+        {
+          "type": "code",
+          "text": "insert(0, x)"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "pop(0)"
+        },
+        {
+          "type": "text",
+          "text": " cost time proportional to the length, O(n). That is the support team's problem. A membership test "
+        },
+        {
+          "type": "code",
+          "text": "x in xs"
+        },
+        {
+          "type": "text",
+          "text": " scans until it finds a match, also O(n)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Operation on a list of n items",
+        "Cost",
+        "Why"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs[i]"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "len(xs)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Address arithmetic; length is stored"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs.append(x)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "amortised O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Write to a spare slot; rare resize"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs.pop()"
+            },
+            {
+              "type": "text",
+              "text": " (last)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Shrink the length"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs.pop(0)"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "xs.insert(0, x)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "All later references shift"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "x in xs"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "xs.index(x)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Linear scan"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs[a:b]"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(k)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Copies k selected references; k depends on normalized bounds and step"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "xs.sort()"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n log n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Comparison sort"
+            }
+          ]
+        ]
+      ],
+      "caption": "Costs describe how the work grows with n, not the exact time.",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\nxs = []\nsizes = []\nfor i in range(40):\n    xs.append(i)\n    size = sys.getsizeof(xs)\n    if not sizes or size != sizes[-1]:\n        sizes.append(size)\nprint(len(sizes) < 40, \"resizes happened only occasionally\")",
+      "title": "Capacity grows in jumps",
+      "caption": "The memory size changes only a few times across forty appends. The exact sizes depend on the Python version and platform, so the experiment below compares patterns, not numbers.",
+      "section": "B",
+      "expectedOutput": "True resizes happened only occasionally"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you need to take from the front repeatedly, use "
+        },
+        {
+          "type": "code",
+          "text": "collections.deque"
+        },
+        {
+          "type": "text",
+          "text": ", a structure designed for efficient operations at both ends. It is not a universal replacement for a list: arbitrary indexing and indexed iteration do not have the same cost profile as list indexing, and list operations that are cheap in the middle differ from deque operations. Choosing the data structure that matches the access pattern is often worth more than any micro-optimisation."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Tuples: fixed-size records",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A tuple is an immutable sequence. It is the natural type for a small, fixed group of related values (a coordinate, a database row, a function returning several results). Because it cannot change, it can be a dictionary key (Chapter 7). Remember it is shallowly immutable."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Unpacking and the star",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Unpacking"
+        },
+        {
+          "type": "text",
+          "text": " binds several names from a sequence in one statement. The number of names must match, unless one starred name collects the remainder into a list. This is also how you swap two values without a temporary."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "point = (3, 4)\nx, y = point\nfirst, *middle, last = [1, 2, 3, 4, 5]\nx, y = y, x\nprint(x, y, first, middle, last)",
+      "title": "Unpacking",
+      "section": "B",
+      "expectedOutput": "4 3 1 [2, 3, 4] 5"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Strings as sequences",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A string is an immutable sequence of characters. You can index, slice and iterate it, but you cannot assign to an item; methods like "
+        },
+        {
+          "type": "code",
+          "text": "upper"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "replace"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "strip"
+        },
+        {
+          "type": "text",
+          "text": " return new strings. For splitting and joining use "
+        },
+        {
+          "type": "code",
+          "text": "split"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "join"
+        },
+        {
+          "type": "text",
+          "text": ": build a large string from pieces by collecting them in a list and calling "
+        },
+        {
+          "type": "code",
+          "text": "\"\".join(parts)"
+        },
+        {
+          "type": "text",
+          "text": " once, rather than repeating "
+        },
+        {
+          "type": "code",
+          "text": "+="
+        },
+        {
+          "type": "text",
+          "text": ". Repeated concatenation can repeatedly copy growing string data and is inefficient for many pieces, although CPython may optimize certain `+=` patterns in particular circumstances. That optimization is implementation behavior, not a general performance guarantee."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "line = \"  Ada, Grace ,Alan  \"\nnames = [n.strip() for n in line.split(\",\")]\nprint(names)\nprint(\" & \".join(names))",
+      "title": "split and join",
+      "caption": "The bracketed loop is a list comprehension; Chapter 10 explains it. Here it simply means 'a new list of the stripped names'.",
+      "section": "B",
+      "expectedOutput": "['Ada', 'Grace', 'Alan']\nAda & Grace & Alan"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Sorting",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "sorted(xs)"
+        },
+        {
+          "type": "text",
+          "text": " returns a new sorted list and leaves "
+        },
+        {
+          "type": "code",
+          "text": "xs"
+        },
+        {
+          "type": "text",
+          "text": " alone; "
+        },
+        {
+          "type": "code",
+          "text": "xs.sort()"
+        },
+        {
+          "type": "text",
+          "text": " sorts in place and returns "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ". Both are "
+        },
+        {
+          "type": "bold",
+          "text": "stable"
+        },
+        {
+          "type": "text",
+          "text": ", and both accept "
+        },
+        {
+          "type": "code",
+          "text": "reverse=True"
+        },
+        {
+          "type": "text",
+          "text": " and a "
+        },
+        {
+          "type": "code",
+          "text": "key"
+        },
+        {
+          "type": "text",
+          "text": " function that maps each item to the value used for comparison."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "words = [\"pear\", \"fig\", \"apple\", \"kiwi\"]\nprint(sorted(words))\nprint(sorted(words, key=len))\nprint(sorted(words, key=len, reverse=True))",
+      "title": "Sorting with a key",
+      "caption": "Stability keeps 'pear' before 'kiwi', since both have length 4 and 'pear' came first.",
+      "section": "B",
+      "expectedOutput": "['apple', 'fig', 'kiwi', 'pear']\n['fig', 'pear', 'kiwi', 'apple']\n['apple', 'pear', 'kiwi', 'fig']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Copying and the repetition trap",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "From Chapter 3: slices and "
+        },
+        {
+          "type": "code",
+          "text": "list()"
+        },
+        {
+          "type": "text",
+          "text": " make shallow copies. A famous trap is building a grid with repetition. "
+        },
+        {
+          "type": "code",
+          "text": "[[0] * 3] * 3"
+        },
+        {
+          "type": "text",
+          "text": " repeats a reference to "
+        },
+        {
+          "type": "italic",
+          "text": "one"
+        },
+        {
+          "type": "text",
+          "text": " inner list three times, so changing one 'row' changes all of them."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "grid = [[0] * 3] * 3\ngrid[0][0] = 1\nprint(grid)\n\ngrid = [[0] * 3, [0] * 3, [0] * 3]\ngrid[0][0] = 1\nprint(grid)",
+      "title": "The repeated-row trap",
+      "section": "B",
+      "expectedOutput": "[[1, 0, 0], [1, 0, 0], [1, 0, 0]]\n[[1, 0, 0], [0, 0, 0], [0, 0, 0]]"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Mutating while iterating",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Adding or removing items from a list while looping over it skips items or loops unexpectedly, because the loop tracks a position, not the items. Build a new list of what to keep instead."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What 'a list of references' means",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The list stores references, not the objects. That is why a list can hold items of different types and why a shallow copy shares its items. It is also why "
+        },
+        {
+          "type": "code",
+          "text": "sys.getsizeof(xs)"
+        },
+        {
+          "type": "text",
+          "text": " measures only the list's own block, not the objects it refers to. The size of the block depends on the platform's pointer size, so numbers differ between a 64-bit Python and the 32-bit WebAssembly build used in the browser; the growth "
+        },
+        {
+          "type": "italic",
+          "text": "pattern"
+        },
+        {
+          "type": "text",
+          "text": " is the same."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Queues, buffers, batches of rows and windows over time series are all sequences. Performance regressions that appear only with production-sized data are often a hidden O(n) operation in a loop, such as "
+        },
+        {
+          "type": "code",
+          "text": "in"
+        },
+        {
+          "type": "text",
+          "text": " on a list or "
+        },
+        {
+          "type": "code",
+          "text": "pop(0)"
+        },
+        {
+          "type": "text",
+          "text": ". Recognising the pattern from this chapter, and choosing "
+        },
+        {
+          "type": "code",
+          "text": "deque"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "set"
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 7) or a join, is a staple of performance reviews."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-list-growth",
+      "title": "Dynamic array growth",
+      "description": "A strip of memory slots showing length, capacity and the moments when the list reallocates.",
+      "whatYouAreSeeing": "Append items and watch capacity grow in jumps; try inserting at position 0 and see every reference shift one slot.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A support team keeps pending tickets in a list and always takes the oldest one with tickets.pop(0). With ten tickets it is invisible. With a hundred thousand the service starts to crawl, though the code never changed. The cause is not mysterious once you know how a list is stored. This chapter introduces Python's ordered collections and, for each operation, what it costs.",
+      "str, list, tuple and range are all sequences: they have a length, support integer indexing from zero, can be iterated, and support membership tests with in. Negative indices count from the end.",
+      "A slice seq[start:stop:step] selects a range. start is included and stop is excluded. The slice first normalizes negative indexes and clamps bounds to the available sequence, then applies step. The result length is the number of selected items, not generally b-a; for example nums[1:99] clamps and nums[::2] returns only every second item. Slices never raise IndexError."
+    ],
+    "whyItExists": "Ordered collections are the most common data in programs: rows in a file, items in an order, characters in a name. How they store data determines what is cheap and what is slow.",
+    "problemItSolves": "It turns 'my loop got slow when the data grew' and 'my list of lists changed everywhere' from mysteries into consequences of the storage model.",
+    "definitions": [
+      {
+        "term": "sequence",
+        "definition": "An ordered collection whose items can be reached by integer position: str, list, tuple, range, bytes."
+      },
+      {
+        "term": "index",
+        "definition": "A zero-based position. Negative indices count from the end: -1 is the last item."
+      },
+      {
+        "term": "slice",
+        "definition": "A sub-sequence selected by seq[start:stop:step]. The start is included and the stop excluded."
+      },
+      {
+        "term": "dynamic array",
+        "definition": "An array that grows by reserving extra capacity, so most appends need no reallocation.",
+        "analogy": "A shelf with spare slots: adding a book is quick until the shelf is full and you must move to a bigger one."
+      },
+      {
+        "term": "amortised cost",
+        "definition": "The average cost per operation over a long sequence of operations, even if an occasional operation is expensive."
+      },
+      {
+        "term": "unpacking",
+        "definition": "Binding several names at once from the items of a sequence: x, y = pair."
+      },
+      {
+        "term": "stable sort",
+        "definition": "A sort that keeps equal items in their original relative order."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "xs[:] and xs.copy() make a fully independent copy of any list.",
+        "reality": "They copy only the outer list; nested mutable items are shared."
+      },
+      {
+        "myth": "Slicing past the end raises an error.",
+        "reality": "Slices are forgiving: \"abc\"[1:99] is \"bc\". Only single-index access raises IndexError."
+      },
+      {
+        "myth": "Building a long string with += in a loop is fine.",
+        "reality": "Repeated += can involve inefficient copying of growing string data. CPython may optimize some patterns, but do not rely on that; use \"\".join(parts) for many pieces."
+      },
+      {
+        "myth": "A tuple can never change.",
+        "reality": "The tuple's own item slots cannot change, but a mutable item inside it still can."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A job queue implemented with `list.pop(0)` becomes a latency problem at scale; switching to `collections.deque` fixes it without changing behaviour.",
+      "Data engineer: Records are processed in fixed-size batches; a `chunk` helper bounds memory use and the size of each database write.",
+      "Support tooling developer: A deduplication step must keep the first occurrence of each ticket ID in arrival order, which needs both order preservation and a fast 'seen' check."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Locate",
+        "detail": "Indexing computes the position from the index; negative indices are first converted by adding the length.",
+        "step": 1
+      },
+      {
+        "title": "Mutate in place",
+        "detail": "List methods change the array block; slots shift for insert and pop at the front.",
+        "step": 2
+      },
+      {
+        "title": "Grow",
+        "detail": "When capacity is reached CPython allocates a larger block with spare capacity and copies the references.",
+        "step": 3
+      },
+      {
+        "title": "Slice",
+        "detail": "A slice builds a new object holding k selected references (a shallow copy for lists and tuples); cost is O(k), including small and stepped slices.",
+        "step": 4
+      },
+      {
+        "title": "Join",
+        "detail": "str.join computes the total length once and builds the result in a single pass.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "Indexing, slicing, stability of sort and the list/tuple/str semantics are language guarantees. That lists are contiguous arrays of references, the exact over-allocation policy and the byte sizes reported by sys.getsizeof are CPython details and have changed between releases. 'Amortised O(1)' is a property of the growth strategy, not a promise about any single append.",
+    "memoryOrStateNote": "A list holds references to objects. Copying a list copies the references, not the objects. The length, capacity and every slot are part of the list object, which is why in-place changes are visible to every alias.",
+    "summary": "The internal mechanism progresses through Locate -> Mutate in place -> Grow -> Slice -> Join."
+  },
+  "visualization": {
+    "id": "pyf-viz-list-growth",
+    "title": "Dynamic array growth",
+    "description": "A strip of memory slots showing length, capacity and the moments when the list reallocates.",
+    "whatYouAreSeeing": "Append items and watch capacity grow in jumps; try inserting at position 0 and see every reference shift one slot."
+  },
+  "assets": [
+    {
+      "id": "pyf06-diagram",
+      "relativePath": "assets/pyf-06-sequences.svg",
+      "altText": "A list object points to a block of slots whose first four hold references to item objects.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Sequences: str, list, tuple diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Growth and cost explorer",
+    "instructions": "Run the starter. It counts how many *element moves* two ways of removing from the front need, using a simple model, and prints how a list object's reported size changes while appending. `sys.getsizeof(xs)` reports only the list object's own storage, not the memory occupied recursively by its referenced elements; the exact result is CPython/platform-dependent.",
+    "runtime": "pyodide",
+    "starterCode": "import sys, timeit\n\nn = 2000\ndata = list(range(n))\n\n# Operation counting model: pop(0) shifts every remaining item.\nmoves = 0\nwork = list(data)\nwhile work:\n    moves += len(work) - 1\n    work.pop(0)\nprint(\"shifts needed to empty the list from the front:\", moves)\n\nsizes = []\nxs = []\nfor i in range(64):\n    xs.append(i)\n    s = sys.getsizeof(xs)\n    if not sizes or s != sizes[-1]:\n        sizes.append(s)\nprint(\"distinct sizes while appending 64 items:\", len(sizes))\n\nfront = timeit.timeit(\"xs = list(range(3000))\\nwhile xs: xs.pop(0)\", number=3)\nback = timeit.timeit(\"xs = list(range(3000))\\nwhile xs: xs.pop()\", number=3)\nprint(\"front slower than back:\", front > back)",
+    "suggestedTweaks": [
+      "Double `n` and compare `moves`. Does it double, or grow faster? What does that say about O(n) per operation?",
+      "Replace the list in the timing code with `collections.deque(range(3000))` and `popleft()`. What changes?",
+      "Print `sizes` itself instead of its length. Which differences between neighbouring sizes stay constant and which do not?"
+    ],
+    "whyItHappens": "Removing from the front shifts every remaining item, so emptying a list this way takes about n squared over two moves, which is why doubling n roughly quadruples the work. Appending reallocates only occasionally, so the size changes only a few times. A deque keeps both ends cheap.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_06_cost.py",
+      "terminalCommands": [
+        "python exp_06_cost.py",
+        "python -m timeit -s \"xs=list(range(5000))\" \"xs.insert(0, 1); xs.pop(0)\""
+      ],
+      "comparisonNote": "The counted moves are identical everywhere. Timings depend on your hardware, and sizes depend on the pointer size, so compare ratios and patterns, never absolute numbers."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf06-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "The stop index of a slice is excluded.",
+        "A negative step starts at the end and moves backwards.",
+        "Slices clamp to the available range."
+      ],
+      "explanation": "`nums[1:4]` stops before index 4. `nums[-2:]` is the last two. `nums[::-2]` takes every second item from the end. A slice starting beyond the end is simply empty; only single-index access raises.",
+      "codeSnippet": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:4], nums[-2:], nums[::-2], nums[7:])",
+      "options": [
+        "[20, 30, 40] [40, 50] [50, 30, 10] []",
+        "[20, 30, 40, 50] [40, 50] [50, 30, 10] []",
+        "[20, 30, 40] [40, 50] [50, 30, 10] IndexError",
+        "[20, 30, 40] [50] [50, 30, 10] []"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf06-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each operation on a list of n items with its cost class.",
+      "hints": [
+        "Which operations must touch many items?",
+        "Which one only needs an address calculation?"
+      ],
+      "explanation": "Indexing is address arithmetic. Append usually writes into spare capacity. Removing at the front shifts everything, and membership scans until it finds a match, both proportional to n.",
+      "matchingPairs": [
+        {
+          "id": "a",
+          "left": "xs[i]",
+          "right": "O(1)"
+        },
+        {
+          "id": "b",
+          "left": "xs.append(x)",
+          "right": "Amortised O(1)"
+        },
+        {
+          "id": "c",
+          "left": "xs.pop(0)",
+          "right": "O(n)"
+        },
+        {
+          "id": "d",
+          "left": "x in xs",
+          "right": "O(n)"
+        }
+      ],
+      "title": "Practice 2: Match each operation on a list of n items with its cost class"
+    },
+    {
+      "id": "pyf06-p3",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "This code should build a 3 by 3 grid of zeros, set the top-left cell to 1, and leave the other rows untouched. Fix how the grid is built so that `grid` equals `[[1, 0, 0], [0, 0, 0], [0, 0, 0]]` and its rows are distinct objects.",
+      "hints": [
+        "How many list objects does `[row] * 3` create for the rows?",
+        "You need three separate row lists.",
+        "Write the rows out, or build each with its own `[0] * 3`."
+      ],
+      "explanation": "Repetition copies references, so the original build has one row object appearing three times. Creating the rows separately gives three independent objects.",
+      "starterCode": "grid = [[0] * 3] * 3\ngrid[0][0] = 1",
+      "pythonTestHarness": "assert grid == [[1, 0, 0], [0, 0, 0], [0, 0, 0]], grid\nassert grid[0] is not grid[1] and grid[1] is not grid[2] and grid[0] is not grid[2]",
+      "solutionCode": "grid = [[0] * 3, [0] * 3, [0] * 3]\ngrid[0][0] = 1",
+      "title": "Practice 3: This code should build a 3 by 3 grid of zeros, set the top-left cell to 1, and leave..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "IndexError: list index out of range",
+      "cause": "Indexing at or beyond `len(xs)`, often an off-by-one such as `xs[len(xs)]`.",
+      "fix": "The last valid index is `len(xs) - 1` (or `-1`); check empty lists before indexing."
+    },
+    {
+      "symptom": "A list of lists changes in every row",
+      "cause": "The rows are one object, created by `[row] * n`.",
+      "fix": "Build rows separately: one `[0] * 3` per row."
+    },
+    {
+      "symptom": "The list is None after sorting",
+      "cause": "`xs = xs.sort()` assigns the return value of an in-place method.",
+      "fix": "Call `xs.sort()` alone, or use `xs = sorted(xs)`."
+    },
+    {
+      "symptom": "Items are skipped when removing in a for loop",
+      "cause": "Removing items shifts later items under the loop's position.",
+      "fix": "Iterate over a copy (`for x in list(xs)`) or build a new list of the items to keep."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A job queue implemented with `list.pop(0)` becomes a latency problem at scale; switching to `collections.deque` fixes it without changing behaviour."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Records are processed in fixed-size batches; a `chunk` helper bounds memory use and the size of each database write."
+      },
+      {
+        "role": "Support tooling developer",
+        "scenario": "A deduplication step must keep the first occurrence of each ticket ID in arrival order, which needs both order preservation and a fast 'seen' check."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can predict slicing and copy behaviour, state the cost of common list operations, and write sequence utilities that handle edge cases without modifying their input.",
+    "questions": [
+      {
+        "id": "pyf06-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which methods return None, and which return a new object?",
+          "Remember what a shallow copy shares."
+        ],
+        "explanation": "A tuple is only shallowly immutable. `sorted` builds a new list. A slice makes a shallow copy. `xs.sort()` returns `None`, and slices clamp rather than raise.",
+        "options": [
+          "A tuple can contain a list, and that list can still be changed.",
+          "`xs.sort()` returns the sorted list.",
+          "Slicing beyond the end of a list raises IndexError.",
+          "`sorted(xs)` leaves `xs` unchanged.",
+          "`xs[:]` is a shallow copy."
+        ],
+        "correctIndices": [
+          0,
+          3,
+          4
+        ],
+        "title": "Assessment 1: Select every accurate statement"
+      },
+      {
+        "id": "pyf06-q2",
+        "kind": "code-challenge",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Write `rotate_left(items, k)` returning a new list with the first `k` items moved to the end (`k` may be larger than the length; use it modulo the length). `rotate_left([1, 2, 3, 4], 1)` is `[2, 3, 4, 1]`. An empty list returns an empty list. Do not modify the argument.",
+        "hints": [
+          "Slices give you the part after the first k items and the first k items.",
+          "Reduce `k` with `%` so large values wrap; deal with the empty list before dividing.",
+          "Concatenate two slices: `items[k:] + items[:k]`."
+        ],
+        "explanation": "Two slices and a concatenation express the rotation, and each slice already builds a new list, so the input is untouched. `k % len(items)` handles wrap-around; the empty list must be checked first because the modulus would divide by zero.",
+        "starterCode": "def rotate_left(items, k):\n    pass",
+        "pythonTestHarness": "src = [1, 2, 3, 4]\nassert rotate_left(src, 1) == [2, 3, 4, 1]\nassert rotate_left(src, 5) == [2, 3, 4, 1]\nassert rotate_left(src, 0) == [1, 2, 3, 4]\nassert rotate_left([], 3) == []\nassert src == [1, 2, 3, 4]\nassert rotate_left(src, 0) is not src",
+        "solutionCode": "def rotate_left(items, k):\n    if not items:\n        return []\n    k = k % len(items)\n    return items[k:] + items[:k]",
+        "title": "Assessment 2: Write `rotate_left(items, k)` returning a new list with the first `k` items moved to..."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf06-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write two functions. `chunk(items, size)` returns a list of consecutive sub-lists of length `size` (the last one may be shorter); `size` must be positive, otherwise raise `ValueError`. `dedupe_keep_order(items)` returns a new list with duplicates removed, keeping the first occurrence of each item in original order; items are hashable. Neither may modify its argument. `dedupe_keep_order` must stay fast for large inputs: the checks count how often items are compared.",
+      "hints": [
+        "`range` accepts a step; what happens if the step is `size`?",
+        "Checking `item in result` scans a list each time. What kind of collection answers 'have I seen this?' quickly? (Chapter 7 covers it; a `set` is the tool.)",
+        "Remember `ValueError` for the invalid size, and slices for the chunks."
+      ],
+      "explanation": "`chunk` combines `range` with a step and slices, which clamp at the end so the last chunk may be short. `dedupe_keep_order` is the classic trade: a list preserves order, but only a hash-based `set` answers membership in constant time on average. The counting object catches the quadratic version deterministically, without relying on timing.",
+      "starterCode": "def chunk(items, size):\n    pass\n\ndef dedupe_keep_order(items):\n    pass",
+      "pythonTestHarness": "data = [1, 2, 3, 4, 5]\nassert chunk(data, 2) == [[1, 2], [3, 4], [5]]\nassert chunk(data, 5) == [[1, 2, 3, 4, 5]]\nassert chunk(data, 9) == [[1, 2, 3, 4, 5]]\nassert chunk([], 3) == []\nassert data == [1, 2, 3, 4, 5]\nfor bad in (0, -1):\n    try:\n        chunk(data, bad)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"size must be positive\")\nout = chunk(data, 2)\nout[0].append(99)\nassert data == [1, 2, 3, 4, 5], \"chunks must not alias the input\"\n\nsrc = [3, 1, 3, 2, 1, 4]\nassert dedupe_keep_order(src) == [3, 1, 2, 4]\nassert src == [3, 1, 3, 2, 1, 4]\nassert dedupe_keep_order([]) == []\nassert dedupe_keep_order([\"a\", \"a\"]) == [\"a\"]\n\nclass Counted:\n    comparisons = 0\n    def __init__(self, v): self.v = v\n    def __hash__(self): return hash(self.v)\n    def __eq__(self, other):\n        Counted.comparisons += 1\n        return self.v == other.v\nbig = [Counted(i % 500) for i in range(5000)]\nresult = dedupe_keep_order(big)\nassert len(result) == 500\nassert [c.v for c in result] == list(range(500))\nassert Counted.comparisons < 20000, (\"too many comparisons: use a set to remember what was seen\", Counted.comparisons)",
+      "solutionCode": "def chunk(items, size):\n    if size <= 0:\n        raise ValueError(\"size must be positive\")\n    result = []\n    for start in range(0, len(items), size):\n        result.append(items[start:start + size])\n    return result\n\ndef dedupe_keep_order(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result",
+      "timeoutMs": 15000,
+      "title": "Mastery: Write two functions"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

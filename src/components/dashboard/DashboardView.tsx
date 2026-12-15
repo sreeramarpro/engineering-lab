@@ -284,7 +284,7 @@ export function DashboardView() {
             </div>
             <h2 className="text-xl font-semibold">Install your first engineering book</h2>
             <p className="max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Engineering Lab separates the reader application from installed curriculum packages. Visit the Bookshelf to install Python Programming, Linux Fundamentals, Git &amp; GitHub, Networking Fundamentals, or Computer Science Fundamentals—individually or as a complete pack.
+              Engineering Lab separates the reader application from installed curriculum packages. Visit the Bookshelf to install the active Python Fundamentals: Engineering Edition book—individually or via a curriculum pack.
             </p>
             {Object.keys(state.lessonProgress).length > 0 && (
               <p className="text-xs" style={{ color: 'var(--text-primary)' }}>

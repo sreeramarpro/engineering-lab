@@ -1,0 +1,1541 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-18-debugging-logging",
+  "slug": "debugging-logging",
+  "bookId": "python",
+  "moduleId": "pyf-m5-engineering-practice",
+  "moduleTitle": "Engineering Practice and Integration",
+  "order": 18,
+  "week": 12,
+  "title": "Debugging and Logging",
+  "shortDescription": "A systematic debugging method (reproduce, minimise, hypothesise, observe, fix, regress), pdb, and the logging module: levels, loggers, handlers, formatters, exceptions and what never to log.",
+  "estimatedMinutes": 135,
+  "prerequisites": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-13-modules-imports-packages",
+    "pyf-17-testing"
+  ],
+  "prerequisiteConcepts": [
+    "Tracebacks and the call stack (Chapter 5)",
+    "Exceptions (Chapter 9)",
+    "Modules and __name__ (Chapter 13)",
+    "Tests (Chapter 17)"
+  ],
+  "relatedChapters": [
+    "pyf-05-functions-call-stack",
+    "pyf-19-command-line-programs",
+    "pyf-21-http-web-apis"
+  ],
+  "keywords": [
+    "debugging",
+    "pdb",
+    "breakpoint",
+    "logging",
+    "logger",
+    "handler",
+    "formatter",
+    "log level",
+    "traceback",
+    "regression test",
+    "minimal reproducible example"
+  ],
+  "objectives": [
+    "Follow a hypothesis-driven debugging procedure from reproduction to regression test.",
+    "Configure and use logging with loggers, levels, handlers and formatters.",
+    "Localise a fault from a traceback and from log output.",
+    "Decide what to log and what never to log, and compare logging with print."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf18-obj-1",
+      "statement": "Follow a hypothesis-driven debugging procedure from reproduction to regression test.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf18-p2",
+        "pyf18-p3",
+        "pyf18-q1",
+        "pyf18-mastery"
+      ]
+    },
+    {
+      "id": "pyf18-obj-2",
+      "statement": "Configure and use logging with loggers, levels, handlers and formatters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf18-p1",
+        "pyf18-q2",
+        "pyf18-mastery"
+      ]
+    },
+    {
+      "id": "pyf18-obj-3",
+      "statement": "Localise a fault from a traceback and from log output.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf18-p2",
+        "pyf18-p3",
+        "pyf18-q1",
+        "pyf18-mastery"
+      ]
+    },
+    {
+      "id": "pyf18-obj-4",
+      "statement": "Decide what to log and what never to log, and compare logging with print.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf18-q2"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-18-debugging-logging",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The failure nobody can explain",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An order-processing service fails once or twice a day with a cryptic "
+        },
+        {
+          "type": "code",
+          "text": "TypeError"
+        },
+        {
+          "type": "text",
+          "text": ". By the time anyone looks, the evidence is gone: the process restarted, the input is lost, and the only trace is a line saying 'error'. The previous engineer had sprinkled "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": " statements and removed them before the release. This chapter covers two complementary skills: finding a bug when you can run the code, and leaving enough evidence for the bugs you cannot reproduce on demand."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A method for debugging",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Guessing and editing is the slowest way to debug, and it can introduce new bugs. A reliable procedure has six steps."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Reproduce"
+          },
+          {
+            "type": "text",
+            "text": " the failure reliably. If you cannot make it happen on demand, you cannot know you fixed it. Capture the exact input and environment."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Minimise"
+          },
+          {
+            "type": "text",
+            "text": ". Shrink the input and the code until the failure still occurs but nothing irrelevant remains. This often reveals the cause by itself."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Hypothesise"
+          },
+          {
+            "type": "text",
+            "text": ". State where you think the first wrong value appears, and why. 'The loop runs one time too few' is a hypothesis; 'something is wrong' is not."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Observe"
+          },
+          {
+            "type": "text",
+            "text": " to test the hypothesis: read the traceback, print or log the relevant values, or stop the program in a debugger and inspect them. Prefer a "
+          },
+          {
+            "type": "italic",
+            "text": "bisecting"
+          },
+          {
+            "type": "text",
+            "text": " approach: find a point where the state is still right and a later point where it is wrong, then halve the distance."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Fix"
+          },
+          {
+            "type": "text",
+            "text": " the cause, not the symptom. Resist adding a "
+          },
+          {
+            "type": "code",
+            "text": "try/except"
+          },
+          {
+            "type": "text",
+            "text": " that hides the error."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Add a regression test"
+          },
+          {
+            "type": "text",
+            "text": " (Chapter 17) that fails before the fix and passes after, so the bug cannot silently return."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Consider this function, which sometimes returns the wrong answer."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def moving_average(values, window):\n    result = []\n    for i in range(len(values) - window):\n        chunk = values[i:i + window]\n        result.append(sum(chunk) / window)\n    return result\n\nprint(moving_average([1, 2, 3, 4, 5], 2))",
+      "title": "One window too few",
+      "caption": "The correct answer is `[1.5, 2.5, 3.5, 4.5]`.",
+      "section": "B",
+      "expectedOutput": "[1.5, 2.5, 3.5]"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Reproduce: it is deterministic. Minimise: try "
+        },
+        {
+          "type": "code",
+          "text": "moving_average([1, 2], 2)"
+        },
+        {
+          "type": "text",
+          "text": ": it returns "
+        },
+        {
+          "type": "code",
+          "text": "[]"
+        },
+        {
+          "type": "text",
+          "text": " but should return "
+        },
+        {
+          "type": "code",
+          "text": "[1.5]"
+        },
+        {
+          "type": "text",
+          "text": ". Hypothesise: the loop's range is one short. Observe: for five values and a window of two there are four windows (starts 0 to 3) but "
+        },
+        {
+          "type": "code",
+          "text": "range(5 - 2)"
+        },
+        {
+          "type": "text",
+          "text": " yields only three starts. Fix: "
+        },
+        {
+          "type": "code",
+          "text": "range(len(values) - window + 1)"
+        },
+        {
+          "type": "text",
+          "text": ". Regress: add "
+        },
+        {
+          "type": "code",
+          "text": "assert moving_average([1, 2], 2) == [1.5]"
+        },
+        {
+          "type": "text",
+          "text": ". Notice that the hardest step was not the fix, it was the shrinking."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reading the evidence",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Start with the traceback (Chapter 5). The last line says "
+        },
+        {
+          "type": "italic",
+          "text": "what"
+        },
+        {
+          "type": "text",
+          "text": "; the frames say "
+        },
+        {
+          "type": "italic",
+          "text": "where"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "italic",
+          "text": "via which calls"
+        },
+        {
+          "type": "text",
+          "text": ". Remember that the line where the exception was raised is where the bad value was "
+        },
+        {
+          "type": "italic",
+          "text": "noticed"
+        },
+        {
+          "type": "text",
+          "text": ", not necessarily where it was created; walk up the frames and ask at each level 'what value did this function receive, and was it right?'. When one exception was raised while handling another, Python shows the chain (Chapter 9), and the earliest cause is usually the useful one. The "
+        },
+        {
+          "type": "code",
+          "text": "traceback"
+        },
+        {
+          "type": "text",
+          "text": " module lets your own code format and record tracebacks."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import traceback\n\ndef parse(text):\n    return int(text)\n\ndef load(text):\n    try:\n        return parse(text)\n    except ValueError as err:\n        raise RuntimeError(\"cannot load record\") from err\n\ntry:\n    load(\"4x\")\nexcept RuntimeError:\n    lines = traceback.format_exc().strip().splitlines()\n    print(lines[-1])\n    print(any(\"direct cause\" in line for line in lines))",
+      "title": "The traceback module and chained causes",
+      "section": "B",
+      "expectedOutput": "RuntimeError: cannot load record\nTrue"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Stopping the program: pdb",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Printing values is a form of observation, but each print needs an edit and a re-run. A "
+        },
+        {
+          "type": "bold",
+          "text": "debugger"
+        },
+        {
+          "type": "text",
+          "text": " lets you stop at a chosen point and explore. Python's built-in debugger is "
+        },
+        {
+          "type": "code",
+          "text": "pdb"
+        },
+        {
+          "type": "text",
+          "text": ". Run "
+        },
+        {
+          "type": "code",
+          "text": "python -m pdb script.py"
+        },
+        {
+          "type": "text",
+          "text": " to start under it, or put "
+        },
+        {
+          "type": "code",
+          "text": "breakpoint()"
+        },
+        {
+          "type": "text",
+          "text": " in the code to stop there. At the "
+        },
+        {
+          "type": "code",
+          "text": "(Pdb)"
+        },
+        {
+          "type": "text",
+          "text": " prompt you type commands: the useful ones fit on one screen."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Command",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "n"
+            },
+            {
+              "type": "text",
+              "text": " (next)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Run the current line; step "
+            },
+            {
+              "type": "italic",
+              "text": "over"
+            },
+            {
+              "type": "text",
+              "text": " calls"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "s"
+            },
+            {
+              "type": "text",
+              "text": " (step)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Step "
+            },
+            {
+              "type": "italic",
+              "text": "into"
+            },
+            {
+              "type": "text",
+              "text": " a call"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "c"
+            },
+            {
+              "type": "text",
+              "text": " (continue)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Run until the next breakpoint or the end"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "b 12"
+            },
+            {
+              "type": "text",
+              "text": " / "
+            },
+            {
+              "type": "code",
+              "text": "b func"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Set a breakpoint at line 12 or at a function"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "p expr"
+            },
+            {
+              "type": "text",
+              "text": " / "
+            },
+            {
+              "type": "code",
+              "text": "pp expr"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Print (pretty-print) an expression"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "l"
+            },
+            {
+              "type": "text",
+              "text": " (list)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Show source around the current line"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "w"
+            },
+            {
+              "type": "text",
+              "text": " (where)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Show the call stack"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "u"
+            },
+            {
+              "type": "text",
+              "text": " / "
+            },
+            {
+              "type": "code",
+              "text": "d"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Move up or down one frame"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "q"
+            },
+            {
+              "type": "text",
+              "text": " (quit)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Leave the debugger"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Here is a real session on a six-line script, shortened to the essentials. The breakpoint is on the line inside the loop; each "
+        },
+        {
+          "type": "code",
+          "text": "c"
+        },
+        {
+          "type": "text",
+          "text": " runs until the next pass, and "
+        },
+        {
+          "type": "code",
+          "text": "p"
+        },
+        {
+          "type": "text",
+          "text": " prints a value."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "code": "$ python -m pdb demo_pdb.py\n> demo_pdb.py(1)<module>()\n-> def total(prices):\n(Pdb) b 4\nBreakpoint 1 at demo_pdb.py:4\n(Pdb) c\n> demo_pdb.py(4)total()\n-> result += p\n(Pdb) p p\n10\n(Pdb) p result\n0\n(Pdb) c\n> demo_pdb.py(4)total()\n-> result += p\n(Pdb) p result\n10\n(Pdb) q",
+      "title": "A pdb session",
+      "caption": "The program stops *before* executing line 4. `result` is still 0 on the first stop and 10 on the second, exactly what the loop should do. The debugger is interactive, so you practise it on your own machine (see the local guide); the browser sandbox has no terminal for it.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Newer Python releases make "
+        },
+        {
+          "type": "code",
+          "text": "pdb"
+        },
+        {
+          "type": "text",
+          "text": " more comfortable (for example syntax highlighting and attaching to a running process in Python 3.14), but the commands above are the stable core."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Investigate an intermittent failure"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Start with one reproducible case: keep the input, state, and timing fixed. Separate a suspect from a coincidence by changing one variable at a time. Record observations in chronological order and preserve exact exception chains."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "import random\n\nattempt = 0\n\ndef save(record):\n    global attempt\n    attempt += 1\n    if attempt == 3:\n        raise TimeoutError(\"third attempt timed out\")\n    return \"saved:\" + record\n\nfor record in (\"a\", \"b\", \"c\"):\n    try:\n        print(save(record))\n    except TimeoutError as exc:\n        print(\"attempt\", attempt, \"failed:\", exc)",
+      "title": "A deterministic reproduction of an intermittent event",
+      "caption": "The real condition is injected explicitly: the failure depends on attempt count rather than random timing. A real investigation would compare this trace with test and production logs.",
+      "expectedOutput": "saved:a\nsaved:b\nattempt 3 failed: third attempt timed out"
+    },
+    {
+      "type": "callout",
+      "section": "B",
+      "variant": "important-concept",
+      "title": "Debug output versus production logging",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A debugger or temporary print statement answers a local question. Production logging creates durable, filtered evidence with a stable severity and source name."
+        }
+      ],
+      "items": [
+        "Remove breakpoints and ad-hoc prints from the final patch.",
+        "Log state transitions and handled failures, not secret values or whole payloads.",
+        "Use correlation ids or request ids when a failure crosses module boundaries."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Logging: evidence for the bugs you cannot reproduce",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "code",
+          "text": "logging"
+        },
+        {
+          "type": "text",
+          "text": " module records events with a severity, a source name and a message, and lets the "
+        },
+        {
+          "type": "italic",
+          "text": "application"
+        },
+        {
+          "type": "text",
+          "text": " decide where the records go and which are kept. Five levels are commonly used as severity categories: "
+        },
+        {
+          "type": "bold",
+          "text": "levels"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "DEBUG"
+        },
+        {
+          "type": "text",
+          "text": " (detailed diagnostics), "
+        },
+        {
+          "type": "code",
+          "text": "INFO"
+        },
+        {
+          "type": "text",
+          "text": " (normal milestones), "
+        },
+        {
+          "type": "code",
+          "text": "WARNING"
+        },
+        {
+          "type": "text",
+          "text": " (something unexpected, but the program continues), "
+        },
+        {
+          "type": "code",
+          "text": "ERROR"
+        },
+        {
+          "type": "text",
+          "text": " (an operation failed), "
+        },
+        {
+          "type": "code",
+          "text": "CRITICAL"
+        },
+        {
+          "type": "text",
+          "text": " (the program may not continue). Python also defines the standard "
+        },
+        {
+          "type": "code",
+          "text": "NOTSET"
+        },
+        {
+          "type": "text",
+          "text": " level (0), used in logger-level inheritance/configuration rather than usually presented as a severity category. The module also exposes the compatibility aliases "
+        },
+        {
+          "type": "code",
+          "text": "WARN"
+        },
+        {
+          "type": "text",
+          "text": " for "
+        },
+        {
+          "type": "code",
+          "text": "WARNING"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "FATAL"
+        },
+        {
+          "type": "text",
+          "text": " for "
+        },
+        {
+          "type": "code",
+          "text": "CRITICAL"
+        },
+        {
+          "type": "text",
+          "text": ". A record is kept only if its level is at least the logger's configured level."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Four kinds of object cooperate. A "
+        },
+        {
+          "type": "bold",
+          "text": "logger"
+        },
+        {
+          "type": "text",
+          "text": " is the object you call ("
+        },
+        {
+          "type": "code",
+          "text": "logger.info(...)"
+        },
+        {
+          "type": "text",
+          "text": "). Each call creates a "
+        },
+        {
+          "type": "bold",
+          "text": "record"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "bold",
+          "text": "Handlers"
+        },
+        {
+          "type": "text",
+          "text": " send records to destinations, and "
+        },
+        {
+          "type": "bold",
+          "text": "formatters"
+        },
+        {
+          "type": "text",
+          "text": " turn them into text. Loggers have dotted names that form a "
+        },
+        {
+          "type": "bold",
+          "text": "hierarchy"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "shop.orders"
+        },
+        {
+          "type": "text",
+          "text": " is a child of "
+        },
+        {
+          "type": "code",
+          "text": "shop"
+        },
+        {
+          "type": "text",
+          "text": ". By default a record is passed to its logger's handlers and then "
+        },
+        {
+          "type": "italic",
+          "text": "up"
+        },
+        {
+          "type": "text",
+          "text": " to the parents' handlers (propagation), so configuring handlers on one ancestor covers the whole tree."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import logging\n\nclass ListHandler(logging.Handler):\n    def __init__(self):\n        super().__init__()\n        self.lines = []\n    def emit(self, record):\n        self.lines.append(self.format(record))\n\nhandler = ListHandler()\nhandler.setFormatter(logging.Formatter(\"%(levelname)-7s %(name)s: %(message)s\"))\n\nshop = logging.getLogger(\"shop\")\nshop.setLevel(logging.INFO)\nshop.addHandler(handler)\nshop.propagate = False\n\norders = logging.getLogger(\"shop.orders\")\norders.debug(\"hidden: below the INFO level\")\norders.info(\"order %s accepted\", 1017)\norders.warning(\"stock low for %s: %d left\", \"pen\", 3)\ntry:\n    1 / 0\nexcept ZeroDivisionError:\n    orders.exception(\"could not compute the total\")\n\nprint(handler.lines[0])\nprint(handler.lines[1])\nprint(handler.lines[2].splitlines()[0])\nprint(len(handler.lines), \"ZeroDivisionError\" in handler.lines[2])",
+      "title": "Levels, hierarchy and exception logging",
+      "caption": "The record from `shop.orders` reached the handler on its parent `shop`. `orders.exception(...)` logs at ERROR level and appends the traceback; use it inside an `except` block. The in-memory handler keeps the example self-contained; real programs use `StreamHandler` or `FileHandler`.",
+      "section": "B",
+      "expectedOutput": "INFO    shop.orders: order 1017 accepted\nWARNING shop.orders: stock low for pen: 3 left\nERROR   shop.orders: could not compute the total\n3 True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Several habits distinguish good logging."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Name loggers by module"
+          },
+          {
+            "type": "text",
+            "text": ": "
+          },
+          {
+            "type": "code",
+            "text": "logger = logging.getLogger(__name__)"
+          },
+          {
+            "type": "text",
+            "text": " at the top of each module, so the hierarchy mirrors your packages and you can raise the level for one component."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Pass arguments, do not pre-format"
+          },
+          {
+            "type": "text",
+            "text": ": "
+          },
+          {
+            "type": "code",
+            "text": "logger.info(\"user %s logged in\", uid)"
+          },
+          {
+            "type": "text",
+            "text": " builds the message only if the record is actually emitted."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Libraries never configure logging."
+          },
+          {
+            "type": "text",
+            "text": " Only the application's entry point calls "
+          },
+          {
+            "type": "code",
+            "text": "logging.basicConfig(...)"
+          },
+          {
+            "type": "text",
+            "text": " (or builds handlers), choosing format and destination."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Log decisions and boundaries"
+          },
+          {
+            "type": "text",
+            "text": ", not every line: what came in, what was decided, what went out, what failed. Include identifiers (order id, request id) that let you follow one story through the logs."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Never log secrets or personal data"
+          },
+          {
+            "type": "text",
+            "text": ": passwords, tokens, full card numbers. Logs are copied, stored and read by many people."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Do not log and re-raise the same exception at every level"
+          },
+          {
+            "type": "text",
+            "text": ", which produces one failure as ten records; log where you handle it."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In an application the whole setup is usually a few lines at the entry point."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import logging, sys\n\nlogging.basicConfig(\n    stream=sys.stdout,\n    level=logging.INFO,\n    format=\"%(levelname)s %(name)s %(message)s\",\n    force=True,\n)\nlog = logging.getLogger(\"app.main\")\nlog.info(\"starting with %d workers\", 4)\nlog.debug(\"not shown at INFO level\")\nlog.error(\"could not open %s\", \"config.toml\")",
+      "title": "Application-level configuration with basicConfig",
+      "caption": "`force=True` replaces any handlers already installed; it is useful in notebooks and in this sandbox.",
+      "section": "B",
+      "expectedOutput": "INFO app.main starting with 4 workers\nERROR app.main could not open config.toml"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "print versus logging",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Use "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": " for a program's "
+        },
+        {
+          "type": "italic",
+          "text": "output"
+        },
+        {
+          "type": "text",
+          "text": " (what the user asked for) and logging for "
+        },
+        {
+          "type": "italic",
+          "text": "diagnostics"
+        },
+        {
+          "type": "text",
+          "text": " (what the program is doing). Diagnostics go to standard error or a log file so they never contaminate output that another program may be reading (Chapter 19)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a logging call does",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "logger.info(...)"
+        },
+        {
+          "type": "text",
+          "text": " first checks the effective level (the logger's own level or the nearest ancestor that sets one); if the level is too low, it returns immediately without building anything. Otherwise it creates a "
+        },
+        {
+          "type": "code",
+          "text": "LogRecord"
+        },
+        {
+          "type": "text",
+          "text": " with the message arguments, the call site, the thread and the time. The record is offered to each handler of the logger (whose own level filters again), and, if "
+        },
+        {
+          "type": "code",
+          "text": "propagate"
+        },
+        {
+          "type": "text",
+          "text": " is true, to the handlers of every ancestor up to the root logger. A handler asks its formatter to render the record and then emits it. A debugger works differently: "
+        },
+        {
+          "type": "code",
+          "text": "pdb"
+        },
+        {
+          "type": "text",
+          "text": " uses the interpreter's tracing hook, which calls back into pdb before each line while it is stepping, which is why a program under a debugger runs more slowly."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Production operations run on logs: incident timelines, error rates, audits and security investigations are reconstructed from them, usually after being shipped to a central service as structured (JSON) records with request identifiers. Debugging skill is what you use while on call: minimise first, hypothesise explicitly, and prefer evidence to intuition. Teams also use "
+        },
+        {
+          "type": "code",
+          "text": "faulthandler"
+        },
+        {
+          "type": "text",
+          "text": " to dump tracebacks when a process crashes, "
+        },
+        {
+          "type": "code",
+          "text": "warnings"
+        },
+        {
+          "type": "text",
+          "text": " to flag deprecated usage, and profilers (newer Python versions ship improved profiling tools) when the problem is speed instead of correctness."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-logging-flow",
+      "title": "Logging flow",
+      "description": "A tree of loggers with handlers attached, and a record travelling from a child logger up through its ancestors.",
+      "whatYouAreSeeing": "Change a logger's level or turn propagation off and see which handlers still receive the record.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "An order-processing service fails once or twice a day with a cryptic TypeError. By the time anyone looks, the evidence is gone: the process restarted, the input is lost, and the only trace is a line saying 'error'. The previous engineer had sprinkled print statements and removed them before the release. This chapter covers two complementary skills: finding a bug when you can run the code, and leaving enough evidence for the bugs you cannot reproduce on demand.",
+      "Guessing and editing is the slowest way to debug, and it can introduce new bugs. A reliable procedure has six steps.",
+      "Consider this function, which sometimes returns the wrong answer."
+    ],
+    "whyItExists": "Every program fails in ways its author did not anticipate. The difference between a five-minute fix and a five-day outage is usually whether the failure left enough evidence, and whether the engineer has a method for using it.",
+    "problemItSolves": "It replaces guess-and-change debugging and scattered print statements with a repeatable method and with structured, filterable records of what a running program did.",
+    "definitions": [
+      {
+        "term": "debugging",
+        "definition": "The process of finding the cause of unexpected behaviour and correcting it."
+      },
+      {
+        "term": "minimal reproducible example",
+        "definition": "The smallest program and input that still shows the problem."
+      },
+      {
+        "term": "breakpoint",
+        "definition": "A marker that stops a running program so you can inspect its state."
+      },
+      {
+        "term": "log record",
+        "definition": "An object describing one logged event: level, logger name, message, time, and optional exception information."
+      },
+      {
+        "term": "log level",
+        "definition": "A numeric logging level used to filter records. The five commonly used severity levels are DEBUG, INFO, WARNING, ERROR and CRITICAL; NOTSET is also a standard constant, and WARN/FATAL are compatibility aliases for WARNING/CRITICAL."
+      },
+      {
+        "term": "handler",
+        "definition": "An object that sends log records to a destination: the console, a file, a network service."
+      },
+      {
+        "term": "formatter",
+        "definition": "An object that turns a log record into text."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Debugging means staring at code until the bug appears.",
+        "reality": "Effective debugging is experimental: form a hypothesis about where state first goes wrong, then observe the program to confirm or refute it."
+      },
+      {
+        "myth": "print statements are good enough for logging.",
+        "reality": "Prints cannot be filtered by severity, routed, timestamped consistently, or turned off without editing code; they also leak into program output."
+      },
+      {
+        "myth": "A library should configure logging for the application.",
+        "reality": "Libraries create loggers and emit records; only the application (the entry point) decides handlers, levels and formats."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Site reliability engineer: Reconstructs an outage timeline from correlated log lines carrying request ids, and reduces a flaky failure to a minimal reproduction in a test.",
+      "Backend engineer: Configures logging once at the service entry point, uses `getLogger(__name__)` throughout, and logs one ERROR with a traceback where an exception is finally handled.",
+      "Security engineer: Audits logs for accidentally recorded secrets and defines redaction rules, since logs often have wider access than the database."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Reproduce and minimise",
+        "detail": "Fix the input and shrink the code until the failure is small and deterministic; the shrinking itself localises the fault.",
+        "step": 1
+      },
+      {
+        "title": "Observe state",
+        "detail": "Use the traceback, a log, a print or a debugger breakpoint to read values at a chosen point.",
+        "step": 2
+      },
+      {
+        "title": "Level check",
+        "detail": "A logging call first compares its level with the logger's effective level and returns early if it is below it.",
+        "step": 3
+      },
+      {
+        "title": "Create and route a record",
+        "detail": "A LogRecord is created and passed to the logger's handlers, then up the hierarchy while propagate is true.",
+        "step": 4
+      },
+      {
+        "title": "Format and emit",
+        "detail": "Each handler uses its formatter to turn the record into text and writes it to its destination.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The logging module's design (loggers, handlers, formatters, levels, propagation) is standard-library behaviour that has been stable for many years; the debugger relies on CPython's tracing hooks. Python 3.14 adds conveniences to pdb (highlighting, remote attach), while PEP 799 and the Tachyon sampling profiler are implemented in released Python 3.15. Neither changes the debugging method used here; this book's logging examples avoid depending on timestamps or file paths so that the output is deterministic.",
+    "memoryOrStateNote": "Logging is global process state: loggers live in a registry keyed by name, and handlers and levels you set persist for the life of the process. Tests and experiments that configure logging should remove their handlers afterwards or use unique logger names.",
+    "summary": "The internal mechanism progresses through Reproduce and minimise -> Observe state -> Level check -> Create and route a record -> Format and emit."
+  },
+  "visualization": {
+    "id": "pyf-viz-logging-flow",
+    "title": "Logging flow",
+    "description": "A tree of loggers with handlers attached, and a record travelling from a child logger up through its ancestors.",
+    "whatYouAreSeeing": "Change a logger's level or turn propagation off and see which handlers still receive the record."
+  },
+  "assets": [
+    {
+      "id": "pyf18-diagram",
+      "relativePath": "assets/pyf-18-debugging-logging.svg",
+      "altText": "A log call creates a record, is filtered by level, goes to handlers, is formatted, and propagates to parent loggers.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Debugging and Logging diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Logging lab",
+    "instructions": "Run the starter, then change levels and the propagation flag. Predict which lines will be kept before each run. (The debugger `pdb` is interactive and local; use the local guide for it.)",
+    "runtime": "pyodide",
+    "starterCode": "import io, logging\n\nstream = io.StringIO()\nhandler = logging.StreamHandler(stream)\nhandler.setFormatter(logging.Formatter(\"%(levelname)-7s %(name)s: %(message)s\"))\n\nparent = logging.getLogger(\"lab\")\nparent.setLevel(logging.INFO)\nparent.addHandler(handler)\nparent.propagate = False\n\nchild = logging.getLogger(\"lab.db\")\nchild.debug(\"hidden: below INFO\")\nchild.info(\"connected to %s\", \"db1\")\nchild.warning(\"slow query: %.1f s\", 2.5)\ntry:\n    int(\"x\")\nexcept ValueError:\n    child.exception(\"could not parse the id\")\n\nlines = stream.getvalue().splitlines()\nprint(\"lines kept:\", len(lines))\nfor line in lines[:3]:\n    print(line)\nprint(\"traceback included:\", any(\"ValueError\" in line for line in lines))",
+    "suggestedTweaks": [
+      "Set `parent.setLevel(logging.DEBUG)` and rerun. Which extra line appears, and from which logger?",
+      "Set `child.propagate = False` before the log calls. What does the stream contain now, and why?",
+      "Give the handler a level: `handler.setLevel(logging.WARNING)`. Which records survive, and which filter did the work: the logger's or the handler's?"
+    ],
+    "whyItHappens": "A record is dropped if it is below the logger's effective level; otherwise it is offered to the handlers of the logger and its ancestors. With propagation off on the child, the parent's handler never sees its records. A handler can filter again with its own level. `exception` logs at ERROR and appends the traceback text.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell and WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_18_debug.py",
+      "terminalCommands": [
+        "python -m pdb exp_18_debug.py",
+        "python -c \"import logging; logging.basicConfig(level=logging.DEBUG); logging.getLogger('x').debug('hello')\"",
+        "python -X dev exp_18_debug.py"
+      ],
+      "comparisonNote": "At the `(Pdb)` prompt try `b <line>`, `c`, `p <name>`, `w`, `q`. Insert `breakpoint()` in your script to stop at that line. `python -X dev` enables extra runtime checks and warnings. The browser has no interactive debugger terminal, so the in-browser part of this chapter is logging only."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf18-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Which levels are at least WARNING?",
+        "Records below the logger's level are dropped before any handler sees them."
+      ],
+      "explanation": "The logger's level is WARNING, so DEBUG and INFO records are discarded immediately. WARNING and ERROR are at or above it and reach the handler.",
+      "codeSnippet": "import logging\n\nclass H(logging.Handler):\n    def __init__(self):\n        super().__init__()\n        self.seen = []\n    def emit(self, record):\n        self.seen.append(record.levelname)\n\nlog = logging.getLogger(\"t1\")\nlog.propagate = False\nlog.setLevel(logging.WARNING)\nh = H()\nlog.addHandler(h)\nlog.debug(\"a\")\nlog.info(\"b\")\nlog.warning(\"c\")\nlog.error(\"d\")\nprint(h.seen)",
+      "options": [
+        "['DEBUG', 'INFO', 'WARNING', 'ERROR']",
+        "['WARNING', 'ERROR']",
+        "['ERROR']",
+        "[]"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf18-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`moving_average(values, window)` should return the mean of every *full* window of `window` consecutive values, as floats; an empty list if `window` is larger than the list; and raise `ValueError` if `window` is not positive. It has three defects. Find and fix them.",
+      "hints": [
+        "Minimise first: try the smallest list and window that fails. What do you get for `moving_average([1, 2], 2)`?",
+        "Check the number of windows: for n values and window w there are n - w + 1 windows. Also look at the division operator.",
+        "Three fixes: the end of the `range`, `/` instead of `//`, and a check for `window <= 0`."
+      ],
+      "explanation": "Each defect has its own symptom: the missing last window (an off-by-one in `range`), integer division giving 1 instead of 1.5, and a non-positive window which would otherwise divide by zero or return nonsense. A window larger than the list gives a negative or empty range, so it already yields `[]`.",
+      "starterCode": "def moving_average(values, window):\n    result = []\n    for i in range(len(values) - window):\n        chunk = values[i:i + window]\n        result.append(sum(chunk) // window)\n    return result",
+      "pythonTestHarness": "assert moving_average([1, 2, 3, 4, 5], 2) == [1.5, 2.5, 3.5, 4.5]\nassert moving_average([1, 2], 2) == [1.5]\nassert moving_average([4], 1) == [4.0]\nassert moving_average([1, 2], 3) == []\nassert moving_average([], 1) == []\nassert moving_average([1, 2, 3, 4], 4) == [2.5]\nfor bad in (0, -2):\n    try:\n        moving_average([1, 2, 3], bad)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"window must be positive\")\nsrc = [1, 2, 3]\nmoving_average(src, 2)\nassert src == [1, 2, 3]",
+      "solutionCode": "def moving_average(values, window):\n    if window <= 0:\n        raise ValueError(\"window must be positive\")\n    result = []\n    for i in range(len(values) - window + 1):\n        chunk = values[i:i + window]\n        result.append(sum(chunk) / window)\n    return result",
+      "title": "Practice 2: `moving_average(values, window)` should return the mean of every *full* window of `wi..."
+    },
+    {
+      "id": "pyf18-p3",
+      "kind": "practical-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "rubric-self",
+      "prompt": "Debug this script with pdb on your own machine. Save it as `buggy_total.py`:\n\ndef total(prices):\n    result = 0\n    for i in range(len(prices) - 1):\n        result += prices[i]\n    return result\n\nprint(total([10, 20, 30]))   # expected 60\n\nUse the debugger to find the defect, then fix it and record a regression `assert`.",
+      "hints": [
+        "Run the script first and note the wrong answer. Then use the debugger to find out *why*.",
+        "At the breakpoint, print the loop variable and the running total each time you continue.",
+        "`range(len(prices) - 1)` stops one element early; fix the bound."
+      ],
+      "explanation": "The method is the point: reproduce, observe the first wrong state in the debugger (the loop ends one item early), fix, and lock it in with an assertion. The debugger is local-only, so this item is a self-checked checklist.",
+      "checklistCriteria": [
+        "I started the script under the debugger with `python -m pdb buggy_total.py`. (criterion start; required)",
+        "I set a breakpoint inside the loop (for example `b 4`) and used `c` to run to it. (criterion bp; required)",
+        "I printed `i` and `result` with `p` at least twice and saw that the last element is never added. (criterion inspect; required)",
+        "I used `w` (where) once and `s` (step) or `n` (next) at least once. (criterion stack; required)",
+        "I identified the faulty line (the `range` end) and corrected it so the output is 60. (criterion fix; required)",
+        "I added `assert total([10, 20, 30]) == 60` (and an empty-list case) after the function. (criterion regress; required)"
+      ],
+      "localCommands": [
+        "python -m pdb buggy_total.py",
+        "python buggy_total.py"
+      ],
+      "title": "Practice 3: Debug this script with pdb on your own machine"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The logger prints nothing",
+      "cause": "No handler is configured, or the logger or handler level is above the record's level (the root default is WARNING).",
+      "fix": "Call `logging.basicConfig(level=logging.INFO)` in the application entry point; check `logger.getEffectiveLevel()`."
+    },
+    {
+      "symptom": "Every log line appears twice",
+      "cause": "A handler was added on both a child and its parent, or `basicConfig` ran after handlers were attached.",
+      "fix": "Attach handlers to one logger (usually the root) and let children propagate; avoid adding handlers inside library code."
+    },
+    {
+      "symptom": "A traceback is missing from the log",
+      "cause": "`logger.error(str(err))` was used, which records only the message.",
+      "fix": "Use `logger.exception(\"message\")` inside the except block, or pass `exc_info=True`."
+    },
+    {
+      "symptom": "The debugger stops somewhere unexpected, or `breakpoint()` is ignored",
+      "cause": "The environment variable `PYTHONBREAKPOINT=0` disables it, or the breakpoint is in code that does not run.",
+      "fix": "Print `os.environ.get('PYTHONBREAKPOINT')`; set a breakpoint at the function with `b function_name`."
+    },
+    {
+      "symptom": "Logs contain sensitive data",
+      "cause": "Request bodies, tokens or personal data were logged for debugging and never removed.",
+      "fix": "Log identifiers, not secrets; add a code review check; redact at the handler or formatter."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+    "useCases": [
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Reconstructs an outage timeline from correlated log lines carrying request ids, and reduces a flaky failure to a minimal reproduction in a test."
+      },
+      {
+        "role": "Backend engineer",
+        "scenario": "Configures logging once at the service entry point, uses `getLogger(__name__)` throughout, and logs one ERROR with a traceback where an exception is finally handled."
+      },
+      {
+        "role": "Security engineer",
+        "scenario": "Audits logs for accidentally recorded secrets and defines redaction rules, since logs often have wider access than the database."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can debug with a method rather than guesses, read tracebacks and logs, and instrument a program with well-formed, level-appropriate logging.",
+    "questions": [
+      {
+        "id": "pyf18-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A user reports that the app crashes 'sometimes' when saving. What is the best first step?",
+        "hints": [
+          "What must be true before you can know that you have fixed a bug?",
+          "Which options hide the problem instead of finding it?"
+        ],
+        "explanation": "Reproducing and minimising come first: without a reliable failing case you cannot confirm a fix, and the minimal example usually points to the cause. Hiding the exception or rewriting code without understanding the failure just moves or multiplies the problem.",
+        "options": [
+          "Wrap the save code in try/except so it never crashes.",
+          "Reproduce the failure reliably, capture the input, and reduce it to a minimal example.",
+          "Rewrite the save function from scratch.",
+          "Add print statements everywhere and wait for it to happen again."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: A user reports that the app crashes 'sometimes' when saving"
+      },
+      {
+        "id": "pyf18-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement about logging.",
+        "hints": [
+          "Who should decide where logs go: the library or the application?",
+          "Which statements are about security, and which about mechanics?"
+        ],
+        "explanation": "Levels filter first; argument-style formatting defers work; `exception` includes the traceback; propagation passes records up the hierarchy. Libraries must not configure logging, and secrets must never be logged at any level.",
+        "options": [
+          "A logger's level filters records before handlers see them.",
+          "`logger.info(\"x=%s\", x)` avoids building the message when INFO is disabled.",
+          "Library code should call `logging.basicConfig()` at import time.",
+          "`logger.exception(...)` should be called inside an except block; it records the traceback.",
+          "It is acceptable to log passwords at DEBUG level.",
+          "By default, records from a child logger are also passed to its parents' handlers."
+        ],
+        "correctIndices": [
+          0,
+          1,
+          3,
+          5
+        ],
+        "title": "Assessment 2: Select every accurate statement about logging"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf18-mastery",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Fix this order processor and add the specified logging. `process_orders(orders)` takes dicts `{\"id\": int, \"items\": [(name, price_cents, qty), ...]}` and returns `{\"processed\": n, \"skipped\": m, \"total_cents\": t}` where each processed order's total is the sum of `price * qty`. An order with no items is skipped and logged at WARNING `skipping order <id>: no items`. An item with `qty <= 0` or a negative price makes `order_total` raise `ValueError`; the order is then skipped and logged at ERROR with its traceback (`order <id> failed`). A processed order is logged at INFO `processed order <id>: <cents> cents`. At the end log INFO `done: <n> processed, <m> skipped`. Use the logger named `orders` with `%`-style arguments, never `print`, and do not modify the input. The starter has several defects.",
+      "hints": [
+        "Reproduce each failure with the smallest input and isolate it in a test.",
+        "Trace the first line where the totals or log severity disagree with the specification.",
+        "Use logger name, level, and an exception record consistently; do not log secrets."
+      ],
+      "explanation": "The task combines both halves of the chapter: finding defects by comparing actual and expected values (a wrong operator, an off-by-one loop bound, no validation) and adding observability. The harness reads the *log records*, so it checks levels, messages, arguments and the attached traceback. Logging the failure inside the handler keeps the batch alive while leaving a complete record for whoever investigates.",
+      "starterCode": "import logging\n\nlogger = logging.getLogger(\"orders\")\n\ndef order_total(order):\n    total = 0\n    for name, price, qty in order[\"items\"]:\n        total += price + qty\n    return total\n\ndef process_orders(orders):\n    processed = skipped = total = 0\n    for i in range(len(orders) - 1):\n        order = orders[i]\n        if not order[\"items\"]:\n            print(\"skipping\", order[\"id\"])\n            skipped += 1\n            continue\n        processed += 1\n        total += order_total(order)\n    return {\"processed\": processed, \"skipped\": skipped, \"total_cents\": total}",
+      "pythonTestHarness": "import copy, logging\n\nclass Capture(logging.Handler):\n    def __init__(self):\n        super().__init__(logging.DEBUG)\n        self.records = []\n    def emit(self, record):\n        self.records.append(record)\n\ncap = Capture()\ntarget = logging.getLogger(\"orders\")\ntarget.setLevel(logging.DEBUG)\ntarget.addHandler(cap)\ntarget.propagate = False\n\norders = [\n    {\"id\": 1, \"items\": [(\"pen\", 150, 2), (\"ink\", 500, 1)]},\n    {\"id\": 2, \"items\": []},\n    {\"id\": 3, \"items\": [(\"bad\", 100, 0)]},\n    {\"id\": 4, \"items\": [(\"cap\", 250, 3)]},\n]\nsnapshot = copy.deepcopy(orders)\nresult = process_orders(orders)\nassert result == {\"processed\": 2, \"skipped\": 2, \"total_cents\": 1550}, result\nassert orders == snapshot, \"the input must not be modified\"\ngot = [(r.levelname, r.getMessage()) for r in cap.records]\nassert got == [\n    (\"INFO\", \"processed order 1: 800 cents\"),\n    (\"WARNING\", \"skipping order 2: no items\"),\n    (\"ERROR\", \"order 3 failed\"),\n    (\"INFO\", \"processed order 4: 750 cents\"),\n    (\"INFO\", \"done: 2 processed, 2 skipped\"),\n], got\nerr = [r for r in cap.records if r.levelname == \"ERROR\"][0]\nassert err.exc_info and err.exc_info[0] is ValueError, \"log the failure with its traceback (logger.exception)\"\nassert all(r.name == \"orders\" for r in cap.records)\nassert all(\"%\" not in r.msg or r.args for r in cap.records), \"pass arguments instead of pre-formatting\"\n\ncap.records.clear()\nassert process_orders([]) == {\"processed\": 0, \"skipped\": 0, \"total_cents\": 0}\nassert [(r.levelname, r.getMessage()) for r in cap.records] == [(\"INFO\", \"done: 0 processed, 0 skipped\")]\ncap.records.clear()\nr2 = process_orders([{\"id\": 9, \"items\": [(\"x\", -5, 1)]}, {\"id\": 10, \"items\": [(\"y\", 1, 1)]}])\nassert r2 == {\"processed\": 1, \"skipped\": 1, \"total_cents\": 1}, r2",
+      "solutionCode": "import logging\n\nlogger = logging.getLogger(\"orders\")\n\ndef order_total(order):\n    total = 0\n    for name, price, qty in order[\"items\"]:\n        if qty <= 0 or price < 0:\n            raise ValueError(\"bad item \" + repr(name))\n        total += price * qty\n    return total\n\ndef process_orders(orders):\n    processed = skipped = total = 0\n    for order in orders:\n        oid = order[\"id\"]\n        if not order[\"items\"]:\n            logger.warning(\"skipping order %s: no items\", oid)\n            skipped += 1\n            continue\n        try:\n            cents = order_total(order)\n        except ValueError:\n            logger.exception(\"order %s failed\", oid)\n            skipped += 1\n            continue\n        logger.info(\"processed order %s: %s cents\", oid, cents)\n        processed += 1\n        total += cents\n    logger.info(\"done: %s processed, %s skipped\", processed, skipped)\n    return {\"processed\": processed, \"skipped\": skipped, \"total_cents\": total}",
+      "timeoutMs": 10000,
+      "title": "Mastery: Fix this order processor and add the specified logging"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,77 +1,818 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "2.0.0",
+  "contentVersion": "1.0.0",
   "references": [
     {
-      "id": "ref-py-docs-314",
-      "title": "Python 3.14 Official Documentation",
-      "url": "https://docs.python.org/3.14/",
+      "id": "ref-tutorial",
+      "title": "The Python Tutorial (3.12)",
       "kind": "official-docs",
-      "notes": "Primary reference for standard library modules, built-in types, and language semantics."
+      "notes": "Orientation and coverage check.",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-04-control-flow",
+        "pyf-05-functions-call-stack",
+        "pyf-06-sequences",
+        "pyf-07-dicts-and-sets",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers",
+        "pyf-10-iterators-generators",
+        "pyf-11-classes-instances",
+        "pyf-12-inheritance-data-model",
+        "pyf-13-modules-imports-packages",
+        "pyf-14-text-bytes-encodings",
+        "pyf-15-files-filesystem",
+        "pyf-16-json-csv",
+        "pyf-17-testing",
+        "pyf-18-debugging-logging",
+        "pyf-19-command-line-programs",
+        "pyf-20-environments-project-layout",
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://docs.python.org/3.12/tutorial/index.html"
     },
     {
-      "id": "ref-py-datamodel",
-      "title": "Python Data Model Reference",
-      "url": "https://docs.python.org/3.14/reference/datamodel.html",
+      "id": "ref-datamodel",
+      "title": "Python Language Reference: Data model (3.12)",
+      "kind": "specification",
+      "notes": "Objects, identity, special methods, hashing.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-07-dicts-and-sets",
+        "pyf-11-classes-instances",
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://docs.python.org/3.12/reference/datamodel.html"
+    },
+    {
+      "id": "ref-execmodel",
+      "title": "Python Language Reference: Execution model (3.12)",
+      "kind": "specification",
+      "notes": "Names, scopes, exceptions.",
+      "chapterIds": [
+        "pyf-05-functions-call-stack",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers"
+      ],
+      "url": "https://docs.python.org/3.12/reference/executionmodel.html"
+    },
+    {
+      "id": "ref-expressions",
+      "title": "Python Language Reference: Expressions (3.12)",
+      "kind": "specification",
+      "notes": "Operator precedence, comparisons, short-circuiting.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions",
+        "pyf-04-control-flow"
+      ],
+      "url": "https://docs.python.org/3.12/reference/expressions.html"
+    },
+    {
+      "id": "ref-simple-stmts",
+      "title": "Python Language Reference: Simple statements (3.12)",
+      "kind": "specification",
+      "notes": "Assignment, import, assert, raise, global and nonlocal.",
+      "chapterIds": [
+        "pyf-03-names-objects-memory",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers",
+        "pyf-13-modules-imports-packages"
+      ],
+      "url": "https://docs.python.org/3.12/reference/simple_stmts.html"
+    },
+    {
+      "id": "ref-compound-stmts",
+      "title": "Python Language Reference: Compound statements (3.12)",
+      "kind": "specification",
+      "notes": "Control flow, def, try, with, match.",
+      "chapterIds": [
+        "pyf-04-control-flow",
+        "pyf-05-functions-call-stack",
+        "pyf-09-exceptions-context-managers",
+        "pyf-16-json-csv"
+      ],
+      "url": "https://docs.python.org/3.12/reference/compound_stmts.html"
+    },
+    {
+      "id": "ref-import",
+      "title": "Python Language Reference: The import system (3.12)",
+      "kind": "specification",
+      "notes": "Finders, loaders, sys.modules, packages.",
+      "chapterIds": [
+        "pyf-13-modules-imports-packages",
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://docs.python.org/3.12/reference/import.html"
+    },
+    {
+      "id": "ref-lexical",
+      "title": "Python Language Reference: Lexical analysis (3.12)",
+      "kind": "specification",
+      "notes": "Tokens, indentation, string literals.",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-02-values-types-expressions",
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://docs.python.org/3.12/reference/lexical_analysis.html"
+    },
+    {
+      "id": "ref-functions",
+      "title": "Library Reference: Built-in functions (3.12)",
       "kind": "official-docs",
-      "notes": "Authoritative specification of objects, identity, mutability, and special dunder methods.",
+      "notes": "open, id, round, iter, sorted and others.",
       "chapterIds": [
-        "py-14-names-objects-memory",
-        "py-06-oop-basics",
-        "py-18-inheritance-data-model"
-      ]
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-06-sequences",
+        "pyf-08-scope-closures-first-class",
+        "pyf-10-iterators-generators",
+        "pyf-15-files-filesystem"
+      ],
+      "url": "https://docs.python.org/3.12/library/functions.html"
     },
     {
-      "id": "ref-pep8",
-      "title": "PEP 8 — Style Guide for Python Code",
-      "url": "https://peps.python.org/pep-0008/",
+      "id": "ref-stdtypes",
+      "title": "Library Reference: Built-in types (3.12)",
+      "kind": "official-docs",
+      "notes": "Numeric, sequence, mapping, set and text types.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions",
+        "pyf-06-sequences",
+        "pyf-07-dicts-and-sets",
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://docs.python.org/3.12/library/stdtypes.html"
+    },
+    {
+      "id": "ref-exceptions",
+      "title": "Library Reference: Built-in exceptions (3.12)",
+      "kind": "official-docs",
+      "notes": "Exception hierarchy.",
+      "chapterIds": [
+        "pyf-09-exceptions-context-managers",
+        "pyf-15-files-filesystem",
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://docs.python.org/3.12/library/exceptions.html"
+    },
+    {
+      "id": "ref-io",
+      "title": "Library Reference: io (3.12)",
+      "kind": "official-docs",
+      "notes": "Layers of text and binary I/O.",
+      "chapterIds": [
+        "pyf-15-files-filesystem",
+        "pyf-16-json-csv",
+        "pyf-19-command-line-programs"
+      ],
+      "url": "https://docs.python.org/3.12/library/io.html"
+    },
+    {
+      "id": "ref-pathlib",
+      "title": "Library Reference: pathlib (3.12)",
+      "kind": "official-docs",
+      "notes": "Path objects and platform path rules.",
+      "chapterIds": [
+        "pyf-15-files-filesystem"
+      ],
+      "url": "https://docs.python.org/3.12/library/pathlib.html"
+    },
+    {
+      "id": "ref-json",
+      "title": "Library Reference: json (3.12)",
+      "kind": "official-docs",
+      "notes": "JSON encoding and decoding.",
+      "chapterIds": [
+        "pyf-16-json-csv",
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://docs.python.org/3.12/library/json.html"
+    },
+    {
+      "id": "ref-csv",
+      "title": "Library Reference: csv (3.12)",
+      "kind": "official-docs",
+      "notes": "CSV reading and writing.",
+      "chapterIds": [
+        "pyf-16-json-csv",
+        "pyf-19-command-line-programs"
+      ],
+      "url": "https://docs.python.org/3.12/library/csv.html"
+    },
+    {
+      "id": "ref-unittest",
+      "title": "Library Reference: unittest (3.12)",
+      "kind": "official-docs",
+      "notes": "Test cases, fixtures, runners.",
+      "chapterIds": [
+        "pyf-17-testing"
+      ],
+      "url": "https://docs.python.org/3.12/library/unittest.html"
+    },
+    {
+      "id": "ref-mock",
+      "title": "Library Reference: unittest.mock (3.12)",
+      "kind": "official-docs",
+      "notes": "Test doubles.",
+      "chapterIds": [
+        "pyf-17-testing"
+      ],
+      "url": "https://docs.python.org/3.12/library/unittest.mock.html"
+    },
+    {
+      "id": "ref-logging",
+      "title": "Library Reference: logging (3.12)",
+      "kind": "official-docs",
+      "notes": "Loggers, handlers, formatters, levels.",
+      "chapterIds": [
+        "pyf-18-debugging-logging"
+      ],
+      "url": "https://docs.python.org/3.12/library/logging.html"
+    },
+    {
+      "id": "ref-howto-logging",
+      "title": "Logging HOWTO (3.12)",
+      "kind": "official-docs",
+      "notes": "Practical logging guidance.",
+      "chapterIds": [
+        "pyf-18-debugging-logging"
+      ],
+      "url": "https://docs.python.org/3.12/howto/logging.html"
+    },
+    {
+      "id": "ref-pdb",
+      "title": "Library Reference: pdb (3.12)",
+      "kind": "official-docs",
+      "notes": "The Python debugger.",
+      "chapterIds": [
+        "pyf-18-debugging-logging"
+      ],
+      "url": "https://docs.python.org/3.12/library/pdb.html"
+    },
+    {
+      "id": "ref-argparse",
+      "title": "Library Reference: argparse (3.12)",
+      "kind": "official-docs",
+      "notes": "Command-line parsing.",
+      "chapterIds": [
+        "pyf-19-command-line-programs"
+      ],
+      "url": "https://docs.python.org/3.12/library/argparse.html"
+    },
+    {
+      "id": "ref-venv",
+      "title": "Library Reference: venv (3.12)",
+      "kind": "official-docs",
+      "notes": "Virtual environments.",
+      "chapterIds": [
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://docs.python.org/3.12/library/venv.html"
+    },
+    {
+      "id": "ref-tomllib",
+      "title": "Library Reference: tomllib (3.12)",
+      "kind": "official-docs",
+      "notes": "Reading TOML.",
+      "chapterIds": [
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://docs.python.org/3.12/library/tomllib.html"
+    },
+    {
+      "id": "ref-urllib",
+      "title": "Library Reference: urllib.request and urllib.parse (3.12)",
+      "kind": "official-docs",
+      "notes": "HTTP client and URL parsing.",
+      "chapterIds": [
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://docs.python.org/3.12/library/urllib.request.html"
+    },
+    {
+      "id": "ref-dataclasses",
+      "title": "Library Reference: dataclasses (3.12)",
+      "kind": "official-docs",
+      "notes": "Dataclasses.",
+      "chapterIds": [
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://docs.python.org/3.12/library/dataclasses.html"
+    },
+    {
+      "id": "ref-functools",
+      "title": "Library Reference: functools (3.12)",
+      "kind": "official-docs",
+      "notes": "wraps, partial, total_ordering.",
+      "chapterIds": [
+        "pyf-08-scope-closures-first-class",
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://docs.python.org/3.12/library/functools.html"
+    },
+    {
+      "id": "ref-itertools",
+      "title": "Library Reference: itertools (3.12)",
+      "kind": "official-docs",
+      "notes": "Lazy iteration tools.",
+      "chapterIds": [
+        "pyf-10-iterators-generators"
+      ],
+      "url": "https://docs.python.org/3.12/library/itertools.html"
+    },
+    {
+      "id": "ref-contextlib",
+      "title": "Library Reference: contextlib (3.12)",
+      "kind": "official-docs",
+      "notes": "Context manager helpers.",
+      "chapterIds": [
+        "pyf-09-exceptions-context-managers",
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://docs.python.org/3.12/library/contextlib.html"
+    },
+    {
+      "id": "ref-sys",
+      "title": "Library Reference: sys (3.12)",
+      "kind": "official-docs",
+      "notes": "sys.path, sys.modules, getrefcount, recursion limit.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-05-functions-call-stack",
+        "pyf-13-modules-imports-packages",
+        "pyf-19-command-line-programs",
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://docs.python.org/3.12/library/sys.html"
+    },
+    {
+      "id": "ref-gc",
+      "title": "Library Reference: gc (3.12)",
+      "kind": "official-docs",
+      "notes": "Cycle collector interface.",
+      "chapterIds": [
+        "pyf-03-names-objects-memory"
+      ],
+      "url": "https://docs.python.org/3.12/library/gc.html"
+    },
+    {
+      "id": "ref-ast",
+      "title": "Library Reference: ast (3.12)",
+      "kind": "official-docs",
+      "notes": "Abstract syntax trees.",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-13-modules-imports-packages"
+      ],
+      "url": "https://docs.python.org/3.12/library/ast.html"
+    },
+    {
+      "id": "ref-dis",
+      "title": "Library Reference: dis (3.12)",
+      "kind": "official-docs",
+      "notes": "Bytecode disassembly (version-specific output).",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-08-scope-closures-first-class"
+      ],
+      "url": "https://docs.python.org/3.12/library/dis.html"
+    },
+    {
+      "id": "ref-tempfile",
+      "title": "Library Reference: tempfile (3.12)",
+      "kind": "official-docs",
+      "notes": "Temporary files and directories.",
+      "chapterIds": [
+        "pyf-15-files-filesystem",
+        "pyf-17-testing"
+      ],
+      "url": "https://docs.python.org/3.12/library/tempfile.html"
+    },
+    {
+      "id": "ref-unicodedata",
+      "title": "Library Reference: unicodedata (3.12)",
+      "kind": "official-docs",
+      "notes": "Unicode normalisation.",
+      "chapterIds": [
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://docs.python.org/3.12/library/unicodedata.html"
+    },
+    {
+      "id": "ref-decimal",
+      "title": "Library Reference: decimal (3.12)",
+      "kind": "official-docs",
+      "notes": "Exact decimal arithmetic.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions"
+      ],
+      "url": "https://docs.python.org/3.12/library/decimal.html"
+    },
+    {
+      "id": "ref-bisect",
+      "title": "Library Reference: bisect (3.12)",
+      "kind": "official-docs",
+      "notes": "Maintaining sorted lists.",
+      "chapterIds": [
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://docs.python.org/3.12/library/bisect.html"
+    },
+    {
+      "id": "ref-howto-unicode",
+      "title": "Unicode HOWTO (3.12)",
+      "kind": "official-docs",
+      "notes": "Text, bytes and encodings.",
+      "chapterIds": [
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://docs.python.org/3.12/howto/unicode.html"
+    },
+    {
+      "id": "ref-floatingpoint",
+      "title": "Tutorial: Floating-Point Arithmetic: Issues and Limitations (3.12)",
+      "kind": "official-docs",
+      "notes": "Representation error.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions"
+      ],
+      "url": "https://docs.python.org/3.12/tutorial/floatingpoint.html"
+    },
+    {
+      "id": "ref-faq-programming",
+      "title": "Programming FAQ (3.12)",
+      "kind": "official-docs",
+      "notes": "Common traps: mutable defaults, closures, copying.",
+      "chapterIds": [
+        "pyf-03-names-objects-memory",
+        "pyf-06-sequences",
+        "pyf-08-scope-closures-first-class"
+      ],
+      "url": "https://docs.python.org/3.12/faq/programming.html"
+    },
+    {
+      "id": "ref-glossary",
+      "title": "Python Glossary (3.12)",
+      "kind": "official-docs",
+      "notes": "Terminology.",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-03-names-objects-memory",
+        "pyf-10-iterators-generators"
+      ],
+      "url": "https://docs.python.org/3.12/glossary.html"
+    },
+    {
+      "id": "ref-whatsnew-314",
+      "title": "What's New in Python 3.14",
+      "kind": "official-docs",
+      "notes": "Version notes used in the book: deferred annotations, PEP 758, PEP 765, GC revert in 3.14.5. Read during authoring.",
+      "chapterIds": [
+        "pyf-03-names-objects-memory",
+        "pyf-05-functions-call-stack",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers",
+        "pyf-15-files-filesystem",
+        "pyf-16-json-csv",
+        "pyf-18-debugging-logging"
+      ],
+      "url": "https://docs.python.org/3/whatsnew/3.14.html"
+    },
+    {
+      "id": "ref-whatsnew-315",
+      "title": "What's New in Python 3.15",
+      "kind": "official-docs",
+      "notes": "Version notes used in the book: UTF-8 default (PEP 686), lazy imports, frozendict, comprehension unpacking. Read during authoring.",
+      "chapterIds": [
+        "pyf-07-dicts-and-sets",
+        "pyf-10-iterators-generators",
+        "pyf-13-modules-imports-packages",
+        "pyf-14-text-bytes-encodings",
+        "pyf-15-files-filesystem",
+        "pyf-19-command-line-programs"
+      ],
+      "url": "https://docs.python.org/3/whatsnew/3.15.html"
+    },
+    {
+      "id": "ref-pep-343",
+      "title": "PEP 343: The with statement",
       "kind": "specification",
-      "notes": "Naming, `is None` comparisons, and clean module conventions.",
+      "notes": "Context manager protocol.",
       "chapterIds": [
-        "py-01-variables-types",
-        "py-05-modules-packages"
-      ]
+        "pyf-09-exceptions-context-managers",
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://peps.python.org/pep-0343/"
     },
     {
-      "id": "ref-pep484-604",
-      "title": "PEP 484 & PEP 604 — Type Hints & Union Syntax",
-      "url": "https://peps.python.org/pep-0604/",
+      "id": "ref-pep-3104",
+      "title": "PEP 3104: Access to Names in Outer Scopes",
       "kind": "specification",
-      "notes": "Type annotations and `X | Y` union syntax.",
+      "notes": "nonlocal.",
       "chapterIds": [
-        "py-12-typing-pytest"
-      ]
+        "pyf-08-scope-closures-first-class"
+      ],
+      "url": "https://peps.python.org/pep-3104/"
     },
     {
-      "id": "ref-pytest-docs",
-      "title": "pytest Documentation",
-      "url": "https://docs.pytest.org/",
+      "id": "ref-pep-234",
+      "title": "PEP 234: Iterators",
+      "kind": "specification",
+      "notes": "Iteration protocol.",
+      "chapterIds": [
+        "pyf-10-iterators-generators"
+      ],
+      "url": "https://peps.python.org/pep-0234/"
+    },
+    {
+      "id": "ref-pep-255",
+      "title": "PEP 255: Simple Generators",
+      "kind": "specification",
+      "notes": "Generators.",
+      "chapterIds": [
+        "pyf-10-iterators-generators"
+      ],
+      "url": "https://peps.python.org/pep-0255/"
+    },
+    {
+      "id": "ref-pep-557",
+      "title": "PEP 557: Data Classes",
+      "kind": "specification",
+      "notes": "Dataclasses.",
+      "chapterIds": [
+        "pyf-12-inheritance-data-model"
+      ],
+      "url": "https://peps.python.org/pep-0557/"
+    },
+    {
+      "id": "ref-pep-634",
+      "title": "PEP 634: Structural Pattern Matching: Specification",
+      "kind": "specification",
+      "notes": "match statement.",
+      "chapterIds": [
+        "pyf-16-json-csv"
+      ],
+      "url": "https://peps.python.org/pep-0634/"
+    },
+    {
+      "id": "ref-pep-420",
+      "title": "PEP 420: Implicit Namespace Packages",
+      "kind": "specification",
+      "notes": "Namespace packages.",
+      "chapterIds": [
+        "pyf-13-modules-imports-packages"
+      ],
+      "url": "https://peps.python.org/pep-0420/"
+    },
+    {
+      "id": "ref-pep-621",
+      "title": "PEP 621: Storing project metadata in pyproject.toml",
+      "kind": "specification",
+      "notes": "pyproject.toml project table.",
+      "chapterIds": [
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://peps.python.org/pep-0621/"
+    },
+    {
+      "id": "ref-pep-440",
+      "title": "PEP 440: Version Identification and Dependency Specification",
+      "kind": "specification",
+      "notes": "Version specifiers.",
+      "chapterIds": [
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://peps.python.org/pep-0440/"
+    },
+    {
+      "id": "ref-pep-405",
+      "title": "PEP 405: Python Virtual Environments",
+      "kind": "specification",
+      "notes": "venv design.",
+      "chapterIds": [
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://peps.python.org/pep-0405/"
+    },
+    {
+      "id": "ref-pep-649",
+      "title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+      "kind": "specification",
+      "notes": "Lazy annotations in 3.14.",
+      "chapterIds": [
+        "pyf-05-functions-call-stack",
+        "pyf-08-scope-closures-first-class"
+      ],
+      "url": "https://peps.python.org/pep-0649/"
+    },
+    {
+      "id": "ref-pep-686",
+      "title": "PEP 686: Make UTF-8 mode default",
+      "kind": "specification",
+      "notes": "UTF-8 default encoding in 3.15.",
+      "chapterIds": [
+        "pyf-14-text-bytes-encodings",
+        "pyf-15-files-filesystem"
+      ],
+      "url": "https://peps.python.org/pep-0686/"
+    },
+    {
+      "id": "ref-pep-758",
+      "title": "PEP 758: Allow except and except* expressions without brackets",
+      "kind": "specification",
+      "notes": "Bracketless except in 3.14.",
+      "chapterIds": [
+        "pyf-09-exceptions-context-managers"
+      ],
+      "url": "https://peps.python.org/pep-0758/"
+    },
+    {
+      "id": "ref-pep-765",
+      "title": "PEP 765: Disallow return/break/continue that exit a finally block",
+      "kind": "specification",
+      "notes": "SyntaxWarning in 3.14.",
+      "chapterIds": [
+        "pyf-09-exceptions-context-managers"
+      ],
+      "url": "https://peps.python.org/pep-0765/"
+    },
+    {
+      "id": "ref-rfc-9110",
+      "title": "RFC 9110: HTTP Semantics",
+      "kind": "specification",
+      "notes": "Methods, status codes, idempotency.",
+      "chapterIds": [
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+      "id": "ref-rfc-9112",
+      "title": "RFC 9112: HTTP/1.1",
+      "kind": "specification",
+      "notes": "Message syntax.",
+      "chapterIds": [
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc9112"
+    },
+    {
+      "id": "ref-rfc-8259",
+      "title": "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format",
+      "kind": "specification",
+      "notes": "JSON grammar.",
+      "chapterIds": [
+        "pyf-16-json-csv"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc8259"
+    },
+    {
+      "id": "ref-rfc-4180",
+      "title": "RFC 4180: Common Format and MIME Type for CSV Files",
+      "kind": "specification",
+      "notes": "CSV conventions.",
+      "chapterIds": [
+        "pyf-16-json-csv"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc4180"
+    },
+    {
+      "id": "ref-rfc-3629",
+      "title": "RFC 3629: UTF-8, a transformation format of ISO 10646",
+      "kind": "specification",
+      "notes": "UTF-8 byte layout.",
+      "chapterIds": [
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc3629"
+    },
+    {
+      "id": "ref-rfc-3986",
+      "title": "RFC 3986: Uniform Resource Identifier (URI): Generic Syntax",
+      "kind": "specification",
+      "notes": "URL structure and percent-encoding.",
+      "chapterIds": [
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://www.rfc-editor.org/rfc/rfc3986"
+    },
+    {
+      "id": "ref-unicode",
+      "title": "The Unicode Standard",
+      "kind": "specification",
+      "notes": "Code points and normalisation.",
+      "chapterIds": [
+        "pyf-14-text-bytes-encodings"
+      ],
+      "url": "https://www.unicode.org/versions/latest/"
+    },
+    {
+      "id": "ref-pyodide",
+      "title": "Pyodide documentation",
       "kind": "tool",
-      "notes": "Fixtures, parametrization, and `pytest.raises` testing patterns.",
+      "notes": "Browser runtime for experiments and assessments (Python 3.12.7 per the platform).",
       "chapterIds": [
-        "py-12-typing-pytest"
-      ]
+        "pyf-01-programs-and-interpreter",
+        "pyf-13-modules-imports-packages",
+        "pyf-15-files-filesystem",
+        "pyf-17-testing",
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://pyodide.org/"
     },
     {
-      "id": "ref-rfc-8259-9110",
-      "title": "RFC 8259 (JSON) & RFC 9110 (HTTP Semantics)",
-      "url": "https://www.rfc-editor.org/rfc/rfc9110",
-      "kind": "specification",
-      "notes": "HTTP methods, status-code semantics, idempotency, and JSON interchange rules.",
+      "id": "ref-packaging",
+      "title": "Python Packaging User Guide",
+      "kind": "official-docs",
+      "notes": "Environments, pyproject.toml, installing packages.",
       "chapterIds": [
-        "py-20-json-csv",
-        "py-08-http-rest-apis"
-      ]
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://packaging.python.org/"
     },
     {
-      "id": "ref-pyodide-docs",
-      "title": "Pyodide v0.27 Runtime Notes (Python 3.12.7 WebAssembly)",
-      "url": "https://pyodide.org/en/0.27.3/",
+      "id": "ref-pytest",
+      "title": "pytest documentation",
       "kind": "tool",
-      "notes": "Documents the pinned in-browser WebAssembly execution environment.",
+      "notes": "Third-party test runner previewed in Chapters 17 and 20.",
       "chapterIds": [
-        "py-13-programs-and-interpreter"
+        "pyf-17-testing",
+        "pyf-20-environments-project-layout"
+      ],
+      "url": "https://docs.pytest.org/"
+    },
+    {
+      "id": "ref-requests",
+      "title": "Requests documentation",
+      "kind": "tool",
+      "notes": "Third-party HTTP client mentioned in Chapter 21.",
+      "chapterIds": [
+        "pyf-21-http-web-apis"
+      ],
+      "url": "https://requests.readthedocs.io/"
+    },
+    {
+      "id": "ref-goldberg",
+      "title": "Goldberg, D. (1991). What Every Computer Scientist Should Know About Floating-Point Arithmetic. ACM Computing Surveys 23(1).",
+      "kind": "article",
+      "notes": "Background on floating-point representation.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions"
+      ]
+    },
+    {
+      "id": "ref-fluent",
+      "title": "Ramalho, L. Fluent Python, 2nd edition. O'Reilly, 2022.",
+      "kind": "book",
+      "notes": "Depth reference for objects, protocols, iteration and the data model.",
+      "chapterIds": [
+        "pyf-03-names-objects-memory",
+        "pyf-06-sequences",
+        "pyf-07-dicts-and-sets",
+        "pyf-08-scope-closures-first-class",
+        "pyf-10-iterators-generators",
+        "pyf-11-classes-instances",
+        "pyf-12-inheritance-data-model"
+      ]
+    },
+    {
+      "id": "ref-distilled",
+      "title": "Beazley, D. Python Distilled. Addison-Wesley, 2021.",
+      "kind": "book",
+      "notes": "Concise language reference.",
+      "chapterIds": [
+        "pyf-05-functions-call-stack",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers",
+        "pyf-13-modules-imports-packages"
+      ]
+    },
+    {
+      "id": "ref-csapp",
+      "title": "Bryant, R. and O'Hallaron, D. Computer Systems: A Programmer's Perspective, 3rd edition. Pearson, 2015.",
+      "kind": "book",
+      "notes": "Background on bytes, floating point and processes.",
+      "chapterIds": [
+        "pyf-02-values-types-expressions",
+        "pyf-14-text-bytes-encodings",
+        "pyf-19-command-line-programs"
+      ]
+    },
+    {
+      "id": "ref-thinkpython",
+      "title": "Downey, A. Think Python, 3rd edition. O'Reilly, 2024.",
+      "kind": "book",
+      "notes": "Beginner pedagogy comparison.",
+      "chapterIds": [
+        "pyf-01-programs-and-interpreter",
+        "pyf-02-values-types-expressions",
+        "pyf-04-control-flow",
+        "pyf-05-functions-call-stack"
       ]
     }
   ]

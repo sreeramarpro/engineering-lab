@@ -1,0 +1,1220 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-07-dicts-and-sets",
+  "slug": "dicts-and-sets",
+  "bookId": "python",
+  "moduleId": "pyf-m2-functions-data",
+  "moduleTitle": "Functions and Core Data Structures",
+  "order": 7,
+  "week": 5,
+  "title": "Hash Tables: dict and set",
+  "shortDescription": "Derive the hash table from the lookup problem, then learn dict and set semantics: hashability, ordering, views, set algebra, costs, and common failures.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-03-names-objects-memory",
+    "pyf-06-sequences"
+  ],
+  "prerequisiteConcepts": [
+    "Mutability and identity (Chapter 3)",
+    "Sequences and their costs (Chapter 6)",
+    "Writing functions (Chapter 5)"
+  ],
+  "relatedChapters": [
+    "pyf-08-scope-closures-first-class",
+    "pyf-11-classes-instances",
+    "pyf-16-json-csv"
+  ],
+  "keywords": [
+    "dict",
+    "set",
+    "hash",
+    "hashable",
+    "collision",
+    "load factor",
+    "key",
+    "membership",
+    "frozenset",
+    "Counter",
+    "defaultdict"
+  ],
+  "objectives": [
+    "Explain how hashing gives expected O(1) lookup, and what collisions and resizing are.",
+    "Use dict and set operations (get, setdefault, pop, update, merging, set algebra) correctly.",
+    "Predict failures and surprises: unhashable keys, mutation during iteration, ordering.",
+    "Choose between list, dict and set for membership, counting and grouping tasks."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf07-obj-1",
+      "statement": "Explain how hashing gives expected O(1) lookup, and what collisions and resizing are.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf07-q2",
+        "pyf07-mastery"
+      ]
+    },
+    {
+      "id": "pyf07-obj-2",
+      "statement": "Use dict and set operations (get, setdefault, pop, update, merging, set algebra) correctly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf07-p3",
+        "pyf07-mastery"
+      ]
+    },
+    {
+      "id": "pyf07-obj-3",
+      "statement": "Predict failures and surprises: unhashable keys, mutation during iteration, ordering.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf07-p1",
+        "pyf07-q1"
+      ]
+    },
+    {
+      "id": "pyf07-obj-4",
+      "statement": "Choose between list, dict and set for membership, counting and grouping tasks.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf07-p2",
+        "pyf07-p3",
+        "pyf07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-07-dicts-and-sets",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Have we seen this user before?",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A login service receives events from millions of users and must decide, for each one, whether the user id has been seen today. Storing the ids in a list and asking "
+        },
+        {
+          "type": "code",
+          "text": "if uid in seen_list"
+        },
+        {
+          "type": "text",
+          "text": " works for a hundred ids and fails at a million, because every question scans the whole list. The data structure that fixes this is not an optimisation trick; it is a different way of organising memory, and Python uses it everywhere."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The idea: let the key choose the slot",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Suppose we keep an array of slots and can compute, from a key alone, a number that tells us "
+        },
+        {
+          "type": "italic",
+          "text": "where to look"
+        },
+        {
+          "type": "text",
+          "text": ". Then to find a key we compute the number and look at one slot, regardless of how many items the array holds. That number is the key's "
+        },
+        {
+          "type": "bold",
+          "text": "hash"
+        },
+        {
+          "type": "text",
+          "text": ", reduced modulo the array length to give a slot index."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two keys will sometimes map to the same slot: a "
+        },
+        {
+          "type": "bold",
+          "text": "collision"
+        },
+        {
+          "type": "text",
+          "text": ". A table must handle them. One simple scheme, called "
+        },
+        {
+          "type": "bold",
+          "text": "open addressing"
+        },
+        {
+          "type": "text",
+          "text": " with linear probing, stores the colliding key in the next free slot and, when looking up, keeps checking successive slots until it finds the key or an empty one. The toy implementation below stops and raises `OverflowError` if every slot is occupied. The number of slots examined is the number of "
+        },
+        {
+          "type": "bold",
+          "text": "probes"
+        },
+        {
+          "type": "text",
+          "text": ". Here is a complete toy table so you can see the mechanism rather than take it on trust."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def my_hash(text):\n    total = 0\n    for ch in text:\n        total = total * 31 + ord(ch)\n    return total\n\ndef insert(table, key):\n    index = my_hash(key) % len(table)\n    for probes in range(1, len(table) + 1):\n        if table[index] is None:\n            table[index] = key\n            return probes\n        index = (index + 1) % len(table)\n    raise OverflowError(\"toy hash table is full\")\n\ndef contains(table, key):\n    index = my_hash(key) % len(table)\n    for _ in range(len(table)):\n        if table[index] is None:\n            return False\n        if table[index] == key:\n            return True\n        index = (index + 1) % len(table)\n    return False\n\ntable = [None] * 8\nfor name in [\"ada\", \"bob\", \"cyd\", \"dee\"]:\n    print(name, \"inserted with\", insert(table, name), \"probe(s)\")\nprint(table)\nprint(contains(table, \"cyd\"), contains(table, \"zed\"))",
+      "title": "A toy hash table",
+      "caption": "Each insert finds its home slot from the hash and walks forward past occupied slots. A lookup follows the same path, which is why it is fast: it examines only the slots on that path.",
+      "section": "B",
+      "expectedOutput": "ada inserted with 1 probe(s)\nbob inserted with 1 probe(s)\ncyd inserted with 2 probe(s)\ndee inserted with 1 probe(s)\n[None, None, None, None, 'dee', 'bob', 'ada', 'cyd']\nTrue False"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two things keep this fast. A good hash function spreads keys evenly, so long runs of occupied slots are rare. And the table is kept "
+        },
+        {
+          "type": "italic",
+          "text": "sparse"
+        },
+        {
+          "type": "text",
+          "text": ": when the "
+        },
+        {
+          "type": "bold",
+          "text": "load factor"
+        },
+        {
+          "type": "text",
+          "text": " (the fraction of slots occupied) passes a threshold, the table is rebuilt in a larger array and every key is re-inserted. A rebuild is expensive, but it happens rarely and, as with list growth in Chapter 6, its cost is spread across many inserts."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Python's dict",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "dict"
+        },
+        {
+          "type": "text",
+          "text": " is a hash table that maps keys to values. It uses the same idea with a sophisticated layout. You create one with braces, read and write with square brackets, and test for a key with "
+        },
+        {
+          "type": "code",
+          "text": "in"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "stock = {\"apple\": 3, \"pear\": 0}\nstock[\"fig\"] = 12\nstock[\"apple\"] += 2\nprint(stock[\"apple\"], \"fig\" in stock, \"kiwi\" in stock, len(stock))\nprint(stock.get(\"kiwi\"), stock.get(\"kiwi\", 0))",
+      "title": "Basic dict use",
+      "section": "B",
+      "expectedOutput": "5 True False 3\nNone 0"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Reading a missing key with "
+        },
+        {
+          "type": "code",
+          "text": "[]"
+        },
+        {
+          "type": "text",
+          "text": " raises "
+        },
+        {
+          "type": "code",
+          "text": "KeyError"
+        },
+        {
+          "type": "text",
+          "text": ", which is correct when absence is a bug. "
+        },
+        {
+          "type": "code",
+          "text": "get"
+        },
+        {
+          "type": "text",
+          "text": " returns a default instead, and "
+        },
+        {
+          "type": "code",
+          "text": "setdefault"
+        },
+        {
+          "type": "text",
+          "text": " inserts a default if the key is absent and returns the stored value, which is handy for grouping."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "groups = {}\nfor word in [\"pear\", \"fig\", \"plum\", \"kiwi\", \"peach\"]:\n    groups.setdefault(word[0], []).append(word)\nprint(groups)\n\ncounts = {}\nfor ch in \"mississippi\":\n    counts[ch] = counts.get(ch, 0) + 1\nprint(counts)",
+      "title": "Grouping and counting",
+      "caption": "`collections.Counter` and `collections.defaultdict` package these two patterns.",
+      "section": "B",
+      "expectedOutput": "{'p': ['pear', 'plum', 'peach'], 'f': ['fig'], 'k': ['kiwi']}\n{'m': 1, 'i': 4, 's': 4, 'p': 2}"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Iterating a dict gives its keys. "
+        },
+        {
+          "type": "code",
+          "text": "keys()"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "values()"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "items()"
+        },
+        {
+          "type": "text",
+          "text": " return live "
+        },
+        {
+          "type": "bold",
+          "text": "views"
+        },
+        {
+          "type": "text",
+          "text": " of the dict rather than copies. Since Python 3.7 the language guarantees that a dict remembers "
+        },
+        {
+          "type": "bold",
+          "text": "insertion order"
+        },
+        {
+          "type": "text",
+          "text": "; re-assigning an existing key keeps its position, whereas deleting a key and adding it again puts it last."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "d = {\"a\": 1, \"b\": 2, \"c\": 3}\ndel d[\"b\"]\nd[\"b\"] = 20\nd[\"a\"] = 10\nprint(list(d.items()))\nmerged = d | {\"c\": 30, \"z\": 26}\nprint(merged)",
+      "title": "Ordering and merging",
+      "section": "B",
+      "expectedOutput": "[('a', 10), ('c', 3), ('b', 20)]\n{'a': 10, 'c': 30, 'b': 20, 'z': 26}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What can be a key: hashability",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A hash table works only if a key's hash never changes while it is stored; otherwise the table would look in the wrong slot. So keys must be "
+        },
+        {
+          "type": "bold",
+          "text": "hashable"
+        },
+        {
+          "type": "text",
+          "text": ": objects whose hash remains stable during their lifetime and whose equal objects have equal hashes. Numbers, strings, tuples of hashables and "
+        },
+        {
+          "type": "code",
+          "text": "frozenset"
+        },
+        {
+          "type": "text",
+          "text": ". Equal keys must have equal hashes (and "
+        },
+        {
+          "type": "code",
+          "text": "1"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "1.0"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "True"
+        },
+        {
+          "type": "text",
+          "text": " are equal, so they are the same key). Hashability does not strictly require immutability: a mutable user-defined object can be hashable when equality is identity-based or when the hashing data is not changed while the object is stored as a key or set element. Mutable value-based objects are dangerous in hash tables because changing their equality or hash state can make their stored location impossible to find. A list is mutable and unhashable, and Python says so."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "d = {}\nd[(1, 2)] = \"a tuple works\"\nprint(d[(1, 2)])\nd[[1, 2]] = \"a list does not\"",
+      "title": "Lists cannot be keys",
+      "section": "B",
+      "expectedOutput": "a tuple works\nTypeError: unhashable type: 'list'"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Where hash and equality meet",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The contract is: "
+        },
+        {
+          "type": "code",
+          "text": "a == b"
+        },
+        {
+          "type": "text",
+          "text": " implies "
+        },
+        {
+          "type": "code",
+          "text": "hash(a) == hash(b)"
+        },
+        {
+          "type": "text",
+          "text": ". When you define your own classes in Chapter 12 you will implement "
+        },
+        {
+          "type": "code",
+          "text": "__eq__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__hash__"
+        },
+        {
+          "type": "text",
+          "text": " together to honour it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Sets",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "set"
+        },
+        {
+          "type": "text",
+          "text": " is a hash table that stores only keys. It gives the fast membership test of a dict, the removal of duplicates, and the operators of set algebra: "
+        },
+        {
+          "type": "code",
+          "text": "|"
+        },
+        {
+          "type": "text",
+          "text": " union, "
+        },
+        {
+          "type": "code",
+          "text": "&"
+        },
+        {
+          "type": "text",
+          "text": " intersection, "
+        },
+        {
+          "type": "code",
+          "text": "-"
+        },
+        {
+          "type": "text",
+          "text": " difference, "
+        },
+        {
+          "type": "code",
+          "text": "^"
+        },
+        {
+          "type": "text",
+          "text": " symmetric difference. A set has "
+        },
+        {
+          "type": "bold",
+          "text": "no defined order"
+        },
+        {
+          "type": "text",
+          "text": ", so print it through "
+        },
+        {
+          "type": "code",
+          "text": "sorted(...)"
+        },
+        {
+          "type": "text",
+          "text": " when you need stable output."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(a | b), sorted(a & b), sorted(a - b), sorted(a ^ b))\nprint(sorted(set(\"mississippi\")), len({1, 1.0, True}))\nseen = set()\nfor uid in [7, 3, 7, 9, 3]:\n    if uid in seen:\n        print(\"duplicate\", uid)\n    seen.add(uid)",
+      "title": "Set algebra and deduplication",
+      "section": "B",
+      "expectedOutput": "[1, 2, 3, 4, 5] [3, 4] [1, 2] [1, 2, 5]\n['i', 'm', 'p', 's'] 1\nduplicate 7\nduplicate 3"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "This answers the login service's question: keep "
+        },
+        {
+          "type": "code",
+          "text": "seen"
+        },
+        {
+          "type": "text",
+          "text": " as a set, and "
+        },
+        {
+          "type": "code",
+          "text": "uid in seen"
+        },
+        {
+          "type": "text",
+          "text": " takes about the same time whether it holds a hundred ids or a hundred million."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Costs and failure modes",
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Operation",
+        "Average cost",
+        "Notes"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "d[k]"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "k in d"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "d[k] = v"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "del d[k]"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Worst case O(n) if hashes collide badly"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "x in some_set"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "add"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "remove"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Same table machinery"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "x in some_list"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Linear scan; compare Chapter 6"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Iterating a dict or set"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Visits every item"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Resize (internal)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "O(n), rare"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Amortised across inserts"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The most common runtime error with dicts is changing a dict's size while iterating over it. The iterator tracks the table's size, notices the change and refuses to continue."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "prices = {\"a\": 1, \"b\": 2, \"c\": 3}\nfor key in prices:\n    if prices[key] == 2:\n        del prices[key]",
+      "title": "Mutation during iteration",
+      "caption": "Iterate over a copy (`for key in list(prices):`) or build a new dict of what to keep.",
+      "section": "B",
+      "expectedOutput": "RuntimeError: dictionary changed size during iteration"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How CPython lays out a dict",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Modern CPython does not store key-value pairs directly in the sparse array. It keeps a small sparse array of "
+        },
+        {
+          "type": "italic",
+          "text": "indices"
+        },
+        {
+          "type": "text",
+          "text": " and a separate, dense, insertion-ordered array of "
+        },
+        {
+          "type": "italic",
+          "text": "entries"
+        },
+        {
+          "type": "text",
+          "text": " (hash, key, value). Lookup probes the index array to find which entry to examine; iteration walks the dense array, which is why dicts are both compact and ordered. This layout is CPython's; the "
+        },
+        {
+          "type": "bold",
+          "text": "ordering guarantee"
+        },
+        {
+          "type": "text",
+          "text": " is the language's. String hashes are also randomised per process (controlled by the "
+        },
+        {
+          "type": "code",
+          "text": "PYTHONHASHSEED"
+        },
+        {
+          "type": "text",
+          "text": " environment variable to control hash randomisation for supported types such as strings and bytes. Hash randomisation helps protect against predictable collision attacks. A fixed seed makes one run repeatable but does not guarantee portable set ordering across Python versions, implementations, or environments. It does not change every object's hash or guarantee every supported type has a stable iteration order. For a "
+        },
+        {
+          "type": "italic",
+          "text": "set of strings"
+        },
+        {
+          "type": "text",
+          "text": " can differ from run to run, while dict insertion order remains a language guarantee."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Deduplication, caching, counting, grouping, indexing and joining datasets are hash-table jobs. Databases build hash indexes; Python itself uses dicts for module namespaces, instance attributes (Chapter 11) and keyword arguments (Chapter 8). A frequent production fix is replacing "
+        },
+        {
+          "type": "code",
+          "text": "x in big_list"
+        },
+        {
+          "type": "text",
+          "text": " inside a loop with a set built once, turning quadratic work into linear work. Newer Python releases add more tools in this family (the released Python 3.15 documentation confirms PEP 814 implemented a built-in "
+        },
+        {
+          "type": "code",
+          "text": "frozendict"
+        },
+        {
+          "type": "text",
+          "text": "), but the model in this chapter does not change."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-hash-table-probing",
+      "title": "Hash table probe visualiser",
+      "description": "A row of slots showing where each inserted key lands and the probe path for each lookup.",
+      "whatYouAreSeeing": "Insert keys and watch each go to its hash slot or slide to the next free one; change the table size to see how collisions change.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A login service receives events from millions of users and must decide, for each one, whether the user id has been seen today. Storing the ids in a list and asking if uid in seen_list works for a hundred ids and fails at a million, because every question scans the whole list. The data structure that fixes this is not an optimisation trick; it is a different way of organising memory, and Python uses it everywhere.",
+      "Suppose we keep an array of slots and can compute, from a key alone, a number that tells us where to look. Then to find a key we compute the number and look at one slot, regardless of how many items the array holds. That number is the key's hash, reduced modulo the array length to give a slot index.",
+      "Two keys will sometimes map to the same slot: a collision. A table must handle them. One simple scheme, called open addressing with linear probing, stores the colliding key in the next free slot and, when looking up, keeps checking successive slots until it finds the key or an empty one. The number of slots examined is the number of probes. Here is a complete toy table so you can see the mechanism rather than take it on trust."
+    ],
+    "whyItExists": "Looking things up by name or identity is the most common thing programs do: users by id, words by count, settings by key. Hash tables make that fast regardless of size, and Python builds namespaces, objects and JSON on them.",
+    "problemItSolves": "A list answers 'is this here?' by scanning, so its cost grows with the data. A hash table answers in roughly the same time whether it holds ten items or ten million.",
+    "definitions": [
+      {
+        "term": "hash function",
+        "definition": "A function that maps an object to an integer such that equal objects always give equal integers."
+      },
+      {
+        "term": "hash table",
+        "definition": "An array in which each key's hash decides where to look for it, so lookup does not scan.",
+        "analogy": "A coat-check: the ticket number tells you which hook to look at, so you never search every hook."
+      },
+      {
+        "term": "collision",
+        "definition": "Two different keys whose hashes direct them to the same slot."
+      },
+      {
+        "term": "load factor",
+        "definition": "The fraction of slots in use. When it gets too high the table is rebuilt larger to keep lookups short."
+      },
+      {
+        "term": "hashable",
+        "definition": "An object whose hash remains stable during its lifetime and for which equal objects have equal hashes. Hashability does not strictly require immutability; mutable value-based objects should not be stored as keys or set elements."
+      },
+      {
+        "term": "dict",
+        "definition": "A mapping from unique hashable keys to values, remembering insertion order."
+      },
+      {
+        "term": "set",
+        "definition": "An unordered collection of unique hashable items with fast membership tests and set algebra."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A dict lookup is always O(1).",
+        "reality": "It is O(1) on average. Pathological hashes or adversarial keys can degrade it, which is why Python randomises string hashes."
+      },
+      {
+        "myth": "Sets keep insertion order like dicts.",
+        "reality": "Dicts guarantee insertion order (since Python 3.7). Sets do not; their iteration order is arbitrary and can differ between runs."
+      },
+      {
+        "myth": "Any object can be a key.",
+        "reality": "Only hashable objects can. A list cannot, because it is mutable and unhashable. Mutable value-based objects should not be used as keys or set elements because changing equality or hash state can invalidate their location."
+      },
+      {
+        "myth": "Overwriting a key moves it to the end.",
+        "reality": "Assigning to an existing key keeps its original position; only deleting and re-adding moves it."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A rate limiter keeps a dict from client id to a request count and a set of blocked ids so each request needs only a constant-time lookup.",
+      "Data engineer: Joining two datasets on a key is done by building a dict from the smaller one, then streaming the larger one against it.",
+      "Security engineer: Understands that predictable hashing can be attacked with colliding keys, which is why Python randomises string hashes."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Hash the key",
+        "detail": "hash(key) produces an integer; equal keys must give equal integers.",
+        "step": 1
+      },
+      {
+        "title": "Pick a slot",
+        "detail": "The integer is reduced to an index into the table (modulo the table size, with CPython's own mixing).",
+        "step": 2
+      },
+      {
+        "title": "Probe",
+        "detail": "If the slot holds a different key, follow the probe sequence to the next candidate until the key or an empty slot is found.",
+        "step": 3
+      },
+      {
+        "title": "Compare",
+        "detail": "A candidate is accepted only if its stored hash matches and the keys compare equal.",
+        "step": 4
+      },
+      {
+        "title": "Resize",
+        "detail": "When the table gets too full, a larger table is built and the entries are re-inserted.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The language guarantees: dict keys must be hashable, equal keys have equal hashes, and dicts iterate in insertion order (since 3.7). CPython's two-array layout, its probing sequence, the growth thresholds and string-hash randomisation are implementation details that have evolved over releases. Because worst-case time can degrade to O(n) with many collisions, treat O(1) as an expected cost, not a guarantee.",
+    "memoryOrStateNote": "A dict or set holds references to its keys (and values). Mutating a value in place is fine; mutating a key object in a way that changes its hash is exactly what hashability rules forbid.",
+    "summary": "The internal mechanism progresses through Hash the key -> Pick a slot -> Probe -> Compare -> Resize."
+  },
+  "visualization": {
+    "id": "pyf-viz-hash-table-probing",
+    "title": "Hash table probe visualiser",
+    "description": "A row of slots showing where each inserted key lands and the probe path for each lookup.",
+    "whatYouAreSeeing": "Insert keys and watch each go to its hash slot or slide to the next free one; change the table size to see how collisions change."
+  },
+  "assets": [
+    {
+      "id": "pyf07-diagram",
+      "relativePath": "assets/pyf-07-dicts-and-sets.svg",
+      "altText": "Three keys point into slots of a table; one is moved to the next free slot after a collision.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Hash Tables: dict and set diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Toy hash table: collisions and probes",
+    "instructions": "Run the starter and compare the two hash functions. Then change the table size and the keys, predicting how total probes will change before you run.",
+    "runtime": "pyodide",
+    "starterCode": "SIZE = 8\n\ndef bad_hash(key):\n    return len(key)\n\ndef good_hash(key):\n    total = 0\n    for ch in key:\n        total = total * 31 + ord(ch)\n    return total\n\ndef insert(table, key, hasher):\n    index = hasher(key) % len(table)\n    for probes in range(1, len(table) + 1):\n        if table[index] is None:\n            table[index] = key\n            return probes\n        index = (index + 1) % len(table)\n    raise OverflowError(\"toy table is full\")\n\ndef contains(table, key, hasher):\n    index = hasher(key) % len(table)\n    for _ in range(len(table)):\n        if table[index] is None:\n            return False\n        if table[index] == key:\n            return True\n        index = (index + 1) % len(table)\n    return False\n\nkeys = [\"ada\", \"bob\", \"cyd\", \"dee\", \"eve\", \"fay\"]\nfor hasher in (bad_hash, good_hash):\n    table = [None] * SIZE\n    probes = []\n    for k in keys:\n        probes.append(insert(table, k, hasher))\n    print(hasher.__name__, \"probes per insert:\", probes, \"total:\", sum(probes))\n    print(\"  table:\", table)\n    print(\"  contains eve:\", contains(table, \"eve\", hasher), \"contains absent:\", contains(table, \"nope\", hasher))",
+    "suggestedTweaks": [
+      "Change `SIZE` to 16, then to 7. How do total probes change with each hash function?",
+      "Add the keys `\"gus\"`, `\"hal\"`, `\"ivy\"`, and `\"jay\"` with `SIZE = 8`. Watch the seventh and later insert until the full-table check stops it. How would a real dict avoid this?",
+      "Replace the body of `bad_hash` with `return ord(key[0])`. Which families of keys defeat this hash, and why?"
+    ],
+    "whyItHappens": "With `len(key)` as the hash every three-letter key wants the same slot, so each insert walks past all earlier keys: total probes grow like 1+2+3+... A better hash spreads keys across slots and most inserts find their home slot at once. A smaller or fuller table raises collisions; real dicts keep the load factor low by resizing.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_07_hashtable.py",
+      "terminalCommands": [
+        "python exp_07_hashtable.py",
+        "python -c \"print(hash('a'))\"",
+        "PYTHONHASHSEED=0 python -c \"print(hash('a'))\""
+      ],
+      "comparisonNote": "In WSL run the `hash('a')` command several times to see string-hash randomisation, and with `PYTHONHASHSEED=0` to make it repeatable (on PowerShell set `$env:PYTHONHASHSEED=0` first). The toy table behaves identically in the browser and locally; real dict internals are not visible from either."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf07-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Deleting a key removes its position. Re-adding puts it last.",
+        "Assigning to an existing key does not move it."
+      ],
+      "explanation": "`b` is deleted and added again, so it moves to the end; `a` is only reassigned, so it keeps the first position.",
+      "codeSnippet": "d = {\"a\": 1, \"b\": 2, \"c\": 3}\ndel d[\"b\"]\nd[\"b\"] = 20\nd[\"a\"] = 10\nprint(list(d.items()))",
+      "options": [
+        "[('a', 10), ('b', 20), ('c', 3)]",
+        "[('a', 10), ('c', 3), ('b', 20)]",
+        "[('a', 1), ('c', 3), ('b', 20)]",
+        "[('c', 3), ('a', 10), ('b', 20)]"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf07-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each task with the most suitable structure.",
+      "hints": [
+        "Which tasks need fast membership? Which need order or position?",
+        "A counting task needs a value attached to each key."
+      ],
+      "explanation": "A set answers membership in average-case O(1), not a worst-case or universal guarantee. A dict maps each word to its count. A list keeps order and positions. A tuple is the natural fixed-size record.",
+      "matchingPairs": [
+        {
+          "id": "m",
+          "left": "Decide whether an id was already seen among millions",
+          "right": "set"
+        },
+        {
+          "id": "c",
+          "left": "Count occurrences of each word",
+          "right": "dict mapping word to count"
+        },
+        {
+          "id": "o",
+          "left": "Keep items in arrival order and index by position",
+          "right": "list"
+        },
+        {
+          "id": "r",
+          "left": "A fixed pair such as (latitude, longitude)",
+          "right": "tuple"
+        }
+      ],
+      "title": "Practice 2: Match each task with the most suitable structure"
+    },
+    {
+      "id": "pyf07-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `group_by_length(words)` returning a dict that maps each word length to the list of words of that length, in their original order. `group_by_length([\"to\", \"be\", \"or\", \"not\"])` is `{2: [\"to\", \"be\", \"or\"], 3: [\"not\"]}`. An empty input gives an empty dict.",
+      "hints": [
+        "You need one list per length. What lookup finds the list for a given length?",
+        "`dict.setdefault(key, default)` returns the existing list or inserts a new empty one.",
+        "Append the word to `groups.setdefault(len(word), [])`."
+      ],
+      "explanation": "The dict maps length to a list. `setdefault` creates the list the first time a length appears and returns it, so one expression handles both the first and later words, and insertion order of keys is preserved.",
+      "starterCode": "def group_by_length(words):\n    pass",
+      "pythonTestHarness": "assert group_by_length([\"to\", \"be\", \"or\", \"not\"]) == {2: [\"to\", \"be\", \"or\"], 3: [\"not\"]}\nassert group_by_length([]) == {}\nout = group_by_length([\"bb\", \"a\", \"cc\", \"d\"])\nassert out == {2: [\"bb\", \"cc\"], 1: [\"a\", \"d\"]}\nassert list(out.keys()) == [2, 1], \"keys appear in first-seen order\"\nsrc = [\"x\", \"yy\"]\ngroup_by_length(src)\nassert src == [\"x\", \"yy\"]",
+      "solutionCode": "def group_by_length(words):\n    groups = {}\n    for word in words:\n        groups.setdefault(len(word), []).append(word)\n    return groups",
+      "title": "Practice 3: Write `group_by_length(words)` returning a dict that maps each word length to the lis..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "KeyError: 'name'",
+      "cause": "Reading a key that is not in the dict with `d[key]`.",
+      "fix": "Use `d.get(key, default)` when absence is normal, or check `key in d`; keep `[]` when absence should be an error."
+    },
+    {
+      "symptom": "TypeError: unhashable type: 'list'",
+      "cause": "A list (or dict or set) was used as a dict key or set member.",
+      "fix": "Convert to a tuple (or frozenset) first: `d[tuple(items)]`."
+    },
+    {
+      "symptom": "RuntimeError: dictionary changed size during iteration",
+      "cause": "Keys were added or removed while looping over the dict.",
+      "fix": "Loop over `list(d)` or build a new dict with the entries you want to keep."
+    },
+    {
+      "symptom": "Output order of a set of strings differs between runs",
+      "cause": "Sets are unordered and string hashes are randomised per process.",
+      "fix": "Use `sorted(the_set)` wherever order matters, or use a dict (insertion-ordered) instead."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A rate limiter keeps a dict from client id to a request count and a set of blocked ids so each request needs only a constant-time lookup."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Joining two datasets on a key is done by building a dict from the smaller one, then streaming the larger one against it."
+      },
+      {
+        "role": "Security engineer",
+        "scenario": "Understands that predictable hashing can be attacked with colliding keys, which is why Python randomises string hashes."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain how a hash table finds a key, predict dict ordering and failure modes, and choose and use dicts and sets for lookup, counting, grouping and set algebra.",
+    "questions": [
+      {
+        "id": "pyf07-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Why can a list not be used as a dict key?",
+        "hints": [
+          "Think about what happens to a stored key if its hash changes afterwards.",
+          "Tuples of hashable items can be keys."
+        ],
+        "explanation": "A hash table finds a key by its hash; if a key's hash or equality state changes while it is stored, the table can look in the wrong place. Hash stability is the contract, not immutability by itself. Immutable hashable objects usually provide that stability; mutable value-based objects are unsafe as stored keys. Some mutable identity-based objects can remain safely hashable.",
+        "options": [
+          "Lists are mutable, so their hash would have to change when their contents change.",
+          "Lists are too large to hash.",
+          "Lists have no order.",
+          "Only strings and integers may be keys."
+        ],
+        "correctAnswer": 0,
+        "title": "Assessment 1: Why can a list not be used as a dict key"
+      },
+      {
+        "id": "pyf07-q2",
+        "kind": "numerical",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "A toy table has 5 slots and uses linear probing. The hash of a word is its length. Four words of length 2 are inserted in order into an empty table, so all want slot 2. How many probes (slots examined) are used in total? Count the home slot as the first probe of each insert, and wrap around after the last slot.",
+        "hints": [
+          "The first insert finds slot 2 free: 1 probe. Where does the second go?",
+          "Slots 2, 3, 4 fill; the fourth insert wraps to slot 0."
+        ],
+        "explanation": "The inserts examine 1, 2, 3 and 4 slots respectively (2; 2,3; 2,3,4; 2,3,4,0), a total of 10. This is how clustering makes a poor hash degrade towards a linear scan.",
+        "correctNumber": 10,
+        "tolerance": 0,
+        "title": "Assessment 2: A toy table has 5 slots and uses linear probing"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf07-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Build a tiny search index. `build_index(docs)` takes a list of strings (documents) and returns a dict mapping each word to the sorted list of indices of the documents that contain it. Words are lowercased and split on whitespace, with the characters `.,!?` stripped from both ends of each word; a word appearing twice in one document counts once for that document. `docs_with_all(index, words)` returns the sorted list of document indices that contain *every* word in `words` (lowercase them first); an empty `words` list returns an empty list; an unknown word means no document matches.",
+      "hints": [
+        "A dict from word to something collects the documents; what is a good 'something' so a repeated word in one document counts once?",
+        "Documents are visited in increasing order, so the last stored index tells you whether you have already recorded this document for the word.",
+        "For the query, turn each word's list into a set and intersect them; handle the empty and unknown cases before intersecting."
+      ],
+      "explanation": "The index is a dict of lists; visiting documents in order lets a single comparison with the last stored index prevent duplicates. Queries become set intersections, which are linear in the smaller set. The larger test builds an index over 2,000 documents: a solution that scanned every document for every word would be far too slow, whereas hashing keeps the work proportional to the amount of text.",
+      "starterCode": "def build_index(docs):\n    pass\n\ndef docs_with_all(index, words):\n    pass",
+      "pythonTestHarness": "docs = [\"The cat sat.\", \"The dog sat!\", \"A cat, a dog?\", \"cat cat cat\"]\nidx = build_index(docs)\nassert idx[\"cat\"] == [0, 2, 3], idx[\"cat\"]\nassert idx[\"the\"] == [0, 1]\nassert idx[\"dog\"] == [1, 2]\nassert idx[\"a\"] == [2]\nassert \"sat.\" not in idx and \"sat\" in idx\nassert docs_with_all(idx, [\"cat\", \"dog\"]) == [2]\nassert docs_with_all(idx, [\"CAT\"]) == [0, 2, 3]\nassert docs_with_all(idx, [\"cat\", \"unicorn\"]) == []\nassert docs_with_all(idx, []) == []\nassert build_index([]) == {}\nimport random\nrnd = random.Random(7)\nvocab = [\"w%d\" % i for i in range(1500)]\nbig = [\" \".join(rnd.choice(vocab) for _ in range(20)) for _ in range(2000)]\nindex = build_index(big)\nassert docs_with_all(index, [big[10].split()[0]]) != []\nassert all(v == sorted(set(v)) for v in index.values())",
+      "solutionCode": "def build_index(docs):\n    index = {}\n    for i, doc in enumerate(docs):\n        for raw in doc.split():\n            word = raw.lower().strip(\".,!?\")\n            if not word:\n                continue\n            ids = index.setdefault(word, [])\n            if not ids or ids[-1] != i:\n                ids.append(i)\n    return index\n\ndef docs_with_all(index, words):\n    if not words:\n        return []\n    result = None\n    for w in words:\n        found = set(index.get(w.lower(), []))\n        result = found if result is None else result & found\n    return sorted(result)",
+      "timeoutMs": 15000,
+      "title": "Mastery: Build a tiny search index"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

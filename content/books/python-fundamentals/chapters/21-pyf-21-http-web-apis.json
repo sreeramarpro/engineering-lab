@@ -1,0 +1,1461 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-21-http-web-apis",
+  "slug": "http-web-apis",
+  "bookId": "python",
+  "moduleId": "pyf-m5-engineering-practice",
+  "moduleTitle": "Engineering Practice and Integration",
+  "order": 21,
+  "week": 14,
+  "title": "HTTP and Web APIs",
+  "shortDescription": "Client-side HTTP: the request/response model, URLs, status codes and idempotency, timeouts, a failure taxonomy, retries with backoff, and testing network code through injected transports; with the capstone checklist.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-16-json-csv",
+    "pyf-17-testing",
+    "pyf-20-environments-project-layout"
+  ],
+  "prerequisiteConcepts": [
+    "Exceptions and error taxonomies (Chapter 9)",
+    "JSON (Chapter 16)",
+    "Testing and dependency injection (Chapter 17)",
+    "Environments and third-party packages (Chapter 20)"
+  ],
+  "relatedChapters": [
+    "pyf-19-command-line-programs",
+    "pyf-18-debugging-logging",
+    "pyf-13-modules-imports-packages"
+  ],
+  "keywords": [
+    "HTTP",
+    "URL",
+    "status code",
+    "idempotent",
+    "timeout",
+    "retry",
+    "backoff",
+    "Retry-After",
+    "urllib",
+    "JSON API",
+    "transport",
+    "test double"
+  ],
+  "objectives": [
+    "Describe the HTTP request/response model, status-code classes and idempotent methods.",
+    "Build and parse URLs and call an API with urllib (and requests after Chapter 20), always with a timeout.",
+    "Classify a failure as network, HTTP status, decoding or schema, and choose an appropriate response.",
+    "Implement retries with backoff for transient failures and test them through an injected transport and a fake sleep."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf21-obj-1",
+      "statement": "Describe the HTTP request/response model, status-code classes and idempotent methods.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf21-q1"
+      ]
+    },
+    {
+      "id": "pyf21-obj-2",
+      "statement": "Build and parse URLs and call an API with urllib (and requests after Chapter 20), always with a timeout.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf21-p1",
+        "pyf21-p3",
+        "pyf21-q2"
+      ]
+    },
+    {
+      "id": "pyf21-obj-3",
+      "statement": "Classify a failure as network, HTTP status, decoding or schema, and choose an appropriate response.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf21-p2",
+        "pyf21-p3",
+        "pyf21-mastery"
+      ]
+    },
+    {
+      "id": "pyf21-obj-4",
+      "statement": "Implement retries with backoff for transient failures and test them through an injected transport and a fake sleep.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf21-p2",
+        "pyf21-p3",
+        "pyf21-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-21-http-web-apis",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The sync that took the service down",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A nightly job copies records from a partner's API. One night the partner's service slows down and starts answering "
+        },
+        {
+          "type": "code",
+          "text": "503"
+        },
+        {
+          "type": "text",
+          "text": ". The job's retry loop, "
+        },
+        {
+          "type": "code",
+          "text": "while True: try again"
+        },
+        {
+          "type": "text",
+          "text": ", hammers it with thousands of requests per second. The partner's rate limiter answers "
+        },
+        {
+          "type": "code",
+          "text": "429"
+        },
+        {
+          "type": "text",
+          "text": ", the job treats that as a failure and retries faster, and the partner blocks the company's address. Four mistakes are visible: no timeout, retrying without limit, no delay, and ignoring the server's instruction ("
+        },
+        {
+          "type": "code",
+          "text": "Retry-After"
+        },
+        {
+          "type": "text",
+          "text": "). This chapter gives you the model to avoid all four, and a way to test the logic without a network."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The HTTP model",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "HTTP is an application-level protocol layered on a network connection (the transport details, TCP and TLS, belong to the Networking book). HTTP/1.1 exposes textual request/status lines and header fields, HTTP/2 uses binary framed streams with compressed headers, and HTTP/3 maps HTTP semantics over QUIC. Bodies are bytes in every version; JSON or text interpretation is chosen by headers and application code. A "
+        },
+        {
+          "type": "bold",
+          "text": "request"
+        },
+        {
+          "type": "text",
+          "text": " on the HTTP/1.x wire has a textual request line (method, target, version), headers, a blank line and an optional body. A "
+        },
+        {
+          "type": "bold",
+          "text": "response"
+        },
+        {
+          "type": "text",
+          "text": " on the HTTP/1.x wire has a textual status line, headers, a blank line and a body. HTTP/2 and HTTP/3 carry the same HTTP semantics with different binary framing; they do not use these textual request/status lines. The following complete exchange is specifically an HTTP/1.1 representation."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "code": "GET /v1/items?page=2 HTTP/1.1\nHost: api.example.com\nAccept: application/json\nAuthorization: Bearer <token>\n\nHTTP/1.1 200 OK\nContent-Type: application/json; charset=utf-8\nContent-Length: 41\n\n{\"items\": [{\"id\": 7}, {\"id\": 8}], \"n\": 2}",
+      "title": "An HTTP/1.1 request and its response",
+      "caption": "This is HTTP/1.1 wire framing, not a universal HTTP representation. The headers carry metadata: what the client accepts, who it is, what the body contains. The body is bytes; here its encoding is declared as UTF-8 (Chapter 14). Never put real credentials in examples or code.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "bold",
+          "text": "method"
+        },
+        {
+          "type": "text",
+          "text": " says what the client wants: "
+        },
+        {
+          "type": "code",
+          "text": "GET"
+        },
+        {
+          "type": "text",
+          "text": " reads, "
+        },
+        {
+          "type": "code",
+          "text": "POST"
+        },
+        {
+          "type": "text",
+          "text": " creates or triggers, "
+        },
+        {
+          "type": "code",
+          "text": "PUT"
+        },
+        {
+          "type": "text",
+          "text": " replaces, "
+        },
+        {
+          "type": "code",
+          "text": "PATCH"
+        },
+        {
+          "type": "text",
+          "text": " modifies, "
+        },
+        {
+          "type": "code",
+          "text": "DELETE"
+        },
+        {
+          "type": "text",
+          "text": " removes. The "
+        },
+        {
+          "type": "bold",
+          "text": "status code"
+        },
+        {
+          "type": "text",
+          "text": " says how it went."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Code",
+        "Meaning",
+        "Typical client response"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "200, 201, 204"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Success (OK, Created, No Content)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Use the result"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "301, 302, 307, 308"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Redirection"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Follow, if the library does so"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "400, 422"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "The request was malformed or invalid"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Fix the request; do not retry unchanged"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "401, 403"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Not authenticated, or not allowed"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Fix credentials or permissions"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "404, 410"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Not found / gone"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Treat as 'does not exist'"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "409"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Conflict with current state"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Resolve the conflict"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "429"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Too many requests (rate limited)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Wait (honour "
+            },
+            {
+              "type": "code",
+              "text": "Retry-After"
+            },
+            {
+              "type": "text",
+              "text": "), then retry"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "500, 502, 503, 504"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Server error, bad gateway, unavailable, gateway timeout"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Often transient: retry with backoff"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "URLs",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A URL has parts that have meaning: scheme, host, optional port, path, a query string of "
+        },
+        {
+          "type": "code",
+          "text": "key=value"
+        },
+        {
+          "type": "text",
+          "text": " pairs separated by "
+        },
+        {
+          "type": "code",
+          "text": "&"
+        },
+        {
+          "type": "text",
+          "text": ", and a fragment (never sent to the server). Special characters in queries and paths must be "
+        },
+        {
+          "type": "italic",
+          "text": "percent-encoded"
+        },
+        {
+          "type": "text",
+          "text": ". Do not build them by string concatenation: use "
+        },
+        {
+          "type": "code",
+          "text": "urllib.parse"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from urllib.parse import urlsplit, parse_qs, urlencode, quote\n\nu = urlsplit(\"https://api.example.com:8443/v1/items?tag=a&tag=b&page=2#top\")\nprint(u.scheme, u.hostname, u.port, u.path)\nprint(parse_qs(u.query), u.fragment)\nprint(urlencode({\"q\": \"a b&c\", \"n\": 1}), quote(\"/v1/my items\"))",
+      "title": "Taking URLs apart and building queries",
+      "section": "B",
+      "expectedOutput": "https api.example.com 8443 /v1/items\n{'tag': ['a', 'b'], 'page': ['2']} top\nq=a+b%26c&n=1 /v1/my%20items"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Making a request",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The standard library's "
+        },
+        {
+          "type": "code",
+          "text": "urllib.request.urlopen"
+        },
+        {
+          "type": "text",
+          "text": " sends a request and returns a response object. It raises "
+        },
+        {
+          "type": "code",
+          "text": "urllib.error.HTTPError"
+        },
+        {
+          "type": "text",
+          "text": " for 4xx and 5xx responses (the response has arrived but it is an error) and "
+        },
+        {
+          "type": "code",
+          "text": "urllib.error.URLError"
+        },
+        {
+          "type": "text",
+          "text": " (or "
+        },
+        {
+          "type": "code",
+          "text": "TimeoutError"
+        },
+        {
+          "type": "text",
+          "text": ") when no response came at all. The third-party "
+        },
+        {
+          "type": "code",
+          "text": "requests"
+        },
+        {
+          "type": "text",
+          "text": " library, installed into your environment as in Chapter 20, is more convenient; its design is the same. These APIs handle protocol-specific wire framing rather than exposing one universal text representation. This book's browser sandbox cannot open network connections, so the example below is shown but not run; try it locally against a server you control (see the local guide)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json\nimport urllib.error\nimport urllib.request\n\ndef get_json(url, timeout=5):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    try:\n        with urllib.request.urlopen(request, timeout=timeout) as response:\n            return json.loads(response.read().decode(\"utf-8\"))\n    except urllib.error.HTTPError as err:        # the server answered with 4xx/5xx\n        raise RuntimeError(\"server said \" + str(err.code)) from err\n    except (urllib.error.URLError, TimeoutError) as err:   # no usable answer at all\n        raise RuntimeError(\"network failure\") from err",
+      "title": "A client call with a timeout and separate failure paths",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A taxonomy of failures",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Four different things can go wrong, and they call for different responses. Mixing them up is the commonest design error."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Kind",
+        "Examples",
+        "Retry?"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Network"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "timeout, connection refused or reset, DNS failure"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Often yes, if the operation is safe to repeat"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "HTTP status"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "404, 401, 429, 503"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Depends on the code: 429 and 5xx often; other 4xx never unchanged"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Decoding"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "body is not valid UTF-8 or not JSON"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No: the server answered; retrying rarely helps; report it"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Schema"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "valid JSON but missing or wrongly typed fields (Chapter 16)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No: a contract violation; validate and fail clearly"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Represent each kind with its own exception type (Chapter 9) so that callers can handle them separately."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Retries, idempotency, and backoff",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Whether a retry is "
+        },
+        {
+          "type": "italic",
+          "text": "safe"
+        },
+        {
+          "type": "text",
+          "text": " depends on idempotency. If a "
+        },
+        {
+          "type": "code",
+          "text": "GET"
+        },
+        {
+          "type": "text",
+          "text": " times out, asking again changes nothing. If a "
+        },
+        {
+          "type": "code",
+          "text": "POST /payments"
+        },
+        {
+          "type": "text",
+          "text": " times out, you do not know whether the server processed it; a blind retry may charge twice. APIs solve this with "
+        },
+        {
+          "type": "italic",
+          "text": "idempotency keys"
+        },
+        {
+          "type": "text",
+          "text": ": a unique token you send with the request, so the server can recognise a repeat. Without them, retry only idempotent operations."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "How you retry matters as much as what. Use a "
+        },
+        {
+          "type": "bold",
+          "text": "bounded"
+        },
+        {
+          "type": "text",
+          "text": " number of attempts. "
+        },
+        {
+          "type": "bold",
+          "text": "Wait between attempts"
+        },
+        {
+          "type": "text",
+          "text": ", increasing the delay exponentially (and in production adding random jitter so many clients do not retry in lockstep). "
+        },
+        {
+          "type": "bold",
+          "text": "Honour `Retry-After`"
+        },
+        {
+          "type": "text",
+          "text": ": when a server says how long to wait, it knows better than your formula. And never sleep after the last attempt."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Writing it so it can be tested: inject the transport and the sleep",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The retry logic is the part that is hard to get right and tempting to leave untested, because testing it seems to need a flaky server and real waiting. Both problems disappear if the function takes the "
+        },
+        {
+          "type": "italic",
+          "text": "transport"
+        },
+        {
+          "type": "text",
+          "text": " (a callable that sends a request and returns a response, or raises) and the "
+        },
+        {
+          "type": "italic",
+          "text": "sleep"
+        },
+        {
+          "type": "text",
+          "text": " function as parameters (Chapter 17). The real transport wraps "
+        },
+        {
+          "type": "code",
+          "text": "urlopen"
+        },
+        {
+          "type": "text",
+          "text": "; a test passes a scripted fake and a recording sleep."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import json, time\nfrom dataclasses import dataclass, field\nfrom email.utils import parsedate_to_datetime\n\n@dataclass\nclass Response:\n    status: int\n    headers: dict = field(default_factory=dict)\n    body: bytes = b\"\"\n\nclass TransportError(Exception):\n    pass\n\nclass HttpError(Exception):\n    def __init__(self, status):\n        super().__init__(\"HTTP \" + str(status))\n        self.status = status\n\nclass BadResponse(Exception):\n    pass\n\nRETRYABLE = {429, 500, 502, 503, 504}\n\ndef _retry_after(headers):\n    for key, value in headers.items():\n        if key.lower() == \"retry-after\":\n            text = str(value).strip()\n            if text.isdigit():\n                return int(text)\n            try:\n                date = parsedate_to_datetime(text)\n                if date is not None:\n                    return max(0.0, date.timestamp() - time.time())\n            except (TypeError, ValueError, OverflowError):\n                pass\n    return None\n\ndef fetch_json(transport, url, *, retries=3, sleep=time.sleep):\n    retry_number = 0\n    while True:\n        retry_after = None\n        try:\n            response = transport(url)\n        except TransportError as err:\n            failure = err\n        else:\n            if 200 <= response.status < 300:\n                if response.status in (204, 205) or not response.body:\n                    return None\n                try:\n                    return json.loads(response.body.decode(\"utf-8\"))\n                except (UnicodeDecodeError, json.JSONDecodeError) as err:\n                    raise BadResponse(\"invalid UTF-8 JSON\") from err\n            if response.status not in RETRYABLE:\n                raise HttpError(response.status)\n            failure = HttpError(response.status)\n            if response.status == 429:\n                retry_after = _retry_after(response.headers)\n        if retry_number >= retries:\n            raise failure\n        sleep(retry_after if retry_after is not None else 1.0 * 2 ** retry_number)\n        retry_number += 1\n\nclass Script:\n    def __init__(self, *steps):\n        self.steps = list(steps)\n        self.calls = []\n    def __call__(self, url):\n        step = self.steps.pop(0)\n        self.calls.append(url)\n        if isinstance(step, Exception):\n            raise step\n        return step\n\ndef ok(value):\n    return Response(200, {}, json.dumps(value).encode(\"utf-8\"))\n\nsleeps = []\nscript = Script(TransportError(\"timeout\"), Response(503), Response(429, {\"Retry-After\": \"5\"}), ok({\"items\": [1, 2]}))\nresult = fetch_json(script, \"https://api.example.com/v1/items\", retries=3, sleep=sleeps.append)\nprint(result, \"| calls:\", len(script.calls), \"| sleeps:\", sleeps)",
+      "title": "Retry logic, tested without a network or real waiting",
+      "caption": "The timeout waited 1 s, the 503 waited 2 s (backoff doubles each retry), and the 429 waited exactly the 5 s the server asked for. No real time passed, because `sleep` was a list's `append`.",
+      "section": "B",
+      "expectedOutput": "{'items': [1, 2]} | calls: 4 | sleeps: [1.0, 2.0, 5]"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In the browser sandbox, "
+        },
+        {
+          "type": "code",
+          "text": "time.sleep"
+        },
+        {
+          "type": "text",
+          "text": " does not behave like it does on your computer: it blocks the browser's event loop, freezing the page. Injecting "
+        },
+        {
+          "type": "code",
+          "text": "sleep"
+        },
+        {
+          "type": "text",
+          "text": " is therefore not only good design but a necessity for sandbox experiments."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Authentication, rate limits, and response validation"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Authentication proves an identity or grants scoped access. A bearer token is usually sent in an Authorization header, never in a URL or source log. The client must also handle 401 (credentials are missing or invalid), 403 (credentials are valid but insufficient), 429 (the client is rate-limited, not timed out), HTTP status failures, malformed JSON, structurally invalid data, and transport failures. A transport failure happens before a Response exists; keep it separate from an HTTP response and from body validation."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "import json\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Response:\n    status: int\n    headers: dict = field(default_factory=dict)\n    body: bytes = b\"\"\n\nclass HttpStatusError(Exception):\n    def __init__(self, status):\n        super().__init__(\"HTTP \" + str(status))\n        self.status = status\n\nclass AuthenticationError(HttpStatusError):\n    pass\n\nclass AuthorizationError(HttpStatusError):\n    pass\n\nclass RateLimitError(HttpStatusError):\n    def __init__(self, status, retry_after=None):\n        super().__init__(status)\n        self.retry_after = retry_after\n\nclass EmptyResponseError(Exception):\n    pass\n\nclass MalformedJSONError(Exception):\n    pass\n\nclass InvalidResponseData(Exception):\n    pass\n\ndef validate_items(response):\n    if response.status == 401:\n        raise AuthenticationError(401)\n    if response.status == 403:\n        raise AuthorizationError(403)\n    if response.status == 429:\n        retry_after = next((value for key, value in response.headers.items()\n                            if key.lower() == \"retry-after\"), None)\n        raise RateLimitError(429, retry_after)\n    if not 200 <= response.status < 300:\n        raise HttpStatusError(response.status)\n    if response.status in (204, 205):\n        return None  # successful status with no content\n    if not response.body:\n        raise EmptyResponseError(\"expected a JSON body, received no bytes\")\n    try:\n        text = response.body.decode(\"utf-8\")\n        data = json.loads(text)\n    except UnicodeDecodeError as err:\n        raise MalformedJSONError(\"body is not UTF-8\") from err\n    except json.JSONDecodeError as err:\n        raise MalformedJSONError(\"body is not valid JSON\") from err\n    if not isinstance(data, list):\n        raise InvalidResponseData(\"items must be a JSON list\")\n    return data\n\nassert validate_items(Response(200, body=b'[{\"id\": 7}]')) == [{\"id\": 7}]\nassert validate_items(Response(200, body=b\"[]\")) == []\nassert validate_items(Response(204)) is None\n\ntry:\n    validate_items(Response(200, body=b\"\"))\nexcept EmptyResponseError:\n    pass\nelse:\n    raise AssertionError(\"an empty 200 body must not be treated as an empty list\")\n\ntry:\n    validate_items(Response(200, body=b\"{not json\"))\nexcept MalformedJSONError:\n    pass\nelse:\n    raise AssertionError(\"malformed JSON must have its own error\")\n\ntry:\n    validate_items(Response(200, body=b\"\\xff\"))\nexcept MalformedJSONError:\n    pass\nelse:\n    raise AssertionError(\"invalid UTF-8 must have its own error\")\n\ntry:\n    validate_items(Response(200, body=b'{\"items\": []}'))\nexcept InvalidResponseData:\n    pass\nelse:\n    raise AssertionError(\"valid JSON with the wrong structure must be rejected\")\n\nfor status, error_type in ((401, AuthenticationError), (403, AuthorizationError), (429, RateLimitError), (404, HttpStatusError)):\n    headers = {\"Retry-After\": \"7\"} if status == 429 else {}\n    try:\n        validate_items(Response(status, headers=headers))\n    except error_type as err:\n        if status == 429:\n            assert err.retry_after == \"7\" and not isinstance(err, TimeoutError)\n    else:\n        raise AssertionError(\"HTTP status was not classified\")\nassert not issubclass(RateLimitError, TimeoutError)\nprint(\"response validation checks passed\")",
+      "title": "Classify and validate an API response",
+      "caption": "The Response body is bytes: decode UTF-8 and parse JSON before checking its structure. A 204/205 returns `None`; an unexpected empty 200 body, malformed JSON, valid JSON of the wrong shape, authentication/authorization errors, rate limits and other HTTP statuses remain distinct. The rate-limit exception retains `Retry-After` for retry policy; it is not a timeout. Transport errors happen before this function receives a response.",
+      "expectedOutput": "response validation checks passed"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Pagination is a state machine: follow the server-provided `next` URL or increment a cursor, stop after an empty page or the absence of a next link, and keep separate page retries from end-of-pagination detection. Rate limiting should use 429 and `Retry-After`; it should not be implemented as blindly increasing the retry count."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pagination and credentials",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Large collections arrive in pages: the response includes a "
+        },
+        {
+          "type": "code",
+          "text": "next"
+        },
+        {
+          "type": "text",
+          "text": " link or the client increments a "
+        },
+        {
+          "type": "code",
+          "text": "page"
+        },
+        {
+          "type": "text",
+          "text": " parameter until an empty page appears. A generator (Chapter 10) hides the paging behind a simple loop. Credentials belong in environment variables or a secrets store, passed in headers; never in source code, URLs (which appear in logs) or error messages. Leave TLS certificate verification on: it is the only thing that proves you are talking to the server you meant."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What happens underneath",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you call "
+        },
+        {
+          "type": "code",
+          "text": "urlopen"
+        },
+        {
+          "type": "text",
+          "text": ", the library parses the URL, resolves the host name to an address (DNS), opens a connection for the HTTP version it supports (the standard-library example here uses HTTP/1.x), and, for "
+        },
+        {
+          "type": "code",
+          "text": "https"
+        },
+        {
+          "type": "text",
+          "text": " performs a TLS handshake (verifying the server's certificate against trusted authorities), then the client library serializes and frames the request and parses the response. HTTP/1.x uses textual request and status lines; HTTP/2 uses binary frames, and HTTP/3 maps HTTP over QUIC, so those lines are not universal. A `urlopen` call does not imply support for every HTTP version; use a client documented for the protocol you need. Each blocking operation can fail or stall, and a "
+        },
+        {
+          "type": "italic",
+          "text": "timeout"
+        },
+        {
+          "type": "text",
+          "text": " can bound a particular blocking operation. The Networking book follows these layers; from Python's side the model is: bytes out, bytes in, and HTTP framing plus application interpretation. In WebAssembly (the browser sandbox) the platform provides only limited networking through the browser's own fetch facilities, so ordinary sockets are unavailable; the experiment of this chapter is therefore a protocol simulation."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every service integrates with others: payment providers, identity systems, internal microservices, cloud APIs. Reliability engineering for those calls is mostly the content of this chapter: timeouts, bounded retries with backoff, circuit breakers (stop calling a failing dependency for a while), idempotency keys, and observability (Chapter 18) of every attempt. Client libraries often implement these already; understanding them lets you configure and test them, and decide what happens in the cases they cannot decide for you."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Capstone checklist",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "This is the last chapter of the book, and the last of the capstone's milestones (Chapter 20 described the project). Your Incident Data Toolkit is finished when it meets all of these criteria, which the practical challenge below asks you to confirm on your own machine."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "It installs into a fresh virtual environment with "
+          },
+          {
+            "type": "code",
+            "text": "python -m pip install -e ."
+          },
+          {
+            "type": "text",
+            "text": ", and the declared dependencies are complete and pinned appropriately."
+          }
+        ],
+        [
+          {
+            "type": "code",
+            "text": "incident-toolkit --help"
+          },
+          {
+            "type": "text",
+            "text": " documents every command and option."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Invalid input writes a message to standard error and exits non-zero, and standard output contains only results."
+          }
+        ],
+        [
+          {
+            "type": "code",
+            "text": "python -m unittest"
+          },
+          {
+            "type": "text",
+            "text": " passes in the environment; no test uses the network or the real clock."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "The report file is replaced atomically through a temporary file and "
+          },
+          {
+            "type": "code",
+            "text": "os.replace"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Logging is configured only at the entry point; modules use "
+          },
+          {
+            "type": "code",
+            "text": "logging.getLogger(__name__)"
+          },
+          {
+            "type": "text",
+            "text": "; no secret or personal data appears in logs."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "The optional enrichment step calls the API through an injected transport, with a timeout and bounded retries with backoff that honour "
+          },
+          {
+            "type": "code",
+            "text": "Retry-After"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-http-trace",
+      "title": "HTTP exchange trace",
+      "description": "A timeline of a client and a scripted server: requests, responses, waits and retries.",
+      "whatYouAreSeeing": "Change the scripted outcomes (timeout, 503, 429 with Retry-After) and watch the client's waits and final result.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A nightly job copies records from a partner's API. One night the partner's service slows down and starts answering 503. The job's retry loop, while True: try again, hammers it with thousands of requests per second. The partner's rate limiter answers 429, the job treats that as a failure and retries faster, and the partner blocks the company's address. Four mistakes are visible: no timeout, retrying without limit, no delay, and ignoring the server's instruction (Retry-After). This chapter gives you the model to avoid all four, and a way to test the logic without a network.",
+      "HTTP is an application-layer protocol layered on a network connection (the transport details, TCP and TLS, belong to the Networking book). HTTP/1.1 exposes textual framing, HTTP/2 uses binary framed streams, and HTTP/3 maps HTTP semantics over QUIC. HTTP semantics are shared across versions, while their wire framing differs. A response body is bytes; JSON or text interpretation depends on headers and application code.",
+      "The method says what the client wants: GET reads, POST creates or triggers, PUT replaces, PATCH modifies, DELETE removes. The status code says how it went."
+    ],
+    "whyItExists": "Almost every program now consumes or provides services over a network. Networks fail in ways local calls never do: they are slow, they drop, and a request can succeed without you learning of it. Handling that deliberately is a core engineering skill.",
+    "problemItSolves": "It replaces code that works only when the network does (no timeouts, blind retries, caught-and-ignored errors) with code that classifies failures, retries only what is safe, and can be tested without a network.",
+    "definitions": [
+      {
+        "term": "HTTP",
+        "definition": "The application-layer protocol of the web: a client sends a request and a server returns a response. HTTP/1.x uses textual framing, while HTTP/2 and HTTP/3 use binary framing or QUIC mapping; headers and bodies carry bytes."
+      },
+      {
+        "term": "URL",
+        "definition": "A structured address: scheme, host, optional port, path, query string and fragment."
+      },
+      {
+        "term": "status code",
+        "definition": "A three-digit number in a response: 2xx success, 3xx redirection, 4xx client error, 5xx server error."
+      },
+      {
+        "term": "idempotent",
+        "definition": "An operation that has the same effect whether performed once or many times, so repeating it after an uncertain failure is safe. GET, PUT and DELETE are idempotent by definition; POST is not."
+      },
+      {
+        "term": "timeout",
+        "definition": "A limit on how long to wait for a network operation before giving up."
+      },
+      {
+        "term": "exponential backoff",
+        "definition": "Waiting progressively longer between retries (1 s, 2 s, 4 s, ...), often with random jitter, to avoid overwhelming a struggling server."
+      },
+      {
+        "term": "transport",
+        "definition": "In this chapter, the function or object that actually sends a request and returns a response, passed into your code so that tests can replace it."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "An HTTP error response is an exception in the network.",
+        "reality": "A 404 or 500 is a successful delivery of an unhappy answer. Network failures (timeouts, resets) are a different category with different handling."
+      },
+      {
+        "myth": "Retrying fixes transient failures, so retry everything.",
+        "reality": "Retrying a non-idempotent request can duplicate its effect (two payments), and retrying immediately and forever makes outages worse. Retry selected failures, a bounded number of times, with delays."
+      },
+      {
+        "myth": "A timeout is optional.",
+        "reality": "Without one, a request can wait forever, hanging a thread or a whole job. Every network call needs an explicit connect/read or operation timeout, and retry loops need a separate total-deadline policy if the whole operation is to have a bound."
+      },
+      {
+        "myth": "If a certificate error appears, turn verification off.",
+        "reality": "That removes the protection TLS provides. Fix the certificate or trust store instead."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Wraps every call to a payment provider in a client with a timeout, bounded retries on idempotent operations, idempotency keys on payments, and metrics for each attempt and failure kind.",
+      "Site reliability engineer: Reviews incident timelines for retry storms, adds backoff with jitter and circuit breakers, and verifies behaviour with scripted failure injection in tests.",
+      "Data engineer: Pulls paginated data from third-party APIs with a generator that handles rate limits, resumes after failures, and validates every page against a schema before loading it."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Compose the request",
+        "detail": "Build the URL (percent-encoded), choose the method, add headers such as Accept and Authorization, and set explicit operation timeouts. Also define a separate total deadline when DNS, redirects, response transfer and retries must fit within one overall budget.",
+        "step": 1
+      },
+      {
+        "title": "Send",
+        "detail": "The transport resolves, connects, optionally handshakes TLS, writes the request and reads the response; failures here are network errors.",
+        "step": 2
+      },
+      {
+        "title": "Classify",
+        "detail": "Every 2xx status is success, with 204/205 and HEAD-style responses treated as no-body cases. 429 and selected 5xx are transient; other 4xx are permanent; undecodable bodies are decoding or validation errors.",
+        "step": 3
+      },
+      {
+        "title": "Wait and retry",
+        "detail": "For transient failures, wait (Retry-After if given, else exponential backoff) and try again up to a bound; never sleep after the last attempt.",
+        "step": 4
+      },
+      {
+        "title": "Report",
+        "detail": "Raise a specific exception, log the attempt count and cause, and let the caller decide.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "HTTP semantics (methods, status codes, idempotency, headers) are defined in the IETF specifications (RFC 9110 and RFC 9112). urllib is standard-library code; requests is a third-party package. Exact retry policies (jitter formulas, which codes to retry, circuit breakers) are engineering choices rather than standards, and this chapter's policy is one reasonable, deliberately simple, instance. The browser (WebAssembly) restrictions on sockets and blocking sleeps are properties of that platform.",
+    "memoryOrStateNote": "Each attempt is independent for the server unless an idempotency key ties them together. On the client the retry loop's state is small: the attempt counter and the current delay. Keeping it in one function with injected dependencies makes it testable.",
+    "summary": "The internal mechanism progresses through Compose the request -> Send -> Classify -> Wait and retry -> Report."
+  },
+  "visualization": {
+    "id": "pyf-viz-http-trace",
+    "title": "HTTP exchange trace",
+    "description": "A timeline of a client and a scripted server: requests, responses, waits and retries.",
+    "whatYouAreSeeing": "Change the scripted outcomes (timeout, 503, 429 with Retry-After) and watch the client's waits and final result."
+  },
+  "assets": [
+    {
+      "id": "pyf21-diagram",
+      "relativePath": "assets/pyf-21-http-web-apis.svg",
+      "altText": "Build a request, send it through a transport, classify the result, retry transient failures with waits, and finally return data or raise an error.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "HTTP and Web APIs diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Scripted-server protocol simulation",
+    "instructions": "This is a browser simulation: a scripted fake 'server' replays outcomes and a recording 'sleep' stands in for waiting. No network connection is made and no time passes. Run it, then change the script and the retry count as suggested.",
+    "runtime": "network-sim",
+    "starterCode": "import json\n\nclass TransportError(Exception):\n    pass\n\nclass HttpError(Exception):\n    def __init__(self, status):\n        super().__init__(\"HTTP \" + str(status))\n        self.status = status\n\nRETRYABLE = {429, 500, 502, 503, 504}\n\ndef fetch_json(transport, url, retries, sleep):\n    retry_number = 0\n    while True:\n        retry_after = None\n        try:\n            status, headers, body = transport(url)\n        except TransportError as err:\n            failure = err\n        else:\n            if 200 <= status < 300:\n                return None if status in (204, 205) or not body else json.loads(body)\n            if status not in RETRYABLE:\n                raise HttpError(status)\n            failure = HttpError(status)\n            value = headers.get(\"Retry-After\")\n            if status == 429 and str(value).strip().isdigit():\n                retry_after = int(str(value).strip())\n        if retry_number >= retries:\n            raise failure\n        sleep(retry_after if retry_after is not None else 2 ** retry_number)\n        retry_number += 1\n\ntrace = []\nscript = [TransportError(\"timeout\"), (503, {}, \"\"), (429, {\"Retry-After\": \"5\"}, \"\"), (201, {}, '{\"items\": [1, 2]}')]\n\ndef transport(url):\n    trace.append(\"GET \" + url)\n    step = script.pop(0)\n    if isinstance(step, Exception):\n        trace.append(\"   -> network error: \" + str(step))\n        raise step\n    trace.append(\"   -> \" + str(step[0]))\n    return step\n\ndef sleep(seconds):\n    trace.append(\"   (would wait \" + str(seconds) + \" s)\")\n\nresult = fetch_json(transport, \"/v1/items\", retries=3, sleep=sleep)\nprint(\"\\n\".join(trace))\nprint(\"result:\", result)",
+    "suggestedTweaks": [
+      "Set `retries=1` and rerun. Which exception ends the run, and why is there no wait after the last attempt?",
+      "Replace the script by `[(404, {}, '')]`. How many requests are made, and why is no retry attempted?",
+      "Change the 429 entry's header to `{\"Retry-After\": \"Wed, 21 Oct 2015 07:28:00 GMT\"}`. In a full implementation, parse it as an HTTP-date and compute the remaining wait; a past date has a zero or clamped wait."
+    ],
+    "whyItHappens": "Retries are attempted only for network errors, 429 and the listed 5xx codes, with a bounded count. The server's integer `Retry-After` replaces the backoff formula. HTTP-date handling is demonstrated separately in the mastery: it must be parsed and converted to a remaining wait. Every 2xx is success; 204/205 or an empty body can return no JSON value. A 404 is permanent, so the first response ends the call. Because `sleep` only records its argument, the simulation runs instantly.",
+    "localGuide": {
+      "environmentLabel": "WSL2 Ubuntu bash and Windows PowerShell (Python 3.12 or newer)",
+      "filename": "serve_demo.py",
+      "terminalCommands": [
+        "mkdir demo && cd demo && echo '{\"items\": [1, 2]}' > data.json",
+        "python -m http.server 8000",
+        "curl -i http://localhost:8000/data.json",
+        "curl -v --max-time 2 http://localhost:8000/missing.json",
+        "python -c \"import json, urllib.request; print(json.load(urllib.request.urlopen('http://localhost:8000/data.json', timeout=2)))\"",
+        "python -m pip install requests",
+        "python -c \"import requests; r = requests.get('http://localhost:8000/data.json', timeout=2); print(r.status_code, r.json())\""
+      ],
+      "comparisonNote": "Run the `http.server` command in one terminal and the others in a second terminal. `curl -i` shows the raw response headers; `-v` shows the request too. The `requests` command should be run inside a virtual environment (Chapter 20). The local server is *your* program on *your* computer: the browser simulation made no connection of any kind, whereas these commands really use your network stack (on localhost)."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf21-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`hostname` excludes the port; `port` is separate and an integer.",
+        "`parse_qs` returns lists of values for each key; `urlencode` turns a space into `+` and escapes `&`."
+      ],
+      "explanation": "The host and the port are separate attributes. Repeated query keys collect into a list in order. `urlencode` encodes spaces as `+` and `&` as `%26`, so the value cannot be confused with the separators.",
+      "codeSnippet": "from urllib.parse import urlsplit, parse_qs, urlencode\nu = urlsplit(\"https://api.example.com:8443/v1/items?tag=a&tag=b&page=2#top\")\nprint(u.hostname, u.port, u.path, parse_qs(u.query)[\"tag\"], urlencode({\"q\": \"a b&c\", \"n\": 1}))",
+      "options": [
+        "api.example.com 8443 /v1/items ['a', 'b'] q=a+b%26c&n=1",
+        "api.example.com 8443 /v1/items ['b'] q=a b&c&n=1",
+        "api.example.com:8443 /v1/items ['a', 'b'] q=a+b%26c&n=1",
+        "api.example.com 8443 /v1/items ['a', 'b'] q=a%20b%26c&n=1"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf21-p2",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "A client calls an API and gets a 503, then a 200. Put its actions in order.",
+      "hints": [
+        "A transient failure is classified before waiting.",
+        "The wait happens before the retry, not after it."
+      ],
+      "explanation": "The client classifies the first response, waits (so as not to hammer the server), then retries, and finally decodes the successful body. Classification is what decides between waiting and giving up.",
+      "orderingItems": [
+        {
+          "id": "dec",
+          "text": "Decode the 200 body as JSON and return it"
+        },
+        {
+          "id": "snd2",
+          "text": "Send the request again"
+        },
+        {
+          "id": "snd1",
+          "text": "Send the request"
+        },
+        {
+          "id": "wait",
+          "text": "Wait using the backoff delay (through the injected sleep)"
+        },
+        {
+          "id": "cls",
+          "text": "Receive 503 and classify it as a transient failure"
+        }
+      ],
+      "correctOrder": [
+        "snd1",
+        "cls",
+        "wait",
+        "snd2",
+        "dec"
+      ],
+      "title": "Practice 2: A client calls an API and gets a 503, then a 200"
+    },
+    {
+      "id": "pyf21-p3",
+      "kind": "practical-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "rubric-self",
+      "prompt": "Finish and verify your capstone, the Incident Data Toolkit, on your own machine. Work through the checklist at the end of this chapter, using a fresh virtual environment.",
+      "hints": [
+        "Treat each checklist item as a small experiment: run the command, look at the result, and decide.",
+        "For the error and stream items, redirect stdout and stderr to separate files and read both.",
+        "If an item fails, fix it and re-run the whole list: fixes often break neighbours."
+      ],
+      "explanation": "The capstone has no automatic grader: the checklist is the grader, and the evidence is what you observe on your machine. Treat unmet items as the next tasks, not as failures. This is the self-checked closing item of the book.",
+      "checklistCriteria": [
+        "In a fresh virtual environment, `python -m pip install -e .` succeeds and the `incident-toolkit` command exists. (criterion install; required)",
+        "`incident-toolkit --help` and each subcommand's `--help` document all options. (criterion help; required)",
+        "Invalid input prints a message to stderr, exits non-zero, and leaves stdout clean (checked with redirection and `echo $?` or `$LASTEXITCODE`). (criterion errors; required)",
+        "`python -m unittest` passes, and no test uses the network or the real clock (the clock and transport are injected). (criterion tests; required)",
+        "The report is written through a temporary file in the same directory followed by `os.replace`. (criterion atomic; required)",
+        "Logging is configured only in the entry point, modules use `getLogger(__name__)`, and no secrets appear in log output. (criterion logging; required)",
+        "The optional enrichment step uses an injected transport with a timeout and bounded retries that honour Retry-After (or you documented why it is omitted). (criterion retry; required)"
+      ],
+      "localCommands": [
+        "python3 -m venv .venv",
+        "source .venv/bin/activate",
+        "python -m pip install -e .",
+        "incident-toolkit --help",
+        "incident-toolkit validate missing.csv; echo \"exit status: $?\"",
+        "python -m unittest -v",
+        "incident-toolkit summary data/sample.csv > report.txt 2> errors.txt; echo $?"
+      ],
+      "title": "Practice 3: Finish and verify your capstone, the Incident Data Toolkit, on your own machine"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The program hangs forever on a network call",
+      "cause": "No timeout was set, so the call waits indefinitely for a response that never comes.",
+      "fix": "Always pass a timeout (`urlopen(..., timeout=5)`, `requests.get(..., timeout=5)`); consider separate connect and read timeouts."
+    },
+    {
+      "symptom": "The partner blocks our address after an outage",
+      "cause": "Immediate, unbounded retries (and ignoring 429 or Retry-After) multiplied the load on a struggling service.",
+      "fix": "Bound the attempts, back off exponentially with jitter, and honour Retry-After."
+    },
+    {
+      "symptom": "A payment was taken twice",
+      "cause": "A non-idempotent request was retried blindly after a timeout.",
+      "fix": "Use idempotency keys, or do not retry operations that are not idempotent."
+    },
+    {
+      "symptom": "ssl.SSLCertVerificationError",
+      "cause": "The certificate chain cannot be verified (missing trust store, corporate proxy, or a genuinely wrong host).",
+      "fix": "Install or configure the correct certificate authority bundle; never disable verification to make the error go away."
+    },
+    {
+      "symptom": "Tests for the client are slow, flaky, or need the internet",
+      "cause": "They use the real network and real sleeping.",
+      "fix": "Inject the transport and sleep; test with a scripted fake that returns the failure sequences you care about."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Wraps every call to a payment provider in a client with a timeout, bounded retries on idempotent operations, idempotency keys on payments, and metrics for each attempt and failure kind."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Reviews incident timelines for retry storms, adds backoff with jitter and circuit breakers, and verifies behaviour with scripted failure injection in tests."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Pulls paginated data from third-party APIs with a generator that handles rate limits, resumes after failures, and validates every page against a schema before loading it."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can classify HTTP failures, build URLs correctly, implement retries with backoff that honour server hints, and test all of it with an injected transport and a fake sleep.",
+    "questions": [
+      {
+        "id": "pyf21-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Which request is safe to retry automatically after a timeout, without risking duplicate effects?",
+        "hints": [
+          "After a timeout, the server may have processed the request.",
+          "Which operation has the same effect when repeated?",
+          "An idempotency key can make a different method safe for a specific server contract."
+        ],
+        "explanation": "A GET only reads, so repeating it is harmless (it is idempotent). The others change state each time: a retry could charge twice, send two e-mails or increment twice, unless the API provides idempotency keys.",
+        "options": [
+          "POST /payments (creates a charge)",
+          "GET /orders/42",
+          "POST /emails/send",
+          "PATCH /counter (adds 1 to a counter)"
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: Which request is safe to retry automatically after a timeout, without risking duplica..."
+      },
+      {
+        "id": "pyf21-q2",
+        "kind": "code-challenge",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Write `build_url(base, path, params)`. Join the base URL and the path with exactly one slash between them; percent-encode the path (keeping `/` characters); append a query string made from `params` with keys sorted alphabetically, skipping parameters whose value is `None`; add no `?` when there are no parameters left. For example `build_url(\"https://api.example.com/\", \"/v1/items\", {\"q\": \"a b\", \"page\": 2, \"x\": None})` is `https://api.example.com/v1/items?page=2&q=a+b`.",
+        "hints": [
+          "Break the problem into three parts: join, encode the path, build the query.",
+          "`quote(text, safe=\"/\")` encodes everything except slashes; `urlencode` accepts a list of pairs.",
+          "Strip slashes from both sides before joining, sort the items, and filter out `None` values."
+        ],
+        "explanation": "Each part uses the standard tool for it: `quote` for the path, `urlencode` for the query. Handling the slashes explicitly avoids the classic bug of one slash too many or too few, and sorting makes the URL deterministic, which helps caching and testing.",
+        "starterCode": "from urllib.parse import urlencode, quote\n\ndef build_url(base, path, params):\n    pass",
+        "pythonTestHarness": "assert build_url(\"https://api.example.com/\", \"/v1/items\", {\"q\": \"a b\", \"page\": 2, \"x\": None}) == \"https://api.example.com/v1/items?page=2&q=a+b\"\nassert build_url(\"https://api.example.com\", \"v1/items\", {}) == \"https://api.example.com/v1/items\"\nassert build_url(\"https://api.example.com//\", \"//v1\", {\"a\": None}) == \"https://api.example.com/v1\"\nassert build_url(\"https://h\", \"/my items/\\u00e9\", {}) == \"https://h/my%20items/%C3%A9\"\nassert build_url(\"https://h\", \"/s\", {\"b\": \"x&y\", \"a\": \"1\"}) == \"https://h/s?a=1&b=x%26y\"",
+        "solutionCode": "from urllib.parse import urlencode, quote\n\ndef build_url(base, path, params):\n    url = base.rstrip(\"/\") + \"/\" + quote(path.lstrip(\"/\"), safe=\"/\")\n    pairs = sorted((key, value) for key, value in params.items() if value is not None)\n    if pairs:\n        url += \"?\" + urlencode(pairs)\n    return url",
+        "timeoutMs": 8000,
+        "title": "Assessment 2: Write `build_url(base, path, params)`"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf21-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement `fetch_json(transport, url, *, retries=3, sleep=time.sleep)`. `transport(url)` returns a `Response(status, headers, body)` or raises `TransportError`. At most `retries + 1` calls are made. Any 2xx status is success: decode a non-empty body as UTF-8 JSON and return the value, but return `None` for 204 or 205 or an empty body. If decoding or JSON parsing fails on a success status, raise `BadResponse` (chained with `from`) without retrying. Retry on `TransportError` and on statuses 429, 500, 502, 503 and 504. Any other status raises `HttpError(status)` at once. Before the n-th retry (n starting at 0) wait `1.0 * 2**n` seconds by calling the *injected* `sleep`, except that status 429 may provide `Retry-After` as a case-insensitive integer delta-seconds value or an HTTP-date. Integer delta-seconds replace backoff; an HTTP-date becomes `max(0, date_timestamp - current_timestamp)` and past dates wait 0 seconds. Do not sleep after the final failed attempt; when attempts are exhausted raise the last failure (the `TransportError` itself or `HttpError` with its `status`). Pass `url` to the transport unchanged. The data classes are provided.",
+      "hints": [
+        "Write the loop first for the 'happy retry' path, then add the rules one at a time: which failures are retryable, what to wait, when to stop.",
+        "Keep the *last failure* in a variable so that after the final attempt you can raise exactly it; compute the wait only when another attempt will follow.",
+        "Use the `sleep` parameter, never `time.sleep`; `Retry-After` applies only to 429. Integer strings are seconds; HTTP-date strings can be parsed with `email.utils.parsedate_to_datetime`."
+      ],
+      "explanation": "The function is a compact decision table: classify 2xx as success, classify 429/selected 5xx as transient, decide whether another attempt is allowed, and decide how long to wait. HTTP-date and delta-seconds Retry-After values are handled separately. Because the transport and sleep are parameters, the harness can script outcomes without a network.",
+      "starterCode": "import json, time\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Response:\n    status: int\n    headers: dict = field(default_factory=dict)\n    body: bytes = b\"\"\n\nclass TransportError(Exception):\n    pass\n\nclass HttpError(Exception):\n    def __init__(self, status):\n        super().__init__(\"HTTP \" + str(status))\n        self.status = status\n\nclass BadResponse(Exception):\n    pass\n\ndef fetch_json(transport, url, *, retries=3, sleep=time.sleep):\n    pass",
+      "pythonTestHarness": "class Script:\n    def __init__(self, *steps):\n        self.steps = list(steps)\n        self.calls = []\n    def __call__(self, url):\n        self.calls.append(url)\n        step = self.steps.pop(0)\n        if isinstance(step, Exception):\n            raise step\n        return step\n\ndef ok(value):\n    return Response(200, {}, json.dumps(value).encode(\"utf-8\"))\n\ndef run(*steps, retries=3):\n    script = Script(*steps)\n    sleeps = []\n    try:\n        result = fetch_json(script, \"https://api.example.com/x?a=1\", retries=retries, sleep=sleeps.append)\n        return (\"ok\", result, script.calls, sleeps)\n    except Exception as err:\n        return (\"raised\", err, script.calls, sleeps)\n\nkind, result, calls, sleeps = run(ok({\"a\": 1}))\nassert (kind, result, len(calls), sleeps) == (\"ok\", {\"a\": 1}, 1, [])\nkind, result, calls, sleeps = run(Response(201, {}, json.dumps({\"created\": True}).encode(\"utf-8\")))\nassert (kind, result, len(calls), sleeps) == (\"ok\", {\"created\": True}, 1, [])\nkind, result, calls, sleeps = run(Response(204), ok(1))\nassert (kind, result, len(calls), sleeps) == (\"ok\", None, 1, [])\nassert calls == [\"https://api.example.com/x?a=1\"], \"the url must be passed unchanged\"\n\nkind, result, calls, sleeps = run(TransportError(\"t\"), ok([1]))\nassert (kind, result, len(calls), sleeps) == (\"ok\", [1], 2, [1]), (kind, result, calls, sleeps)\n\nkind, result, calls, sleeps = run(Response(503), Response(503), ok(1))\nassert (kind, result, sleeps) == (\"ok\", 1, [1, 2]), (kind, result, sleeps)\n\nkind, result, calls, sleeps = run(Response(429, {\"Retry-After\": \"7\"}), ok(1))\nassert sleeps == [7], sleeps\nkind, result, calls, sleeps = run(Response(429, {\"retry-after\": \"3\"}), ok(1))\nassert sleeps == [3], sleeps\nkind, result, calls, sleeps = run(Response(429), ok(1))\nassert sleeps == [1], sleeps\nkind, result, calls, sleeps = run(Response(429, {\"Retry-After\": \"Wed, 21 Oct 2015 07:28:00 GMT\"}), ok(1))\nassert sleeps == [0], sleeps\nkind, result, calls, sleeps = run(Response(503, {\"Retry-After\": \"9\"}), ok(1))\nassert sleeps == [1], (\"Retry-After only counts for 429\", sleeps)\n\nkind, result, calls, sleeps = run(TransportError(\"a\"), Response(502), Response(429, {\"Retry-After\": \"5\"}), ok(\"done\"))\nassert (kind, result, sleeps) == (\"ok\", \"done\", [1, 2, 5]), (kind, result, sleeps)\n\nkind, err, calls, sleeps = run(Response(503), Response(503), Response(503), retries=2)\nassert kind == \"raised\" and isinstance(err, HttpError) and err.status == 503, (kind, err)\nassert len(calls) == 3 and sleeps == [1, 2], (len(calls), sleeps)\n\nkind, err, calls, sleeps = run(TransportError(\"a\"), TransportError(\"b\"), retries=1)\nassert kind == \"raised\" and isinstance(err, TransportError) and str(err) == \"b\", (kind, err)\nassert len(calls) == 2 and sleeps == [1]\n\nkind, err, calls, sleeps = run(Response(404), ok(1))\nassert kind == \"raised\" and isinstance(err, HttpError) and err.status == 404 and len(calls) == 1 and sleeps == []\nkind, err, calls, sleeps = run(Response(501), ok(1))\nassert kind == \"raised\" and isinstance(err, HttpError) and err.status == 501 and len(calls) == 1\n\nkind, err, calls, sleeps = run(Response(200, {}, b\"{not json\"), ok(1))\nassert kind == \"raised\" and isinstance(err, BadResponse) and isinstance(err.__cause__, ValueError) and len(calls) == 1\nkind, err, calls, sleeps = run(Response(200, {}, b\"\\xff\\xfe\"), ok(1))\nassert kind == \"raised\" and isinstance(err, BadResponse) and len(calls) == 1\n\nkind, err, calls, sleeps = run(TransportError(\"only\"), retries=0)\nassert kind == \"raised\" and isinstance(err, TransportError) and sleeps == [] and len(calls) == 1\n\nassert fetch_json.__kwdefaults__[\"sleep\"] is time.sleep and fetch_json.__kwdefaults__[\"retries\"] == 3",
+      "solutionCode": "import json\nimport time\nfrom datetime import timezone\nfrom email.utils import parsedate_to_datetime\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Response:\n    status: int\n    headers: dict = field(default_factory=dict)\n    body: bytes = b\"\"\n\nclass TransportError(Exception):\n    pass\n\nclass HttpError(Exception):\n    def __init__(self, status):\n        super().__init__(\"HTTP \" + str(status))\n        self.status = status\n\nclass BadResponse(Exception):\n    pass\n\nRETRYABLE = {429, 500, 502, 503, 504}\n\ndef _retry_after(headers):\n    for key, value in headers.items():\n        if key.lower() == \"retry-after\":\n            text = str(value).strip()\n            if text.isdigit():\n                return int(text)\n            try:\n                date = parsedate_to_datetime(text)\n            except (TypeError, ValueError, OverflowError):\n                return None\n            if date is None:\n                return None\n            if date.tzinfo is None:\n                date = date.replace(tzinfo=timezone.utc)\n            return max(0.0, date.timestamp() - time.time())\n    return None\n\ndef fetch_json(transport, url, *, retries=3, sleep=time.sleep):\n    retry_number = 0\n    while True:\n        retry_after = None\n        try:\n            response = transport(url)\n        except TransportError as err:\n            failure = err\n        else:\n            if 200 <= response.status < 300:\n                if response.status in (204, 205) or not response.body:\n                    return None\n                try:\n                    return json.loads(response.body.decode(\"utf-8\"))\n                except (UnicodeDecodeError, json.JSONDecodeError) as err:\n                    raise BadResponse(\"response is not valid UTF-8 JSON\") from err\n            if response.status not in RETRYABLE:\n                raise HttpError(response.status)\n            failure = HttpError(response.status)\n            if response.status == 429:\n                retry_after = _retry_after(response.headers)\n        if retry_number >= retries:\n            raise failure\n        sleep(retry_after if retry_after is not None else 1.0 * 2 ** retry_number)\n        retry_number += 1",
+      "timeoutMs": 10000,
+      "title": "Mastery: Implement `fetch_json(transport, url, *, retries=3, sleep=time.sleep)`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

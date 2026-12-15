@@ -26,13 +26,13 @@ export default function LearningPathsPage() {
             style={{ color: 'var(--text-secondary)' }}
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>Phase 1 · 8-Week Integrated Sequence</span>
+            <span>Phase 1 · Integrated Python Sequence</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             Phase 1 Learning Path: Become Technically Independent
           </h1>
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Computer Science fundamentals are woven directly alongside Python, Linux, Git, and Networking every week—so you learn why data structures, memory, and complexity matter as you build real code.
+            Structured week-by-week progression through Python Fundamentals: Engineering Edition—connecting memory models, collections, OOP, file I/O, testing, CLI design, and HTTP clients into the Personal Data Collector capstone.
           </p>
         </header>
 

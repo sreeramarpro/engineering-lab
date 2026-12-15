@@ -1,0 +1,1490 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-14-text-bytes-encodings",
+  "slug": "text-bytes-encodings",
+  "bookId": "python",
+  "moduleId": "pyf-m4-modules-data",
+  "moduleTitle": "Modules and Data Exchange",
+  "order": 14,
+  "week": 10,
+  "title": "Text, Bytes, and Encodings",
+  "shortDescription": "Separating abstract text from stored bytes: Unicode code points, str versus bytes, UTF-8 at the bit level, other encodings, error policies, mojibake, BOMs and normalisation.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "pyf-02-values-types-expressions",
+    "pyf-06-sequences",
+    "pyf-09-exceptions-context-managers"
+  ],
+  "prerequisiteConcepts": [
+    "Integers and bitwise operators (Chapter 2)",
+    "Sequences and slicing (Chapter 6)",
+    "Exceptions (Chapter 9)"
+  ],
+  "relatedChapters": [
+    "pyf-15-files-filesystem",
+    "pyf-16-json-csv",
+    "pyf-21-http-web-apis"
+  ],
+  "keywords": [
+    "bytes",
+    "str",
+    "Unicode",
+    "code point",
+    "UTF-8",
+    "encoding",
+    "decoding",
+    "mojibake",
+    "BOM",
+    "normalisation",
+    "latin-1",
+    "cp1252"
+  ],
+  "objectives": [
+    "Distinguish code points, bytes and encodings, and state what str and bytes each represent.",
+    "Encode and decode explicitly, choosing an appropriate errors policy.",
+    "Diagnose mojibake, decode errors and BOM problems from their symptoms.",
+    "Derive the UTF-8 byte layout of a code point from its bit pattern."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf14-obj-1",
+      "statement": "Distinguish code points, bytes and encodings, and state what str and bytes each represent.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf14-p1",
+        "pyf14-q1",
+        "pyf14-q2"
+      ]
+    },
+    {
+      "id": "pyf14-obj-2",
+      "statement": "Encode and decode explicitly, choosing an appropriate errors policy.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf14-p1",
+        "pyf14-p3"
+      ]
+    },
+    {
+      "id": "pyf14-obj-3",
+      "statement": "Diagnose mojibake, decode errors and BOM problems from their symptoms.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf14-p2",
+        "pyf14-p3",
+        "pyf14-q2"
+      ]
+    },
+    {
+      "id": "pyf14-obj-4",
+      "statement": "Derive the UTF-8 byte layout of a code point from its bit pattern.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf14-q1",
+        "pyf14-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-14-text-bytes-encodings",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why every name turned into Ã©",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A customer export contains the name "
+        },
+        {
+          "type": "code",
+          "text": "José"
+        },
+        {
+          "type": "text",
+          "text": ". After a nightly import it reads "
+        },
+        {
+          "type": "code",
+          "text": "JosÃ©"
+        },
+        {
+          "type": "text",
+          "text": " in the database, and "
+        },
+        {
+          "type": "code",
+          "text": "Jos?"
+        },
+        {
+          "type": "text",
+          "text": " in a report generated on another machine. No one changed a line of code. Bytes were written with one encoding and read with another, and the program never said which was which. The remedy is a precise model of the three things involved: text, bytes, and the encoding that connects them."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Bytes are numbers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "bytes"
+        },
+        {
+          "type": "text",
+          "text": " object is an immutable sequence of integers from 0 to 255. It is what a file, a socket or a hardware device actually holds. Indexing a "
+        },
+        {
+          "type": "code",
+          "text": "bytes"
+        },
+        {
+          "type": "text",
+          "text": " gives an integer, and "
+        },
+        {
+          "type": "code",
+          "text": ".hex()"
+        },
+        {
+          "type": "text",
+          "text": " shows its content in hexadecimal. ("
+        },
+        {
+          "type": "code",
+          "text": "bytearray"
+        },
+        {
+          "type": "text",
+          "text": " is the mutable counterpart.)"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "data = b\"Hi!\"\nprint(data, list(data), data[0], data.hex(), bytes([72, 105, 33]))\nprint(type(data), type(\"Hi!\"), data == \"Hi!\")",
+      "title": "bytes holds numbers",
+      "caption": "A `bytes` literal such as `b'Hi!'` only allows ASCII characters; it is a convenient way to write small byte values, not text.",
+      "section": "B",
+      "expectedOutput": "b'Hi!' [72, 105, 33] 72 486921 b'Hi!'\n<class 'bytes'> <class 'str'> False"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Text is code points",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import unicodedata\n\ntext = \"e\\u0301\"\nprint(text, repr(text), len(text), len(text.encode(\"utf-8\")))\nprint([hex(ord(ch)) for ch in text])\nprint(unicodedata.normalize(\"NFC\", text))\nprint(len(unicodedata.normalize(\"NFC\", text)))",
+      "title": "Code points and grapheme clusters",
+      "caption": "`e` followed by U+0301 COMBINING ACUTE ACCENT can display as one perceived accent. It remains two code points until Unicode normalisation combines it, if a composed form exists.",
+      "section": "B",
+      "expectedOutput": "é 'é' 2 3\n['0x65', '0x301']\né\n1"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "This display example is a grapheme-cluster issue, not a byte issue: "
+        },
+        {
+          "type": "code",
+          "text": "len(text)"
+        },
+        {
+          "type": "text",
+          "text": " counts Python code points, while a user might perceive the combining sequence as one character. Normalisation can change representation, but grapheme segmentation is a separate Unicode problem; do not use "
+        },
+        {
+          "type": "code",
+          "text": "len()"
+        },
+        {
+          "type": "text",
+          "text": " as a general-purpose character counter."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Unicode"
+        },
+        {
+          "type": "text",
+          "text": " assigns a number, a "
+        },
+        {
+          "type": "bold",
+          "text": "code point"
+        },
+        {
+          "type": "text",
+          "text": ", to every character, written "
+        },
+        {
+          "type": "code",
+          "text": "U+0041"
+        },
+        {
+          "type": "text",
+          "text": " for 'A' or "
+        },
+        {
+          "type": "code",
+          "text": "U+00E9"
+        },
+        {
+          "type": "text",
+          "text": " for 'é'. A Python "
+        },
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": " is a sequence of code points; "
+        },
+        {
+          "type": "code",
+          "text": "ord"
+        },
+        {
+          "type": "text",
+          "text": " gives a code point's number and "
+        },
+        {
+          "type": "code",
+          "text": "chr"
+        },
+        {
+          "type": "text",
+          "text": " goes the other way. A "
+        },
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": " contains no bytes and no encoding. Note that what a reader perceives as one character may be several code points: 'é' can be the single code point U+00E9 or 'e' followed by U+0301 (a combining accent)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import unicodedata\n\nprint(ord(\"A\"), ord(\"\\u00e9\"), chr(0x20AC), hex(ord(\"\\U0001F600\")))\none = \"\\u00e9\"\ntwo = \"e\\u0301\"\nprint(one, two, len(one), len(two), one == two)\nprint(unicodedata.normalize(\"NFC\", two) == one, len(unicodedata.normalize(\"NFD\", one)))",
+      "title": "Code points and normalisation",
+      "caption": "`NFC` composes accents into single code points; `NFD` decomposes them. Compare user-supplied text only after normalising it.",
+      "section": "B",
+      "expectedOutput": "65 233 € 0x1f600\né é 1 2 False\nTrue 2"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Encoding connects them",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An "
+        },
+        {
+          "type": "bold",
+          "text": "encoding"
+        },
+        {
+          "type": "text",
+          "text": " is a rule mapping code points to bytes. "
+        },
+        {
+          "type": "code",
+          "text": "text.encode(\"utf-8\")"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "bytes"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "data.decode(\"utf-8\")"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": ". Different encodings give different bytes for the same text, and some cannot represent all characters at all."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "for ch in \"a\\u00e9\\u20ac\\U0001F600\":\n    print(hex(ord(ch)).ljust(8), len(ch.encode(\"utf-8\")), ch.encode(\"utf-8\").hex(\" \"))\nprint(\"caf\\u00e9\".encode(\"utf-8\"), \"caf\\u00e9\".encode(\"latin-1\"), \"caf\\u00e9\".encode(\"utf-16-le\"))",
+      "title": "One text, several encodings",
+      "section": "B",
+      "expectedOutput": "0x61     1 61\n0xe9     2 c3 a9\n0x20ac   3 e2 82 ac\n0x1f600  4 f0 9f 98 80\nb'caf\\xc3\\xa9' b'caf\\xe9' b'c\\x00a\\x00f\\x00\\xe9\\x00'"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Encoding",
+        "Bytes per character",
+        "Can represent all of Unicode?",
+        "Notes"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "ASCII"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No (128 characters)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "The common core of the others"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Latin-1 (ISO-8859-1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No (256)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Decodes "
+            },
+            {
+              "type": "italic",
+              "text": "any"
+            },
+            {
+              "type": "text",
+              "text": " byte; never raises on decode"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "cp1252 (Windows)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Like Latin-1 but with "
+            },
+            {
+              "type": "code",
+              "text": "€"
+            },
+            {
+              "type": "text",
+              "text": " and curly quotes at 0x80-0x9F; bytes 0x81, 0x8D, 0x8F, 0x90 and 0x9D are undefined and raise UnicodeDecodeError in strict mode"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "UTF-8"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 to 4"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "ASCII-compatible; the default for the web and most modern files"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "UTF-16"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "2 or 4"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Used by Windows APIs and some file formats; byte order matters"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "UTF-8, bit by bit",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "UTF-8 is simple enough to do by hand, and doing it removes the mystery. A code point is split across one to four bytes. The leading bits of the first byte say how many bytes follow; every continuation byte begins with "
+        },
+        {
+          "type": "code",
+          "text": "10"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Code point range",
+        "Byte 1",
+        "Byte 2",
+        "Byte 3",
+        "Byte 4"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "U+0000 to U+007F"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "0xxxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "U+0080 to U+07FF"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "110xxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "U+0800 to U+FFFF"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1110xxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "U+10000 to U+10FFFF"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "11110xxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "10xxxxxx"
+            }
+          ]
+        ]
+      ],
+      "caption": "The x positions hold the bits of the code point, most significant first.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Take 'é', U+00E9 = 233 = "
+        },
+        {
+          "type": "code",
+          "text": "11101001"
+        },
+        {
+          "type": "text",
+          "text": " in binary. It falls in the two-byte range, which has room for 11 bits: pad to "
+        },
+        {
+          "type": "code",
+          "text": "00011 101001"
+        },
+        {
+          "type": "text",
+          "text": ". The first five bits go after "
+        },
+        {
+          "type": "code",
+          "text": "110"
+        },
+        {
+          "type": "text",
+          "text": " and the last six after "
+        },
+        {
+          "type": "code",
+          "text": "10"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "110 00011"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "10 101001"
+        },
+        {
+          "type": "text",
+          "text": ", which are "
+        },
+        {
+          "type": "code",
+          "text": "0xC3"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "0xA9"
+        },
+        {
+          "type": "text",
+          "text": ", matching the output above. In Python, using the bitwise operators from Chapter 2:"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "cp = 0xE9\nbyte1 = 0b11000000 | (cp >> 6)\nbyte2 = 0b10000000 | (cp & 0b00111111)\nprint(hex(byte1), hex(byte2), bytes([byte1, byte2]) == \"\\u00e9\".encode(\"utf-8\"))",
+      "title": "Encoding é by hand",
+      "section": "B",
+      "expectedOutput": "0xc3 0xa9 True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "This design has useful consequences: ASCII text is identical in UTF-8; the first byte tells you how long the character is; a byte starting with "
+        },
+        {
+          "type": "code",
+          "text": "10"
+        },
+        {
+          "type": "text",
+          "text": " can never begin a character, so a reader can resynchronise after damage; and arbitrary non-UTF-8 bytes usually fail to decode, which makes a decode error a useful signal."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "When it goes wrong: mojibake and errors",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "If the bytes were written as UTF-8 but read as Latin-1, each byte becomes its own character, and 'é' (two bytes) becomes the two characters "
+        },
+        {
+          "type": "code",
+          "text": "Ã©"
+        },
+        {
+          "type": "text",
+          "text": ". Because Latin-1 accepts every byte, "
+        },
+        {
+          "type": "bold",
+          "text": "no error is raised"
+        },
+        {
+          "type": "text",
+          "text": ". Successful decoding is evidence only that bytes are valid under the codec: it does not prove the codec was the original one. Latin-1 is especially ambiguous because every byte value can decode to its own Latin-1 code point, and a target program then needs contextual evidence such as the producer format, HTTP/file metadata, language, or repeated string patterns. The reverse mistake, reading Latin-1 data as UTF-8, usually raises "
+        },
+        {
+          "type": "code",
+          "text": "UnicodeDecodeError"
+        },
+        {
+          "type": "text",
+          "text": ", because a lone byte like "
+        },
+        {
+          "type": "code",
+          "text": "0xE9"
+        },
+        {
+          "type": "text",
+          "text": " is not valid UTF-8."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "raw = \"caf\\u00e9\".encode(\"utf-8\")\ngarbled = raw.decode(\"latin-1\")\nprint(garbled)\nprint(garbled.encode(\"latin-1\").decode(\"utf-8\"))\nb\"caf\\xe9\".decode(\"utf-8\")",
+      "title": "Mojibake is reversible, if you know the mistake",
+      "caption": "Re-encoding with the wrong codec and decoding with the right one undoes the damage, but only when no information was lost.",
+      "section": "B",
+      "expectedOutput": "cafÃ©\ncafé\nUnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 3: unexpected end of data"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "encode"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "decode"
+        },
+        {
+          "type": "text",
+          "text": " take an "
+        },
+        {
+          "type": "code",
+          "text": "errors"
+        },
+        {
+          "type": "text",
+          "text": " argument. The default, "
+        },
+        {
+          "type": "code",
+          "text": "\"strict\""
+        },
+        {
+          "type": "text",
+          "text": ", raises. "
+        },
+        {
+          "type": "code",
+          "text": "\"replace\""
+        },
+        {
+          "type": "text",
+          "text": " substitutes a marker ("
+        },
+        {
+          "type": "code",
+          "text": "?"
+        },
+        {
+          "type": "text",
+          "text": " or U+FFFD), "
+        },
+        {
+          "type": "code",
+          "text": "\"ignore\""
+        },
+        {
+          "type": "text",
+          "text": " drops the bad data, and "
+        },
+        {
+          "type": "code",
+          "text": "\"backslashreplace\""
+        },
+        {
+          "type": "text",
+          "text": " writes an escape. Use anything but "
+        },
+        {
+          "type": "code",
+          "text": "strict"
+        },
+        {
+          "type": "text",
+          "text": " consciously: you are choosing to lose information."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "bad = b\"caf\\xe9\"\nprint(bad.decode(\"utf-8\", errors=\"replace\"))\nprint(bad.decode(\"utf-8\", errors=\"ignore\"))\nprint(bad.decode(\"utf-8\", errors=\"backslashreplace\"))\nprint(\"price \\u20ac5\".encode(\"ascii\", errors=\"replace\"))\n\"price \\u20ac5\".encode(\"latin-1\")",
+      "title": "Error policies",
+      "caption": "The last line fails because Latin-1 has no code for the euro sign.",
+      "section": "B",
+      "expectedOutput": "caf�\ncaf\ncaf\\xe9\nb'price ?5'\nUnicodeEncodeError: 'latin-1' codec can't encode character '\\u20ac' in position 6: ordinal not in range(256)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "BOMs, newlines and the locale trap",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Some Windows programs (Excel when it saves CSV as 'UTF-8') begin the file with a BOM, the three bytes "
+        },
+        {
+          "type": "code",
+          "text": "EF BB BF"
+        },
+        {
+          "type": "text",
+          "text": ". If you read it with plain "
+        },
+        {
+          "type": "code",
+          "text": "utf-8"
+        },
+        {
+          "type": "text",
+          "text": ", the BOM becomes an invisible character stuck to the first column name; reading with "
+        },
+        {
+          "type": "code",
+          "text": "utf-8-sig"
+        },
+        {
+          "type": "text",
+          "text": " removes it. Separately, line endings differ: "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": " (LF) on Unix and "
+        },
+        {
+          "type": "code",
+          "text": "\\r\\n"
+        },
+        {
+          "type": "text",
+          "text": " (CRLF) on Windows."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "data = \"id,name\\n1,Ada\\n\".encode(\"utf-8-sig\")\nprint(data[:5])\nprint(repr(data.decode(\"utf-8\")[:6]), repr(data.decode(\"utf-8-sig\")[:6]))",
+      "title": "The invisible first character",
+      "section": "B",
+      "expectedOutput": "b'\\xef\\xbb\\xbfid'\n'\\ufeffid,na' 'id,nam'"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Always pass encoding when opening text files",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Before Python 3.15, "
+        },
+        {
+          "type": "code",
+          "text": "open(path)"
+        },
+        {
+          "type": "text",
+          "text": " without an "
+        },
+        {
+          "type": "code",
+          "text": "encoding"
+        },
+        {
+          "type": "text",
+          "text": " argument uses the "
+        },
+        {
+          "type": "italic",
+          "text": "locale"
+        },
+        {
+          "type": "text",
+          "text": " encoding, which on many Windows installations is cp1252, not UTF-8. The same program then reads and writes different bytes on different machines. Python 3.15 makes UTF-8 the default, but you should still write "
+        },
+        {
+          "type": "code",
+          "text": "open(path, encoding=\"utf-8\")"
+        },
+        {
+          "type": "text",
+          "text": " so that your code is correct on every version. Chapter 15 returns to this."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How Python stores a str",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CPython chooses the narrowest fixed-width representation that can hold every code point of the string (one, two or four bytes each), so indexing by code point stays O(1). That is an internal optimisation; it is unrelated to any file encoding. Identifiers and source files are themselves UTF-8 by default. Treat "
+        },
+        {
+          "type": "code",
+          "text": "len(text)"
+        },
+        {
+          "type": "text",
+          "text": " as 'number of code points', which is not always what a person counts as characters: combined emoji and accented letters made of several code points are single "
+        },
+        {
+          "type": "italic",
+          "text": "grapheme clusters"
+        },
+        {
+          "type": "text",
+          "text": " to a reader, and newer Python versions add standard-library help for iterating them."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every boundary of a system is a place where bytes meet text: file formats, database drivers, HTTP bodies (Chapter 21), message queues, logs. Good engineering practice is to decode as early as possible at an input boundary, work with "
+        },
+        {
+          "type": "code",
+          "text": "str"
+        },
+        {
+          "type": "text",
+          "text": " internally, and encode as late as possible at an output boundary, with the encoding stated explicitly (nearly always UTF-8). When a data pipeline mangles names, the diagnosis is always the same three questions: what were the bytes, what encoding did the writer use, and what did the reader assume?"
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-encoding-lab",
+      "title": "Encoding lab",
+      "description": "A text box beside a table of its code points and the bytes each encoding produces.",
+      "whatYouAreSeeing": "Type text and pick an encoding to see the exact bytes, the bit layout for UTF-8, and what a wrong decoding produces.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A customer export contains the name José. After a nightly import it reads JosÃ© in the database, and Jos? in a report generated on another machine. No one changed a line of code. Bytes were written with one encoding and read with another, and the program never said which was which. The remedy is a precise model of the three things involved: text, bytes, and the encoding that connects them.",
+      "A bytes object is an immutable sequence of integers from 0 to 255. It is what a file, a socket or a hardware device actually holds. Indexing a bytes gives an integer, and .hex() shows its content in hexadecimal. (bytearray is the mutable counterpart.)",
+      "Unicode assigns a number, a code point, to every character, written U+0041 for 'A' or U+00E9 for 'é'. A Python str is a sequence of code points; ord gives a code point's number and chr goes the other way. A str contains no bytes and no encoding. Note that what a reader perceives as one character may be several code points: 'é' can be the single code point U+00E9 or 'e' followed by U+0301 (a combining accent)."
+    ],
+    "whyItExists": "Files, sockets and APIs carry bytes. People read text. Every program that reads or writes either one converts between them, and if you do not know what the conversion is, text corrupts silently or crashes on the first non-English name.",
+    "problemItSolves": "It turns 'weird characters' errors from folklore ('try latin-1') into a mechanical diagnosis: which bytes, which encoding, which side was wrong.",
+    "definitions": [
+      {
+        "term": "byte",
+        "definition": "A number from 0 to 255; the unit in which files and networks store data."
+      },
+      {
+        "term": "code point",
+        "definition": "A number assigned to a character by the Unicode standard, such as U+00E9 for 'é'."
+      },
+      {
+        "term": "encoding",
+        "definition": "A rule for turning a sequence of code points into bytes (and back). UTF-8, UTF-16, Latin-1 and cp1252 are encodings.",
+        "analogy": "A cipher book that every program must agree on."
+      },
+      {
+        "term": "UTF-8",
+        "definition": "The dominant Unicode encoding: variable length (1 to 4 bytes per code point) and compatible with ASCII."
+      },
+      {
+        "term": "mojibake",
+        "definition": "Garbled text produced by decoding bytes with a different encoding from the one used to write them."
+      },
+      {
+        "term": "BOM",
+        "definition": "Byte Order Mark: the character U+FEFF at the start of a file, which some programs write as EF BB BF in UTF-8 to signal the encoding."
+      },
+      {
+        "term": "normalisation",
+        "definition": "Rewriting equivalent Unicode sequences in a standard form, since 'é' can be one code point or 'e' plus a combining accent."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A string is just bytes.",
+        "reality": "In Python 3 a str is a sequence of Unicode code points with no encoding. bytes is a sequence of numbers. Converting between them requires choosing an encoding."
+      },
+      {
+        "myth": "Every character is one byte.",
+        "reality": "In UTF-8 only ASCII characters are one byte; others take two to four. Length in characters and length in bytes differ."
+      },
+      {
+        "myth": "If decoding does not raise an error, the text is right.",
+        "reality": "Single-byte encodings such as Latin-1 can decode any bytes, producing garbage without complaint."
+      },
+      {
+        "myth": "Python reads files as UTF-8 by default.",
+        "reality": "Before Python 3.15, open() without an encoding uses the platform's locale encoding, often cp1252 on Windows. Always pass encoding=\"utf-8\"."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Decodes request bodies as UTF-8 at the edge, keeps `str` internally, and encodes responses explicitly with the charset declared in the headers.",
+      "Data engineer: A pipeline ingesting vendor files detects mixed encodings and BOMs, normalises text to NFC, and logs the encoding used for each source.",
+      "Security engineer: Knows that overlong UTF-8 sequences and mismatched normalisation have been used to bypass input filters, so decoders must reject them and comparisons must normalise first."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Text to bytes",
+        "detail": "encode() walks the code points and applies the encoding's rule: UTF-8 chooses 1 to 4 bytes using the bit layout.",
+        "step": 1
+      },
+      {
+        "title": "Bytes to text",
+        "detail": "decode() reads bytes, checks they form valid sequences for the encoding, and builds code points; invalid input raises unless an errors policy says otherwise.",
+        "step": 2
+      },
+      {
+        "title": "Single-byte codecs",
+        "detail": "Latin-1 maps each byte to the code point with the same number, so it decodes everything and can encode only 256 code points.",
+        "step": 3
+      },
+      {
+        "title": "Normalisation",
+        "detail": "Equivalent text may use different code points; normalising to NFC or NFD makes equality checks reliable.",
+        "step": 4
+      }
+    ],
+    "deepDiveNote": "The str/bytes model and the codec API are part of Python's language and library. UTF-8 and Unicode are external standards (RFC 3629, the Unicode Standard). The internal width of a str's storage is a CPython detail. Which encoding open() uses when none is given is version-dependent: locale-based up to and including Python 3.14, UTF-8 from Python 3.15 (PEP 686).",
+    "memoryOrStateNote": "A str holds code points only; a bytes holds numbers only. Neither carries a label saying which encoding was used, which is why the encoding must be agreed outside the data (a header, a specification, or a convention).",
+    "summary": "The internal mechanism progresses through Text to bytes -> Bytes to text -> Single-byte codecs -> Normalisation."
+  },
+  "visualization": {
+    "id": "pyf-viz-encoding-lab",
+    "title": "Encoding lab",
+    "description": "A text box beside a table of its code points and the bytes each encoding produces.",
+    "whatYouAreSeeing": "Type text and pick an encoding to see the exact bytes, the bit layout for UTF-8, and what a wrong decoding produces."
+  },
+  "assets": [
+    {
+      "id": "pyf14-diagram",
+      "relativePath": "assets/pyf-14-text-bytes-encodings.svg",
+      "altText": "A str is encoded to bytes and decoded back; the same encoding must be used on both sides.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Text, Bytes, and Encodings diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Encoding lab",
+    "instructions": "Run the starter, then change `text` and the list of codecs. Predict byte counts and which codecs fail before running.",
+    "runtime": "pyodide",
+    "starterCode": "text = \"caf\\u00e9 \\u20ac\"\n\nfor codec in (\"utf-8\", \"utf-16-le\", \"latin-1\", \"cp1252\", \"ascii\"):\n    try:\n        data = text.encode(codec)\n        print(codec.ljust(10), len(data), data.hex(\" \"))\n    except UnicodeEncodeError as err:\n        print(codec.ljust(10), \"cannot encode:\", err.reason)\n\nraw = \"caf\\u00e9\".encode(\"utf-8\")\nprint(\"decoded as latin-1:\", raw.decode(\"latin-1\"))\nprint(\"with replace:\", b\"caf\\xe9\".decode(\"utf-8\", errors=\"replace\"))",
+    "suggestedTweaks": [
+      "Add the emoji `\"\\U0001F600\"` to `text`. Which codecs can still encode it, and how many bytes do UTF-8 and UTF-16 use?",
+      "Flip one byte: replace `raw` with `raw[:-1] + bytes([0x41])` and decode it as UTF-8. Does it error, and what do you get?",
+      "Decode `\"caf\\u00e9\".encode(\"cp1252\")` as UTF-8 with `errors=\"strict\"`, then `\"ignore\"`, then `\"replace\"`. What information does each policy keep?"
+    ],
+    "whyItHappens": "UTF-8 and UTF-16 can represent every code point but use different byte counts; Latin-1 and cp1252 are one byte per character but cover a limited set, and ASCII covers even less. A single changed byte can leave a valid but different character, or an invalid sequence. Error policies decide whether you lose the data silently, visibly, or not at all.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell and WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_14_encoding.py",
+      "terminalCommands": [
+        "python exp_14_encoding.py",
+        "python -c \"open('names_utf8.txt','w',encoding='utf-8').write('Jos\\u00e9\\n')\"",
+        "xxd names_utf8.txt",
+        "file names_utf8.txt",
+        "iconv -f utf-8 -t latin1 names_utf8.txt | xxd"
+      ],
+      "comparisonNote": "On WSL, `xxd` shows the real bytes of the file Python wrote and `iconv` converts encodings, exactly like `encode`/`decode`. In the browser, the same code runs but no file is produced. On Windows, compare PowerShell's `Set-Content`/redirection output (which may use another encoding) with the file Python wrote."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf14-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "How many code points are in the string? How many bytes does each take in UTF-8?",
+        "With `errors=\"replace\"`, what happens to a character Latin-1 cannot represent?"
+      ],
+      "explanation": "There are seven code points. In UTF-8 the characters take 1+1+2+1+1+1+3 = 10 bytes (the `ï` takes two and the euro sign three). Latin-1 encodes `ï` as one byte and replaces the euro sign by a single `?`, so 7 bytes.",
+      "codeSnippet": "s = \"na\\u00efve \\u20ac\"\nprint(len(s), len(s.encode(\"utf-8\")), len(s.encode(\"latin-1\", errors=\"replace\")))",
+      "options": [
+        "7 7 7",
+        "7 10 7",
+        "7 10 10",
+        "10 10 7"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf14-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each symptom with its most likely cause.",
+      "hints": [
+        "Ask in each case: which side (writer or reader) assumed which encoding?",
+        "Which symptoms raise an exception and which do not?"
+      ],
+      "explanation": "Mojibake appears without errors when single-byte decoding hides the mismatch. A decode error shows the bytes are invalid for the chosen codec. An encode error means the target codec lacks the character. A BOM needs `utf-8-sig` to be stripped.",
+      "matchingPairs": [
+        {
+          "id": "a",
+          "left": "'JosÃ©' where 'José' was expected",
+          "right": "UTF-8 bytes were decoded as Latin-1 or cp1252"
+        },
+        {
+          "id": "b",
+          "left": "UnicodeDecodeError: invalid start byte",
+          "right": "The bytes are not valid in the encoding you chose, for example Latin-1 data read as UTF-8"
+        },
+        {
+          "id": "c",
+          "left": "UnicodeEncodeError when writing the euro sign",
+          "right": "The output encoding cannot represent that character"
+        },
+        {
+          "id": "d",
+          "left": "An invisible character at the start of the first CSV column name",
+          "right": "A UTF-8 BOM was read with plain utf-8"
+        }
+      ],
+      "title": "Practice 2: Match each symptom with its most likely cause"
+    },
+    {
+      "id": "pyf14-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `decode_with_fallback(data)` for a legacy import. It returns `(text, encoding_name)`: try UTF-8 (stripping a BOM if present) and report `\"utf-8\"`; if that fails try cp1252 and report `\"cp1252\"`; if that also fails use latin-1 and report `\"latin-1\"`.",
+      "hints": [
+        "Which decode attempt is the strictest and so most informative if it succeeds?",
+        "A codec raises `UnicodeDecodeError` on invalid input. Which codec never raises?",
+        "Try `utf-8-sig`, then `cp1252`, and finally `latin-1` inside nested `try` blocks."
+      ],
+      "explanation": "UTF-8 is tried first because random non-UTF-8 text rarely decodes as valid UTF-8, so success is meaningful. cp1252 is tried next because it is common for legacy Windows text, but it leaves a few bytes undefined (such as 0x81), so a final latin-1 fallback, which accepts all bytes, ensures a result.",
+      "starterCode": "def decode_with_fallback(data):\n    pass",
+      "pythonTestHarness": "assert decode_with_fallback(\"caf\\u00e9\".encode(\"utf-8\")) == (\"caf\\u00e9\", \"utf-8\")\nassert decode_with_fallback(b\"\\xef\\xbb\\xbfhi\") == (\"hi\", \"utf-8\")\nassert decode_with_fallback(b\"caf\\xe9\") == (\"caf\\u00e9\", \"cp1252\")\nassert decode_with_fallback(b\"\\x80\") == (\"\\u20ac\", \"cp1252\")\nassert decode_with_fallback(b\"\\x81\") == (\"\\x81\", \"latin-1\")\nassert decode_with_fallback(b\"\") == (\"\", \"utf-8\")",
+      "solutionCode": "def decode_with_fallback(data):\n    try:\n        return data.decode(\"utf-8-sig\"), \"utf-8\"\n    except UnicodeDecodeError:\n        pass\n    try:\n        return data.decode(\"cp1252\"), \"cp1252\"\n    except UnicodeDecodeError:\n        return data.decode(\"latin-1\"), \"latin-1\"",
+      "title": "Practice 3: Write `decode_with_fallback(data)` for a legacy import"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Names show as 'Ã©' or 'â€™' in output",
+      "cause": "UTF-8 bytes were decoded with Latin-1 or cp1252.",
+      "fix": "Find where the bytes are decoded and specify `encoding=\"utf-8\"`; repair existing data with `s.encode('latin-1').decode('utf-8')` when no characters were lost."
+    },
+    {
+      "symptom": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position N: invalid continuation byte",
+      "cause": "The data is not UTF-8 (often Latin-1 or cp1252 from an older system).",
+      "fix": "Identify the real encoding from the source system; decode with it explicitly. Avoid `errors=\"ignore\"` unless data loss is acceptable."
+    },
+    {
+      "symptom": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u20ac'",
+      "cause": "Writing text to a file or stream whose encoding cannot represent the character (commonly the Windows locale encoding).",
+      "fix": "Open the file with `encoding=\"utf-8\"`; for the terminal on Windows, use a UTF-8 capable terminal or set `PYTHONUTF8=1`."
+    },
+    {
+      "symptom": "CSV header comparison fails: 'id' != '\\ufeffid'",
+      "cause": "The file begins with a UTF-8 BOM and was read as plain UTF-8.",
+      "fix": "Open with `encoding=\"utf-8-sig\"`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Decodes request bodies as UTF-8 at the edge, keeps `str` internally, and encodes responses explicitly with the charset declared in the headers."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A pipeline ingesting vendor files detects mixed encodings and BOMs, normalises text to NFC, and logs the encoding used for each source."
+      },
+      {
+        "role": "Security engineer",
+        "scenario": "Knows that overlong UTF-8 sequences and mismatched normalisation have been used to bypass input filters, so decoders must reject them and comparisons must normalise first."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can compute UTF-8 byte layouts by hand, explain and repair mojibake, and choose encodings and error policies deliberately.",
+    "questions": [
+      {
+        "id": "pyf14-q1",
+        "kind": "numerical",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "How many bytes does the text \"Zoë→😀\" occupy when encoded as UTF-8? (Characters: Z, o, ë, the arrow →, and a smiling-face emoji.)",
+        "hints": [
+          "Look at the code point of each character and use the UTF-8 table.",
+          "ASCII letters take 1 byte; `ë` is U+00EB; `→` is U+2192; the emoji is above U+FFFF."
+        ],
+        "explanation": "Z and o take 1 byte each, ë (U+00EB) takes 2, the arrow (U+2192) takes 3, and the emoji (U+1F600) takes 4: 1+1+2+3+4 = 11.",
+        "correctNumber": 11,
+        "tolerance": 0,
+        "title": "Assessment 1: How many bytes does the text \"Zoë→😀\" occupy when encoded as UTF-8"
+      },
+      {
+        "id": "pyf14-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which statements describe silent failure and which describe an error?",
+          "Think about what Latin-1 does with every byte."
+        ],
+        "explanation": "A `str` is code points. Single-byte codecs can decode anything, giving mojibake without errors. UTF-8 is ASCII-compatible for the first 128 code points. UTF-8 characters take 1 to 4 bytes, mixing `bytes` and `str` raises `TypeError`, and `open()` without an encoding depends on the platform in versions before 3.15.",
+        "options": [
+          "A str is a sequence of Unicode code points.",
+          "UTF-8 uses exactly one byte per character.",
+          "A bytes object and a str can be concatenated with +.",
+          "Decoding bytes with the wrong encoding can succeed and produce garbled text.",
+          "open() without an encoding argument behaves the same on every machine.",
+          "For code points below 128, UTF-8 produces the same bytes as ASCII."
+        ],
+        "correctIndices": [
+          0,
+          3,
+          5
+        ],
+        "title": "Assessment 2: Select every accurate statement"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf14-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement UTF-8 by hand from its bit layout. `utf8_encode(cp)` takes an integer code point and returns the `bytes` of its UTF-8 encoding; `ValueError` for values outside U+0000..U+10FFFF or in the surrogate range U+D800..U+DFFF. `utf8_decode(data)` takes bytes holding exactly one encoded character and returns its code point; raise `ValueError` for empty data, an invalid first byte, wrong length, bad continuation bytes, overlong encodings (such as `C0 80`), surrogates and values above U+10FFFF. Use integer arithmetic and bitwise operators, not `str.encode`/`bytes.decode`/`chr`/`ord`.",
+      "hints": [
+        "Work from the table in this chapter: which range of code points uses 1, 2, 3 and 4 bytes, and what are the leading bit patterns?",
+        "Start by choosing ranges: 0..0x7F is one byte, 0x80..0x7FF is two, 0x800..0xFFFF is three (excluding surrogates), and 0x10000..0x10FFFF is four.",
+        "In encoding, derive each continuation byte with `(cp >> shift) & 0x3F` and OR it with `0x80`; set the leading bits from the sequence length.",
+        "In decoding, identify the sequence length from the first byte, require exactly that many bytes, validate each continuation byte, reconstruct with shifts, and then reject overlong encodings and surrogate code points.",
+        "For decoding, the first byte tells you the length. Check that the length matches, that every later byte starts with `10`, and finally that the value is not smaller than the smallest value that needs that length (an 'overlong' encoding).",
+        "Reject surrogates and anything above 0x10FFFF after reconstructing the code point. Use shifts (`>>`, `<<`) and masks (`&`, `|`)."
+      ],
+      "explanation": "UTF-8's design makes this mechanical: the leading bits give the length, continuation bytes carry six bits each, and validity is a handful of range checks. Rejecting overlong forms and surrogates is what makes the decoder safe, because those are the classic ways attackers smuggle characters past filters. Comparing with the built-in codec over boundary values and random samples checks both agreement and rejection.",
+      "starterCode": "def utf8_encode(cp):\n    pass\n\ndef utf8_decode(data):\n    pass",
+      "pythonTestHarness": "import random\n\nsamples = [0, 0x41, 0x7F, 0x80, 0xE9, 0x7FF, 0x800, 0x20AC, 0xD7FF, 0xE000, 0xFFFF, 0x10000, 0x1F600, 0x10FFFF]\nrnd = random.Random(2024)\nsamples += [rnd.randrange(0, 0xD800) for _ in range(300)] + [rnd.randrange(0xE000, 0x110000) for _ in range(300)]\nfor cp in samples:\n    expected = chr(cp).encode(\"utf-8\")\n    assert utf8_encode(cp) == expected, (hex(cp), utf8_encode(cp), expected)\n    assert utf8_decode(expected) == cp, hex(cp)\n    assert isinstance(utf8_encode(cp), bytes)\n\ndef raises(fn, arg):\n    try:\n        fn(arg)\n    except ValueError:\n        return True\n    return False\n\nfor bad in (-1, 0x110000, 0xD800, 0xDBFF, 0xDFFF):\n    assert raises(utf8_encode, bad), hex(bad)\n\nfor data in (b\"\", b\"\\x80\", b\"\\xbf\", b\"\\xc0\\x80\", b\"\\xc1\\xbf\", b\"\\xe0\\x80\\x80\", b\"\\xf0\\x80\\x80\\x80\",\n             b\"\\xc3\", b\"\\xe2\\x82\", b\"\\xc3\\xa9\\x00\", b\"\\xed\\xa0\\x80\", b\"\\xf4\\x90\\x80\\x80\", b\"\\xff\",\n             b\"\\xc3\\x28\", b\"\\xe2\\x28\\xa1\", b\"\\xf8\\x88\\x80\\x80\\x80\"):\n    assert raises(utf8_decode, data), data",
+      "solutionCode": "def utf8_encode(cp):\n    if not 0 <= cp <= 0x10FFFF or 0xD800 <= cp <= 0xDFFF:\n        raise ValueError(\"not a valid scalar value\")\n    if cp < 0x80:\n        return bytes([cp])\n    if cp < 0x800:\n        return bytes([0xC0 | (cp >> 6), 0x80 | (cp & 0x3F)])\n    if cp < 0x10000:\n        return bytes([0xE0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F)])\n    return bytes([0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F)])\n\ndef utf8_decode(data):\n    if not data:\n        raise ValueError(\"empty input\")\n    first = data[0]\n    if first < 0x80:\n        length, cp = 1, first\n    elif 0xC2 <= first <= 0xDF:\n        length, cp = 2, first & 0x1F\n    elif 0xE0 <= first <= 0xEF:\n        length, cp = 3, first & 0x0F\n    elif 0xF0 <= first <= 0xF4:\n        length, cp = 4, first & 0x07\n    else:\n        raise ValueError(\"invalid first byte\")\n    if len(data) != length:\n        raise ValueError(\"wrong length\")\n    for byte in data[1:]:\n        if byte & 0xC0 != 0x80:\n            raise ValueError(\"bad continuation byte\")\n        cp = (cp << 6) | (byte & 0x3F)\n    smallest = (0, 0, 0x80, 0x800, 0x10000)[length]\n    if cp < smallest or cp > 0x10FFFF or 0xD800 <= cp <= 0xDFFF:\n        raise ValueError(\"invalid code point\")\n    return cp",
+      "timeoutMs": 15000,
+      "title": "Mastery: Implement UTF-8 by hand from its bit layout"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

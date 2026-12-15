@@ -2,150 +2,175 @@
   "schemaVersion": "1.0.0",
   "id": "python",
   "slug": "python-programming",
-  "title": "Python Fundamentals",
-  "shortTitle": "Python",
-  "description": "Build deep fluency in Python's execution model, references and mutability, control flow, data structures, exceptions, OOP, files and encodings, testing, CLI design, virtual environments, and defensive HTTP clients.",
-  "accentLabel": "PY 3.14",
+  "title": "Python Fundamentals: Engineering Edition",
+  "shortTitle": "Python Core",
+  "description": "A first-principles, text-first introduction to Python for beginners who want to become capable software and systems engineers: the object model, functions, data structures, errors, iteration, classes, imports, text and files, JSON and CSV, testing, debugging, command-line tools, environments and HTTP clients, with a capstone project.",
+  "accentLabel": "PYTHON",
   "iconKey": "code",
-  "contentVersion": "2.0.0",
-  "subject": "Programming & Software Automation",
+  "contentVersion": "1.0.0",
+  "subject": "Programming and Software Engineering",
   "difficulty": "foundational",
-  "estimatedHours": 14,
+  "estimatedHours": 49,
   "prerequisites": [],
   "learningOutcomes": [
     {
-      "id": "py-outcome-1",
-      "statement": "Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
+      "id": "python-engineering-fundamentals-outcome-1",
+      "statement": "Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
       "bloomLevel": "understand",
       "assessedBy": [
-        "py13-mastery",
-        "py14-mastery"
+        "pyf01-mastery",
+        "pyf03-mastery",
+        "pyf05-mastery"
       ]
     },
     {
-      "id": "py-outcome-2",
-      "statement": "Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
-      "bloomLevel": "apply",
+      "id": "python-engineering-fundamentals-outcome-2",
+      "statement": "Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
+      "bloomLevel": "analyze",
       "assessedBy": [
-        "py16-mastery",
-        "py03-mastery"
+        "pyf03-mastery",
+        "pyf08-mastery",
+        "pyf09-mastery",
+        "pyf10-mastery"
       ]
     },
     {
-      "id": "py-outcome-3",
-      "statement": "Handle errors cleanly at I/O and validation boundaries using specific exceptions, context managers, and UTF-8 encodings.",
+      "id": "python-engineering-fundamentals-outcome-3",
+      "statement": "Choose and use str, bytes, list, tuple, dict and set according to their internal cost models, and justify the choice with counted operations.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py09-mastery",
-        "py19-mastery",
-        "py07-mastery"
+        "pyf06-mastery",
+        "pyf07-mastery"
       ]
     },
     {
-      "id": "py-outcome-4",
-      "statement": "Structure modular Python packages with type hints, automated unit tests, structured logging, argparse CLIs, and isolated virtual environments.",
+      "id": "python-engineering-fundamentals-outcome-4",
+      "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py05-mastery",
-        "py12-mastery",
-        "py10-mastery",
-        "py21-mastery"
+        "pyf05-mastery",
+        "pyf11-mastery",
+        "pyf12-mastery"
       ]
     },
     {
-      "id": "py-outcome-5",
-      "statement": "Build defensive HTTP JSON clients with explicit timeouts, URL encoding, response validation, and mockable transports.",
+      "id": "python-engineering-fundamentals-outcome-5",
+      "statement": "Diagnose text-encoding, newline, path and flush or durability failures and write input/output code that is correct on both Windows and Linux.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf14-mastery",
+        "pyf15-mastery"
+      ]
+    },
+    {
+      "id": "python-engineering-fundamentals-outcome-6",
+      "statement": "Exchange structured data (JSON, CSV, HTTP) with validation and explicit failure handling.",
       "bloomLevel": "apply",
       "assessedBy": [
-        "py08-mastery"
+        "pyf16-mastery",
+        "pyf21-mastery"
+      ]
+    },
+    {
+      "id": "python-engineering-fundamentals-outcome-7",
+      "statement": "Judge correctness and maintainability using tests, logs and a debugger; critique and strengthen a test suite.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf17-mastery",
+        "pyf18-mastery"
+      ]
+    },
+    {
+      "id": "python-engineering-fundamentals-outcome-8",
+      "statement": "Organise a multi-module project with a testable command-line entry point and an isolated environment.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyf13-mastery",
+        "pyf19-mastery",
+        "pyf20-mastery"
       ]
     }
   ],
   "modules": [
     {
-      "id": "m1-object-model",
-      "title": "Module 1: Programs, Runtime & Object Model",
-      "description": "CPython execution pipeline, core scalar types, references/mutability, and control flow.",
-      "order": 1,
+      "id": "pyf-m1-object-model",
+      "title": "Programs, Values, and the Object Model",
+      "description": "How a Python program runs, what values and types are, and the reference semantics (names, objects, mutability) on which everything else rests.",
       "chapterIds": [
-        "py-13-programs-and-interpreter",
-        "py-01-variables-types",
-        "py-14-names-objects-memory",
-        "py-15-control-flow"
+        "pyf-01-programs-and-interpreter",
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-04-control-flow"
       ]
     },
     {
-      "id": "m2-functions-data-structures",
-      "title": "Module 2: Functions, Sequences & Core Collections",
-      "description": "Call-stack frames, lists/tuples/slicing, hash-table dicts/sets, and LEGB closures.",
-      "order": 2,
+      "id": "pyf-m2-functions-data",
+      "title": "Functions and Core Data Structures",
+      "description": "Functions and the call stack, sequences, hash tables, and the rest of the function model: arguments, scope, closures.",
       "chapterIds": [
-        "py-02-control-flow-functions",
-        "py-16-sequences",
-        "py-03-collections",
-        "py-17-scope-closures-first-class"
+        "pyf-05-functions-call-stack",
+        "pyf-06-sequences",
+        "pyf-07-dicts-and-sets",
+        "pyf-08-scope-closures-first-class"
       ]
     },
     {
-      "id": "m3-errors-iteration-objects",
-      "title": "Module 3: Exceptions, Strings, Comprehensions & OOP",
-      "description": "Exception handling, immutable strings, lazy generators, classes, and data-model protocols.",
-      "order": 3,
+      "id": "pyf-m3-errors-iteration-objects",
+      "title": "Errors, Iteration, and Objects",
+      "description": "Exceptions and cleanup, the iteration protocol and generators, classes, inheritance and the data model.",
       "chapterIds": [
-        "py-09-exceptions-validation",
-        "py-04-strings-comprehensions",
-        "py-06-oop-basics",
-        "py-18-inheritance-data-model"
+        "pyf-09-exceptions-context-managers",
+        "pyf-10-iterators-generators",
+        "pyf-11-classes-instances",
+        "pyf-12-inheritance-data-model"
       ]
     },
     {
-      "id": "m4-modules-data",
-      "title": "Module 4: Modules, Encodings, Files & Structured Data",
-      "description": "Import internals, UTF-8 text/bytes boundaries, pathlib streaming I/O, and JSON/CSV pipelines.",
-      "order": 4,
+      "id": "pyf-m4-modules-data",
+      "title": "Modules and Data Exchange",
+      "description": "The import system, text versus bytes, files, and structured data formats (JSON, CSV).",
       "chapterIds": [
-        "py-05-modules-packages",
-        "py-19-text-bytes-encodings",
-        "py-07-file-handling",
-        "py-20-json-csv"
+        "pyf-13-modules-imports-packages",
+        "pyf-14-text-bytes-encodings",
+        "pyf-15-files-filesystem",
+        "pyf-16-json-csv"
       ]
     },
     {
-      "id": "m5-engineering-practice",
-      "title": "Module 5: Typing, Testing, Debugging, CLI & HTTP Clients",
-      "description": "Static type hints, unit tests, structured logging, argparse CLIs, venvs, and defensive HTTP clients.",
-      "order": 5,
+      "id": "pyf-m5-engineering-practice",
+      "title": "Engineering Practice and Integration",
+      "description": "Testing, debugging, logging, command-line programs, environments, and HTTP clients; the capstone.",
       "chapterIds": [
-        "py-12-typing-pytest",
-        "py-10-logging-debugging",
-        "py-21-command-line-programs",
-        "py-11-venv-dependencies",
-        "py-08-http-rest-apis"
+        "pyf-17-testing",
+        "pyf-18-debugging-logging",
+        "pyf-19-command-line-programs",
+        "pyf-20-environments-project-layout",
+        "pyf-21-http-web-apis"
       ]
     }
   ],
   "chapterFiles": [
-    "chapters/01-py-13-programs-and-interpreter.json",
-    "chapters/02-py-01-variables-types.json",
-    "chapters/03-py-14-names-objects-memory.json",
-    "chapters/04-py-15-control-flow.json",
-    "chapters/05-py-02-control-flow-functions.json",
-    "chapters/06-py-16-sequences.json",
-    "chapters/07-py-03-collections.json",
-    "chapters/08-py-17-scope-closures-first-class.json",
-    "chapters/09-py-09-exceptions-validation.json",
-    "chapters/10-py-04-strings-comprehensions.json",
-    "chapters/11-py-06-oop-basics.json",
-    "chapters/12-py-18-inheritance-data-model.json",
-    "chapters/13-py-05-modules-packages.json",
-    "chapters/14-py-19-text-bytes-encodings.json",
-    "chapters/15-py-07-file-handling.json",
-    "chapters/16-py-20-json-csv.json",
-    "chapters/17-py-12-typing-pytest.json",
-    "chapters/18-py-10-logging-debugging.json",
-    "chapters/19-py-21-command-line-programs.json",
-    "chapters/20-py-11-venv-dependencies.json",
-    "chapters/21-py-08-http-rest-apis.json"
+    "chapters/01-pyf-01-programs-and-interpreter.json",
+    "chapters/02-pyf-02-values-types-expressions.json",
+    "chapters/03-pyf-03-names-objects-memory.json",
+    "chapters/04-pyf-04-control-flow.json",
+    "chapters/05-pyf-05-functions-call-stack.json",
+    "chapters/06-pyf-06-sequences.json",
+    "chapters/07-pyf-07-dicts-and-sets.json",
+    "chapters/08-pyf-08-scope-closures-first-class.json",
+    "chapters/09-pyf-09-exceptions-context-managers.json",
+    "chapters/10-pyf-10-iterators-generators.json",
+    "chapters/11-pyf-11-classes-instances.json",
+    "chapters/12-pyf-12-inheritance-data-model.json",
+    "chapters/13-pyf-13-modules-imports-packages.json",
+    "chapters/14-pyf-14-text-bytes-encodings.json",
+    "chapters/15-pyf-15-files-filesystem.json",
+    "chapters/16-pyf-16-json-csv.json",
+    "chapters/17-pyf-17-testing.json",
+    "chapters/18-pyf-18-debugging-logging.json",
+    "chapters/19-pyf-19-command-line-programs.json",
+    "chapters/20-pyf-20-environments-project-layout.json",
+    "chapters/21-pyf-21-http-web-apis.json"
   ],
   "curriculumMapPath": "curriculum-map.json",
   "glossaryPath": "glossary.json",
@@ -153,6 +178,5 @@
   "qualityReportPath": "quality-report.json",
   "projectsPath": "projects/capstone-personal-data-collector.json",
   "assetsDir": "assets",
-  "lifecycleStatus": "draft",
-  "subtitle": "21-Chapter First-Principles Engineering Textbook (Pyodide 3.12.7 & Python 3.14)"
+  "lifecycleStatus": "draft"
 }

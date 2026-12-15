@@ -7,7 +7,7 @@ import { BookCatalogBrowser } from '@/components/catalog/BookCatalogBrowser';
 export const metadata: Metadata = {
   title: 'Books — Engineering Lab Public Catalog',
   description:
-    'Browse individual published engineering books across Programming, Operating Systems, Version Control, Computer Networking, and Computer Science.',
+    'Browse individual published engineering books in the Engineering Lab public catalog.',
   alternates: {
     canonical: '/catalog/books',
   },

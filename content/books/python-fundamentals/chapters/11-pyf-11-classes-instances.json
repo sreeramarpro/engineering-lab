@@ -1,0 +1,1194 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-11-classes-instances",
+  "slug": "classes-instances",
+  "bookId": "python",
+  "moduleId": "pyf-m3-errors-iteration-objects",
+  "moduleTitle": "Errors, Iteration, and Objects",
+  "order": 11,
+  "week": 8,
+  "title": "Classes and Instances",
+  "shortDescription": "Bundling state with behaviour: the class statement, __init__ and self, instance and class attributes, attribute lookup, bound methods, properties, and invariants enforced with exceptions.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "pyf-05-functions-call-stack",
+    "pyf-07-dicts-and-sets",
+    "pyf-09-exceptions-context-managers"
+  ],
+  "prerequisiteConcepts": [
+    "Functions and frames (Chapter 5)",
+    "Dicts as hash tables (Chapter 7)",
+    "Exceptions (Chapter 9)"
+  ],
+  "relatedChapters": [
+    "pyf-12-inheritance-data-model",
+    "pyf-08-scope-closures-first-class"
+  ],
+  "keywords": [
+    "class",
+    "instance",
+    "self",
+    "__init__",
+    "attribute",
+    "method",
+    "property",
+    "classmethod",
+    "staticmethod",
+    "invariant",
+    "__repr__"
+  ],
+  "objectives": [
+    "Explain the difference between a class and an instance and how instances store their state.",
+    "Write __init__, methods, properties, classmethods and staticmethods.",
+    "Predict attribute lookup, shadowing and shared class-attribute behaviour.",
+    "Decide when a class is warranted compared with functions, dicts or tuples, and enforce invariants with exceptions."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf11-obj-1",
+      "statement": "Explain the difference between a class and an instance and how instances store their state.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf11-p2",
+        "pyf11-q1"
+      ]
+    },
+    {
+      "id": "pyf11-obj-2",
+      "statement": "Write __init__, methods, properties, classmethods and staticmethods.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf11-p2",
+        "pyf11-p3",
+        "pyf11-q1",
+        "pyf11-mastery"
+      ]
+    },
+    {
+      "id": "pyf11-obj-3",
+      "statement": "Predict attribute lookup, shadowing and shared class-attribute behaviour.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf11-p1"
+      ]
+    },
+    {
+      "id": "pyf11-obj-4",
+      "statement": "Decide when a class is warranted compared with functions, dicts or tuples, and enforce invariants with exceptions.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf11-p3",
+        "pyf11-q2",
+        "pyf11-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-11-classes-instances",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The account with a negative balance",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A billing script represents each account as a dict: "
+        },
+        {
+          "type": "code",
+          "text": "{\"owner\": \"ada\", \"balance\": 100}"
+        },
+        {
+          "type": "text",
+          "text": ". Functions all over the codebase change "
+        },
+        {
+          "type": "code",
+          "text": "account[\"balance\"]"
+        },
+        {
+          "type": "text",
+          "text": " directly. One day a refund routine subtracts too much and an account goes to -40, and nobody can find which of a hundred call sites is responsible. A class can put the intended balance-changing operations and their validation in one place, so ordinary callers use those methods rather than assigning the public balance. The leading underscore in `_balance` marks internal state by convention; Python does not make deliberate access impossible."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Defining a class and creating instances",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "class"
+        },
+        {
+          "type": "text",
+          "text": " statement creates a "
+        },
+        {
+          "type": "bold",
+          "text": "class object"
+        },
+        {
+          "type": "text",
+          "text": ", bound to a name like any other object. Calling the class creates an "
+        },
+        {
+          "type": "bold",
+          "text": "instance"
+        },
+        {
+          "type": "text",
+          "text": ": Python creates an empty object and then calls the class's "
+        },
+        {
+          "type": "code",
+          "text": "__init__"
+        },
+        {
+          "type": "text",
+          "text": " method on it to set it up. Inside methods, the first parameter ("
+        },
+        {
+          "type": "code",
+          "text": "self"
+        },
+        {
+          "type": "text",
+          "text": ") is the instance being worked on; attributes assigned to "
+        },
+        {
+          "type": "code",
+          "text": "self"
+        },
+        {
+          "type": "text",
+          "text": " are stored on that instance."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import math\n\nclass Account:\n    @staticmethod\n    def _valid_amount(value):\n        return (isinstance(value, (int, float)) and not isinstance(value, bool)\n                and (isinstance(value, int) or math.isfinite(value)))\n\n    def __init__(self, owner, balance=0):\n        if not self._valid_amount(balance) or balance < 0:\n            raise ValueError(\"initial balance must be finite and non-negative\")\n        self.owner = owner\n        self._balance = balance\n\n    @property\n    def balance(self):\n        return self._balance\n\n    def deposit(self, amount):\n        if not self._valid_amount(amount) or amount <= 0:\n            raise ValueError(\"deposit must be finite and positive\")\n        new_balance = self._balance + amount\n        if not self._valid_amount(new_balance):\n            raise ValueError(\"resulting balance must be finite\")\n        self._balance = new_balance\n\n    def withdraw(self, amount):\n        if not self._valid_amount(amount) or amount <= 0:\n            raise ValueError(\"withdrawal must be finite and positive\")\n        if amount > self._balance:\n            raise ValueError(\"insufficient funds\")\n        self._balance -= amount\n\n    def __repr__(self):\n        return f\"Account({self.owner!r}, {self.balance})\"\n\nacct = Account(\"ada\", 100)\nacct.deposit(50)\nprint(acct, acct.balance)\ntry:\n    acct.withdraw(500)\nexcept ValueError as err:\n    print(type(err).__name__ + \":\", err)\nprint(\"balance after rejection:\", acct.balance)",
+      "title": "A class that guards its own invariant",
+      "caption": "`__repr__` gives the developer-facing text shown by `print` here and by the interactive prompt. Validation happens before mutation, and the balance is exposed through a read-only property. The example uses finite `int`/`float` values for teaching; production money is usually represented as integer minor units or `Decimal`.",
+      "section": "B",
+      "expectedOutput": "Account('ada', 150) 150\nValueError: insufficient funds\nbalance after rejection: 150"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where the state lives",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An ordinary instance keeps its attributes in a dictionary, "
+        },
+        {
+          "type": "code",
+          "text": "instance.__dict__"
+        },
+        {
+          "type": "text",
+          "text": ": the hash table from Chapter 7. In the Account example, "
+        },
+        {
+          "type": "code",
+          "text": "acct._balance"
+        },
+        {
+          "type": "text",
+          "text": " is stored on the instance. Reading "
+        },
+        {
+          "type": "code",
+          "text": "acct.balance"
+        },
+        {
+          "type": "text",
+          "text": " runs a property getter defined on the class, which returns that stored value. Methods are "
+        },
+        {
+          "type": "italic",
+          "text": "not"
+        },
+        {
+          "type": "text",
+          "text": " stored in each instance. They live once in the class's own "
+        },
+        {
+          "type": "code",
+          "text": "__dict__"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\na = Account(\"ada\", 10)\nb = Account(\"bob\", 99)\nprint(vars(a))\nprint(vars(b))\nprint(\"deposit\" in vars(a), \"deposit\" in Account.__dict__)",
+      "title": "Instances hold data; the class holds behaviour",
+      "section": "B",
+      "expectedOutput": "{'owner': 'ada', 'balance': 10}\n{'owner': 'bob', 'balance': 99}\nFalse True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Methods are functions that receive the instance",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you write "
+        },
+        {
+          "type": "code",
+          "text": "a.deposit(5)"
+        },
+        {
+          "type": "text",
+          "text": ", Python finds the function "
+        },
+        {
+          "type": "code",
+          "text": "deposit"
+        },
+        {
+          "type": "text",
+          "text": " in the class and "
+        },
+        {
+          "type": "italic",
+          "text": "binds"
+        },
+        {
+          "type": "text",
+          "text": " it to "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": ", producing a "
+        },
+        {
+          "type": "bold",
+          "text": "bound method"
+        },
+        {
+          "type": "text",
+          "text": ". Calling it supplies "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " as the first argument. The long form makes this explicit and shows there is no magic: "
+        },
+        {
+          "type": "code",
+          "text": "Account.deposit(a, 5)"
+        },
+        {
+          "type": "text",
+          "text": " does the same thing."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\na = Account(\"ada\", 10)\nm = a.deposit              # a bound method: function + instance\nm(5)\nAccount.deposit(a, 5)      # the same call, written out\nprint(a.balance, m.__self__ is a, m.__func__ is Account.deposit)",
+      "title": "Bound methods",
+      "section": "B",
+      "expectedOutput": "20 True True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Attribute lookup, class attributes and shadowing",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An attribute read follows a fixed order: first the instance's own "
+        },
+        {
+          "type": "code",
+          "text": "__dict__"
+        },
+        {
+          "type": "text",
+          "text": ", then the class, then the class's base classes (Chapter 12). The first place that has the name wins. An attribute defined directly in the class body is a "
+        },
+        {
+          "type": "bold",
+          "text": "class attribute"
+        },
+        {
+          "type": "text",
+          "text": ": it exists once and is shared. "
+        },
+        {
+          "type": "italic",
+          "text": "Assigning"
+        },
+        {
+          "type": "text",
+          "text": " through an instance never changes the class attribute; it creates a new instance attribute that hides, or "
+        },
+        {
+          "type": "bold",
+          "text": "shadows"
+        },
+        {
+          "type": "text",
+          "text": ", it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Account:\n    rate = 0.02\n    def __init__(self, owner):\n        self.owner = owner\n\na, b = Account(\"ada\"), Account(\"bob\")\nprint(a.rate, \"rate\" in vars(a))\na.rate = 0.05                  # creates an instance attribute\nprint(vars(a), b.rate, Account.rate)\nAccount.rate = 0.03            # changes the shared one\nprint(a.rate, b.rate)",
+      "title": "Lookup order and shadowing",
+      "section": "B",
+      "expectedOutput": "0.02 False\n{'owner': 'ada', 'rate': 0.05} 0.02 0.02\n0.05 0.03"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The same rule produces the most common class-related bug. A "
+        },
+        {
+          "type": "italic",
+          "text": "mutable"
+        },
+        {
+          "type": "text",
+          "text": " class attribute is one object shared by every instance, and a method that mutates it through "
+        },
+        {
+          "type": "code",
+          "text": "self"
+        },
+        {
+          "type": "text",
+          "text": " changes it for all of them."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Bag:\n    items = []              # shared by every Bag!\n    def add(self, x):\n        self.items.append(x)\n\na, b = Bag(), Bag()\na.add(1)\nprint(b.items, a.items is b.items)\n\nclass GoodBag:\n    def __init__(self):\n        self.items = []     # one list per instance\n    def add(self, x):\n        self.items.append(x)\n\nc, d = GoodBag(), GoodBag()\nc.add(1)\nprint(d.items)",
+      "title": "The shared mutable class attribute",
+      "caption": "Create per-instance mutable state in `__init__`, never in the class body.",
+      "section": "B",
+      "expectedOutput": "[1] True\n[]"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Properties: computed and validated attributes",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Sometimes you want "
+        },
+        {
+          "type": "code",
+          "text": "obj.name"
+        },
+        {
+          "type": "text",
+          "text": " syntax but need code to run when it is read or written: to compute a value, or to validate it. A "
+        },
+        {
+          "type": "code",
+          "text": "@property"
+        },
+        {
+          "type": "text",
+          "text": " turns a method into a readable attribute; adding a "
+        },
+        {
+          "type": "code",
+          "text": "@name.setter"
+        },
+        {
+          "type": "text",
+          "text": " method makes it writable. This lets you start with a plain attribute and add validation later without changing any calling code."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius          # goes through the setter\n\n    @property\n    def celsius(self):\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            raise ValueError(\"below absolute zero\")\n        self._celsius = value\n\n    @property\n    def fahrenheit(self):\n        return self._celsius * 9 / 5 + 32\n\nt = Temperature(100)\nprint(t.fahrenheit)\nt.celsius = 0\nprint(t.fahrenheit)\nt.celsius = -300",
+      "title": "A validated property and a computed one",
+      "section": "B",
+      "expectedOutput": "212.0\n32.0\nValueError: below absolute zero"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Object construction: allocation and initialization",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Calling "
+        },
+        {
+          "type": "code",
+          "text": "Account(100)"
+        },
+        {
+          "type": "text",
+          "text": " invokes the metaclass call protocol. It creates the new instance (normally through "
+        },
+        {
+          "type": "code",
+          "text": "__new__"
+        },
+        {
+          "type": "text",
+          "text": "), then, if an instance of the class was returned, calls "
+        },
+        {
+          "type": "code",
+          "text": "__init__"
+        },
+        {
+          "type": "text",
+          "text": " to initialize that instance. Most classes should not override "
+        },
+        {
+          "type": "code",
+          "text": "__new__"
+        },
+        {
+          "type": "text",
+          "text": "; it is primarily for allocation control and immutable-type subclasses. "
+        },
+        {
+          "type": "code",
+          "text": "__init__"
+        },
+        {
+          "type": "text",
+          "text": " is where ordinary initial state and validation belong."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Follow a method call step by step"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When `counter.bump()` executes, Python creates a bound method: it combines the function defined on the class with the particular instance. The call passes that instance as `self`. Attribute lookup first checks the instance dictionary, then the class and base classes according to the MRO."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "class Counter:\n    step = 1\n    def __init__(self, value):\n        self.value = value\n    def bump(self):\n        self.value += self.step\n        return self.value\n\nleft = Counter(10)\nright = Counter(20)\nprint(left.bump(), right.bump(), left.bump())\nprint(left.__dict__, right.__dict__, Counter.step)",
+      "title": "Bound methods and instance/class state",
+      "caption": "Each instance has its own `value`; both initially share `step` from the class. Assigning `left.step = 5` would create an instance entry and affect only `left`.",
+      "expectedOutput": "11 21 12\n{'value': 12, 'step': 1} {'value': 21} 1"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "classmethod, staticmethod, and conventions",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "@classmethod"
+        },
+        {
+          "type": "text",
+          "text": " receives the class as its first argument ("
+        },
+        {
+          "type": "code",
+          "text": "cls"
+        },
+        {
+          "type": "text",
+          "text": ") and is the usual way to write an alternative constructor. A "
+        },
+        {
+          "type": "code",
+          "text": "@staticmethod"
+        },
+        {
+          "type": "text",
+          "text": " receives nothing special; it is an ordinary function that happens to live in the class's namespace for organisation. By convention, a leading underscore ("
+        },
+        {
+          "type": "code",
+          "text": "_celsius"
+        },
+        {
+          "type": "text",
+          "text": ") marks an attribute as internal; Python does not enforce it. A double leading underscore triggers "
+        },
+        {
+          "type": "italic",
+          "text": "name mangling"
+        },
+        {
+          "type": "text",
+          "text": ", which is meant to avoid accidental clashes in subclasses, not to provide security."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class Point:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n\n    @classmethod\n    def from_text(cls, text):\n        x, y = text.split(\",\")\n        return cls(int(x), int(y))\n\n    @staticmethod\n    def is_valid_text(text):\n        return text.count(\",\") == 1\n\n    def __repr__(self):\n        return f\"Point({self.x}, {self.y})\"\n\nprint(Point.is_valid_text(\"3,4\"), Point.from_text(\"3,4\"))",
+      "title": "An alternative constructor",
+      "section": "B",
+      "expectedOutput": "True Point(3, 4)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "When is a class the right tool?",
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Situation",
+        "Prefer",
+        "Reason"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "A pure calculation from inputs to an output"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A function"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No state to keep"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "A fixed small record with no behaviour"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A tuple (or a dataclass, Chapter 12)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Simple and immutable"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "A record whose fields vary or come from outside"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A dict"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Flexible keys, easy to serialise"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "State that must obey rules, with operations that keep it valid"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A class"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Rules live next to the data"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Several functions that share and mutate the same state"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "A class"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "State is bundled once"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How a method call is found",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Functions stored in a class are special: looking one up on an instance does not return the plain function but a bound method. This is done by the "
+        },
+        {
+          "type": "italic",
+          "text": "descriptor protocol"
+        },
+        {
+          "type": "text",
+          "text": ": a function object defines how to behave when found as a class attribute, producing the bound method on instance access. Properties, "
+        },
+        {
+          "type": "code",
+          "text": "classmethod"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "staticmethod"
+        },
+        {
+          "type": "text",
+          "text": " use the same mechanism. You do not need to implement descriptors in this book, but the idea explains why "
+        },
+        {
+          "type": "code",
+          "text": "Account.deposit"
+        },
+        {
+          "type": "text",
+          "text": " (looked up on the class) is a plain function while "
+        },
+        {
+          "type": "code",
+          "text": "a.deposit"
+        },
+        {
+          "type": "text",
+          "text": " is a bound method. CPython's "
+        },
+        {
+          "type": "code",
+          "text": "__slots__"
+        },
+        {
+          "type": "text",
+          "text": " feature replaces the per-instance dict with fixed slots to save memory; it is an optimisation, not a change in the model."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Domain models (accounts, orders, shipments), clients that hold connections and configuration, parsers that keep position, and test fixtures are classes. Code review for class design asks: what are the invariants? Which methods can break them? Is any mutable state shared by accident (a class attribute, a default argument)? Are there attributes that should be read-only? These are exactly the questions this chapter's exercises train."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-attribute-lookup",
+      "title": "Attribute lookup tracer",
+      "description": "Two instances and their class side by side, with the lookup path of an attribute access highlighted.",
+      "whatYouAreSeeing": "Choose an attribute name and see the search: instance dict first, then the class. Assign through an instance and watch a new entry appear in only that instance.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A billing script represents each account as a dict: {\"owner\": \"ada\", \"balance\": 100}. Functions all over the codebase change account[\"balance\"] directly. One day a refund routine subtracts too much and an account goes to -40, and nobody can find which of a hundred call sites is responsible. If the only code allowed to change a balance lives in one place, and that place refuses to break the rule, the bug cannot occur. That one place is a class.",
+      "A class statement creates a class object, bound to a name like any other object. Calling the class creates an instance: Python creates an empty object and then calls the class's __init__ method on it to set it up. Inside methods, the first parameter (self) is the instance being worked on; attributes assigned to self are stored on that instance.",
+      "An ordinary instance keeps its attributes in a dictionary, instance.__dict__: the hash table from Chapter 7. acct.balance looks the name balance up in it. Methods are not stored in each instance. They live once in the class's own __dict__."
+    ],
+    "whyItExists": "As programs grow, data and the operations that must keep it consistent travel together. A class makes that bundle a single concept with a name, a constructor, and rules that cannot be bypassed accidentally.",
+    "problemItSolves": "Passing around bare dicts and tuples lets any code put them in an invalid state (a negative balance, a missing key). A class puts the rules next to the data.",
+    "definitions": [
+      {
+        "term": "class",
+        "definition": "A blueprint object that defines the behaviour (methods) and default attributes shared by its instances."
+      },
+      {
+        "term": "instance",
+        "definition": "An object created by calling a class; it has its own attribute dictionary."
+      },
+      {
+        "term": "attribute",
+        "definition": "A name attached to an object, accessed with a dot: account.balance."
+      },
+      {
+        "term": "method",
+        "definition": "A function defined in a class. When called through an instance, the instance is passed automatically as the first argument, conventionally named self."
+      },
+      {
+        "term": "bound method",
+        "definition": "A method looked up on an instance: a small object pairing the function with that instance."
+      },
+      {
+        "term": "property",
+        "definition": "An attribute whose reading (and optionally writing) runs a method, so a value can be computed or validated while the syntax stays obj.name."
+      },
+      {
+        "term": "invariant",
+        "definition": "A condition that must always hold for a valid object, such as balance >= 0, which the class's methods are responsible for preserving."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A class attribute is stored separately in each instance.",
+        "reality": "A class attribute lives once, on the class. Instances see it through lookup. Assigning through an instance creates a new instance attribute that shadows it."
+      },
+      {
+        "myth": "self is a keyword.",
+        "reality": "self is only a naming convention for the first parameter. The instance is passed explicitly by the call machinery, which is why every method definition lists it."
+      },
+      {
+        "myth": "Everything should be a class.",
+        "reality": "A function or a dict is often simpler. Use a class when data and rules must stay together, or when several operations share state."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: An `Order` class owns its line items and total, so only its methods can change status, preventing an order from being shipped before payment.",
+      "Data engineer: A `Reader` class keeps the current file position and parsing options between calls, exposing one method that yields cleaned records.",
+      "Test engineer: Fixture objects hold prepared state and expose helpers; a shared mutable class attribute is a classic source of tests that pass alone and fail together."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Define the class",
+        "detail": "Executing the class statement runs its body in a fresh namespace, then creates a class object whose dict holds the methods and class attributes.",
+        "step": 1
+      },
+      {
+        "title": "Create an instance",
+        "detail": "Calling the class creates an empty instance and calls __init__(instance, ...) to populate its dict.",
+        "step": 2
+      },
+      {
+        "title": "Look up an attribute",
+        "detail": "obj.name checks the instance dict, then the class (and bases); the first match wins. Functions found on the class are bound to the instance.",
+        "step": 3
+      },
+      {
+        "title": "Assign an attribute",
+        "detail": "obj.name = value stores into the instance dict (unless a property or similar intercepts it), shadowing any class attribute.",
+        "step": 4
+      },
+      {
+        "title": "Call a method",
+        "detail": "The bound method passes the instance as self; the body then reads and writes its attributes.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The class/instance model, attribute lookup order and properties are language semantics. The instance dictionary, the descriptor mechanism for bound methods and the details of __slots__ are how CPython realises them. Since Python 3.14 evaluates annotations lazily, class-body annotations are not executed immediately; this does not affect the examples in this chapter.",
+    "memoryOrStateNote": "An instance's state is its attribute dictionary (plus whatever its attributes refer to). Class attributes are shared state. Anything mutable reachable from both an instance and a class is shared by all instances.",
+    "summary": "The internal mechanism progresses through Define the class -> Create an instance -> Look up an attribute -> Assign an attribute -> Call a method."
+  },
+  "visualization": {
+    "id": "pyf-viz-attribute-lookup",
+    "title": "Attribute lookup tracer",
+    "description": "Two instances and their class side by side, with the lookup path of an attribute access highlighted.",
+    "whatYouAreSeeing": "Choose an attribute name and see the search: instance dict first, then the class. Assign through an instance and watch a new entry appear in only that instance."
+  },
+  "assets": [
+    {
+      "id": "pyf11-diagram",
+      "relativePath": "assets/pyf-11-classes-instances.svg",
+      "altText": "Two instances each point to their own attribute dict; the class points to a dict holding methods and class attributes.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Classes and Instances diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Attribute lookup tracer",
+    "instructions": "Run the starter and read each printed line. Predict the effect of every change to a class attribute versus an instance attribute before running the tweaks.",
+    "runtime": "pyodide",
+    "starterCode": "class Account:\n    rate = 0.02\n    def __init__(self, owner):\n        self.owner = owner\n\na = Account(\"ada\")\nb = Account(\"bob\")\nprint(\"a.__dict__:\", a.__dict__)\nprint(\"a.rate:\", a.rate, \"| stored on the instance?\", \"rate\" in a.__dict__)\n\na.rate = 0.05\nprint(\"after a.rate = 0.05:\", a.__dict__, \"| b.rate:\", b.rate, \"| Account.rate:\", Account.rate)\n\nAccount.rate = 0.03\nprint(\"after Account.rate = 0.03: a.rate:\", a.rate, \"| b.rate:\", b.rate)\nprint(\"method stored on the class:\", \"__init__\" in Account.__dict__, \"| on the instance:\", \"__init__\" in a.__dict__)",
+    "suggestedTweaks": [
+      "Add `del a.rate` and then print `a.rate`. Which value is found now and why?",
+      "Add a class attribute `log = []` and a method `def note(self, text): self.log.append(text)`. Call it on `a`, then print `b.log` and `Account.log`.",
+      "Add `__slots__ = ('owner',)` as the first line of the class body, delete the `rate` assignments on instances, and try `a.nickname = 'x'`. What error do you get, and what has `__slots__` removed from the instance?"
+    ],
+    "whyItHappens": "Instance assignment writes into the instance's dict and therefore shadows the class attribute; deleting it uncovers the class value again. A mutable class attribute is one object, so `note` changes what every instance sees. `__slots__` replaces the per-instance dict by fixed slots, so unknown attributes can no longer be added.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_11_lookup.py",
+      "terminalCommands": [
+        "python exp_11_lookup.py",
+        "python -i exp_11_lookup.py"
+      ],
+      "comparisonNote": "The behaviour is identical locally. With `python -i` you can continue to explore interactively using `vars(a)` and `dir(a)` after the script finishes."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf11-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Where is `items` stored: on each instance, or on the class?",
+        "`self.items.append` mutates; it does not assign."
+      ],
+      "explanation": "`items` is defined once in the class body. `self.items` finds it through lookup (no instance attribute shadows it), and `append` mutates that single list, so both instances see the change.",
+      "codeSnippet": "class Bag:\n    items = []\n    def add(self, x):\n        self.items.append(x)\n\na = Bag()\nb = Bag()\na.add(1)\nprint(b.items, a.items is b.items)",
+      "options": [
+        "[] False",
+        "[1] True",
+        "[1] False",
+        "[] True"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf11-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each term with its meaning.",
+      "hints": [
+        "Which items are about *who* is passed to a method, and which are about *where* data lives?",
+        "A property changes the syntax used to access a value, not the data's location."
+      ],
+      "explanation": "`self` is the instance, `__init__` initialises it, class attributes are shared through lookup, and a property makes a method readable as an attribute.",
+      "matchingPairs": [
+        {
+          "id": "s",
+          "left": "self",
+          "right": "The instance a method was called on, passed in automatically"
+        },
+        {
+          "id": "i",
+          "left": "__init__",
+          "right": "Runs right after a new instance is created to set up its state"
+        },
+        {
+          "id": "c",
+          "left": "class attribute",
+          "right": "Defined once on the class and shared unless an instance shadows it"
+        },
+        {
+          "id": "p",
+          "left": "@property",
+          "right": "Lets a method be read like an attribute"
+        }
+      ],
+      "title": "Practice 2: Match each term with its meaning"
+    },
+    {
+      "id": "pyf11-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write a `Stack` class with methods `push(item)`, `pop()`, `peek()`, `is_empty()` and `size()`. `pop` and `peek` on an empty stack raise `IndexError`. Different stacks must not share items.",
+      "hints": [
+        "Where should the list of items be created so that each stack has its own?",
+        "Which list method removes and returns the last item?",
+        "Create `self._items = []` in `__init__`; guard `pop` and `peek` with an emptiness check."
+      ],
+      "explanation": "Per-instance state must be created in `__init__` (not in the class body, which would share it). The class guards its own failure cases so callers get a clear `IndexError` instead of an unrelated error from deeper code.",
+      "starterCode": "class Stack:\n    pass",
+      "pythonTestHarness": "s = Stack()\nassert s.is_empty() and s.size() == 0\ns.push(1); s.push(\"two\"); s.push([3])\nassert s.size() == 3 and not s.is_empty()\nassert s.peek() == [3] and s.size() == 3\nassert s.pop() == [3] and s.pop() == \"two\" and s.pop() == 1\nfor op in (s.pop, s.peek):\n    try:\n        op()\n    except IndexError:\n        pass\n    else:\n        raise AssertionError(\"IndexError expected on an empty stack\")\na, b = Stack(), Stack()\na.push(1)\nassert b.is_empty(), \"stacks must not share state\"",
+      "solutionCode": "class Stack:\n    def __init__(self):\n        self._items = []\n\n    def push(self, item):\n        self._items.append(item)\n\n    def pop(self):\n        if not self._items:\n            raise IndexError(\"pop from empty stack\")\n        return self._items.pop()\n\n    def peek(self):\n        if not self._items:\n            raise IndexError(\"peek at empty stack\")\n        return self._items[-1]\n\n    def is_empty(self):\n        return not self._items\n\n    def size(self):\n        return len(self._items)",
+      "title": "Practice 3: Write a `Stack` class with methods `push(item)`, `pop()`, `peek()`, `is_empty()` and..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "TypeError: __init__() takes 1 positional argument but 2 were given",
+      "cause": "The method definition is missing `self`, or the call passes the wrong number of arguments.",
+      "fix": "Define `def __init__(self, ...)`; every instance method lists `self` first."
+    },
+    {
+      "symptom": "AttributeError: 'X' object has no attribute 'y'",
+      "cause": "The attribute was never assigned on `self` (a local variable was assigned instead), or the name is misspelt.",
+      "fix": "Assign `self.y = ...` in `__init__`; check spelling with `vars(obj)` or `dir(obj)`."
+    },
+    {
+      "symptom": "All instances share one list or dict",
+      "cause": "A mutable object was created in the class body instead of in `__init__`.",
+      "fix": "Create per-instance mutable attributes inside `__init__`."
+    },
+    {
+      "symptom": "Printing an object shows <__main__.X object at 0x...>",
+      "cause": "The class defines no `__repr__` or `__str__`.",
+      "fix": "Implement `__repr__` returning an informative, ideally constructor-like string."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "An `Order` class owns its line items and total, so only its methods can change status, preventing an order from being shipped before payment."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A `Reader` class keeps the current file position and parsing options between calls, exposing one method that yields cleaned records."
+      },
+      {
+        "role": "Test engineer",
+        "scenario": "Fixture objects hold prepared state and expose helpers; a shared mutable class attribute is a classic source of tests that pass alone and fail together."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain where instance and class state live, predict attribute lookup and shadowing, and write a class that validates input and protects its invariants.",
+    "questions": [
+      {
+        "id": "pyf11-q1",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Implement an `Account` that starts with a finite, non-negative balance, rejects zero or negative deposits and withdrawals, rejects NaN and positive or negative infinity for every monetary input, and rejects withdrawals that exceed the balance.",
+        "hints": [
+          "Which statement stores something on the instance?",
+          "Keep the stored balance private and expose it through a read-only property."
+        ],
+        "explanation": "The constructor validates a finite, non-negative initial balance, `_balance` stores state, and `balance` is read-only. Deposits and withdrawals must be finite and positive; withdrawals also cannot exceed the balance. Each input and the resulting deposit balance are checked before assignment, so invalid values and failed operations leave the account unchanged. This teaching example accepts `int` and finite `float`; real financial systems should choose an exact representation such as integer minor units or `Decimal`.",
+        "starterCode": "class Account:\n    pass",
+        "pythonTestHarness": "a = Account(10)\na.deposit(5)\nassert a.balance == 15\nfor amount in (-1, float(\"nan\"), float(\"inf\"), float(\"-inf\")):\n    try:\n        Account(amount)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"invalid initial balance must be rejected\")\nfor operation in (a.deposit, a.withdraw):\n    for amount in (-1, 0, float(\"nan\"), float(\"inf\"), float(\"-inf\")):\n        before = a.balance\n        try:\n            operation(amount)\n        except ValueError:\n            pass\n        else:\n            raise AssertionError(\"invalid monetary input accepted\")\n        assert a.balance == before, \"rejected input must not mutate the balance\"\ntry:\n    a.withdraw(16)\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"overdraw must be rejected\")\nassert a.balance == 15\ntry:\n    a.balance = -100\nexcept AttributeError:\n    pass\nelse:\n    raise AssertionError(\"balance must be read-only\")\n\nlarge = Account(1e308)\ntry:\n    large.deposit(1e308)\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"an infinite resulting balance must be rejected\")\nassert large.balance == 1e308",
+        "solutionCode": "import math\n\nclass Account:\n    @staticmethod\n    def _valid_amount(value):\n        return (isinstance(value, (int, float)) and not isinstance(value, bool)\n                and (isinstance(value, int) or math.isfinite(value)))\n\n    def __init__(self, balance):\n        if not self._valid_amount(balance) or balance < 0:\n            raise ValueError(\"initial balance must be finite and non-negative\")\n        self._balance = balance\n\n    @property\n    def balance(self):\n        return self._balance\n\n    def deposit(self, amount):\n        if not self._valid_amount(amount) or amount <= 0:\n            raise ValueError(\"deposit must be finite and positive\")\n        new_balance = self._balance + amount\n        if not self._valid_amount(new_balance):\n            raise ValueError(\"resulting balance must be finite\")\n        self._balance = new_balance\n\n    def withdraw(self, amount):\n        if not self._valid_amount(amount) or amount <= 0:\n            raise ValueError(\"withdrawal must be finite and positive\")\n        if amount > self._balance:\n            raise ValueError(\"cannot withdraw more than the balance\")\n        self._balance -= amount",
+        "title": "Assessment 1: Implement a validated `Account` invariant"
+      },
+      {
+        "id": "pyf11-q2",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Why might a class use `@property` with a setter instead of a plain public attribute?",
+        "hints": [
+          "What can code inside a setter do that plain assignment cannot?",
+          "Python has no truly private attributes."
+        ],
+        "explanation": "A property runs a method on read or write while looking like an attribute, so validation can be added without changing callers. It does not hide data from determined code, and plain attributes are perfectly mutable.",
+        "options": [
+          "To run validation or computation on access while keeping the `obj.name` syntax.",
+          "Because plain attributes cannot be changed after the object is created.",
+          "To make the attribute private so that no code can read it.",
+          "Because properties are stored in the class rather than in the instance, which saves memory."
+        ],
+        "correctAnswer": 0,
+        "title": "Assessment 2: Why might a class use `@property` with a setter instead of a plain public attribute"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf11-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement `Inventory`. `Inventory(capacity)` requires a positive integer capacity (`ValueError` otherwise). `add(name, qty)` and `remove(name, qty)` require a positive integer `qty` (`ValueError`). `add` raises `CapacityError` (provided) if the total would exceed capacity. `remove` raises `KeyError` if the item is absent and `ValueError` if it has fewer units than requested; an item reaching zero is removed entirely. `stock(name)` returns the quantity (0 if absent). `total` is a read-only property giving all units. `capacity` is a property whose setter applies the same positive-integer rule and refuses a value below the current total (`ValueError`). `repr` is `Inventory(capacity=10, total=3)`. Instances must be independent.",
+      "hints": [
+        "List every invariant first: capacity positive, total never above capacity, no zero-quantity entries, validation before any change. Which method must check each?",
+        "Validate *before* changing state, so a failed call leaves the object untouched.",
+        "Initialise `self._items` before the `capacity` setter runs, because the setter reads `self.total`."
+      ],
+      "explanation": "A class earns its keep by owning its invariants. Each method validates before mutating, so failures leave the object consistent. The property setter shows how validation can be attached to attribute assignment, and the read-only `total` is a computed property with no setter, which makes assignment raise `AttributeError`.",
+      "starterCode": "class CapacityError(Exception):\n    pass\n\nclass Inventory:\n    pass",
+      "pythonTestHarness": "inv = Inventory(10)\ninv.add(\"bolt\", 3)\ninv.add(\"nut\", 2)\ninv.add(\"bolt\", 2)\nassert inv.stock(\"bolt\") == 5 and inv.stock(\"nut\") == 2 and inv.stock(\"gear\") == 0\nassert inv.total == 7\nassert repr(inv) == \"Inventory(capacity=10, total=7)\", repr(inv)\n\ndef raises(exc, fn, *args):\n    try:\n        fn(*args)\n    except exc:\n        return True\n    except Exception as other:\n        raise AssertionError((\"wrong exception\", type(other).__name__, exc.__name__))\n    return False\n\nassert raises(CapacityError, inv.add, \"gear\", 4)\nassert inv.total == 7, \"a failed add must not change the state\"\nassert raises(ValueError, inv.add, \"gear\", 0)\nassert raises(ValueError, inv.add, \"gear\", -1)\nassert raises(ValueError, inv.add, \"gear\", 1.5)\nassert raises(KeyError, inv.remove, \"gear\", 1)\nassert raises(ValueError, inv.remove, \"nut\", 3)\nassert inv.total == 7\ninv.remove(\"nut\", 2)\nassert inv.stock(\"nut\") == 0 and inv.total == 5\nassert raises(KeyError, inv.remove, \"nut\", 1)\n\nassert raises(AttributeError, setattr, inv, \"total\", 99)\ninv.capacity = 20\nassert inv.capacity == 20\nassert raises(ValueError, setattr, inv, \"capacity\", 4)\nassert inv.capacity == 20\nassert raises(ValueError, setattr, inv, \"capacity\", 0)\nassert raises(ValueError, Inventory, 0)\nassert raises(ValueError, Inventory, -3)\nassert raises(ValueError, Inventory, \"10\")\n\nother = Inventory(5)\nassert other.total == 0 and other.stock(\"bolt\") == 0, \"instances must not share stock\"",
+      "solutionCode": "class CapacityError(Exception):\n    pass\n\nclass Inventory:\n    def __init__(self, capacity):\n        self._items = {}\n        self.capacity = capacity\n\n    @property\n    def capacity(self):\n        return self._capacity\n\n    @capacity.setter\n    def capacity(self, value):\n        if not isinstance(value, int) or value <= 0:\n            raise ValueError(\"capacity must be a positive integer\")\n        if value < self.total:\n            raise ValueError(\"capacity below current stock\")\n        self._capacity = value\n\n    @property\n    def total(self):\n        return sum(self._items.values())\n\n    def stock(self, name):\n        return self._items.get(name, 0)\n\n    def _check_qty(self, qty):\n        if not isinstance(qty, int) or qty <= 0:\n            raise ValueError(\"quantity must be a positive integer\")\n\n    def add(self, name, qty):\n        self._check_qty(qty)\n        if self.total + qty > self._capacity:\n            raise CapacityError(\"capacity exceeded\")\n        self._items[name] = self._items.get(name, 0) + qty\n\n    def remove(self, name, qty):\n        self._check_qty(qty)\n        if name not in self._items:\n            raise KeyError(name)\n        if qty > self._items[name]:\n            raise ValueError(\"not enough stock\")\n        self._items[name] -= qty\n        if self._items[name] == 0:\n            del self._items[name]\n\n    def __repr__(self):\n        return f\"Inventory(capacity={self._capacity}, total={self.total})\"",
+      "timeoutMs": 10000,
+      "title": "Mastery: Implement `Inventory`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

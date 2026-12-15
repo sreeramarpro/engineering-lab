@@ -38,45 +38,9 @@ const SUBJECT_DEFS: SubjectConfig[] = [
     slug: 'programming',
     title: 'Programming',
     description:
-      'Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and pytest work from first principles in Python 3.14.',
+      'Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and testing work from first principles in Python.',
     order: 1,
     bookIds: ['python'],
-  },
-  {
-    id: 'operating-systems',
-    slug: 'operating-systems',
-    title: 'Operating Systems',
-    description:
-      'Understand Linux through WSL2 Ubuntu: filesystem trees, permissions, users, systemd services, environment configuration, and Unix CLI data pipelines.',
-    order: 2,
-    bookIds: ['linux'],
-  },
-  {
-    id: 'version-control',
-    slug: 'version-control',
-    title: 'Version Control',
-    description:
-      'Reason accurately about Git commit DAGs, branching, merging vs. rebasing, conflict resolution, pull request workflows, repository hygiene, and GitHub Actions CI.',
-    order: 3,
-    bookIds: ['git'],
-  },
-  {
-    id: 'computer-networking',
-    slug: 'computer-networking',
-    title: 'Computer Networking',
-    description:
-      'Trace packets from IP/CIDR addressing and TCP/UDP sockets to DNS lookup, HTTP semantics, TLS certificates, firewalls, and reverse proxies.',
-    order: 4,
-    bookIds: ['networking'],
-  },
-  {
-    id: 'computer-science',
-    slug: 'computer-science',
-    title: 'Computer Science',
-    description:
-      'Connect data structures, searching/sorting, recursion, Big-O growth, CPU/RAM/storage architecture, and OS concurrency directly to everyday engineering code.',
-    order: 5,
-    bookIds: ['cs'],
   },
 ];
 

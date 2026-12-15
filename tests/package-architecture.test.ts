@@ -13,8 +13,6 @@ import { CS_LESSONS, WEEKLY_CS_PROBLEMS as SRC_CS_PROBLEMS } from '../src/data/l
 import { GIT_LESSONS } from '../src/data/lessons/git';
 import { LINUX_LESSONS } from '../src/data/lessons/linux';
 import { NETWORKING_LESSONS } from '../src/data/lessons/networking';
-import { PYTHON_FUNDAMENTALS_LESSONS } from '../src/data/lessons/python-fundamentals';
-import { PYTHON_REAL_APPS_LESSONS } from '../src/data/lessons/python-real-apps';
 import {
   ALL_LESSONS as ENGINE_LESSONS,
   BOOKS as ENGINE_BOOKS,
@@ -75,34 +73,25 @@ function getSampleRawPack(): PackManifest {
   return deepClone(BUILTIN_PACK_BUNDLES_RAW[0].pack) as unknown as PackManifest;
 }
 
-test('1. Valid Pack & all 5 Books load cleanly from content/ disk directory', () => {
+test('1. Valid Pack & active Python Book load cleanly from content/ disk directory', () => {
   const packResult = loadPackFromDirectory(PACK_DIR);
   assert.equal(packResult.ok, true, `Expected valid pack, got: ${JSON.stringify(packResult)}`);
   if (!packResult.ok) return;
 
   assert.equal(packResult.bundle.pack.id, 'programming-foundations');
   assert.equal(packResult.bundle.pack.packageVersion, '1.0.0');
-  assert.equal(packResult.bundle.books.length, 5);
+  assert.equal(packResult.bundle.books.length, 1);
   assert.deepEqual(
     packResult.bundle.books.map((b) => b.manifest.id),
-    ['python', 'linux', 'git', 'networking', 'cs']
+    ['python']
   );
 
-  // Also test standalone validation of each of the 5 book directories
-  const bookDirs = [
-    'python-fundamentals',
-    'linux-fundamentals',
-    'git-and-github',
-    'networking-fundamentals',
-    'computer-science-fundamentals',
-  ];
-  for (const dir of bookDirs) {
-    const res = loadBookFromDirectory(path.join(BOOKS_DIR, dir));
-    assert.equal(res.ok, true, `Standalone load failed for ${dir}: ${JSON.stringify(res)}`);
-    if (res.ok) {
-      assert.equal(res.book.qualityReport.lifecycleStatus, 'draft');
-      assert.equal(res.book.qualityReport.pedagogicalVerification, 'pending_human_review');
-    }
+  // Also test standalone validation of active Python book directory
+  const res = loadBookFromDirectory(path.join(BOOKS_DIR, 'python-fundamentals'));
+  assert.equal(res.ok, true, `Standalone load failed for python-fundamentals: ${JSON.stringify(res)}`);
+  if (res.ok) {
+    assert.equal(res.book.qualityReport.lifecycleStatus, 'draft');
+    assert.equal(res.book.qualityReport.pedagogicalVerification, 'pending_human_review');
   }
 });
 
@@ -169,9 +158,9 @@ test('4. Duplicate IDs (book, chapter, exercise, learning objective) are rejecte
   }
 
   // Duplicate chapter ID inside book
-  const rawBook = getSampleRawBook(2); // git (5 chapters)
+  const rawBook = getSampleRawBook(0); // python (21 chapters)
   const dupCh = deepClone(rawBook.chapters[0]);
-  dupCh.order = 6;
+  dupCh.order = rawBook.chapters.length + 1;
   rawBook.chapters.push(dupCh);
   rawBook.manifest.modules[0].chapterIds.push(dupCh.id);
   const chDupRes = validateBookPackage(rawBook);
@@ -181,7 +170,7 @@ test('4. Duplicate IDs (book, chapter, exercise, learning objective) are rejecte
   }
 
   // Duplicate exercise ID inside chapter
-  const rawBookEx = getSampleRawBook(2);
+  const rawBookEx = getSampleRawBook(0);
   rawBookEx.chapters[1].practice[0].id = rawBookEx.chapters[0].practice[0].id;
   const exDupRes = validateBookPackage(rawBookEx);
   assert.equal(exDupRes.ok, false);
@@ -191,7 +180,7 @@ test('4. Duplicate IDs (book, chapter, exercise, learning objective) are rejecte
 });
 
 test('5. Invalid chapter references and orphan chapters fail validation', () => {
-  const rawBook = getSampleRawBook(2);
+  const rawBook = getSampleRawBook(0);
   rawBook.manifest.modules[0].chapterIds.push('nonexistent-chapter-999');
   const modRefRes = validateBookPackage(rawBook);
   assert.equal(modRefRes.ok, false);
@@ -210,7 +199,7 @@ test('5. Invalid chapter references and orphan chapters fail validation', () => 
 });
 
 test('6. Broken prerequisite references & broken learning objective assessment links fail', () => {
-  const rawBook = getSampleRawBook(2);
+  const rawBook = getSampleRawBook(0);
   rawBook.chapters[0].prerequisites.push('totally-nonexistent-prereq');
   const preRes = validateBookPackage(rawBook);
   assert.equal(preRes.ok, false);
@@ -218,7 +207,7 @@ test('6. Broken prerequisite references & broken learning objective assessment l
     assert.ok(preRes.issues.some((i) => i.code === 'BROKEN_PREREQUISITE'));
   }
 
-  const rawBookObj = getSampleRawBook(2);
+  const rawBookObj = getSampleRawBook(0);
   rawBookObj.chapters[0].learningObjectives[0].assessedBy.push('missing-exercise-id');
   const objRes = validateBookPackage(rawBookObj);
   assert.equal(objRes.ok, false);
@@ -259,16 +248,16 @@ test('7. Missing assets on disk and unsafe absolute/traversal/URL asset paths ar
 });
 
 test('8. Curriculum ordering errors (gaps, duplicate order, prerequisite ordering) are rejected', () => {
-  const rawBookGap = getSampleRawBook(2);
-  rawBookGap.chapters[4].order = 9;
+  const rawBookGap = getSampleRawBook(0);
+  rawBookGap.chapters[4].order = 99;
   const gapRes = validateBookPackage(rawBookGap);
   assert.equal(gapRes.ok, false);
   if (!gapRes.ok) {
     assert.ok(gapRes.issues.some((i) => i.code === 'ORDER_INVALID'));
   }
 
-  // Prerequisite chapter ordered AFTER dependent chapter in same week
-  const rawBookPrereqOrder = getSampleRawBook(2);
+  // Prerequisite chapter ordered AFTER dependent chapter
+  const rawBookPrereqOrder = getSampleRawBook(0);
   // In git, git-02 (week 4, order 2) depends on git-01 (week 3, order 1).
   // Reverse: make git-01 depend on git-02
   rawBookPrereqOrder.chapters[0].prerequisites = [rawBookPrereqOrder.chapters[1].id];
@@ -282,10 +271,7 @@ test('8. Curriculum ordering errors (gaps, duplicate order, prerequisite orderin
 test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse work without duplication', () => {
   // Missing referenced book in bundle
   const rawPack = getSampleRawPack();
-  const resMissingBook = validatePackBundle(
-    rawPack,
-    deepClone(BUILTIN_PACK_BUNDLES_RAW[0].books.slice(0, 4))
-  );
+  const resMissingBook = validatePackBundle(rawPack, []);
   assert.equal(resMissingBook.ok, false);
   if (!resMissingBook.ok) {
     assert.ok(resMissingBook.issues.some((i) => i.code === 'MISSING_BOOK'));
@@ -306,15 +292,15 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
   try {
     const devopsPackDir = path.join(tmpRoot, 'devops-foundations');
     fs.mkdirSync(devopsPackDir, { recursive: true });
-    const rel = (dirName: string) =>
-      path.relative(devopsPackDir, path.join(BOOKS_DIR, dirName)).split(path.sep).join('/');
+    const rel = (subPath: string) =>
+      path.relative(devopsPackDir, path.join(ROOT, 'content', subPath)).split(path.sep).join('/');
 
     const devopsPack = {
       schemaVersion: '1.0.0',
       id: 'devops-foundations',
       slug: 'devops-foundations',
       title: 'DevOps & Automation Foundations Pack',
-      description: 'Reuses canonical books from content/books without duplicating book directories.',
+      description: 'Reuses canonical books without duplicating book directories.',
       packageVersion: '1.0.0',
       lifecycleStatus: 'draft',
       authors: [{ name: 'Engineering Lab Authoring' }],
@@ -324,7 +310,7 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
         {
           bookId: 'linux',
           slug: 'linux-fundamentals',
-          path: rel('linux-fundamentals'),
+          path: rel('archive/linux-fundamentals'),
           versionConstraint: '^1.0.0',
           required: true,
           order: 1,
@@ -332,26 +318,10 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
         {
           bookId: 'python',
           slug: 'python-programming',
-          path: rel('python-fundamentals'),
+          path: rel('books/python-fundamentals'),
           versionConstraint: '^1.0.0',
           required: true,
           order: 2,
-        },
-        {
-          bookId: 'networking',
-          slug: 'networking-fundamentals',
-          path: rel('networking-fundamentals'),
-          versionConstraint: '^1.0.0',
-          required: true,
-          order: 3,
-        },
-        {
-          bookId: 'cs',
-          slug: 'computer-science-fundamentals',
-          path: rel('computer-science-fundamentals'),
-          versionConstraint: '^1.0.0',
-          required: true,
-          order: 4,
         },
       ],
       learningPath: [
@@ -359,7 +329,7 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
           week: 1,
           title: 'Linux, Python & Systems Foundations',
           focus: 'POSIX environment and automation',
-          lessonIds: ['linux-01-wsl2-ubuntu', 'py-01-variables-types'],
+          lessonIds: ['linux-01-wsl2-ubuntu', 'pyf-01-programs-and-interpreter'],
           csTopicNote: 'Systems and memory fundamentals',
         },
       ],
@@ -383,8 +353,8 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
     const multiEngine = createCurriculumEngine([progRes.bundle, devopsDiskRes.bundle]);
     assert.equal(multiEngine.packs.length, 2);
     // Shared books appear ONCE cleanly without duplicate chapters or courses!
-    assert.equal(multiEngine.books.length, 5);
-    assert.equal(multiEngine.lessons.length, 45);
+    assert.equal(multiEngine.books.length, 2);
+    assert.equal(multiEngine.lessons.length, 27);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -494,19 +464,42 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
     ...CS_LESSONS,
   ];
   const LEGACY_PYTHON_IDS = [
-    ...PYTHON_FUNDAMENTALS_LESSONS,
-    ...PYTHON_REAL_APPS_LESSONS,
-  ].map((l) => l.id);
+    'pyf-01-programs-and-interpreter',
+    'pyf-02-values-types-expressions',
+    'pyf-03-names-objects-memory',
+    'pyf-04-control-flow',
+    'pyf-05-functions-call-stack',
+    'pyf-06-sequences',
+    'pyf-07-dicts-and-sets',
+    'pyf-08-scope-closures-first-class',
+    'pyf-09-exceptions-context-managers',
+    'pyf-10-iterators-generators',
+    'pyf-11-classes-instances',
+    'pyf-12-inheritance-data-model',
+    'pyf-13-modules-imports-packages',
+    'pyf-14-text-bytes-encodings',
+    'pyf-15-files-filesystem',
+    'pyf-16-json-csv',
+    'pyf-17-testing',
+    'pyf-18-debugging-logging',
+    'pyf-19-command-line-programs',
+    'pyf-20-environments-project-layout',
+    'pyf-21-http-web-apis',
+  ];
 
   assert.equal(ENGINE_PACKS.length, 1);
-  assert.equal(ENGINE_BOOKS.length, 5);
-  assert.equal(ENGINE_COURSES.length, SRC_COURSES.length);
-  assert.equal(ENGINE_LESSONS.length, 21 + SRC_NON_PYTHON.length);
-  assert.equal(ENGINE_CS_PROBLEMS.length, SRC_CS_PROBLEMS.length);
+  assert.equal(ENGINE_BOOKS.length, 1);
+  assert.equal(ENGINE_COURSES.length, 1);
+  assert.equal(ENGINE_LESSONS.length, 21);
+  assert.equal(ENGINE_CS_PROBLEMS.length, 0);
   assert.equal(ENGINE_CAPSTONE.length, SRC_CAPSTONE.length);
-  assert.deepEqual(ENGINE_WEEKS, SRC_WEEKS);
+  assert.equal(ENGINE_WEEKS.length, 6);
+  void SRC_NON_PYTHON;
+  void SRC_COURSES;
+  void SRC_CS_PROBLEMS;
+  void SRC_WEEKS;
 
-  // All 12 legacy Python IDs remain intact inside the 21-chapter Python Fundamentals 2.0.0 book
+  // All 21 Python Engineering Edition chapters mount cleanly under course 'python'
   for (const pyId of LEGACY_PYTHON_IDS) {
     const pyEng = ENGINE_LESSONS.find((l) => l.id === pyId);
     assert.ok(pyEng, `Missing preserved legacy Python lesson ${pyId}`);
@@ -514,23 +507,11 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
   }
   assert.ok(ENGINE_GLOSSARY.length >= SRC_GLOSSARY.length);
 
-  // Verify every non-Python migrated lesson preserves exact educational content, exercises, harnesses, and order
-  for (const src of SRC_NON_PYTHON) {
-    const eng = ENGINE_LESSONS.find((l) => l.id === src.id);
-    assert.ok(eng, `Missing migrated lesson ${src.id}`);
-    assert.equal(eng.courseId, src.courseId);
-    assert.equal(eng.order, src.order);
-    assert.equal(eng.week, src.week);
-    assert.equal(eng.title, src.title);
-    assert.deepEqual(eng.objectives, src.objectives);
-    assert.deepEqual(eng.explanation, src.explanation);
-    assert.deepEqual(eng.internals, src.internals);
-    assert.deepEqual(eng.visualization, src.visualization);
-    assert.deepEqual(eng.experiment, src.experiment);
-    assert.deepEqual(eng.practice, src.practice);
-    assert.deepEqual(eng.practicalApplication, src.practicalApplication);
-    assert.deepEqual(eng.assessment, src.assessment);
-  }
+  // Confirm offline books (linux, git, networking, cs) are NOT mounted in the active engine
+  assert.equal(
+    ENGINE_BOOKS.some((b) => b.manifest.id !== 'python'),
+    false
+  );
 
   // Verify learner state loader works without losing existing v1/v2 lesson progress keys
   const recovery = loadLearnerStateWithRecovery();

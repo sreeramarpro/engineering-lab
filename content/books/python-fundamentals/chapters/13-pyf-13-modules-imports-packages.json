@@ -1,0 +1,1288 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-13-modules-imports-packages",
+  "slug": "modules-imports-packages",
+  "bookId": "python",
+  "moduleId": "pyf-m4-modules-data",
+  "moduleTitle": "Modules and Data Exchange",
+  "order": 13,
+  "week": 9,
+  "title": "Modules, Imports, and Packages",
+  "shortDescription": "Modules as executed-once objects, the import steps (find, load, cache, bind), from-import binding, __main__, packages and relative imports, circular imports and shadowing.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-03-names-objects-memory",
+    "pyf-05-functions-call-stack",
+    "pyf-09-exceptions-context-managers"
+  ],
+  "prerequisiteConcepts": [
+    "Names and objects (Chapter 3)",
+    "Functions and frames (Chapter 5)",
+    "Exceptions (Chapter 9)"
+  ],
+  "relatedChapters": [
+    "pyf-17-testing",
+    "pyf-18-debugging-logging",
+    "pyf-19-command-line-programs",
+    "pyf-20-environments-project-layout"
+  ],
+  "keywords": [
+    "module",
+    "import",
+    "sys.modules",
+    "sys.path",
+    "package",
+    "__init__.py",
+    "__name__",
+    "__main__",
+    "relative import",
+    "circular import",
+    "namespace"
+  ],
+  "objectives": [
+    "Describe an import as: check sys.modules, find the module, create and cache a module object, execute it, and bind a name.",
+    "Diagnose from-import staleness, circular imports and standard-library shadowing.",
+    "Build a package with relative imports and a correct __main__ guard.",
+    "Compare project structures for coupling and import-time hazards."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf13-obj-1",
+      "statement": "Describe an import as: check sys.modules, find the module, create and cache a module object, execute it, and bind a name.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf13-p1",
+        "pyf13-p3"
+      ]
+    },
+    {
+      "id": "pyf13-obj-2",
+      "statement": "Diagnose from-import staleness, circular imports and standard-library shadowing.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf13-p2",
+        "pyf13-q1",
+        "pyf13-mastery"
+      ]
+    },
+    {
+      "id": "pyf13-obj-3",
+      "statement": "Build a package with relative imports and a correct __main__ guard.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf13-p1",
+        "pyf13-q2"
+      ]
+    },
+    {
+      "id": "pyf13-obj-4",
+      "statement": "Compare project structures for coupling and import-time hazards.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf13-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-13-modules-imports-packages",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A service that will not start",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "After a refactoring, a service fails at startup with "
+        },
+        {
+          "type": "code",
+          "text": "ImportError: cannot import name 'Customer' from partially initialized module 'orders' (most likely due to a circular import)"
+        },
+        {
+          "type": "text",
+          "text": ". Another day someone saves a helper as "
+        },
+        {
+          "type": "code",
+          "text": "random.py"
+        },
+        {
+          "type": "text",
+          "text": " next to their script, and every use of the standard "
+        },
+        {
+          "type": "code",
+          "text": "random"
+        },
+        {
+          "type": "text",
+          "text": " module breaks. These are not mysteries; they are direct consequences of how an import works. Once you know the steps, you can predict both."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A module is an object made by running a file",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "module"
+        },
+        {
+          "type": "text",
+          "text": " is an object whose attributes are the names defined when a Python file runs. For a module not yet imported, the conceptual sequence is: check "
+        },
+        {
+          "type": "code",
+          "text": "sys.modules"
+        },
+        {
+          "type": "text",
+          "text": "; on a miss, find the module using "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": "; create a module object and insert it into "
+        },
+        {
+          "type": "code",
+          "text": "sys.modules"
+        },
+        {
+          "type": "text",
+          "text": "; execute the module's code; then bind the requested name in the importing code. Because of the cache, the file is executed only the first time, however many places import it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\n(root / \"greeter.py\").write_text('print(\"greeter is being executed\")\\nMESSAGE = \"hi\"\\n')\n\nimport greeter\nimport greeter\nprint(greeter.MESSAGE, \"greeter\" in sys.modules, greeter.__name__)\nprint(sorted(k for k in vars(greeter) if not k.startswith(\"__\")))",
+      "title": "Executed once, cached, namespace is a dict",
+      "caption": "The example writes a module file into a temporary directory and puts that directory first on `sys.path`, so the import machinery can find it. In the browser, this directory exists only in the sandbox's memory.",
+      "section": "B",
+      "expectedOutput": "greeter is being executed\nhi True greeter\n['MESSAGE']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "import versus from-import",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "import m"
+        },
+        {
+          "type": "text",
+          "text": " binds the "
+        },
+        {
+          "type": "italic",
+          "text": "module"
+        },
+        {
+          "type": "text",
+          "text": " to the name "
+        },
+        {
+          "type": "code",
+          "text": "m"
+        },
+        {
+          "type": "text",
+          "text": "; you then reach its contents as "
+        },
+        {
+          "type": "code",
+          "text": "m.name"
+        },
+        {
+          "type": "text",
+          "text": ", always looking in the module's current namespace. "
+        },
+        {
+          "type": "code",
+          "text": "from m import name"
+        },
+        {
+          "type": "text",
+          "text": " does not copy the underlying object. It binds the local name "
+        },
+        {
+          "type": "code",
+          "text": "name"
+        },
+        {
+          "type": "text",
+          "text": " in "
+        },
+        {
+          "type": "italic",
+          "text": "your"
+        },
+        {
+          "type": "text",
+          "text": " namespace to the object that "
+        },
+        {
+          "type": "code",
+          "text": "m.name"
+        },
+        {
+          "type": "text",
+          "text": " refers to right now. If "
+        },
+        {
+          "type": "code",
+          "text": "m.name"
+        },
+        {
+          "type": "text",
+          "text": " is later rebound to a different object, your name still refers to the old one."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\n(root / \"counter.py\").write_text(\"value = 1\\n\")\n\nfrom counter import value\nimport counter\ncounter.value = 99\nprint(value, counter.value)",
+      "title": "from-import binds a snapshot of the reference",
+      "caption": "This is the same name-binding rule as Chapter 3: two names, one of which was later rebound.",
+      "section": "B",
+      "expectedOutput": "1 99"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A third form, "
+        },
+        {
+          "type": "code",
+          "text": "import m as alias"
+        },
+        {
+          "type": "text",
+          "text": " (or "
+        },
+        {
+          "type": "code",
+          "text": "from m import name as other"
+        },
+        {
+          "type": "text",
+          "text": "), only chooses the local name. Avoid "
+        },
+        {
+          "type": "code",
+          "text": "from m import *"
+        },
+        {
+          "type": "text",
+          "text": ": it hides where names come from and can overwrite your own."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "__name__ and the script guard",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every module has a "
+        },
+        {
+          "type": "code",
+          "text": "__name__"
+        },
+        {
+          "type": "text",
+          "text": ". For an imported module it is the module's import name. For the file you run directly ("
+        },
+        {
+          "type": "code",
+          "text": "python tool.py"
+        },
+        {
+          "type": "text",
+          "text": "), it is the string "
+        },
+        {
+          "type": "code",
+          "text": "\"__main__\""
+        },
+        {
+          "type": "text",
+          "text": ". The idiom "
+        },
+        {
+          "type": "code",
+          "text": "if __name__ == \"__main__\":"
+        },
+        {
+          "type": "text",
+          "text": " therefore means 'run this part only when the file is run as a program, not when it is imported'. It lets one file be both a reusable module and a script."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\nimport runpy\npath = root / \"tool.py\"\npath.write_text(\n    'print(\"module name is\", __name__)\\n'\n    'def main():\\n'\n    '    print(\"running main\")\\n'\n    'if __name__ == \"__main__\":\\n'\n    '    main()\\n')\n\nimport tool                                    # imported: guard is false\nprint(\"--- now run as a script ---\")\nrunpy.run_path(str(path), run_name=\"__main__\")   # like: python tool.py",
+      "title": "The same file, two roles",
+      "section": "B",
+      "expectedOutput": "module name is tool\n--- now run as a script ---\nmodule name is __main__\nrunning main"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Packages and relative imports",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "package"
+        },
+        {
+          "type": "text",
+          "text": " is a module that contains other modules. A regular package commonly contains an "
+        },
+        {
+          "type": "code",
+          "text": "__init__.py"
+        },
+        {
+          "type": "text",
+          "text": " file. That file is typical for regular packages, not a universal requirement: namespace packages can exist as directories of modules without an __init__.py file. Inside a package, a "
+        },
+        {
+          "type": "italic",
+          "text": "relative import"
+        },
+        {
+          "type": "text",
+          "text": " names a sibling without repeating the package name: "
+        },
+        {
+          "type": "code",
+          "text": "from .shapes import area"
+        },
+        {
+          "type": "text",
+          "text": " means 'from the module "
+        },
+        {
+          "type": "code",
+          "text": "shapes"
+        },
+        {
+          "type": "text",
+          "text": " in my own package'. The package's "
+        },
+        {
+          "type": "code",
+          "text": "__init__.py"
+        },
+        {
+          "type": "text",
+          "text": " runs on first import of the package and often re-exports the public names."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\npkg = root / \"geometry\"\npkg.mkdir()\n(pkg / \"__init__.py\").write_text(\"from .shapes import area\\n\")\n(pkg / \"shapes.py\").write_text(\"def area(w, h):\\n    return w * h\\n\")\n\nimport geometry\nprint(geometry.area(2, 3), geometry.__name__, geometry.shapes.__name__)",
+      "title": "A tiny package",
+      "section": "B",
+      "expectedOutput": "6 geometry geometry.shapes"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Which file wins: sys.path order",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": " is searched front to back, and the first match wins. The first entry is normally the directory of the script you ran (or the current directory for "
+        },
+        {
+          "type": "code",
+          "text": "python -m"
+        },
+        {
+          "type": "text",
+          "text": "). That is why a file named "
+        },
+        {
+          "type": "code",
+          "text": "random.py"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "json.py"
+        },
+        {
+          "type": "text",
+          "text": " in your project shadows the standard library: your directory comes before the standard library's. It is also how virtual environments (Chapter 20) take priority over system packages."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nfirst = pathlib.Path(tempfile.mkdtemp())\nsecond = pathlib.Path(tempfile.mkdtemp())\n(first / \"settings.py\").write_text('NAME = \"from the first directory\"\\n')\n(second / \"settings.py\").write_text('NAME = \"from the second directory\"\\n')\nsys.path[:0] = [str(first), str(second)]\n\nimport settings\nprint(settings.NAME)",
+      "title": "First match wins",
+      "section": "B",
+      "expectedOutput": "from the first directory"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Circular imports",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Suppose module "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " imports from "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": " at its top, and "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": " imports from "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": ". Importing "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " starts running "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": ", which pauses at its first import line to load "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": " runs, reaches its import of "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": ", finds the half-finished "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " in "
+        },
+        {
+          "type": "code",
+          "text": "sys.modules"
+        },
+        {
+          "type": "text",
+          "text": ", and asks it for a name that has not been defined yet. The error says 'partially initialized module'."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\n(root / \"orders.py\").write_text(\n    \"from customers import Customer\\n\"\n    \"class Order:\\n\"\n    \"    pass\\n\")\n(root / \"customers.py\").write_text(\n    \"from orders import Order\\n\"\n    \"class Customer:\\n\"\n    \"    pass\\n\")\n\nimport orders",
+      "title": "A circular import",
+      "section": "B",
+      "expectedOutput": "ImportError: cannot import name 'Order' from partially initialized module 'orders' (most likely due to a circular import)"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The fixes are structural. Best: remove the cycle by moving the shared pieces into a third module that both import. Acceptable: import inside the function that needs it, which delays the import until the call (when both modules are fully loaded). Last resort: use "
+        },
+        {
+          "type": "code",
+          "text": "import module"
+        },
+        {
+          "type": "text",
+          "text": " rather than "
+        },
+        {
+          "type": "code",
+          "text": "from module import name"
+        },
+        {
+          "type": "text",
+          "text": ", and use the attribute later."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\n\n(root / \"orders.py\").write_text(\n    \"class Order:\\n\"\n    \"    def __init__(self, customer):\\n\"\n    \"        self.customer = customer\\n\")\n(root / \"customers.py\").write_text(\n    \"class Customer:\\n\"\n    \"    def place(self):\\n\"\n    \"        from orders import Order   # deferred import: runs at call time\\n\"\n    \"        return Order(self)\\n\")\n\nimport customers\nc = customers.Customer()\nprint(c.place().customer is c)",
+      "title": "Breaking the cycle with a deferred import",
+      "section": "B",
+      "expectedOutput": "True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Habits that keep imports healthy",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "Do not do real work (network calls, file writes, starting threads) at import time. Define functions and classes; run them from a "
+          },
+          {
+            "type": "code",
+            "text": "main"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Name your own files so they cannot shadow the standard library ("
+          },
+          {
+            "type": "code",
+            "text": "random.py"
+          },
+          {
+            "type": "text",
+            "text": ", "
+          },
+          {
+            "type": "code",
+            "text": "json.py"
+          },
+          {
+            "type": "text",
+            "text": ", "
+          },
+          {
+            "type": "code",
+            "text": "email.py"
+          },
+          {
+            "type": "text",
+            "text": ", "
+          },
+          {
+            "type": "code",
+            "text": "test.py"
+          },
+          {
+            "type": "text",
+            "text": ")."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Prefer absolute imports from the top of a package for clarity; use relative imports only for tight siblings."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Keep the dependency graph acyclic: lower-level modules never import higher-level ones."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Run a package module with "
+          },
+          {
+            "type": "code",
+            "text": "python -m package.module"
+          },
+          {
+            "type": "text",
+            "text": " from the project root, so that "
+          },
+          {
+            "type": "code",
+            "text": "sys.path"
+          },
+          {
+            "type": "text",
+            "text": " starts at the right place."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Inside the import system",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When Python executes "
+        },
+        {
+          "type": "code",
+          "text": "import x"
+        },
+        {
+          "type": "text",
+          "text": ", it first looks in "
+        },
+        {
+          "type": "code",
+          "text": "sys.modules"
+        },
+        {
+          "type": "text",
+          "text": ". If the name is there, the cached object is returned immediately. Otherwise it asks each "
+        },
+        {
+          "type": "italic",
+          "text": "finder"
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "code",
+          "text": "sys.meta_path"
+        },
+        {
+          "type": "text",
+          "text": " whether it can locate "
+        },
+        {
+          "type": "code",
+          "text": "x"
+        },
+        {
+          "type": "text",
+          "text": "; the standard path finder searches the entries of "
+        },
+        {
+          "type": "code",
+          "text": "sys.path"
+        },
+        {
+          "type": "text",
+          "text": ". A "
+        },
+        {
+          "type": "italic",
+          "text": "loader"
+        },
+        {
+          "type": "text",
+          "text": " then creates the module object, and the module's code is executed with the module's "
+        },
+        {
+          "type": "code",
+          "text": "__dict__"
+        },
+        {
+          "type": "text",
+          "text": " as its global namespace. The module is placed in "
+        },
+        {
+          "type": "code",
+          "text": "sys.modules"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "bold",
+          "text": "before"
+        },
+        {
+          "type": "text",
+          "text": " its code runs, which is precisely why a cyclic import sees a half-initialised module rather than recursing forever. For imported "
+        },
+        {
+          "type": "code",
+          "text": ".py"
+        },
+        {
+          "type": "text",
+          "text": " files CPython also caches compiled bytecode in "
+        },
+        {
+          "type": "code",
+          "text": "__pycache__"
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 1). Released Python 3.15 implements PEP 810's explicit "
+        },
+        {
+          "type": "code",
+          "text": "lazy import"
+        },
+        {
+          "type": "text",
+          "text": " syntax that defers loading until first use; the model above remains the foundation."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Application structure (which layer may import which), plugin loading, test discovery, startup time and the notorious 'works from the IDE, fails from the command line' are all import-system topics. Diagnosing them is a matter of asking three questions: "
+        },
+        {
+          "type": "italic",
+          "text": "which file did Python actually load"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "module.__file__"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "italic",
+          "text": "what is `sys.path`"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "italic",
+          "text": "is this module being imported or run as `__main__`"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-import-lab",
+      "title": "Import lab",
+      "description": "A diagram of sys.path entries, the sys.modules cache and a module being created, with the current step highlighted.",
+      "whatYouAreSeeing": "Step through an import: cache check, search along sys.path, execute, bind. Flip to a circular example to see the half-initialised module appear in the cache.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "After a refactoring, a service fails at startup with ImportError: cannot import name 'Customer' from partially initialized module 'orders' (most likely due to a circular import). Another day someone saves a helper as random.py next to their script, and every use of the standard random module breaks. These are not mysteries; they are direct consequences of how an import works. Once you know the steps, you can predict both.",
+      "A module is an object whose attributes are the names defined when a Python file runs. For a module not yet imported, the conceptual sequence is: check sys.modules; locate the module; create a module object and insert it into sys.modules; execute its code; and bind the requested name in the importing code. The module is visible in sys.modules before execution, which matters for circular imports.",
+      "import m binds the module to the name m; you then reach its contents as m.name, always looking in the module's current namespace. from m import name does not copy the underlying object. It binds a local name to the object currently referenced by m.name. If m.name is later rebound to a different object, the already imported local name is not automatically rebound."
+    ],
+    "whyItExists": "No real program fits in one file. Modules let you split code into units that can be reused, tested and understood separately, and the import system is how those units find each other.",
+    "problemItSolves": "Without a clear model, imports cause some of the most confusing errors in Python: modules that run twice, names that are 'not defined' only sometimes, and programs that fail on startup with a circular-import error.",
+    "definitions": [
+      {
+        "term": "module",
+        "definition": "A Python file loaded as an object whose attributes are the names defined by running the file."
+      },
+      {
+        "term": "namespace",
+        "definition": "A mapping from names to objects; a module's namespace is its __dict__."
+      },
+      {
+        "term": "package",
+        "definition": "A module that contains other modules. Regular packages commonly have an __init__.py file; namespace packages can exist without one."
+      },
+      {
+        "term": "sys.modules",
+        "definition": "A dict of every module imported so far, keyed by name. It is the import cache."
+      },
+      {
+        "term": "sys.path",
+        "definition": "The list of locations Python searches, in order, for modules to import."
+      },
+      {
+        "term": "circular import",
+        "definition": "Modules that import each other, directly or indirectly, so one is used before its body has finished running."
+      },
+      {
+        "term": "import-time side effect",
+        "definition": "Work a module does when it is first imported (printing, opening files, starting threads), as opposed to when its functions are called."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "import x runs the file every time.",
+        "reality": "A module's code runs once, on first import. Later imports return the cached module object from sys.modules."
+      },
+      {
+        "myth": "from m import name gives a live link to m.name.",
+        "reality": "It binds a local name to the object currently referenced by m.name. Rebinding m.name later does not automatically rebind the local name."
+      },
+      {
+        "myth": "A directory of .py files is a package.",
+        "reality": "Regular packages commonly have __init__.py, while namespace packages can span directories without it. __init__.py is not a universal package requirement."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Keeps a layered package (models, services, api) in which each layer imports only the layers below it, avoiding startup cycles.",
+      "Test engineer: Needs tests to import the code under test the same way production does; running `python -m pytest` from the root versus a different directory can change what is importable.",
+      "Platform engineer: Investigates slow service startup with `python -X importtime`, finding a module that connects to a database at import time."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Check the cache",
+        "detail": "The module name is looked up in sys.modules; a hit returns the existing object.",
+        "step": 1
+      },
+      {
+        "title": "Find",
+        "detail": "On a miss, finders search (for the usual finder: each sys.path entry in order) for a file or directory matching the name.",
+        "step": 2
+      },
+      {
+        "title": "Create and cache",
+        "detail": "A new module object is created and placed into sys.modules before any of its code runs.",
+        "step": 3
+      },
+      {
+        "title": "Execute",
+        "detail": "The module's code runs once, with the module namespace as globals; names defined become attributes.",
+        "step": 4
+      },
+      {
+        "title": "Bind",
+        "detail": "The importing code binds a name to the module (import) or to selected attributes (from-import).",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The one-time execution, the module cache and from-import binding semantics are language behaviour. The details of finders and loaders, the __pycache__ layout and the specific ordering of sys.path entries are CPython specifics. Namespace packages (directories without __init__.py) are supported but are a refinement most projects do not need. PEP 810 is implemented in released Python 3.15 as explicit lazy imports; code in this book does not use it because the target runtime is Python 3.12/Pyodide.",
+    "memoryOrStateNote": "The module cache, sys.modules, is global process state. A module is shared by every importer, so mutable module-level objects are effectively global variables: changes made through one import are visible to all.",
+    "summary": "The internal mechanism progresses through Check the cache -> Find -> Create and cache -> Execute -> Bind."
+  },
+  "visualization": {
+    "id": "pyf-viz-import-lab",
+    "title": "Import lab",
+    "description": "A diagram of sys.path entries, the sys.modules cache and a module being created, with the current step highlighted.",
+    "whatYouAreSeeing": "Step through an import: cache check, search along sys.path, execute, bind. Flip to a circular example to see the half-initialised module appear in the cache."
+  },
+  "assets": [
+    {
+      "id": "pyf13-diagram",
+      "relativePath": "assets/pyf-13-modules-imports-packages.svg",
+      "altText": "An import checks the cache, finds the file, creates and caches the module, executes its body, and binds a name.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Modules, Imports, and Packages diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Import lab",
+    "instructions": "Run the starter. It writes two small modules into a temporary directory (in the browser's memory) and imports them. Predict the order of messages and the final line, then try the tweaks.",
+    "runtime": "pyodide",
+    "starterCode": "import sys, tempfile, pathlib, shutil\n\n_LAB_TEMP_PATHS = globals().setdefault(\"_LAB_TEMP_PATHS\", [])\nfor old_root in list(_LAB_TEMP_PATHS):\n    old_text = str(old_root)\n    sys.path[:] = [entry for entry in sys.path if entry != old_text]\n    for name in (\"lab_config\", \"lab_app\"):\n        sys.modules.pop(name, None)\n_LAB_TEMP_PATHS.clear()\n\nroot = pathlib.Path(tempfile.mkdtemp())\n_LAB_TEMP_PATHS.append(root)\nsys.path.insert(0, str(root))\nfor name in (\"lab_config\", \"lab_app\"):\n    sys.modules.pop(name, None)\n\n(root / \"lab_config.py\").write_text('print(\"  executing lab_config\")\\nlevel = 1\\n')\n(root / \"lab_app.py\").write_text(\n    'print(\"  executing lab_app\")\\n'\n    'import lab_config\\n'\n    'from lab_config import level\\n'\n    'def show():\\n'\n    '    return lab_config.level, level\\n')\n\nprint(\"importing lab_app\")\nimport lab_app\nprint(\"importing lab_app again\")\nimport lab_app\nimport lab_config\nlab_config.level = 2\nprint(\"show() ->\", lab_app.show())\nprint(\"cached:\", \"lab_app\" in sys.modules, \"lab_config\" in sys.modules)\n\nfor name in (\"lab_config\", \"lab_app\"):\n    sys.modules.pop(name, None)\nsys.path[:] = [entry for entry in sys.path if entry != str(root)]\nshutil.rmtree(root, ignore_errors=True)\n_LAB_TEMP_PATHS.clear()",
+    "suggestedTweaks": [
+      "Add `print(lab_app.__file__)` at the end. Which directory does it come from, and why is that directory first on `sys.path`?",
+      "Delete `sys.modules['lab_app']` and import it again. Which messages appear, and which do not? What does that show about the cache?",
+      "Make `lab_config.py` import `lab_app` at its top (`import lab_app`) and rerun after clearing both modules. What happens, and which of the two fixes from this chapter would you apply?"
+    ],
+    "whyItHappens": "The first `import lab_app` executes `lab_app`, which executes `lab_config`; the second finds the cached module and prints nothing. `show()` returns `(2, 1)`: `lab_config.level` is read live, while the from-imported `level` still refers to the old object. Removing a cache entry forces re-execution of that file only. A cycle makes one module use a name from a module that is still running.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_13_imports.py",
+      "terminalCommands": [
+        "python exp_13_imports.py",
+        "python -X importtime -c \"import json\"",
+        "python -c \"import sys; print(sys.path[:3])\""
+      ],
+      "comparisonNote": "Locally, create real files in a project folder (for example `shop/__init__.py` and `shop/main.py`) and compare `python shop/main.py` with `python -m shop.main` run from the folder above: the first puts `shop/` on `sys.path`, the second puts the project root there. In the browser all files live in a temporary in-memory directory that disappears on reload."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf13-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print? (It writes a module file, then imports it in three ways.)",
+      "hints": [
+        "How many times does the body of `m.py` run?",
+        "`items` and `m.items` are two names for what object?"
+      ],
+      "explanation": "The module body runs once on first import; the later imports are cache hits. `from m import items` binds a second name to the same list, so appending through it is visible through `m.items`, and `import m as again` just gives another name to the cached module.",
+      "codeSnippet": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\n(root / \"m.py\").write_text('print(\"loading m\")\\nitems = []\\n')\nsys.path.insert(0, str(root))\nimport m\nfrom m import items\nimport m as again\nitems.append(1)\nprint(m.items, again is m)",
+      "options": [
+        "loading m\n[1] True",
+        "loading m\nloading m\nloading m\n[1] True",
+        "loading m\n[] True",
+        "loading m\n[1] False"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf13-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "The two modules below import names from each other at the top, which fails with a circular import. Change the *source of `customers.py`* (the text written in the starter) so that the import of `Order` happens inside `place`. The module `orders.py` must stay as it is.",
+      "hints": [
+        "Trace what happens when `orders` is imported first: which module is half-finished when the second import line runs?",
+        "A function body does not run at import time. What does that suggest about where to put an import that only the function needs?",
+        "Move `from orders import Order` from the top of `customers.py` into the body of `place`."
+      ],
+      "explanation": "At import time `orders` pauses on its first line to import `customers`, which asks the half-finished `orders` for `Order`, which is not defined yet. Moving the import into `place` delays it until the method is called, when both modules are complete.",
+      "starterCode": "import sys, tempfile, pathlib\n_CYCLE_TEMP_PATHS = globals().setdefault(\"_CYCLE_TEMP_PATHS\", [])\nfor old_root in list(_CYCLE_TEMP_PATHS):\n    sys.path[:] = [entry for entry in sys.path if entry != str(old_root)]\n    for name in (\"orders\", \"customers\"):\n        sys.modules.pop(name, None)\n_CYCLE_TEMP_PATHS.clear()\nroot = pathlib.Path(tempfile.mkdtemp())\n_CYCLE_TEMP_PATHS.append(root)\nsys.path.insert(0, str(root))\nfor name in (\"orders\", \"customers\"):\n    sys.modules.pop(name, None)\n\n(root / \"orders.py\").write_text(\n    \"from customers import Customer\\n\"\n    \"class Order:\\n\"\n    \"    def __init__(self, customer):\\n\"\n    \"        self.customer = customer\\n\")\n(root / \"customers.py\").write_text(\n    \"from orders import Order\\n\"\n    \"class Customer:\\n\"\n    \"    def place(self):\\n\"\n    \"        return Order(self)\\n\")\n\nimport orders, customers",
+      "pythonTestHarness": "c = customers.Customer()\norder = c.place()\nassert order.customer is c\nassert isinstance(order, orders.Order)",
+      "solutionCode": "import sys, tempfile, pathlib\n_CYCLE_TEMP_PATHS = globals().setdefault(\"_CYCLE_TEMP_PATHS\", [])\nfor old_root in list(_CYCLE_TEMP_PATHS):\n    sys.path[:] = [entry for entry in sys.path if entry != str(old_root)]\n    for name in (\"orders\", \"customers\"):\n        sys.modules.pop(name, None)\n_CYCLE_TEMP_PATHS.clear()\nroot = pathlib.Path(tempfile.mkdtemp())\n_CYCLE_TEMP_PATHS.append(root)\nsys.path.insert(0, str(root))\nfor name in (\"orders\", \"customers\"):\n    sys.modules.pop(name, None)\n\n(root / \"orders.py\").write_text(\n    \"from customers import Customer\\n\"\n    \"class Order:\\n\"\n    \"    def __init__(self, customer):\\n\"\n    \"        self.customer = customer\\n\")\n(root / \"customers.py\").write_text(\n    \"class Customer:\\n\"\n    \"    def place(self):\\n\"\n    \"        from orders import Order\\n\"\n    \"        return Order(self)\\n\")\n\nimport orders, customers",
+      "timeoutMs": 8000,
+      "title": "Practice 2: The two modules below import names from each other at the top, which fails with a cir..."
+    },
+    {
+      "id": "pyf13-p3",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Put the steps of `import x` (when `x` has never been imported) in order.",
+      "hints": [
+        "The cache check happens first, but a miss leads to a search.",
+        "The module is cached *before* its body runs; why does that matter for cycles?"
+      ],
+      "explanation": "Check the cache, then find, create-and-cache, execute, and bind. The module enters `sys.modules` before its code runs, which is what makes a cycle see a half-initialised module instead of recursing forever.",
+      "orderingItems": [
+        {
+          "id": "exec",
+          "text": "Execute the module's code in its own namespace"
+        },
+        {
+          "id": "bind",
+          "text": "Bind the name x in the importing code"
+        },
+        {
+          "id": "find",
+          "text": "Search sys.path for the module"
+        },
+        {
+          "id": "cache",
+          "text": "Create the module object and store it in sys.modules"
+        }
+      ],
+      "correctOrder": [
+        "find",
+        "cache",
+        "exec",
+        "bind"
+      ],
+      "title": "Practice 3: Put the steps of `import x` (when `x` has never been imported) in order"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ImportError: cannot import name 'X' from partially initialized module 'm' (most likely due to a circular import)",
+      "cause": "Two modules import each other at the top level.",
+      "fix": "Move shared definitions to a third module, or import inside the function that needs the name."
+    },
+    {
+      "symptom": "ModuleNotFoundError: No module named 'x'",
+      "cause": "The module is not on `sys.path`: it is not installed in the active environment, the file is in another directory, or the script was run from a different directory than expected.",
+      "fix": "Print `sys.path`; run with `python -m package.module` from the project root; install the dependency into the right environment (Chapter 20)."
+    },
+    {
+      "symptom": "A standard-library import behaves strangely or fails",
+      "cause": "A file in your project with the same name (e.g. `random.py`) shadows the standard module.",
+      "fix": "Rename your file and delete its stale `__pycache__`; check `module.__file__` to see which file was loaded."
+    },
+    {
+      "symptom": "Code in a module runs twice, or prints when imported",
+      "cause": "Top-level code does work instead of defining functions; or the file is run as `__main__` and also imported under its own name.",
+      "fix": "Put work in functions called from `if __name__ == '__main__':`; avoid importing the script you are running."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Keeps a layered package (models, services, api) in which each layer imports only the layers below it, avoiding startup cycles."
+      },
+      {
+        "role": "Test engineer",
+        "scenario": "Needs tests to import the code under test the same way production does; running `python -m pytest` from the root versus a different directory can change what is importable."
+      },
+      {
+        "role": "Platform engineer",
+        "scenario": "Investigates slow service startup with `python -X importtime`, finding a module that connects to a database at import time."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can narrate an import step by step, predict from-import and cycle behaviour, and write a package with a correct script guard.",
+    "questions": [
+      {
+        "id": "pyf13-q1",
+        "kind": "predict-output",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "What does this program print?",
+        "hints": [
+          "`from counter import value` binds the name `value` in *this* module.",
+          "Which object did `value` refer to when the line ran?"
+        ],
+        "explanation": "The from-import bound a local name to the object `1`. Rebinding `counter.value` afterwards changed the module's attribute but not our separately bound name.",
+        "codeSnippet": "import sys, tempfile, pathlib\nroot = pathlib.Path(tempfile.mkdtemp())\n(root / \"counter.py\").write_text(\"value = 1\\n\")\nsys.path.insert(0, str(root))\nfrom counter import value\nimport counter\ncounter.value = 99\nprint(value, counter.value)",
+        "options": [
+          "99 99",
+          "1 99",
+          "1 1",
+          "99 1"
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: What does this program print"
+      },
+      {
+        "id": "pyf13-q2",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "The module below runs `main()` as soon as it is imported. Edit `tool_source` so that `main` runs only when the file is executed as a script. Importing must leave `RUNS` empty; running as `__main__` must append one entry.",
+        "hints": [
+          "What is the value of `__name__` when the file is imported? When it is run as a script?",
+          "Wrap the call in a conditional on `__name__`.",
+          "Replace the last line of the source with `if __name__ == '__main__':` followed by an indented `main()`."
+        ],
+        "explanation": "An imported module sees its own name; the script entry point sees `\"__main__\"`. Guarding the call lets the same file serve as a library (no side effects) and as a program.",
+        "starterCode": "import sys, tempfile, pathlib, runpy\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\nsys.modules.pop(\"tool\", None)\n\ntool_source = (\n    \"RUNS = []\\n\"\n    \"def main():\\n\"\n    \"    RUNS.append('ran')\\n\"\n    \"main()\\n\"\n)\npath = root / \"tool.py\"\npath.write_text(tool_source)",
+        "pythonTestHarness": "import tool\nassert tool.RUNS == [], (\"main ran at import time\", tool.RUNS)\nns = runpy.run_path(str(path), run_name=\"__main__\")\nassert ns[\"RUNS\"] == [\"ran\"], ns[\"RUNS\"]",
+        "solutionCode": "import sys, tempfile, pathlib, runpy\nroot = pathlib.Path(tempfile.mkdtemp())\nsys.path.insert(0, str(root))\nsys.modules.pop(\"tool\", None)\n\ntool_source = (\n    \"RUNS = []\\n\"\n    \"def main():\\n\"\n    \"    RUNS.append('ran')\\n\"\n    \"if __name__ == '__main__':\\n\"\n    \"    main()\\n\"\n)\npath = root / \"tool.py\"\npath.write_text(tool_source)",
+        "timeoutMs": 8000,
+        "title": "Assessment 2: The module below runs `main()` as soon as it is imported"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf13-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `find_import_cycles(modules)`. `modules` maps module names to source code strings. Return the import cycles among *these modules only*, as a sorted list of groups: each group is a sorted list of module names that can all reach one another through imports, with at least two members, or a single module that imports itself. Only imports that execute when the module is imported count: top-level imports, and imports inside `if`/`try`/`with`/class bodies, but **not** imports inside functions. Handle `import a`, `import a.b as c`, `from a import x`; ignore relative imports and names not in `modules`.",
+      "hints": [
+        "Parse each source with `ast.parse` and walk the tree, but do not descend into function definitions: their bodies do not run at import time.",
+        "Build a dict from module name to the set of known modules it imports. A module is in a cycle if it can reach itself.",
+        "Group modules that mutually reach each other, and return sorted groups."
+      ],
+      "explanation": "The task models the real hazard: only import statements that execute at import time can create a startup cycle, which is why deferred imports inside functions are a valid escape hatch. `ast` lets you analyse code without running it. Reachability on a small directed graph finds the strongly connected groups; sorting gives a deterministic result. The 200-module ring checks that the algorithm does not rely on recursion depth.",
+      "starterCode": "import ast\n\ndef find_import_cycles(modules):\n    pass",
+      "pythonTestHarness": "mods = {\"a\": \"import b\", \"b\": \"import c\", \"c\": \"import a\", \"d\": \"import a\\nimport os\", \"e\": \"import e\"}\nassert find_import_cycles(mods) == [[\"a\", \"b\", \"c\"], [\"e\"]], find_import_cycles(mods)\n\nlazy = {\"a\": \"import b\", \"b\": \"def f():\\n    import a\\n\"}\nassert find_import_cycles(lazy) == []\n\nassert find_import_cycles({\"x\": \"from y import z\", \"y\": \"from x import w\"}) == [[\"x\", \"y\"]]\nassert find_import_cycles({\"a\": \"class C:\\n    import b\\n\", \"b\": \"import a\"}) == [[\"a\", \"b\"]]\nassert find_import_cycles({\"a\": \"try:\\n    import b\\nexcept ImportError:\\n    pass\", \"b\": \"import a\"}) == [[\"a\", \"b\"]]\nassert find_import_cycles({\"a\": \"import b.sub as s\", \"b\": \"from a import thing\"}) == [[\"a\", \"b\"]]\nassert find_import_cycles({\"a\": \"from . import b\", \"b\": \"from .a import x\"}) == []\nassert find_import_cycles({\"a\": \"import b\", \"b\": \"import c\", \"c\": \"pass\"}) == []\nassert find_import_cycles({\"a\": \"import b\", \"b\": \"import a\", \"c\": \"import d\", \"d\": \"import c\"}) == [[\"a\", \"b\"], [\"c\", \"d\"]]\nassert find_import_cycles({}) == []\nbig = {(\"m%d\" % i): \"import m%d\" % ((i + 1) % 200) for i in range(200)}\ngroups = find_import_cycles(big)\nassert len(groups) == 1 and len(groups[0]) == 200",
+      "solutionCode": "import ast\n\ndef _imports(source, known):\n    found = set()\n\n    def visit(node):\n        for child in ast.iter_child_nodes(node):\n            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):\n                continue\n            if isinstance(child, ast.Import):\n                for alias in child.names:\n                    top = alias.name.split(\".\")[0]\n                    if top in known:\n                        found.add(top)\n            elif isinstance(child, ast.ImportFrom):\n                if child.level == 0 and child.module:\n                    top = child.module.split(\".\")[0]\n                    if top in known:\n                        found.add(top)\n            visit(child)\n\n    visit(ast.parse(source))\n    return found\n\ndef find_import_cycles(modules):\n    graph = {name: _imports(src, modules) for name, src in modules.items()}\n\n    def reach(start):\n        seen = set()\n        stack = list(graph[start])\n        while stack:\n            node = stack.pop()\n            if node not in seen:\n                seen.add(node)\n                stack.extend(graph[node])\n        return seen\n\n    reachable = {name: reach(name) for name in graph}\n    groups = []\n    assigned = set()\n    for name in sorted(graph):\n        if name in assigned or name not in reachable[name]:\n            continue\n        group = sorted(m for m in graph if m in reachable[name] and name in reachable[m])\n        assigned.update(group)\n        groups.append(group)\n    return sorted(groups)",
+      "timeoutMs": 15000,
+      "title": "Mastery: Write `find_import_cycles(modules)`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

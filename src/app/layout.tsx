@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Engineering Lab — Phase 1: Become Technically Independent',
   description:
-    'Interactive text-first engineering university teaching Python 3.14, Linux/WSL2, Git/GitHub, Networking, and Computer Science fundamentals.',
+    'Interactive text-first engineering university teaching Python Fundamentals: Engineering Edition from first principles.',
 };
 
 const themeInitScript = `

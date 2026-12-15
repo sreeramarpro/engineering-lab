@@ -1,30 +1,1159 @@
 {
   "schemaVersion": "1.0.0",
   "bookId": "python",
-  "contentVersion": "2.0.0",
+  "contentVersion": "1.0.0",
   "terms": [
-    { "id": "g-bytecode", "term": "Bytecode", "courseId": "python", "shortDef": "Platform-independent virtual machine instructions emitted by CPython from the AST and cached in `__pycache__/*.pyc`.", "engineeringContext": "CPython compiles an entire module to bytecode before executing line 1, so `SyntaxError` fails before any runtime statement executes.", "relatedLessonId": "py-13-programs-and-interpreter" },
-    { "id": "g-truthiness", "term": "Truthiness", "courseId": "python", "shortDef": "How Python coerces any object to `bool` in `if`/`while` checks (`0`, `\"\"`, `[]`, `{}`, `None` are falsy).", "engineeringContext": "Always check `if x is None:` rather than `if not x:` when `0` or `\"\"` are valid values.", "relatedLessonId": "py-01-variables-types" },
-    { "id": "g-object-ref", "term": "Object Reference", "courseId": "python", "shortDef": "A binding between a variable name in a namespace and a `PyObject` on the heap.", "engineeringContext": "Assignment (`a = b`) copies the pointer, not the object; mutating a shared mutable container affects every alias.", "relatedLessonId": "py-14-names-objects-memory" },
-    { "id": "g-aliasing", "term": "Aliasing", "courseId": "python", "shortDef": "Two or more names or container slots pointing to the exact same mutable object in memory.", "engineeringContext": "Use `.copy()` for shallow copies or `copy.deepcopy()` when nested mutable structures must remain isolated.", "relatedLessonId": "py-14-names-objects-memory" },
-    { "id": "g-short-circuit", "term": "Short-Circuit Evaluation", "courseId": "python", "shortDef": "Evaluating `A and B` or `A or B` left-to-right and stopping as soon as the result is determined.", "engineeringContext": "Enables safe guard clauses such as `if user is not None and user['active']:` without risking `TypeError`.", "relatedLessonId": "py-15-control-flow" },
-    { "id": "g-stack-frame", "term": "Stack Frame", "courseId": "python", "shortDef": "The per-call execution record on Python's call stack holding local bindings and instruction state.", "engineeringContext": "Popped automatically when a function returns or raises an unhandled exception.", "relatedLessonId": "py-02-control-flow-functions" },
-    { "id": "g-slicing", "term": "Half-Open Slice", "courseId": "python", "shortDef": "`seq[start:stop:step]` selects elements from `start` up to (excluding) `stop` into a new shallow-copied sequence.", "engineeringContext": "Out-of-bounds slice indices clamp cleanly instead of raising `IndexError`.", "relatedLessonId": "py-16-sequences" },
-    { "id": "g-mutable", "term": "Mutability & Hashability", "courseId": "python", "shortDef": "Mutable objects (`list`, `dict`, `set`) can change in place; dictionary keys and set elements must be hashable (constant `hash()` + `__eq__`).", "engineeringContext": "Use immutable `tuple` keys like `(host, port)` instead of `[host, port]` lists.", "relatedLessonId": "py-03-collections" },
-    { "id": "g-legb", "term": "LEGB Scope Resolution", "courseId": "python", "shortDef": "Python searches Local -> Enclosing -> Global -> Built-in scopes in order when resolving an unqualified name.", "engineeringContext": "Assigning anywhere inside a function marks the name local at compile time, causing `UnboundLocalError` if read beforehand.", "relatedLessonId": "py-17-scope-closures-first-class" },
-    { "id": "g-closure", "term": "Closure", "courseId": "python", "shortDef": "A nested function carrying heap cell references to variables from an enclosing function scope.", "engineeringContext": "Powers function factories, decorators, and stateful callbacks without module-global state.", "relatedLessonId": "py-17-scope-closures-first-class" },
-    { "id": "g-eafp", "term": "EAFP", "courseId": "python", "shortDef": "Easier to Ask for Forgiveness than Permission: attempt an atomic operation inside `try:` and handle specific exceptions.", "engineeringContext": "Avoids TOCTOU race conditions compared to checking preconditions separately before file or dict access.", "relatedLessonId": "py-09-exceptions-validation" },
-    { "id": "g-comprehension", "term": "Comprehension vs Generator", "courseId": "python", "shortDef": "List/dict/set comprehensions materialize eagerly in RAM, whereas `(x for x in src)` yields lazily one item at a time.", "engineeringContext": "Pass generator expressions to `sum()`, `any()`, or `all()` to process large streams in O(1) memory.", "relatedLessonId": "py-04-strings-comprehensions" },
-    { "id": "g-invariant", "term": "Class Invariant", "courseId": "python", "shortDef": "A consistency guarantee about an object's attributes enforced in `__init__` and maintained by every public method.", "engineeringContext": "Prevents invalid negative balances or broken states from leaking into downstream logic.", "relatedLessonId": "py-06-oop-basics" },
-    { "id": "g-dunder", "term": "Data Model Protocol (Dunder)", "courseId": "python", "shortDef": "Special double-underscore methods (`__repr__`, `__len__`, `__iter__`, `__enter__`/`__exit__`) invoked by built-in syntax.", "engineeringContext": "Lets custom classes work naturally with `len()`, `for`, `==`, and `with` blocks.", "relatedLessonId": "py-18-inheritance-data-model" },
-    { "id": "g-sys-modules", "term": "`sys.modules` Cache", "courseId": "python", "shortDef": "Dictionary caching imported module objects by name so each module body executes once per process.", "engineeringContext": "Guard script entrypoints with `if __name__ == '__main__':` so imports stay side-effect-free.", "relatedLessonId": "py-05-modules-packages" },
-    { "id": "g-utf8", "term": "UTF-8 Encoding Boundary", "courseId": "python", "shortDef": "Explicitly converting Unicode `str` to/from raw `bytes` using `.encode('utf-8')` and `.decode('utf-8')`.", "engineeringContext": "Always pass `encoding='utf-8'` to `open()` on Windows so `cp1252` defaults do not corrupt non-ASCII text.", "relatedLessonId": "py-19-text-bytes-encodings" },
-    { "id": "g-atomic-write", "term": "Atomic File Write", "courseId": "python", "shortDef": "Writing data to a temporary sibling file and swapping it into place with `os.replace(tmp, target)`.", "engineeringContext": "Prevents readers from ever seeing partially written or truncated JSON/config files.", "relatedLessonId": "py-07-file-handling" },
-    { "id": "g-csv-newline", "term": "CSV `newline=''` Rule", "courseId": "python", "shortDef": "Opening CSV files with `newline=''` so Python's `csv` module controls RFC 4180 line endings directly.", "engineeringContext": "Prevents blank lines between every row when writing CSVs on Windows.", "relatedLessonId": "py-20-json-csv" },
-    { "id": "g-type-hints", "term": "Static Type Hints", "courseId": "python", "shortDef": "PEP 484/604 annotations (`int | None`, `list[str]`) checked by tools like `mypy`/`pyright`, not enforced by CPython at runtime.", "engineeringContext": "Combine static annotations with boundary runtime checks and unit tests.", "relatedLessonId": "py-12-typing-pytest" },
-    { "id": "g-logging", "term": "Structured `logging`", "courseId": "python", "shortDef": "Severity-gated event recording (`DEBUG`..`CRITICAL`) via `logging.getLogger(__name__)` and configurable handlers.", "engineeringContext": "Use `logger.exception()` inside `except` blocks and never log secrets or tokens.", "relatedLessonId": "py-10-logging-debugging" },
-    { "id": "g-cli-exit", "term": "CLI Exit Code & Streams", "courseId": "python", "shortDef": "Returning `0` on success (`!= 0` on error) while routing primary data to `stdout` and errors to `sys.stderr`.", "engineeringContext": "Enables clean shell piping (`python cli.py | jq`) and CI failure detection.", "relatedLessonId": "py-21-command-line-programs" },
-    { "id": "g-venv", "term": "Virtual Environment (`venv`)", "courseId": "python", "shortDef": "An isolated directory with its own `site-packages` and `pyvenv.cfg` where `sys.prefix != sys.base_prefix`.", "engineeringContext": "Always install packages with `python -m pip` inside an active `.venv` and keep `.venv/` out of Git.", "relatedLessonId": "py-11-venv-dependencies" },
-    { "id": "g-idempotency", "term": "HTTP Idempotency & Timeouts", "courseId": "python", "shortDef": "Methods like `GET` and `PUT` can be safely retried on transient `503`/`TimeoutError` failures when bounded by explicit `timeout=`.", "engineeringContext": "Never blindly retry `400`/`404` responses or unguarded `POST` requests.", "relatedLessonId": "py-08-http-rest-apis" }
+    {
+      "id": "pyf-term-program",
+      "term": "program",
+      "courseId": "python",
+      "shortDef": "A finite sequence of instructions, together with the data it works on, that a computer can carry out.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-interpreter",
+      "term": "interpreter",
+      "courseId": "python",
+      "shortDef": "A program whose input is another program; it carries out the instructions of its input rather than being the machine code itself.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-cpython",
+      "term": "CPython",
+      "courseId": "python",
+      "shortDef": "The reference implementation of Python, written in C. When people say 'Python' without qualification they almost always mean CPython.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-bytecode",
+      "term": "bytecode",
+      "courseId": "python",
+      "shortDef": "A compact instruction set for a virtual machine. CPython compiles your source into bytecode and then executes that bytecode.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-repl",
+      "term": "REPL",
+      "courseId": "python",
+      "shortDef": "Read-Eval-Print Loop: an interactive session that reads one statement, evaluates it, prints the value of expressions, and repeats.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-expression",
+      "term": "expression",
+      "courseId": "python",
+      "shortDef": "A piece of code that evaluates to a value, such as 40 + 2.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-statement",
+      "term": "statement",
+      "courseId": "python",
+      "shortDef": "A complete instruction that does something, such as total = 40 + 2 or print(total); it need not produce a value.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-traceback",
+      "term": "traceback",
+      "courseId": "python",
+      "shortDef": "The report Python prints when an exception is not handled: the chain of active calls, then the exception type and message.",
+      "engineeringContext": "Reading failures by stage is the first step of every debugging session, code review and CI investigation.",
+      "relatedLessonId": "pyf-01-programs-and-interpreter"
+    },
+    {
+      "id": "pyf-term-type",
+      "term": "type",
+      "courseId": "python",
+      "shortDef": "The kind of an object. The type decides which operations are allowed and what they mean.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-literal",
+      "term": "literal",
+      "courseId": "python",
+      "shortDef": "Source text that directly denotes a value, such as 42, 3.5, \"hi\", True or None.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-floor-division",
+      "term": "floor division",
+      "courseId": "python",
+      "shortDef": "Division that rounds the exact quotient down toward negative infinity. In Python, a // b is paired with a % b so that a == (a // b) * b + a % b.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-ieee-754-binary64",
+      "term": "IEEE 754 binary64",
+      "courseId": "python",
+      "shortDef": "The standard 64-bit format Python floats use: 1 sign bit, 11 exponent bits and 52 fraction bits.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-representation-error",
+      "term": "representation error",
+      "courseId": "python",
+      "shortDef": "The gap between a decimal number you typed and the nearest value the format can store exactly.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-operator-precedence",
+      "term": "operator precedence",
+      "courseId": "python",
+      "shortDef": "The rule that decides which operator in an expression is applied first.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-none",
+      "term": "None",
+      "courseId": "python",
+      "shortDef": "A single built-in object, of its own type, used to mean 'no value here'.",
+      "engineeringContext": "Choosing the right numeric type and rounding rule is a core responsibility in billing, analytics and data pipelines.",
+      "relatedLessonId": "pyf-02-values-types-expressions"
+    },
+    {
+      "id": "pyf-term-object",
+      "term": "object",
+      "courseId": "python",
+      "shortDef": "A unit of data with an identity (which one it is), a type, and a value. Every value in Python is an object.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-name",
+      "term": "name",
+      "courseId": "python",
+      "shortDef": "An identifier in a namespace that refers to an object. Assignment creates or changes the reference; it does not copy the object.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-identity",
+      "term": "identity",
+      "courseId": "python",
+      "shortDef": "What makes an object this particular object. In CPython, id(obj) is an integer that is unique among simultaneously living objects.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-mutable",
+      "term": "mutable",
+      "courseId": "python",
+      "shortDef": "An object whose value can change without it becoming a different object (list, dict, set). Immutable objects (int, str, tuple, bool, None) cannot.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-alias",
+      "term": "alias",
+      "courseId": "python",
+      "shortDef": "A second name bound to the same object. Changing the object through either name is visible through both.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-shallow-copy",
+      "term": "shallow copy",
+      "courseId": "python",
+      "shortDef": "A new container holding references to the same element objects as the original.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-deep-copy",
+      "term": "deep copy",
+      "courseId": "python",
+      "shortDef": "A new container with recursively copied elements, so nothing mutable is shared.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-reference-count",
+      "term": "reference count",
+      "courseId": "python",
+      "shortDef": "In CPython, the number of references currently pointing at an object; at zero the object is reclaimed immediately.",
+      "engineeringContext": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+      "relatedLessonId": "pyf-03-names-objects-memory"
+    },
+    {
+      "id": "pyf-term-condition",
+      "term": "condition",
+      "courseId": "python",
+      "shortDef": "An expression whose truth value decides which branch runs or whether a loop repeats.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-truthiness",
+      "term": "truthiness",
+      "courseId": "python",
+      "shortDef": "Every object can be tested for truth. Zero, empty collections, None and False are false; nearly everything else is true.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-short-circuit-evaluation",
+      "term": "short-circuit evaluation",
+      "courseId": "python",
+      "shortDef": "and/or evaluate the right operand only if the left one does not already decide the result, and they return one of the operands, not necessarily a bool.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-loop-invariant",
+      "term": "loop invariant",
+      "courseId": "python",
+      "shortDef": "A statement about the program's state that is true before the loop starts and remains true after every iteration.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-termination-argument",
+      "term": "termination argument",
+      "courseId": "python",
+      "shortDef": "A reason, usually a quantity that strictly moves toward a limit, why a loop must eventually stop.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-off-by-one-error",
+      "term": "off-by-one error",
+      "courseId": "python",
+      "shortDef": "A boundary mistake that repeats a loop one time too many or too few.",
+      "engineeringContext": "Every retry, polling, batch and pagination routine is a loop that needs a termination argument.",
+      "relatedLessonId": "pyf-04-control-flow"
+    },
+    {
+      "id": "pyf-term-function",
+      "term": "function",
+      "courseId": "python",
+      "shortDef": "A reusable block of code with a name, which takes inputs (parameters) and produces an output (a return value).",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-parameter",
+      "term": "parameter",
+      "courseId": "python",
+      "shortDef": "A name in the function's definition that receives a value when the function is called.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-argument",
+      "term": "argument",
+      "courseId": "python",
+      "shortDef": "The value supplied for a parameter at a call site.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-frame",
+      "term": "frame",
+      "courseId": "python",
+      "shortDef": "The record the interpreter creates for one active call: its local names, the code being run, and where to continue afterwards.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-call-stack",
+      "term": "call stack",
+      "courseId": "python",
+      "shortDef": "The last-in, first-out collection of active frames. The innermost call is on top.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-pure-function",
+      "term": "pure function",
+      "courseId": "python",
+      "shortDef": "A function whose result depends only on its arguments and which changes nothing outside itself.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-side-effect",
+      "term": "side effect",
+      "courseId": "python",
+      "shortDef": "Any observable change a function makes beyond returning a value: mutating an argument, printing, writing a file.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-recursion",
+      "term": "recursion",
+      "courseId": "python",
+      "shortDef": "A function calling itself on a smaller version of the problem, with a base case that stops the descent.",
+      "engineeringContext": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+      "relatedLessonId": "pyf-05-functions-call-stack"
+    },
+    {
+      "id": "pyf-term-sequence",
+      "term": "sequence",
+      "courseId": "python",
+      "shortDef": "An ordered collection whose items can be reached by integer position: str, list, tuple, range, bytes.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-index",
+      "term": "index",
+      "courseId": "python",
+      "shortDef": "A zero-based position. Negative indices count from the end: -1 is the last item.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-slice",
+      "term": "slice",
+      "courseId": "python",
+      "shortDef": "A sub-sequence selected by seq[start:stop:step]. The start is included and the stop excluded.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-dynamic-array",
+      "term": "dynamic array",
+      "courseId": "python",
+      "shortDef": "An array that grows by reserving extra capacity, so most appends need no reallocation.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-amortised-cost",
+      "term": "amortised cost",
+      "courseId": "python",
+      "shortDef": "The average cost per operation over a long sequence of operations, even if an occasional operation is expensive.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-unpacking",
+      "term": "unpacking",
+      "courseId": "python",
+      "shortDef": "Binding several names at once from the items of a sequence: x, y = pair.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-stable-sort",
+      "term": "stable sort",
+      "courseId": "python",
+      "shortDef": "A sort that keeps equal items in their original relative order.",
+      "engineeringContext": "Choosing between list, deque, set and join based on the access pattern is a routine performance and correctness decision.",
+      "relatedLessonId": "pyf-06-sequences"
+    },
+    {
+      "id": "pyf-term-hash-function",
+      "term": "hash function",
+      "courseId": "python",
+      "shortDef": "A function that maps an object to an integer such that equal objects always give equal integers.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-hash-table",
+      "term": "hash table",
+      "courseId": "python",
+      "shortDef": "An array in which each key's hash decides where to look for it, so lookup does not scan.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-collision",
+      "term": "collision",
+      "courseId": "python",
+      "shortDef": "Two different keys whose hashes direct them to the same slot.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-load-factor",
+      "term": "load factor",
+      "courseId": "python",
+      "shortDef": "The fraction of slots in use. When it gets too high the table is rebuilt larger to keep lookups short.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-hashable",
+      "term": "hashable",
+      "courseId": "python",
+      "shortDef": "An object with a hash that never changes during its lifetime and that can be compared for equality: numbers, strings, tuples of hashables, frozensets.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-dict",
+      "term": "dict",
+      "courseId": "python",
+      "shortDef": "A mapping from unique hashable keys to values, remembering insertion order.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-set",
+      "term": "set",
+      "courseId": "python",
+      "shortDef": "An unordered collection of unique hashable items with fast membership tests and set algebra.",
+      "engineeringContext": "Hash tables underlie caching, deduplication, counting, indexing and joins in nearly every system.",
+      "relatedLessonId": "pyf-07-dicts-and-sets"
+    },
+    {
+      "id": "pyf-term-scope",
+      "term": "scope",
+      "courseId": "python",
+      "shortDef": "The region of a program in which a name is visible and refers to a particular binding.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-legb",
+      "term": "LEGB",
+      "courseId": "python",
+      "shortDef": "The lookup order for a name: Local, then Enclosing functions, then Global (module), then Built-in.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-closure",
+      "term": "closure",
+      "courseId": "python",
+      "shortDef": "A function together with the variables of its enclosing scopes that it uses, kept alive after the enclosing call has returned.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-first-class-function",
+      "term": "first-class function",
+      "courseId": "python",
+      "shortDef": "A function treated as an ordinary value: it can be bound to names, stored in containers, passed as an argument and returned.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-higher-order-function",
+      "term": "higher-order function",
+      "courseId": "python",
+      "shortDef": "A function that takes a function as an argument or returns one.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-decorator",
+      "term": "decorator",
+      "courseId": "python",
+      "shortDef": "A callable that takes a function and returns a replacement, applied with the @name syntax above a definition.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-default-argument",
+      "term": "default argument",
+      "courseId": "python",
+      "shortDef": "A value given in the def line for a parameter; it is computed once, when def runs.",
+      "engineeringContext": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+      "relatedLessonId": "pyf-08-scope-closures-first-class"
+    },
+    {
+      "id": "pyf-term-exception",
+      "term": "exception",
+      "courseId": "python",
+      "shortDef": "An object that represents an error or unusual condition and interrupts normal execution until something handles it.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-raise",
+      "term": "raise",
+      "courseId": "python",
+      "shortDef": "The statement that creates and throws an exception.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-propagation",
+      "term": "propagation",
+      "courseId": "python",
+      "shortDef": "When an exception is not handled in the current frame, the frame is discarded and the exception continues into the caller, and so on up the stack.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-handler",
+      "term": "handler",
+      "courseId": "python",
+      "shortDef": "An except clause that catches an exception of a given type and resumes execution after the try statement.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-exception-chaining",
+      "term": "exception chaining",
+      "courseId": "python",
+      "shortDef": "Recording that one exception was raised while handling or because of another, via __cause__ and __context__.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-eafp",
+      "term": "EAFP",
+      "courseId": "python",
+      "shortDef": "'Easier to ask forgiveness than permission': try the operation and handle failure, rather than testing every precondition first.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-context-manager",
+      "term": "context manager",
+      "courseId": "python",
+      "shortDef": "An object used with with that sets something up on entry and is guaranteed to clean it up on exit, even if an exception occurs.",
+      "engineeringContext": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+      "relatedLessonId": "pyf-09-exceptions-context-managers"
+    },
+    {
+      "id": "pyf-term-iterable",
+      "term": "iterable",
+      "courseId": "python",
+      "shortDef": "An object that can produce an iterator when passed to iter(): lists, strings, dicts, files, ranges, generators.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-iterator",
+      "term": "iterator",
+      "courseId": "python",
+      "shortDef": "An object with a __next__ method that returns the next item and raises StopIteration when there are none. Iterators are single-use.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-comprehension",
+      "term": "comprehension",
+      "courseId": "python",
+      "shortDef": "A compact expression that builds a list, set or dict from an iterable with optional filtering.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-generator-function",
+      "term": "generator function",
+      "courseId": "python",
+      "shortDef": "A function containing yield. Calling it returns a generator (an iterator) without running the body.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-lazy-evaluation",
+      "term": "lazy evaluation",
+      "courseId": "python",
+      "shortDef": "Computing values only when they are requested.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-exhaustion",
+      "term": "exhaustion",
+      "courseId": "python",
+      "shortDef": "The state of an iterator that has produced all its items; further next calls raise StopIteration.",
+      "engineeringContext": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+      "relatedLessonId": "pyf-10-iterators-generators"
+    },
+    {
+      "id": "pyf-term-class",
+      "term": "class",
+      "courseId": "python",
+      "shortDef": "A blueprint object that defines the behaviour (methods) and default attributes shared by its instances.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-instance",
+      "term": "instance",
+      "courseId": "python",
+      "shortDef": "An object created by calling a class; it has its own attribute dictionary.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-attribute",
+      "term": "attribute",
+      "courseId": "python",
+      "shortDef": "A name attached to an object, accessed with a dot: account.balance.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-method",
+      "term": "method",
+      "courseId": "python",
+      "shortDef": "A function defined in a class. When called through an instance, the instance is passed automatically as the first argument, conventionally named self.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-bound-method",
+      "term": "bound method",
+      "courseId": "python",
+      "shortDef": "A method looked up on an instance: a small object pairing the function with that instance.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-property",
+      "term": "property",
+      "courseId": "python",
+      "shortDef": "An attribute whose reading (and optionally writing) runs a method, so a value can be computed or validated while the syntax stays obj.name.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-invariant",
+      "term": "invariant",
+      "courseId": "python",
+      "shortDef": "A condition that must always hold for a valid object, such as balance >= 0, which the class's methods are responsible for preserving.",
+      "engineeringContext": "Classes organise domain models, clients and fixtures so that state and the rules protecting it stay together.",
+      "relatedLessonId": "pyf-11-classes-instances"
+    },
+    {
+      "id": "pyf-term-inheritance",
+      "term": "inheritance",
+      "courseId": "python",
+      "shortDef": "Defining a class in terms of another (its base), reusing and overriding its behaviour; the subclass 'is a' kind of the base.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-method-resolution-order-mro",
+      "term": "method resolution order (MRO)",
+      "courseId": "python",
+      "shortDef": "The linear order in which Python searches a class and its bases for an attribute. super() follows it.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-polymorphism",
+      "term": "polymorphism",
+      "courseId": "python",
+      "shortDef": "Different objects responding to the same call in their own way.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-duck-typing",
+      "term": "duck typing",
+      "courseId": "python",
+      "shortDef": "Using an object by what it can do (which methods it has) rather than by its declared type.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-composition",
+      "term": "composition",
+      "courseId": "python",
+      "shortDef": "Building an object by holding other objects as attributes and delegating to them; a 'has a' relationship.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-special-dunder-method",
+      "term": "special (dunder) method",
+      "courseId": "python",
+      "shortDef": "A method with a double-underscore name, such as __len__, that Python calls implicitly to implement an operation or protocol.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-dataclass",
+      "term": "dataclass",
+      "courseId": "python",
+      "shortDef": "A class decorated with @dataclass, which generates __init__, __repr__, __eq__ and optionally ordering and hashing from annotated fields.",
+      "engineeringContext": "Value objects, containers and context managers built on the data model make domain code read like the language itself.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-module",
+      "term": "module",
+      "courseId": "python",
+      "shortDef": "A Python file loaded as an object whose attributes are the names defined by running the file.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-namespace",
+      "term": "namespace",
+      "courseId": "python",
+      "shortDef": "A mapping from names to objects; a module's namespace is its __dict__.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-package",
+      "term": "package",
+      "courseId": "python",
+      "shortDef": "A module that contains other modules, normally a directory with an __init__.py file.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-sys-modules",
+      "term": "sys.modules",
+      "courseId": "python",
+      "shortDef": "A dict of every module imported so far, keyed by name. It is the import cache.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-sys-path",
+      "term": "sys.path",
+      "courseId": "python",
+      "shortDef": "The list of locations Python searches, in order, for modules to import.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-circular-import",
+      "term": "circular import",
+      "courseId": "python",
+      "shortDef": "Modules that import each other, directly or indirectly, so one is used before its body has finished running.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-import-time-side-effect",
+      "term": "import-time side effect",
+      "courseId": "python",
+      "shortDef": "Work a module does when it is first imported (printing, opening files, starting threads), as opposed to when its functions are called.",
+      "engineeringContext": "Package structure and import hygiene determine how maintainable a codebase is and how quickly it starts.",
+      "relatedLessonId": "pyf-13-modules-imports-packages"
+    },
+    {
+      "id": "pyf-term-byte",
+      "term": "byte",
+      "courseId": "python",
+      "shortDef": "A number from 0 to 255; the unit in which files and networks store data.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-code-point",
+      "term": "code point",
+      "courseId": "python",
+      "shortDef": "A number assigned to a character by the Unicode standard, such as U+00E9 for 'é'.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-encoding",
+      "term": "encoding",
+      "courseId": "python",
+      "shortDef": "A rule for turning a sequence of code points into bytes (and back). UTF-8, UTF-16, Latin-1 and cp1252 are encodings.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-utf-8",
+      "term": "UTF-8",
+      "courseId": "python",
+      "shortDef": "The dominant Unicode encoding: variable length (1 to 4 bytes per code point) and compatible with ASCII.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-mojibake",
+      "term": "mojibake",
+      "courseId": "python",
+      "shortDef": "Garbled text produced by decoding bytes with a different encoding from the one used to write them.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-bom",
+      "term": "BOM",
+      "courseId": "python",
+      "shortDef": "Byte Order Mark: the character U+FEFF at the start of a file, which some programs write as EF BB BF in UTF-8 to signal the encoding.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-normalisation",
+      "term": "normalisation",
+      "courseId": "python",
+      "shortDef": "Rewriting equivalent Unicode sequences in a standard form, since 'é' can be one code point or 'e' plus a combining accent.",
+      "engineeringContext": "Correct text handling at system boundaries prevents data corruption and security issues in every networked application.",
+      "relatedLessonId": "pyf-14-text-bytes-encodings"
+    },
+    {
+      "id": "pyf-term-file-object",
+      "term": "file object",
+      "courseId": "python",
+      "shortDef": "The Python object returned by open(); it reads and writes through a stack of layers down to an operating-system file.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-file-descriptor",
+      "term": "file descriptor",
+      "courseId": "python",
+      "shortDef": "A small integer the operating system gives a process to refer to an open file.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-buffer",
+      "term": "buffer",
+      "courseId": "python",
+      "shortDef": "Memory that collects written data (or pre-reads data) so that many small operations become fewer large system calls.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-flush",
+      "term": "flush",
+      "courseId": "python",
+      "shortDef": "Forcing buffered data to be handed to the operating system now.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-path",
+      "term": "path",
+      "courseId": "python",
+      "shortDef": "A string-like description of a file's location. pathlib.Path represents it as an object with methods.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-atomic-replacement",
+      "term": "atomic replacement",
+      "courseId": "python",
+      "shortDef": "Replacing a file so that any reader sees either the complete old content or the complete new content, never a mixture.",
+      "engineeringContext": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+      "relatedLessonId": "pyf-15-files-filesystem"
+    },
+    {
+      "id": "pyf-term-serialisation",
+      "term": "serialisation",
+      "courseId": "python",
+      "shortDef": "Converting in-memory objects to a byte or text representation that can be stored or sent, and back (deserialisation).",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-json",
+      "term": "JSON",
+      "courseId": "python",
+      "shortDef": "JavaScript Object Notation: a text format with objects, arrays, strings, numbers, true, false and null (RFC 8259).",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-csv",
+      "term": "CSV",
+      "courseId": "python",
+      "shortDef": "Comma-separated values: rows of text fields separated by a delimiter, with quoting rules for fields containing delimiters, quotes or newlines.",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-round-trip",
+      "term": "round trip",
+      "courseId": "python",
+      "shortDef": "Encoding data and decoding the result. A faithful round trip returns an equal value.",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-validation",
+      "term": "validation",
+      "courseId": "python",
+      "shortDef": "Checking that decoded data has the expected structure, types and ranges before using it.",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-iso-8601",
+      "term": "ISO 8601",
+      "courseId": "python",
+      "shortDef": "A standard text format for dates and times, such as 2024-03-01 or 2024-03-01T12:30:00+00:00.",
+      "engineeringContext": "Every integration with a spreadsheet, a web API or a message queue depends on decoding and validating JSON or CSV safely.",
+      "relatedLessonId": "pyf-16-json-csv"
+    },
+    {
+      "id": "pyf-term-test",
+      "term": "test",
+      "courseId": "python",
+      "shortDef": "A small program that runs some code with chosen inputs and checks the outcome, failing loudly if it is not as specified.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-assertion",
+      "term": "assertion",
+      "courseId": "python",
+      "shortDef": "A statement that a condition holds; in a test, a failed assertion fails the test.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-fixture",
+      "term": "fixture",
+      "courseId": "python",
+      "shortDef": "Code that prepares (and cleans up) the state a test needs.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-test-double",
+      "term": "test double",
+      "courseId": "python",
+      "shortDef": "A stand-in for a real dependency (clock, network, database) that the test controls: a fake, stub or mock.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-dependency-injection",
+      "term": "dependency injection",
+      "courseId": "python",
+      "shortDef": "Passing a dependency into a function or object instead of having it reach out to a global, so a test can supply a double.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-flaky-test",
+      "term": "flaky test",
+      "courseId": "python",
+      "shortDef": "A test that sometimes passes and sometimes fails without any change to the code, because it depends on time, randomness, order, or the network.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-regression",
+      "term": "regression",
+      "courseId": "python",
+      "shortDef": "A bug in behaviour that previously worked.",
+      "engineeringContext": "Tests are what make continuous integration, refactoring and safe deployment possible.",
+      "relatedLessonId": "pyf-17-testing"
+    },
+    {
+      "id": "pyf-term-debugging",
+      "term": "debugging",
+      "courseId": "python",
+      "shortDef": "The process of finding the cause of unexpected behaviour and correcting it.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-minimal-reproducible-example",
+      "term": "minimal reproducible example",
+      "courseId": "python",
+      "shortDef": "The smallest program and input that still shows the problem.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-breakpoint",
+      "term": "breakpoint",
+      "courseId": "python",
+      "shortDef": "A marker that stops a running program so you can inspect its state.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-log-record",
+      "term": "log record",
+      "courseId": "python",
+      "shortDef": "An object describing one logged event: level, logger name, message, time, and optional exception information.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-log-level",
+      "term": "log level",
+      "courseId": "python",
+      "shortDef": "The severity of a record: DEBUG, INFO, WARNING, ERROR or CRITICAL; used to filter what is kept.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-formatter",
+      "term": "formatter",
+      "courseId": "python",
+      "shortDef": "An object that turns a log record into text.",
+      "engineeringContext": "Incident response, audits and monitoring all depend on well-structured logs and on engineers who can debug methodically.",
+      "relatedLessonId": "pyf-18-debugging-logging"
+    },
+    {
+      "id": "pyf-term-argv",
+      "term": "argv",
+      "courseId": "python",
+      "shortDef": "The list of command-line arguments a process is started with; sys.argv[0] is the program name.",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-standard-streams",
+      "term": "standard streams",
+      "courseId": "python",
+      "shortDef": "Three channels every process has: standard input (0), standard output (1) and standard error (2).",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-exit-status",
+      "term": "exit status",
+      "courseId": "python",
+      "shortDef": "A small integer a process returns to its parent when it ends: 0 means success, non-zero means failure.",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-pipe",
+      "term": "pipe",
+      "courseId": "python",
+      "shortDef": "A connection that feeds one process's standard output into another's standard input: a | b.",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-environment-variable",
+      "term": "environment variable",
+      "courseId": "python",
+      "shortDef": "A named string inherited from the parent process, such as PATH or HOME.",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-argparse",
+      "term": "argparse",
+      "courseId": "python",
+      "shortDef": "The standard-library module that declares a program's arguments and parses argv, generating help and usage errors.",
+      "engineeringContext": "Schedulers, CI systems, build tools and developer tooling all drive programs through arguments, streams and exit statuses.",
+      "relatedLessonId": "pyf-19-command-line-programs"
+    },
+    {
+      "id": "pyf-term-virtual-environment",
+      "term": "virtual environment",
+      "courseId": "python",
+      "shortDef": "A directory containing a Python interpreter link, its own site-packages folder and a configuration file, used to isolate one project's installed packages.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-site-packages",
+      "term": "site-packages",
+      "courseId": "python",
+      "shortDef": "The directory where installed third-party packages live; it is on sys.path.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-pip",
+      "term": "pip",
+      "courseId": "python",
+      "shortDef": "The standard installer for Python packages, run as python -m pip.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-version-specifier",
+      "term": "version specifier",
+      "courseId": "python",
+      "shortDef": "A constraint on acceptable versions, such as >=2.31,<3 or ==1.4.2.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-pyproject-toml",
+      "term": "pyproject.toml",
+      "courseId": "python",
+      "shortDef": "The configuration file that declares a project's metadata, dependencies, entry points and build system.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-entry-point",
+      "term": "entry point",
+      "courseId": "python",
+      "shortDef": "A named command that the installer creates, mapping to a function in your package (such as module:main).",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-editable-install",
+      "term": "editable install",
+      "courseId": "python",
+      "shortDef": "An installation that links to your source directory, so code changes take effect without reinstalling.",
+      "engineeringContext": "Reproducible environments, declared dependencies and installable commands are how teams share and deploy Python code.",
+      "relatedLessonId": "pyf-20-environments-project-layout"
+    },
+    {
+      "id": "pyf-term-http",
+      "term": "HTTP",
+      "courseId": "python",
+      "shortDef": "The application-layer protocol of the web: a client sends a request and a server returns a response, both as text headers followed by an optional body.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-url",
+      "term": "URL",
+      "courseId": "python",
+      "shortDef": "A structured address: scheme, host, optional port, path, query string and fragment.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-status-code",
+      "term": "status code",
+      "courseId": "python",
+      "shortDef": "A three-digit number in a response: 2xx success, 3xx redirection, 4xx client error, 5xx server error.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-idempotent",
+      "term": "idempotent",
+      "courseId": "python",
+      "shortDef": "An operation that has the same effect whether performed once or many times, so repeating it after an uncertain failure is safe. GET, PUT and DELETE are idempotent by definition; POST is not.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-timeout",
+      "term": "timeout",
+      "courseId": "python",
+      "shortDef": "A limit on how long to wait for a network operation before giving up.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-exponential-backoff",
+      "term": "exponential backoff",
+      "courseId": "python",
+      "shortDef": "Waiting progressively longer between retries (1 s, 2 s, 4 s, ...), often with random jitter, to avoid overwhelming a struggling server.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-transport",
+      "term": "transport",
+      "courseId": "python",
+      "shortDef": "In this chapter, the function or object that actually sends a request and returns a response, passed into your code so that tests can replace it.",
+      "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
+      "relatedLessonId": "pyf-21-http-web-apis"
+    }
   ]
 }

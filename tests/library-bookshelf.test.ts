@@ -211,11 +211,11 @@ test('1. First launch starts with empty bookshelf and separates Available vs Ins
 
   assert.equal(initial.data.installedBooks.length, 0);
   const catalog = service.listCatalogBooks([]);
-  assert.equal(catalog.length, 5);
+  assert.equal(catalog.length, 1);
   assert.ok(catalog.every((b) => b.installed === false));
   assert.deepEqual(
     catalog.map((b) => b.bookId),
-    ['python', 'linux', 'git', 'networking', 'cs']
+    ['python']
   );
 
   // Empty engine exposes 0 courses and 0 lessons
@@ -224,11 +224,11 @@ test('1. First launch starts with empty bookshelf and separates Available vs Ins
   assert.equal(emptyEngine.lessons.length, 0);
 });
 
-test('2. Individual installation of all 5 books, persistence across restart, and reader lookup', async () => {
+test('2. Individual installation of active Python book, persistence across restart, and reader lookup', async () => {
   const mem = createMemoryIDBFactory();
   const service1 = createLocalLibraryService({ idb: createIndexedDBLibraryStore(mem.factory) });
 
-  const bookIds = ['python', 'linux', 'git', 'networking', 'cs'];
+  const bookIds = ['python'];
   const installedRecords = [];
 
   for (const id of bookIds) {
@@ -237,7 +237,7 @@ test('2. Individual installation of all 5 books, persistence across restart, and
     if (!res.ok) return;
     installedRecords.push(res.data.record);
     assert.equal(res.data.record.bookId, id);
-    assert.equal(res.data.record.contentVersion, id === 'python' ? '2.0.0' : '1.0.0');
+    assert.equal(res.data.record.contentVersion, '1.0.0');
     assert.equal(res.data.record.packageSchemaVersion, '1.0.0');
     assert.ok(Date.parse(res.data.record.installedAt) > 0);
   }
@@ -248,37 +248,37 @@ test('2. Individual installation of all 5 books, persistence across restart, and
   assert.equal(reloaded.ok, true);
   if (!reloaded.ok) return;
 
-  assert.equal(reloaded.data.installedBooks.length, 5);
+  assert.equal(reloaded.data.installedBooks.length, 1);
   const engine = service2.buildInstalledEngine(reloaded.data.installedBooks);
-  assert.equal(engine.courses.length, 5);
-  assert.equal(engine.lessons.length, 45);
+  assert.equal(engine.courses.length, 1);
+  assert.equal(engine.lessons.length, 21);
   assert.equal(engine.capstoneMilestones.length, 8);
-  assert.equal(engine.weeklyProblems.length, 16);
+  assert.equal(engine.weeklyProblems.length, 0);
 
   // Verify chapter lookup succeeds only for installed chapters
-  const chHit = service2.getInstalledChapter('py-01-variables-types', reloaded.data.installedBooks);
+  const chHit = service2.getInstalledChapter('pyf-01-programs-and-interpreter', reloaded.data.installedBooks);
   assert.ok(chHit);
   assert.equal(chHit.book.record.bookId, 'python');
-  assert.equal(service2.getInstalledVersion('linux', reloaded.data.installedBooks.map((b) => b.record)), '1.0.0');
+  assert.equal(service2.getInstalledVersion('python', reloaded.data.installedBooks.map((b) => b.record)), '1.0.0');
 });
 
 test('3. Duplicate installation prevention, pack install skipping, and reinstallation', async () => {
   const mem = createMemoryIDBFactory();
   const service = createLocalLibraryService({ idb: createIndexedDBLibraryStore(mem.factory) });
 
-  const first = await service.installBook('linux', []);
+  const first = await service.installBook('python', []);
   assert.equal(first.ok, true);
   if (!first.ok) return;
 
   // Duplicate install blocked cleanly
-  const dup = await service.installBook('linux', [first.data.record]);
+  const dup = await service.installBook('python', [first.data.record]);
   assert.equal(dup.ok, false);
   if (!dup.ok) {
     assert.equal(dup.error.code, 'ALREADY_INSTALLED');
   }
 
   // Explicit reinstall succeeds without duplicate records
-  const reinstall = await service.installBook('linux', [first.data.record], { allowReinstall: true });
+  const reinstall = await service.installBook('python', [first.data.record], { allowReinstall: true });
   assert.equal(reinstall.ok, true);
   const snapAfterReinstall = await service.loadInstalledState();
   assert.equal(snapAfterReinstall.ok, true);
@@ -286,12 +286,12 @@ test('3. Duplicate installation prevention, pack install skipping, and reinstall
     assert.equal(snapAfterReinstall.data.installedBooks.length, 1);
   }
 
-  // Installing Pack skips already-installed 'linux' and installs remaining 4
+  // Installing Pack skips already-installed 'python'
   const packRes = await service.installPack('programming-foundations', [first.data.record]);
   assert.equal(packRes.ok, true);
   if (!packRes.ok) return;
-  assert.deepEqual(packRes.data.alreadyInstalledBookIds, ['linux']);
-  assert.deepEqual(packRes.data.installedBookIds, ['python', 'git', 'networking', 'cs']);
+  assert.deepEqual(packRes.data.alreadyInstalledBookIds, ['python']);
+  assert.deepEqual(packRes.data.installedBookIds, []);
 });
 
 test('4. Uninstalling a book removes it cleanly while preserving existing localStorage learner progress, notes, and capstone', async () => {
@@ -388,7 +388,7 @@ test('5. IndexedDB error handling: unavailable storage, transaction abort, quota
   // B. Transaction abort during install leaves ZERO partial state
   const mem = createMemoryIDBFactory();
   const service = createLocalLibraryService({ idb: createIndexedDBLibraryStore(mem.factory) });
-  const abortRes = await service.installBook('git', [], { abortBeforeCommit: true });
+  const abortRes = await service.installBook('python', [], { abortBeforeCommit: true });
   assert.equal(abortRes.ok, false);
   if (!abortRes.ok) {
     assert.equal(abortRes.error.code, 'IDB_ABORTED');
@@ -401,22 +401,22 @@ test('5. IndexedDB error handling: unavailable storage, transaction abort, quota
 
   // C. QuotaExceededError classification
   mem.triggerNextWriteQuotaError();
-  const quotaRes = await service.installBook('networking', []);
+  const quotaRes = await service.installBook('python', []);
   assert.equal(quotaRes.ok, false);
   if (!quotaRes.ok) {
     assert.equal(quotaRes.error.code, 'IDB_QUOTA');
   }
 
   // D. Interrupted 'installing' record is detected & cleaned up safely on startup
-  const interruptedRes = await service.installBook('cs', [], { leaveInstallingState: true });
+  const interruptedRes = await service.installBook('python', [], { leaveInstallingState: true });
   assert.equal(interruptedRes.ok, true);
   const recoveredSnap = await service.loadInstalledState();
   assert.equal(recoveredSnap.ok, true);
   if (!recoveredSnap.ok) return;
-  assert.deepEqual(recoveredSnap.data.recoveredInterruptedIds, ['cs']);
+  assert.deepEqual(recoveredSnap.data.recoveredInterruptedIds, ['python']);
   assert.equal(recoveredSnap.data.installedBooks.length, 0);
 
-  // After cleanup, installing 'cs' cleanly succeeds
-  const cleanInstall = await service.installBook('cs', []);
+  // After cleanup, installing 'python' cleanly succeeds
+  const cleanInstall = await service.installBook('python', []);
   assert.equal(cleanInstall.ok, true);
 });

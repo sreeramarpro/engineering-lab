@@ -562,15 +562,19 @@ test('FIX-03 & FIX-04: Bundled installs store book_assets, updates prune stale a
   const idb = createIndexedDBLibraryStore(mock.factory);
   const lib = createLocalLibraryService({ idb });
 
-  // 1. Pre-install Linux alone so we verify rollback preserves previously installed books
-  const linuxInstall = await lib.installBook('linux', []);
-  assert.equal(linuxInstall.ok, true);
-  const linuxAsset = await lib.getBookAsset('linux', 'assets/linux-vfs-hierarchy.svg');
-  assert.equal(linuxAsset.ok, true);
-  if (linuxAsset.ok) {
-    assert.ok(linuxAsset.data);
-    assert.equal(linuxAsset.data.mimeType, 'image/svg+xml');
-    assert.ok(new TextDecoder().decode(linuxAsset.data.data).includes('<svg'));
+  // 1. Pre-install Python alone so we verify bundled book_assets storage
+  const pyInstall = await lib.installBook('python', []);
+  assert.equal(pyInstall.ok, true);
+  const pyAsset = await lib.getBookAsset('python', 'assets/pyf-01-programs-and-interpreter.svg');
+  assert.equal(pyAsset.ok, true);
+  if (pyAsset.ok) {
+    assert.ok(pyAsset.data);
+    assert.equal(pyAsset.data.mimeType, 'image/svg+xml');
+    assert.ok(new TextDecoder().decode(pyAsset.data.data).includes('<svg'));
+  }
+  if (pyInstall.ok) {
+    const uninst = await lib.uninstallBook('python', [pyInstall.data.record]);
+    assert.equal(uninst.ok, true);
   }
 
   // 2. Pack installation aborted/quota-failed midway MUST NOT leave partial books or pack record
@@ -578,7 +582,7 @@ test('FIX-03 & FIX-04: Bundled installs store book_assets, updates prune stale a
   assert.equal(snapBefore.ok, true);
   if (!snapBefore.ok) return;
 
-  mock.failOnNthPut(4); // fail inside putImportBundleAtomic after writing several puts
+  mock.failOnNthPut(2); // fail inside putImportBundleAtomic midway
   const packFail = await lib.installPack(
     'programming-foundations',
     snapBefore.data.installedBooks.map((b) => b.record)
@@ -588,10 +592,10 @@ test('FIX-03 & FIX-04: Bundled installs store book_assets, updates prune stale a
   const snapAfterFail = await lib.loadInstalledState();
   assert.equal(snapAfterFail.ok, true);
   if (snapAfterFail.ok) {
-    // Only pre-existing Linux book remains; no partial python/git/networking/cs or pack row!
+    // No partial python or pack row remains after atomic rollback!
     assert.deepEqual(
       snapAfterFail.data.installedBooks.map((b) => b.record.bookId),
-      ['linux']
+      []
     );
     assert.equal(snapAfterFail.data.installedPacks.length, 0);
   }

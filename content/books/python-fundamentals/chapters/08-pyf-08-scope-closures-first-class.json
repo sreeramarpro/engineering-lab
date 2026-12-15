@@ -1,0 +1,1254 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-08-scope-closures-first-class",
+  "slug": "scope-closures-first-class",
+  "bookId": "python",
+  "moduleId": "pyf-m2-functions-data",
+  "moduleTitle": "Functions and Core Data Structures",
+  "order": 8,
+  "week": 5,
+  "title": "Arguments, Scope, Closures, First-Class Functions",
+  "shortDescription": "Complete the function model: name resolution (LEGB), argument kinds, default-value timing, closures and late binding, higher-order functions and decorators.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "pyf-05-functions-call-stack",
+    "pyf-06-sequences",
+    "pyf-07-dicts-and-sets"
+  ],
+  "prerequisiteConcepts": [
+    "The call mechanism: frames and the call stack (Chapter 5)",
+    "Lists, tuples and dicts (Chapters 6 and 7)",
+    "Mutation versus rebinding (Chapter 3)"
+  ],
+  "relatedChapters": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-10-iterators-generators",
+    "pyf-11-classes-instances"
+  ],
+  "keywords": [
+    "scope",
+    "LEGB",
+    "global",
+    "nonlocal",
+    "closure",
+    "default argument",
+    "args",
+    "kwargs",
+    "lambda",
+    "decorator",
+    "higher-order",
+    "functools"
+  ],
+  "objectives": [
+    "Use *args, **kwargs, keyword-only and positional-only parameters correctly.",
+    "Resolve names with the LEGB rule and diagnose late-binding and mutable-default traps.",
+    "Build closures, higher-order functions and simple decorators that preserve metadata.",
+    "Distinguish a function object from its code object, and inspect defaults and closure cells."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf08-obj-1",
+      "statement": "Use *args, **kwargs, keyword-only and positional-only parameters correctly.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf08-mastery"
+      ]
+    },
+    {
+      "id": "pyf08-obj-2",
+      "statement": "Resolve names with the LEGB rule and diagnose late-binding and mutable-default traps.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf08-p1",
+        "pyf08-p2",
+        "pyf08-q1",
+        "pyf08-q2"
+      ]
+    },
+    {
+      "id": "pyf08-obj-3",
+      "statement": "Build closures, higher-order functions and simple decorators that preserve metadata.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf08-p3",
+        "pyf08-mastery"
+      ]
+    },
+    {
+      "id": "pyf08-obj-4",
+      "statement": "Distinguish a function object from its code object, and inspect defaults and closure cells.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf08-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-08-scope-closures-first-class",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Three buttons, one label",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A user-interface script creates one button per item and attaches a callback to each: "
+        },
+        {
+          "type": "code",
+          "text": "for i in range(3): buttons.append(lambda: print(i))"
+        },
+        {
+          "type": "text",
+          "text": ". Clicking any button prints "
+        },
+        {
+          "type": "code",
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": ". A configuration helper "
+        },
+        {
+          "type": "code",
+          "text": "def add_option(opt, options=[])"
+        },
+        {
+          "type": "text",
+          "text": " quietly accumulates options across unrelated calls. Both bugs come from the same place: what a function remembers, and when. This chapter completes the function model from Chapter 5 so that you can predict both."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where names are looked up: LEGB",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Each name in a function is resolved by searching scopes in a fixed order: "
+        },
+        {
+          "type": "bold",
+          "text": "L"
+        },
+        {
+          "type": "text",
+          "text": "ocal (the current call's frame), "
+        },
+        {
+          "type": "bold",
+          "text": "E"
+        },
+        {
+          "type": "text",
+          "text": "nclosing (any function definitions that textually surround this one), "
+        },
+        {
+          "type": "bold",
+          "text": "G"
+        },
+        {
+          "type": "text",
+          "text": "lobal (the module), then "
+        },
+        {
+          "type": "bold",
+          "text": "B"
+        },
+        {
+          "type": "text",
+          "text": "uilt-in (names like "
+        },
+        {
+          "type": "code",
+          "text": "len"
+        },
+        {
+          "type": "text",
+          "text": "). The first scope that has the name wins. Importantly, a name that is "
+        },
+        {
+          "type": "italic",
+          "text": "assigned anywhere inside a function"
+        },
+        {
+          "type": "text",
+          "text": " is local to that whole function, which is decided when the function is compiled."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "x = \"global\"\n\ndef outer():\n    x = \"enclosing\"\n    def inner():\n        print(\"inner sees:\", x)\n    inner()\n    print(\"outer sees:\", x)\n\nouter()\nprint(\"module sees:\", x)\nprint(len(\"abc\"))",
+      "title": "Name resolution",
+      "section": "B",
+      "expectedOutput": "inner sees: enclosing\nouter sees: enclosing\nmodule sees: global\n3"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The 'assigned anywhere means local' rule produces a classic error. The function below reads "
+        },
+        {
+          "type": "code",
+          "text": "count"
+        },
+        {
+          "type": "text",
+          "text": " before assigning it, but because "
+        },
+        {
+          "type": "code",
+          "text": "count += 1"
+        },
+        {
+          "type": "text",
+          "text": " makes "
+        },
+        {
+          "type": "code",
+          "text": "count"
+        },
+        {
+          "type": "text",
+          "text": " local, the read fails."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "count = 0\n\ndef bump():\n    count += 1\n\nbump()",
+      "title": "Assignment makes a name local",
+      "section": "B",
+      "expectedOutput": "UnboundLocalError: cannot access local variable 'count' where it is not associated with a value"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two statements change what assignment means. "
+        },
+        {
+          "type": "code",
+          "text": "global name"
+        },
+        {
+          "type": "text",
+          "text": " says that assignments to "
+        },
+        {
+          "type": "code",
+          "text": "name"
+        },
+        {
+          "type": "text",
+          "text": " inside the function rebind the module-level name. "
+        },
+        {
+          "type": "code",
+          "text": "nonlocal name"
+        },
+        {
+          "type": "text",
+          "text": " says they rebind the variable in the nearest enclosing function. Prefer passing values and returning results; reach for these only deliberately."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "section": "B",
+      "level": 2,
+      "text": "Trace one name through LEGB"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Name resolution is a lookup operation, not a search for the most recently assigned name. At a use of a name, Python starts in the current frame, then checks enclosing function scopes, then the module, and finally built-ins. Assignment still makes a name local for the whole compiled function unless `global` or `nonlocal` changes that rule."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "total = 10\n\ndef outer():\n    total = 20\n    def show():\n        print(total)\n    show()\n\nouter()\nprint(total)",
+      "title": "A name-resolution trace",
+      "caption": "The `show` frame has no local `total`, so lookup reaches the nearest enclosing frame and prints 20. The later module lookup prints 10.",
+      "expectedOutput": "20\n10"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Use `global` only when a function must rebind a module name. Use `nonlocal` only when a nested function must rebind a name in an enclosing function. Reading a global name does not require `global`; assignment to the name does."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "section": "B",
+      "language": "python",
+      "code": "count = 0\n\ndef reset_global():\n    global count\n    count = 0\n\ndef make_counter():\n    count = 0\n    def step():\n        nonlocal count\n        count += 1\n        return count\n    return step\n\nreset_global()\nprint(count)\ncounter = make_counter()\nprint(counter(), counter())",
+      "title": "global and nonlocal change binding",
+      "caption": "`global` reaches the module binding; `nonlocal` reaches the nearest enclosing binding.",
+      "expectedOutput": "0\n1 2"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Arguments in full",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A parameter list can combine several kinds. "
+        },
+        {
+          "type": "code",
+          "text": "*args"
+        },
+        {
+          "type": "text",
+          "text": " collects extra positional arguments into a "
+        },
+        {
+          "type": "bold",
+          "text": "tuple"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "**kwargs"
+        },
+        {
+          "type": "text",
+          "text": " collects extra keyword arguments into a "
+        },
+        {
+          "type": "bold",
+          "text": "dict"
+        },
+        {
+          "type": "text",
+          "text": ". Parameters after a bare "
+        },
+        {
+          "type": "code",
+          "text": "*"
+        },
+        {
+          "type": "text",
+          "text": " are "
+        },
+        {
+          "type": "italic",
+          "text": "keyword-only"
+        },
+        {
+          "type": "text",
+          "text": "; parameters before a "
+        },
+        {
+          "type": "code",
+          "text": "/"
+        },
+        {
+          "type": "text",
+          "text": " are "
+        },
+        {
+          "type": "italic",
+          "text": "positional-only"
+        },
+        {
+          "type": "text",
+          "text": ". At a call site "
+        },
+        {
+          "type": "code",
+          "text": "*"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "**"
+        },
+        {
+          "type": "text",
+          "text": " do the reverse: they unpack a sequence or a dict into arguments."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def report(title, /, *values, sep=\", \", **options):\n    body = sep.join(str(v) for v in values)\n    print(title + \": \" + body, options)\n\nreport(\"totals\", 1, 2, 3)\nreport(\"totals\", 1, 2, sep=\" | \", color=\"red\")\nnums = [4, 5]\nsettings = {\"sep\": \"-\", \"bold\": True}\nreport(\"unpacked\", *nums, **settings)",
+      "title": "positional-only, *args, keyword-only, **kwargs",
+      "section": "B",
+      "expectedOutput": "totals: 1, 2, 3 {}\ntotals: 1 | 2 {'color': 'red'}\nunpacked: 4-5 {'bold': True}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Defaults are evaluated once",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "code",
+          "text": "def"
+        },
+        {
+          "type": "text",
+          "text": " statement is executed when the function is defined, and that is when default expressions are evaluated. The resulting object is stored on the function (in "
+        },
+        {
+          "type": "code",
+          "text": "__defaults__"
+        },
+        {
+          "type": "text",
+          "text": ") and reused by every call that omits the argument. For an immutable default (a number, a string, "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ") this is harmless. For a mutable default it is a shared object."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def add_option(opt, options=[]):\n    options.append(opt)\n    return options\n\nprint(add_option(\"a\"))\nprint(add_option(\"b\"))\nprint(add_option.__defaults__)",
+      "title": "The mutable default trap",
+      "caption": "The second call did not start fresh: it extended the one list created when `def` ran.",
+      "section": "B",
+      "expectedOutput": "['a']\n['a', 'b']\n(['a', 'b'],)"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The standard idiom uses "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": " as a "
+        },
+        {
+          "type": "italic",
+          "text": "sentinel"
+        },
+        {
+          "type": "text",
+          "text": " and creates the fresh object inside the call."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def add_option(opt, options=None):\n    if options is None:\n        options = []\n    options.append(opt)\n    return options\n\nprint(add_option(\"a\"), add_option(\"b\"))",
+      "title": "The fix: None as the default",
+      "section": "B",
+      "expectedOutput": "['a'] ['b']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Functions are values",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "def"
+        },
+        {
+          "type": "text",
+          "text": " binds a name to a function object, exactly as assignment binds a name to a list. So functions can be put in lists, passed to other functions and returned. A function that takes or returns a function is "
+        },
+        {
+          "type": "bold",
+          "text": "higher-order"
+        },
+        {
+          "type": "text",
+          "text": ". You have already used one: the "
+        },
+        {
+          "type": "code",
+          "text": "key"
+        },
+        {
+          "type": "text",
+          "text": " argument of "
+        },
+        {
+          "type": "code",
+          "text": "sorted"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def by_last_letter(word):\n    return word[-1]\n\nwords = [\"pear\", \"fig\", \"kiwi\", \"apple\"]\nprint(sorted(words, key=by_last_letter))\nprint(sorted(words, key=lambda w: (len(w), w)))\nprint(list(map(len, words)), list(filter(lambda w: \"p\" in w, words)))\n\nops = {\"double\": lambda n: n * 2, \"square\": lambda n: n * n}\nprint(ops[\"square\"](7))",
+      "title": "Passing functions around",
+      "caption": "`lambda args: expression` is an anonymous function limited to a single expression.",
+      "section": "B",
+      "expectedOutput": "['apple', 'fig', 'kiwi', 'pear']\n['fig', 'kiwi', 'pear', 'apple']\n[4, 3, 4, 5] ['pear', 'apple']\n49"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Closures",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A function defined inside another can use the outer function's variables, and it keeps using them "
+        },
+        {
+          "type": "italic",
+          "text": "after the outer call has returned"
+        },
+        {
+          "type": "text",
+          "text": ". The inner function plus the variables it uses is a "
+        },
+        {
+          "type": "bold",
+          "text": "closure"
+        },
+        {
+          "type": "text",
+          "text": ". CPython stores each captured variable in a small shared object called a "
+        },
+        {
+          "type": "bold",
+          "text": "cell"
+        },
+        {
+          "type": "text",
+          "text": ", which both the outer frame and the inner function refer to."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def make_counter(start=0):\n    count = start\n    def next_value():\n        nonlocal count\n        count += 1\n        return count\n    return next_value\n\na = make_counter()\nb = make_counter(100)\nprint(a(), a(), b(), a())\nprint(a.__code__.co_freevars, a.__closure__[0].cell_contents)",
+      "title": "A closure remembers its enclosing variable",
+      "caption": "Each call of `make_counter` creates a new `count` cell, so `a` and `b` are independent.",
+      "section": "B",
+      "expectedOutput": "1 2 101 3\n('count',) 3"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Late binding",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because a closure captures the "
+        },
+        {
+          "type": "italic",
+          "text": "variable"
+        },
+        {
+          "type": "text",
+          "text": ", not its current value, the callbacks in the opening story all see the loop variable's final value. A common fix binds the value at definition time by using a default argument, whose value "
+        },
+        {
+          "type": "italic",
+          "text": "is"
+        },
+        {
+          "type": "text",
+          "text": " computed when the lambda is created."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "late = [lambda: i for i in range(3)]\nearly = [lambda i=i: i for i in range(3)]\nprint([f() for f in late], [f() for f in early])",
+      "title": "Late binding and its fix",
+      "section": "B",
+      "expectedOutput": "[2, 2, 2] [0, 1, 2]"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Decorators",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "decorator"
+        },
+        {
+          "type": "text",
+          "text": " is a function that takes a function and returns a replacement. The syntax "
+        },
+        {
+          "type": "code",
+          "text": "@decorator"
+        },
+        {
+          "type": "text",
+          "text": " above a "
+        },
+        {
+          "type": "code",
+          "text": "def"
+        },
+        {
+          "type": "text",
+          "text": " is shorthand for "
+        },
+        {
+          "type": "code",
+          "text": "name = decorator(name)"
+        },
+        {
+          "type": "text",
+          "text": ". Because the wrapper replaces the original, it should copy the original's name and docstring with "
+        },
+        {
+          "type": "code",
+          "text": "functools.wraps"
+        },
+        {
+          "type": "text",
+          "text": ", or tracebacks and help text will describe the wrapper."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import functools\n\ndef counted(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n\n@counted\ndef greet(name):\n    \"\"\"Say hello.\"\"\"\n    return \"hello \" + name\n\ngreet(\"a\")\ngreet(\"b\")\nprint(greet.calls, greet.__name__, greet.__doc__)",
+      "title": "A decorator with state",
+      "caption": "The wrapper accepts anything (`*args, **kwargs`) and forwards it, so the decorator works for any function.",
+      "section": "B",
+      "expectedOutput": "2 greet Say hello."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Function object, code object, and cells",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When Python executes "
+        },
+        {
+          "type": "code",
+          "text": "def"
+        },
+        {
+          "type": "text",
+          "text": ", it builds a "
+        },
+        {
+          "type": "bold",
+          "text": "function object"
+        },
+        {
+          "type": "text",
+          "text": " from a "
+        },
+        {
+          "type": "bold",
+          "text": "code object"
+        },
+        {
+          "type": "text",
+          "text": " (the compiled body, Chapter 1), the module's global namespace, the defaults, and any closure cells. You can see these parts as "
+        },
+        {
+          "type": "code",
+          "text": "__code__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "__globals__"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "__defaults__"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "__closure__"
+        },
+        {
+          "type": "text",
+          "text": ". Variables the compiler finds are used by an inner function but belong to an outer one are stored as cells ("
+        },
+        {
+          "type": "code",
+          "text": "co_freevars"
+        },
+        {
+          "type": "text",
+          "text": " on the inner code, "
+        },
+        {
+          "type": "code",
+          "text": "co_cellvars"
+        },
+        {
+          "type": "text",
+          "text": " on the outer). Local variable access is the fastest because locals live in fixed slots of the frame."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Newer Pythons and annotations",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Python 3.14 evaluates annotations lazily rather than when "
+        },
+        {
+          "type": "code",
+          "text": "def"
+        },
+        {
+          "type": "text",
+          "text": " runs, which changes how "
+        },
+        {
+          "type": "code",
+          "text": "__annotations__"
+        },
+        {
+          "type": "text",
+          "text": " is produced but not how defaults, scopes or closures behave."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Decorators power web frameworks (routes, caching, authorisation), test frameworks and retry libraries. Closures are the basis of callbacks and factories that carry configuration. Higher-order functions ("
+        },
+        {
+          "type": "code",
+          "text": "sorted(key=...)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "map"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "filter"
+        },
+        {
+          "type": "text",
+          "text": ") express data transformations compactly. Mutable-default and late-binding bugs are among the most common review catches in Python code, and knowing the mechanism lets you spot them instantly."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-scope-and-closure",
+      "title": "Scope and closure inspector",
+      "description": "A nested picture of local, enclosing, global and built-in scopes, with closure cells drawn as shared boxes.",
+      "whatYouAreSeeing": "Run an example and see which scope each name resolves in; watch a cell outlive the call that created it.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A user-interface script creates one button per item and attaches a callback to each: for i in range(3): buttons.append(lambda: print(i)). Clicking any button prints 2. A configuration helper def add_option(opt, options=[]) quietly accumulates options across unrelated calls. Both bugs come from the same place: what a function remembers, and when. This chapter completes the function model from Chapter 5 so that you can predict both.",
+      "Each name in a function is resolved by searching scopes in a fixed order: Local (the current call's frame), Enclosing (any function definitions that textually surround this one), Global (the module), then Built-in (names like len). The first scope that has the name wins. Importantly, a name that is assigned anywhere inside a function is local to that whole function, which is decided when the function is compiled.",
+      "The 'assigned anywhere means local' rule produces a classic error. The function below reads count before assigning it, but because count += 1 makes count local, the read fails."
+    ],
+    "whyItExists": "Real functions need flexible argument lists, must find the right names, and are frequently passed around as values: sort keys, callbacks, decorators. Each of these has a rule that, if misremembered, produces bugs that look random.",
+    "problemItSolves": "It replaces memorised rules ('never use a list as a default') with the mechanism that explains them, so you can predict behaviour in new situations.",
+    "definitions": [
+      {
+        "term": "scope",
+        "definition": "The region of a program in which a name is visible and refers to a particular binding."
+      },
+      {
+        "term": "LEGB",
+        "definition": "The lookup order for a name: Local, then Enclosing functions, then Global (module), then Built-in."
+      },
+      {
+        "term": "closure",
+        "definition": "A function together with the variables of its enclosing scopes that it uses, kept alive after the enclosing call has returned.",
+        "analogy": "A function that remembers the room it was made in."
+      },
+      {
+        "term": "first-class function",
+        "definition": "A function treated as an ordinary value: it can be bound to names, stored in containers, passed as an argument and returned."
+      },
+      {
+        "term": "higher-order function",
+        "definition": "A function that takes a function as an argument or returns one."
+      },
+      {
+        "term": "decorator",
+        "definition": "A callable that takes a function and returns a replacement, applied with the @name syntax above a definition."
+      },
+      {
+        "term": "default argument",
+        "definition": "A value given in the def line for a parameter; it is computed once, when def runs."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A default argument is re-evaluated on every call.",
+        "reality": "It is evaluated once, when the def statement runs. A mutable default is therefore one shared object across all calls."
+      },
+      {
+        "myth": "A closure captures the value of a variable.",
+        "reality": "It captures the variable itself (a cell). If the variable changes later, the closure sees the new value."
+      },
+      {
+        "myth": "Reading a global inside a function requires global.",
+        "reality": "global is needed only to rebind a module-level name from inside a function. Reading works without it."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A caching decorator memoises an expensive pure lookup; the key must be built from hashable arguments or the decorator would silently misbehave.",
+      "Test engineer: Parameterised callbacks are generated in a loop; binding the loop variable early prevents every test from checking the last case.",
+      "Platform engineer: A retry decorator wraps network calls with configurable attempts; `functools.wraps` keeps logs and metrics attributed to the real function name."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Compile-time scope analysis",
+        "detail": "The compiler decides, per function, which names are local (assigned in the body), free (used but defined in an enclosing function), or global.",
+        "step": 1
+      },
+      {
+        "title": "Create the function object",
+        "detail": "Executing def evaluates defaults once, captures any closure cells, and binds the name.",
+        "step": 2
+      },
+      {
+        "title": "Call-time binding",
+        "detail": "Arguments are bound to parameters in a new frame; missing parameters take their stored defaults.",
+        "step": 3
+      },
+      {
+        "title": "Name lookup at run time",
+        "detail": "Locals come from the frame, free variables from cells, globals from the module dict, then built-ins.",
+        "step": 4
+      },
+      {
+        "title": "Cell sharing",
+        "detail": "Enclosing and inner functions refer to the same cell, so a nonlocal rebinding is visible to both.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "LEGB, the scoping of assigned names, default-evaluation time and closure semantics are language rules. Cells, code objects and the attributes __code__, __defaults__ and __closure__ are CPython's way of implementing them; other implementations may differ in details. Late binding is a language-level consequence of closures capturing variables, not a bug.",
+    "memoryOrStateNote": "Defaults and closure cells live on the function object and outlive individual calls; locals live in the frame and do not. That difference in lifetime explains both the mutable-default trap and the usefulness of closures.",
+    "summary": "The internal mechanism progresses through Compile-time scope analysis -> Create the function object -> Call-time binding -> Name lookup at run time -> Cell sharing."
+  },
+  "visualization": {
+    "id": "pyf-viz-scope-and-closure",
+    "title": "Scope and closure inspector",
+    "description": "A nested picture of local, enclosing, global and built-in scopes, with closure cells drawn as shared boxes.",
+    "whatYouAreSeeing": "Run an example and see which scope each name resolves in; watch a cell outlive the call that created it."
+  },
+  "assets": [
+    {
+      "id": "pyf08-diagram",
+      "relativePath": "assets/pyf-08-scope-closures-first-class.svg",
+      "altText": "A name is searched in the local scope, then enclosing functions, then the module, then built-ins.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Arguments, Scope, Closures, First-Class Functions diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Scope, defaults and closures inspector",
+    "instructions": "Run the starter and read each line. Predict the late-binding result and the contents of the defaults before running. Then try the tweaks.",
+    "runtime": "pyodide",
+    "starterCode": "def make_adder(n):\n    def add(x):\n        return x + n\n    return add\n\nadd5 = make_adder(5)\nprint(add5(1), add5.__closure__[0].cell_contents, add5.__code__.co_freevars)\n\ndef tag(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nprint(tag(\"a\"), tag(\"b\"), tag.__defaults__)\n\nfuncs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])",
+    "suggestedTweaks": [
+      "Rewrite the list of lambdas as `[lambda i=i: i for i in range(3)]` and compare. Which variable does each lambda now use?",
+      "Change `tag` to use `bucket=None` and create the list inside. Print `tag.__defaults__` again. What is stored now?",
+      "In `make_adder`, add `n = n + 1` after defining `add` (before the return) and call `make_adder(5)(1)`. Does the closure see the change? What does that show about what was captured?"
+    ],
+    "whyItHappens": "The closure holds a cell for `n`, so `add5` remembers 5 after `make_adder` has returned. The default list is created once and stored in `__defaults__`, so both calls append to it. The lambdas all share the cell for the comprehension variable `i`, which ends at 2. Rebinding `n` in the enclosing function updates the shared cell, so the inner function sees the new value.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_08_scope.py",
+      "terminalCommands": [
+        "python exp_08_scope.py",
+        "python -c \"import dis; dis.dis(lambda: 1)\""
+      ],
+      "comparisonNote": "The output is identical locally. Bytecode shown by `dis` differs between Python versions, so use it for curiosity, not as something to test against."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf08-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Does each lambda keep its own copy of `i`, or share the variable?",
+        "What is the value of `i` after the loop ends?"
+      ],
+      "explanation": "All three lambdas refer to the same variable `i` (late binding). After the loop `i` is 2, so each returns `2 * 10`. To freeze the value at creation time use `lambda i=i: i * 10`.",
+      "codeSnippet": "funcs = []\nfor i in range(3):\n    funcs.append(lambda: i * 10)\nprint([f() for f in funcs])",
+      "options": [
+        "[0, 10, 20]",
+        "[20, 20, 20]",
+        "[2, 2, 2]",
+        "[0, 10, 20, 30]"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf08-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`add_tag` should return a list containing the tag. If a list is passed in, it must append to that list and return it; if not, it must start a *fresh* list each call. Right now separate calls leak into each other. Fix it.",
+      "hints": [
+        "When is the default list created: at each call, or once?",
+        "Use an immutable default that means 'not supplied'.",
+        "`None` as the default, and `if tags is None: tags = []` inside the body."
+      ],
+      "explanation": "The default list was created once, when `def` ran, so every call that omitted the argument appended to it. `None` is immutable and safe as a sentinel; the fresh list is built inside the call.",
+      "starterCode": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags",
+      "pythonTestHarness": "assert add_tag(\"a\") == [\"a\"]\nassert add_tag(\"b\") == [\"b\"], \"calls must not share state\"\nmine = [\"x\"]\nassert add_tag(\"y\", mine) is mine and mine == [\"x\", \"y\"]\nassert add_tag.__defaults__ == (None,)",
+      "solutionCode": "def add_tag(tag, tags=None):\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags",
+      "title": "Practice 2: `add_tag` should return a list containing the tag"
+    },
+    {
+      "id": "pyf08-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `make_counter(start=0)` that returns a function. Each call to the returned function increases an internal count by one and returns the new count. Counters created by separate calls of `make_counter` must be independent.",
+      "hints": [
+        "Where should the count live so it survives between calls but is not shared between counters?",
+        "The inner function must rebind the count, not just read it.",
+        "Define the count in `make_counter`, and use `nonlocal count` in the inner function."
+      ],
+      "explanation": "Each call of `make_counter` creates its own `count` variable. The inner function closes over it, and `nonlocal` lets it rebind the shared cell. Nothing is global, so counters cannot interfere.",
+      "starterCode": "def make_counter(start=0):\n    pass",
+      "pythonTestHarness": "a = make_counter()\nb = make_counter(10)\nassert [a(), a(), a()] == [1, 2, 3]\nassert [b(), b()] == [11, 12]\nassert a() == 4\nc = make_counter(-2)\nassert c() == -1",
+      "solutionCode": "def make_counter(start=0):\n    count = start\n    def next_value():\n        nonlocal count\n        count += 1\n        return count\n    return next_value",
+      "title": "Practice 3: Write `make_counter(start=0)` that returns a function"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "UnboundLocalError: cannot access local variable 'x' where it is not associated with a value",
+      "cause": "The function assigns to `x` somewhere, making it local, but reads it before the assignment runs.",
+      "fix": "Pass the value in as a parameter, assign before reading, or declare `global`/`nonlocal` if you truly mean the outer variable."
+    },
+    {
+      "symptom": "A function remembers values from previous calls",
+      "cause": "A mutable default argument is shared by all calls.",
+      "fix": "Use `None` as the default and create the object inside the function."
+    },
+    {
+      "symptom": "All callbacks created in a loop see the last value",
+      "cause": "Closures capture the loop variable, not its value at each iteration.",
+      "fix": "Bind it early with a default argument (`lambda i=i: ...`) or `functools.partial`, or build the function in a helper that takes the value as a parameter."
+    },
+    {
+      "symptom": "help() or logs show 'wrapper' instead of the real function name",
+      "cause": "A decorator replaced the function without copying its metadata.",
+      "fix": "Apply `functools.wraps(func)` to the wrapper."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Decorators, callbacks and configuration-carrying closures are everyday tools; the traps in this chapter are everyday review findings.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A caching decorator memoises an expensive pure lookup; the key must be built from hashable arguments or the decorator would silently misbehave."
+      },
+      {
+        "role": "Test engineer",
+        "scenario": "Parameterised callbacks are generated in a loop; binding the loop variable early prevents every test from checking the last case."
+      },
+      {
+        "role": "Platform engineer",
+        "scenario": "A retry decorator wraps network calls with configurable attempts; `functools.wraps` keeps logs and metrics attributed to the real function name."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can resolve names by LEGB, explain and fix mutable-default and late-binding bugs, and write closures and decorators that behave correctly.",
+    "questions": [
+      {
+        "id": "pyf08-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which of these statements describe when something is computed?",
+          "`global` is about rebinding, not about reading."
+        ],
+        "explanation": "Assignment makes a name local at compile time. Reading a global needs no declaration. `nonlocal` rebinds an enclosing variable. Defaults are evaluated once. Closures capture variables, which is why late binding occurs.",
+        "options": [
+          "A name assigned anywhere inside a function is local to that function unless declared global or nonlocal.",
+          "Reading a module-level variable inside a function requires the `global` statement.",
+          "`nonlocal` lets an inner function rebind a variable of an enclosing function.",
+          "Default argument values are evaluated again each time the function is called.",
+          "A closure captures variables, not just their current values."
+        ],
+        "correctIndices": [
+          0,
+          2,
+          4
+        ],
+        "title": "Assessment 1: Select every accurate statement"
+      },
+      {
+        "id": "pyf08-q2",
+        "kind": "ordering",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Put the scopes in the order Python searches them when resolving a name inside a nested function.",
+        "hints": [
+          "Start with the innermost.",
+          "The built-in scope is the last resort."
+        ],
+        "explanation": "LEGB: Local, Enclosing, Global, Built-in. The first scope containing the name decides its binding.",
+        "orderingItems": [
+          {
+            "id": "b",
+            "text": "Built-in names"
+          },
+          {
+            "id": "g",
+            "text": "Module (global) names"
+          },
+          {
+            "id": "l",
+            "text": "Local names of the current call"
+          },
+          {
+            "id": "e",
+            "text": "Names in enclosing functions"
+          }
+        ],
+        "correctOrder": [
+          "l",
+          "e",
+          "g",
+          "b"
+        ],
+        "title": "Assessment 2: Put the scopes in the order Python searches them when resolving a name inside a neste..."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf08-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write two decorators. `memoize(func)` caches results by bound parameter values: calling the decorated function again with equal effective arguments returns the stored result without calling `func`, even if one call uses a position and another uses a keyword. Unhashable arguments must raise `TypeError`. The wrapper must keep the original `__name__` and `__doc__`. `counted(func)` makes the wrapper keep the number of calls in an attribute `calls` (starting at 0) and also preserve `__name__` and `__doc__`. They must compose in either order.",
+      "hints": [
+        "Canonicalize calls with `inspect.signature(func).bind(...)` and `apply_defaults()`, then keep parameter-name/value pairs in insertion order.",
+        "A memoized key must be hashable. Try the dictionary lookup only after converting bound arguments to a key; unhashable values should raise `TypeError`.",
+        "Use `functools.wraps(func)` on the wrapper, and an attribute on the wrapper function for the call counter."
+      ],
+      "explanation": "The wrapper is a closure over a private `cache` dict, so each decorated function has its own. `inspect.signature(...).bind(...)` plus `apply_defaults()` canonicalizes positional and keyword forms. A `**kwargs` parameter is itself a dict, so the wrapper sorts its name/value pairs into a tuple before building the key; this makes keyword order irrelevant. Every effective argument value must be hashable, and its equality and hash must remain stable while cached. Other unhashable values raise `TypeError`; this decorator does not invent identity-based keys or recursively freeze arguments. `functools.wraps` preserves metadata, and a function attribute stores the counter. Both decorators compose in either order.",
+      "starterCode": "import functools\nimport inspect\n\ndef memoize(func):\n    pass\n\ndef counted(func):\n    pass",
+      "pythonTestHarness": "log = []\n\n@memoize\ndef square(n):\n    \"\"\"Square n.\"\"\"\n    log.append(n)\n    return n * n\n\nassert square(4) == 16 and square(4) == 16 and square(5) == 25\nassert log == [4, 5], log\nassert square.__name__ == \"square\" and square.__doc__ == \"Square n.\"\n\n@memoize\ndef add(a, b=0):\n    log.append((\"add\", a, b))\n    return a + b\nassert add(1, b=2) == 3 and add(1, b=2) == 3\nassert log.count((\"add\", 1, 2)) == 1\nassert add(1, 2) == 3\nassert add(1, b=5) == 6, \"different keyword arguments are different calls\"\nassert log.count((\"add\", 1, 2)) == 1, \"positional and keyword forms share a cache entry\"\n\noption_calls = []\n@memoize\ndef configure(name, **options):\n    option_calls.append(name)\n    return name, options\nassert configure(\"api\", retries=3, region=\"west\") == (\"api\", {\"retries\": 3, \"region\": \"west\"})\nassert configure(name=\"api\", region=\"west\", retries=3) == (\"api\", {\"retries\": 3, \"region\": \"west\"})\nassert option_calls == [\"api\"], \"equivalent **kwargs calls should use one cache entry\"\n\ntry:\n    square([1, 2])\nexcept TypeError:\n    pass\nelse:\n    raise AssertionError(\"unhashable arguments must raise TypeError\")\n\n@counted\ndef hello(name):\n    \"\"\"Greet.\"\"\"\n    return \"hi \" + name\nassert hello.calls == 0\nhello(\"a\"); hello(\"b\")\nassert hello.calls == 2 and hello.__name__ == \"hello\" and hello.__doc__ == \"Greet.\"\n\nexecutions = []\n@counted\n@memoize\ndef work(n):\n    executions.append(n)\n    return n + 1\nwork(1); work(1); work(2)\nassert work.calls == 3 and executions == [1, 2], (work.calls, executions)\n\nexecutions2 = []\n@memoize\n@counted\ndef work2(n):\n    executions2.append(n)\n    return n + 1\nwork2(1); work2(1)\nassert executions2 == [1]",
+      "solutionCode": "import functools\nimport inspect\n\ndef memoize(func):\n    cache = {}\n    signature = inspect.signature(func)\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        bound = signature.bind(*args, **kwargs)\n        bound.apply_defaults()\n        key_parts = []\n        for name, parameter in signature.parameters.items():\n            value = bound.arguments[name]\n            if parameter.kind is inspect.Parameter.VAR_KEYWORD:\n                value = tuple(sorted(value.items()))\n            key_parts.append((name, value))\n        key = tuple(key_parts)\n        if key not in cache:\n            cache[key] = func(*args, **kwargs)\n        return cache[key]\n    return wrapper\n\ndef counted(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper",
+      "title": "Mastery: Write two decorators"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

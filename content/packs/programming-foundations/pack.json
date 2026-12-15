@@ -4,7 +4,7 @@
   "slug": "programming-foundations",
   "title": "Programming Foundations Pack",
   "subtitle": "Phase 1: Become Technically Independent",
-  "description": "Cohesive 8-week engineering foundation uniting Python 3.14, Linux/WSL2, Git & GitHub, Networking, and Computer Science into a single structured curriculum.",
+  "description": "Single-book Python engineering launch baseline for Phase 1. Additional subjects (Linux, Git, Networking, and Computer Science) are offline for independent redesign.",
   "packageVersion": "1.0.0",
   "lifecycleStatus": "draft",
   "authors": [
@@ -16,153 +16,86 @@
   "license": "MIT",
   "tags": [
     "phase-1",
-    "python",
-    "linux",
-    "git",
-    "networking",
-    "computer-science"
+    "python"
   ],
   "books": [
     {
       "bookId": "python",
       "slug": "python-programming",
       "path": "../../books/python-fundamentals",
-      "versionConstraint": "^2.0.0",
+      "versionConstraint": "^1.0.0",
       "required": true,
       "order": 1
-    },
-    {
-      "bookId": "linux",
-      "slug": "linux-fundamentals",
-      "path": "../../books/linux-fundamentals",
-      "versionConstraint": "^1.0.0",
-      "required": true,
-      "order": 2
-    },
-    {
-      "bookId": "git",
-      "slug": "git-and-github",
-      "path": "../../books/git-and-github",
-      "versionConstraint": "^1.0.0",
-      "required": true,
-      "order": 3
-    },
-    {
-      "bookId": "networking",
-      "slug": "networking-fundamentals",
-      "path": "../../books/networking-fundamentals",
-      "versionConstraint": "^1.0.0",
-      "required": true,
-      "order": 4
-    },
-    {
-      "bookId": "cs",
-      "slug": "computer-science-fundamentals",
-      "path": "../../books/computer-science-fundamentals",
-      "versionConstraint": "^1.0.0",
-      "required": true,
-      "order": 5
     }
   ],
   "learningPath": [
     {
       "week": 1,
-      "title": "Week 1: Memory, Values & Shell Foundations",
-      "focus": "Python object model, control flow, Ubuntu WSL2 setup, and how RAM/CPU execute instructions.",
+      "title": "Week 1: Programs, Values, Memory & Control Flow",
+      "focus": "How Python executes source code, binds names to objects, controls execution flow, and builds call stack frames.",
       "lessonIds": [
-        "py-01-variables-types",
-        "py-02-control-flow-functions",
-        "linux-01-wsl2-ubuntu",
-        "cs-06-memory-cpu-storage"
+        "pyf-01-programs-and-interpreter",
+        "pyf-02-values-types-expressions",
+        "pyf-03-names-objects-memory",
+        "pyf-04-control-flow",
+        "pyf-05-functions-call-stack"
       ],
-      "csTopicNote": "Pair Python variables with RAM addressing and stack vs heap concepts."
+      "csTopicNote": "Pair Python names and variables with object identity, aliasing, and call stack frames."
     },
     {
       "week": 2,
-      "title": "Week 2: Collections, Strings & Filesystems",
-      "focus": "Python data structures paired with contiguous arrays, hash tables, and Linux filesystem trees.",
+      "title": "Week 2: Collections, Scope & Lazy Iteration",
+      "focus": "Sequences, hash-table collections (dict/set), LEGB closures, exceptions/context managers, and iterators/generators.",
       "lessonIds": [
-        "py-03-collections",
-        "py-04-strings-comprehensions",
-        "linux-02-filesystem-navigation",
-        "cs-01-arrays-lists",
-        "cs-02-hash-maps-sets"
+        "pyf-06-sequences",
+        "pyf-07-dicts-and-sets",
+        "pyf-08-scope-closures-first-class",
+        "pyf-09-exceptions-context-managers",
+        "pyf-10-iterators-generators"
       ],
-      "csTopicNote": "Understand why list indexing is O(1) and dict/set lookup uses hashing."
+      "csTopicNote": "Understand O(1) sequence indexing, hash-table lookup, and lazy iterator protocols."
     },
     {
       "week": 3,
-      "title": "Week 3: Modularity, Permissions & Git Snapshots",
-      "focus": "Organizing Python code, OOP, Linux permissions, and Git DAG fundamentals.",
+      "title": "Week 3: Object Modeling & Package Architecture",
+      "focus": "Classes, instances, composition vs inheritance, Python's data model, and the module/package import system.",
       "lessonIds": [
-        "py-05-modules-packages",
-        "py-06-oop-basics",
-        "linux-03-users-permissions",
-        "git-01-repos-commits-branches",
-        "cs-03-stacks-queues"
+        "pyf-11-classes-instances",
+        "pyf-12-inheritance-data-model",
+        "pyf-13-modules-imports-packages"
       ],
-      "csTopicNote": "Connect Python call stacks and Git commit graphs with stack/DAG structures."
+      "csTopicNote": "Connect Python's data model dunder protocols and module namespace graphs to clean software boundaries."
     },
     {
       "week": 4,
-      "title": "Week 4: Algorithms, Complexity & Git Workflows",
-      "focus": "File I/O, searching/sorting, Big-O growth analysis, and merge/rebase conflict resolution.",
+      "title": "Week 4: Encodings, Files & Structured Data",
+      "focus": "Text vs bytes and UTF-8 encodings, filesystem operations with pathlib, and JSON/CSV parsing and serialization.",
       "lessonIds": [
-        "py-07-file-handling",
-        "git-02-merge-rebase-conflicts",
-        "cs-04-algorithms-search-sort-recursion",
-        "cs-05-big-o-complexity"
+        "pyf-14-text-bytes-encodings",
+        "pyf-15-files-filesystem",
+        "pyf-16-json-csv"
       ],
-      "csTopicNote": "Analyze algorithmic trade-offs before writing data processing scripts."
+      "csTopicNote": "Separate in-memory Unicode text from serialized byte streams and atomic file writes."
     },
     {
       "week": 5,
-      "title": "Week 5: Networking & Talking to REST APIs",
-      "focus": "IP addressing, TCP/UDP, DNS, HTTP semantics, and Python HTTP clients.",
+      "title": "Week 5: Testing, Debugging & CLI Engineering",
+      "focus": "Automated testing, structured debugging/logging, command-line interfaces, environments/project layout, and HTTP/Web APIs.",
       "lessonIds": [
-        "net-01-ip-ports-subnetting",
-        "net-02-tcp-vs-udp",
-        "net-03-dns-resolution",
-        "net-04-http-methods-status",
-        "py-08-http-rest-apis"
+        "pyf-17-testing",
+        "pyf-18-debugging-logging",
+        "pyf-19-command-line-programs",
+        "pyf-20-environments-project-layout",
+        "pyf-21-http-web-apis"
       ],
-      "csTopicNote": "Trace every byte of an API request from Python down to TCP sockets."
+      "csTopicNote": "Automate quality gates, defensive HTTP handling, and reproducible project environments."
     },
     {
       "week": 6,
-      "title": "Week 6: Reliability, TLS, Processes & Validation",
-      "focus": "Defensive Python validation, logging, Linux systemd processes, HTTPS/TLS, and OS concurrency.",
-      "lessonIds": [
-        "py-09-exceptions-validation",
-        "py-10-logging-debugging",
-        "linux-04-processes-systemd",
-        "net-05-https-tls-certs",
-        "cs-07-processes-threads-concurrency"
-      ],
-      "csTopicNote": "Contrast OS processes and threads with Python execution and systemd services."
-    },
-    {
-      "week": 7,
-      "title": "Week 7: Environments, CLI Pipelines & CI/CD",
-      "focus": "venv/uv, type hints & pytest, Linux grep/jq/SSH, proxies, and GitHub Actions.",
-      "lessonIds": [
-        "py-11-venv-dependencies",
-        "py-12-typing-pytest",
-        "linux-05-env-packages",
-        "linux-06-cli-tools-ssh",
-        "git-03-pull-requests-reviews",
-        "git-04-gitignore-hygiene",
-        "git-05-github-actions",
-        "net-06-firewalls-proxies-lb"
-      ],
-      "csTopicNote": "Automate quality gates with pytest and GitHub Actions."
-    },
-    {
-      "week": 8,
-      "title": "Week 8: Phase 1 Capstone — Personal Data Collector",
-      "focus": "Synthesize Python, HTTP, validation, logging, pytest, Linux, and GitHub into a shippable project.",
+      "title": "Week 6: Phase 1 Capstone — Personal Data Collector",
+      "focus": "Synthesize Python fundamentals, HTTP clients, validation, logging, and testing into a complete Personal Data Collector project.",
       "lessonIds": [],
-      "csTopicNote": "Complete all 8 capstone milestones and publish a clean repository on GitHub."
+      "csTopicNote": "Complete all 8 capstone milestones with clean modular structure and automated checks."
     }
   ],
   "capstoneProjectPath": "../../books/python-fundamentals/projects/capstone-personal-data-collector.json",

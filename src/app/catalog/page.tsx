@@ -461,18 +461,31 @@ export default function PublicCatalogHomePage() {
             <h2 className="text-lg font-semibold">Download a curriculum pack or open your local library</h2>
           </div>
           <div className="flex flex-wrap gap-3">
+            {packs.some((p) => p.id === 'programming-foundations') ? (
+              <Link
+                href="/catalog/packs/programming-foundations"
+                className="rounded-md px-4 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                View Programming Foundations Pack
+              </Link>
+            ) : (
+              <Link
+                href="/library"
+                className="rounded-md px-4 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                Open Python in Local Bookshelf
+              </Link>
+            )}
             <Link
-              href="/catalog/packs/programming-foundations"
-              className="rounded-md px-4 py-2 text-xs font-semibold"
-              style={{
-                backgroundColor: 'var(--btn-primary-bg)',
-                color: 'var(--btn-primary-fg)',
-              }}
-            >
-              View Programming Foundations Pack
-            </Link>
-            <Link
-              href="/library"
+              href="/catalog/books"
               className="rounded-md border px-4 py-2 text-xs font-semibold"
               style={{
                 borderColor: 'var(--border-strong)',
@@ -480,7 +493,7 @@ export default function PublicCatalogHomePage() {
                 color: 'var(--text-primary)',
               }}
             >
-              Go to Local Bookshelf
+              Browse Catalog Books
             </Link>
           </div>
         </section>

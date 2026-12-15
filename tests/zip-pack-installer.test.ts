@@ -171,14 +171,10 @@ function buildCraftedEntryNameZip(badFilename: string): Uint8Array {
   return view;
 }
 
-test('1. All 6 generated distributable ZIP packages extract and validate cleanly', () => {
+test('1. All 2 generated distributable ZIP packages extract and validate cleanly', () => {
   const expectedFiles = [
     'programming-foundations-1.0.0.zip',
-    'python-programming-2.0.0.zip',
-    'linux-fundamentals-1.0.0.zip',
-    'git-and-github-1.0.0.zip',
-    'networking-fundamentals-1.0.0.zip',
-    'computer-science-fundamentals-1.0.0.zip',
+    'python-programming-1.0.0.zip',
   ];
 
   for (const fileName of expectedFiles) {
@@ -192,13 +188,13 @@ test('1. All 6 generated distributable ZIP packages extract and validate cleanly
     if (fileName.startsWith('programming-foundations')) {
       assert.equal(res.staged.kind, 'pack');
       if (res.staged.kind === 'pack') {
-        assert.equal(res.staged.bundle.books.length, 5);
-        assert.equal(res.staged.assets.length, 12);
+        assert.equal(res.staged.bundle.books.length, 1);
+        assert.equal(res.staged.assets.length, 21);
       }
     } else {
       assert.equal(res.staged.kind, 'book');
       if (res.staged.kind === 'book') {
-        assert.equal(res.staged.assets.length, fileName.startsWith('python-programming') ? 8 : 1);
+        assert.equal(res.staged.assets.length, 21);
       }
     }
   }
@@ -320,7 +316,7 @@ test('3. Rejects unsupported compression, compression bombs, and configurable si
 test('4. Rejects invalid/unsupported schemas, broken prereqs, missing chapters & invalid assets inside ZIP', () => {
   const enc = new TextEncoder();
   const baseZipBytes = new Uint8Array(
-    fs.readFileSync(path.join(DIST_DIR, 'git-and-github-1.0.0.zip'))
+    fs.readFileSync(path.join(DIST_DIR, 'python-programming-1.0.0.zip'))
   );
   const unzipped = unzipSync(baseZipBytes);
 
@@ -353,7 +349,7 @@ test('4. Rejects invalid/unsupported schemas, broken prereqs, missing chapters &
 
   // Missing chapter file
   const missingChZip = rebuild((e) => {
-    delete e['chapters/01-git-01-repos-commits-branches.json'];
+    delete e['chapters/01-pyf-01-programs-and-interpreter.json'];
   });
   const resMissingCh = extractAndValidateCurriculumZip('missing-ch.zip', missingChZip);
   assert.equal(resMissingCh.ok, false);
@@ -362,10 +358,10 @@ test('4. Rejects invalid/unsupported schemas, broken prereqs, missing chapters &
   // Broken prerequisite inside chapter
   const brokenPrereqZip = rebuild((e) => {
     const ch = JSON.parse(
-      new TextDecoder().decode(e['chapters/01-git-01-repos-commits-branches.json'])
+      new TextDecoder().decode(e['chapters/01-pyf-01-programs-and-interpreter.json'])
     );
     ch.prerequisites = ['totally-missing-chapter-404'];
-    e['chapters/01-git-01-repos-commits-branches.json'] = enc.encode(JSON.stringify(ch));
+    e['chapters/01-pyf-01-programs-and-interpreter.json'] = enc.encode(JSON.stringify(ch));
   });
   const resPrereq = extractAndValidateCurriculumZip('broken-pre.zip', brokenPrereqZip);
   assert.equal(resPrereq.ok, false);
@@ -373,7 +369,7 @@ test('4. Rejects invalid/unsupported schemas, broken prereqs, missing chapters &
 
   // Missing declared SVG asset inside ZIP
   const missingAssetZip = rebuild((e) => {
-    delete e['assets/git-commit-dag.svg'];
+    delete e['assets/pyf-01-programs-and-interpreter.svg'];
   });
   const resAsset = extractAndValidateCurriculumZip('missing-asset.zip', missingAssetZip);
   assert.equal(resAsset.ok, false);
@@ -388,8 +384,8 @@ test('5. Transactional installation, preview conflict detection, version updates
   try {
     // Seed existing learner progress + note + capstone milestone in localStorage
     const learnerState = createInitialLearnerState('dark');
-    learnerState.lessonProgress['py-01-variables-types'] = {
-      lessonId: 'py-01-variables-types',
+    learnerState.lessonProgress['pyf-02-values-types-expressions'] = {
+      lessonId: 'pyf-02-values-types-expressions',
       status: 'mastered',
       experimentRun: true,
       visualizationExplored: true,
@@ -424,10 +420,10 @@ test('5. Transactional installation, preview conflict detection, version updates
 
     // A. Inspect and install standalone Python ZIP + verify offline SVG asset stored
     const pyZipBytes = new Uint8Array(
-      fs.readFileSync(path.join(DIST_DIR, 'python-programming-2.0.0.zip'))
+      fs.readFileSync(path.join(DIST_DIR, 'python-programming-1.0.0.zip'))
     );
     const pyInspect = service.inspectZipPackage({
-      fileName: 'python-programming-2.0.0.zip',
+      fileName: 'python-programming-1.0.0.zip',
       zipBytes: pyZipBytes,
       installedBooks: [],
       installedPacks: [],
@@ -464,7 +460,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.deepEqual(pyCommit.data.installedBookIds, ['python']);
 
     // Verify SVG asset retrievable completely offline
-    const assetRes = await service.getBookAsset('python', 'assets/python-object-model.svg');
+    const assetRes = await service.getBookAsset('python', 'assets/pyf-01-programs-and-interpreter.svg');
     assert.equal(assetRes.ok, true);
     if (assetRes.ok) {
       assert.ok(assetRes.data);
@@ -507,7 +503,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(packCommit.ok, true);
     if (!packCommit.ok) return;
     assert.deepEqual(packCommit.data.attachedSharedBookIds, ['python']);
-    assert.deepEqual(packCommit.data.installedBookIds, ['linux', 'git', 'networking', 'cs']);
+    assert.deepEqual(packCommit.data.installedBookIds, []);
 
     // C. Duplicate Pack ZIP -> reports already-installed-pack
     snap = await service.loadInstalledState();
@@ -524,38 +520,38 @@ test('5. Transactional installation, preview conflict detection, version updates
       assert.equal(dupPackInspect.data.plan.overallStatus, 'already-installed-pack');
     }
 
-    // D. Update existing book (v2.0.0 -> v2.1.0) + reject incompatible update removing progressed chapter
+    // D. Update existing book (v1.0.0 -> v1.1.0) + reject incompatible update removing progressed chapter
     const unzippedPy = unzipSync(pyZipBytes);
     const enc = new TextEncoder();
-    const buildPyVer = (ver: string, dropPy01 = false) => {
+    const buildPyVer = (ver: string, dropPy02 = false) => {
       const files: Record<string, Uint8Array> = {};
       for (const [k, v] of Object.entries(unzippedPy)) files[k] = new Uint8Array(v);
       const bm = JSON.parse(new TextDecoder().decode(files['book.json']));
       bm.contentVersion = ver;
-      if (dropPy01) {
-        bm.chapterFiles = (bm.chapterFiles as string[]).filter((f) => f !== 'chapters/02-py-01-variables-types.json');
-        bm.modules[0].chapterIds = (bm.modules[0].chapterIds as string[]).filter((id) => id !== 'py-01-variables-types');
-        delete files['chapters/02-py-01-variables-types.json'];
+      if (dropPy02) {
+        bm.chapterFiles = (bm.chapterFiles as string[]).filter((f) => f !== 'chapters/02-pyf-02-values-types-expressions.json');
+        bm.modules[0].chapterIds = (bm.modules[0].chapterIds as string[]).filter((id) => id !== 'pyf-02-values-types-expressions');
+        delete files['chapters/02-pyf-02-values-types-expressions.json'];
         for (let idx = 0; idx < bm.chapterFiles.length; idx++) {
           const ch = JSON.parse(new TextDecoder().decode(files[bm.chapterFiles[idx]]));
           ch.order = idx + 1;
-          ch.prerequisites = (ch.prerequisites as string[]).filter((p) => p !== 'py-01-variables-types');
+          ch.prerequisites = (ch.prerequisites as string[]).filter((p) => p !== 'pyf-02-values-types-expressions');
           files[bm.chapterFiles[idx]] = enc.encode(JSON.stringify(ch));
         }
         const cm = JSON.parse(new TextDecoder().decode(files['curriculum-map.json']));
         cm.chapterOutcomes = cm.chapterOutcomes
-          .filter((o: { chapterId: string }) => o.chapterId !== 'py-01-variables-types')
+          .filter((o: { chapterId: string }) => o.chapterId !== 'pyf-02-values-types-expressions')
           .map((o: { order: number; prerequisites: string[] }, i: number) => ({
             ...o,
             order: i + 1,
-            prerequisites: o.prerequisites.filter((p) => p !== 'py-01-variables-types'),
+            prerequisites: o.prerequisites.filter((p) => p !== 'pyf-02-values-types-expressions'),
           }));
         cm.assessmentCoverage = cm.assessmentCoverage.filter(
-          (a: { chapterId: string }) => a.chapterId !== 'py-01-variables-types'
+          (a: { chapterId: string }) => a.chapterId !== 'pyf-02-values-types-expressions'
         );
         cm.conceptDependencies = cm.conceptDependencies.filter(
           (d: { fromConcept: string; toConcept: string }) =>
-            d.fromConcept !== 'py-01-variables-types' && d.toConcept !== 'py-01-variables-types'
+            d.fromConcept !== 'pyf-02-values-types-expressions' && d.toConcept !== 'pyf-02-values-types-expressions'
         );
         files['curriculum-map.json'] = enc.encode(JSON.stringify(cm));
       }
@@ -563,9 +559,9 @@ test('5. Transactional installation, preview conflict detection, version updates
       return zipSync(files as Zippable);
     };
 
-    const incompatibleBytes = buildPyVer('2.2.0', true);
+    const incompatibleBytes = buildPyVer('1.2.0', true);
     const incompInspect = service.inspectZipPackage({
-      fileName: 'python-2.2.0-breaking.zip',
+      fileName: 'python-1.2.0-breaking.zip',
       zipBytes: incompatibleBytes,
       installedBooks: snap.data.installedBooks,
       installedPacks: snap.data.installedPacks,
@@ -574,7 +570,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(incompInspect.ok, true);
     if (!incompInspect.ok) return;
     assert.equal(incompInspect.data.plan.books[0].conflictType, 'incompatible-content');
-    assert.deepEqual(incompInspect.data.plan.books[0].missingProgressedChapterIds, ['py-01-variables-types']);
+    assert.deepEqual(incompInspect.data.plan.books[0].missingProgressedChapterIds, ['pyf-02-values-types-expressions']);
 
     // Without allowIncompatibleOverride -> cleanly rejected!
     const rejectIncomp = await service.installStagedPackage({
@@ -588,11 +584,11 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(rejectIncomp.ok, false);
     if (!rejectIncomp.ok) assert.equal(rejectIncomp.error.code, 'INCOMPATIBLE_UPDATE');
 
-    // Compatible upgrade v2.1.0 -> installs cleanly and preserves learner progress
-    const py210Bytes = buildPyVer('2.1.0', false);
+    // Compatible upgrade v1.1.0 -> installs cleanly and preserves learner progress
+    const py110Bytes = buildPyVer('1.1.0', false);
     const upInspect = service.inspectZipPackage({
-      fileName: 'python-programming-2.1.0.zip',
-      zipBytes: py210Bytes,
+      fileName: 'python-programming-1.1.0.zip',
+      zipBytes: py110Bytes,
       installedBooks: snap.data.installedBooks,
       installedPacks: snap.data.installedPacks,
       learnerState,
@@ -609,24 +605,20 @@ test('5. Transactional installation, preview conflict detection, version updates
     });
     assert.equal(upCommit.ok, true);
 
-    // E. Shared book across 2 packs: install a custom Pack 2 referencing 'linux' + 'python'
+    // E. Shared book across 2 packs: install a custom Pack 2 referencing 'python'
     snap = await service.loadInstalledState();
     if (!snap.ok) return;
-    const linuxZipBytes = new Uint8Array(
-      fs.readFileSync(path.join(DIST_DIR, 'linux-fundamentals-1.0.0.zip'))
-    );
-    const unzippedLinux = unzipSync(linuxZipBytes);
     const pack2Files: Record<string, Uint8Array> = {};
-    for (const [k, v] of Object.entries(unzippedLinux)) {
-      pack2Files[`books/linux-fundamentals/${k}`] = new Uint8Array(v);
+    for (const [k, v] of Object.entries(unzippedPy)) {
+      pack2Files[`books/python-fundamentals/${k}`] = new Uint8Array(v);
     }
-    const linuxBm = JSON.parse(new TextDecoder().decode(unzippedLinux['book.json']));
+    const pyBm = JSON.parse(new TextDecoder().decode(unzippedPy['book.json']));
     const devopsPack = {
       schemaVersion: '1.0.0',
       id: 'devops-pack',
       slug: 'devops-pack',
       title: 'DevOps Shared Pack',
-      description: 'Shares Linux book with Programming Foundations.',
+      description: 'Shares Python book with Programming Foundations.',
       packageVersion: '1.0.0',
       lifecycleStatus: 'draft',
       authors: [{ name: 'Maintainer' }],
@@ -634,9 +626,9 @@ test('5. Transactional installation, preview conflict detection, version updates
       tags: ['devops'],
       books: [
         {
-          bookId: linuxBm.id,
-          slug: linuxBm.slug,
-          path: 'books/linux-fundamentals',
+          bookId: pyBm.id,
+          slug: pyBm.slug,
+          path: 'books/python-fundamentals',
           versionConstraint: '^1.0.0',
           required: true,
           order: 1,
@@ -650,21 +642,6 @@ test('5. Transactional installation, preview conflict detection, version updates
         updatedAt: '2026-12-09T10:00:00.000Z',
       },
     };
-    // Remove external py-11 prereq inside linux copy's curriculum map check for standalone zip validation by keeping or inspecting pack2:
-    // Actually linux-05 lists py-11-venv-dependencies; let linux's curriculumMap declare externalPrerequisites: ['py-11-venv-dependencies'] (it already does!),
-    // Notice validatePackBundle checks strict knownExternalChapterIds when validating a pack — let's include both linux + python in devops-pack!
-    for (const [k, v] of Object.entries(unzippedPy)) {
-      pack2Files[`books/python-fundamentals/${k}`] = new Uint8Array(v);
-    }
-    const pyBm = JSON.parse(new TextDecoder().decode(unzippedPy['book.json']));
-    devopsPack.books.push({
-      bookId: pyBm.id,
-      slug: pyBm.slug,
-      path: 'books/python-fundamentals',
-      versionConstraint: '^2.0.0',
-      required: true,
-      order: 2,
-    });
     pack2Files['pack.json'] = enc.encode(JSON.stringify(devopsPack));
     const devopsZip = zipSync(pack2Files as Zippable);
 
@@ -680,22 +657,20 @@ test('5. Transactional installation, preview conflict detection, version updates
     const devopsCommit = await service.installStagedPackage({
       staged: devopsInspect.data.staged,
       plan: devopsInspect.data.plan,
-      decisions: { linux: 'attach-pack', python: 'attach-pack' },
+      decisions: { python: 'attach-pack' },
       installedBooks: snap.data.installedBooks,
       installedPacks: snap.data.installedPacks,
     });
     assert.equal(devopsCommit.ok, true);
 
-    // Removing Programming Foundations Pack with removeUnsharedBooks=true removes git, networking, cs,
-    // while PRESERVING linux & python because devops-pack STILL references them!
+    // Removing Programming Foundations Pack with removeUnsharedBooks=true PRESERVES python because devops-pack STILL references it!
     snap = await service.loadInstalledState();
     if (!snap.ok) return;
     const rmPack1 = await service.removePack('programming-foundations', true, snap.data.installedPacks);
     assert.equal(rmPack1.ok, true);
     if (!rmPack1.ok) return;
-    assert.ok(rmPack1.data.preservedSharedBookIds.includes('linux'));
     assert.ok(rmPack1.data.preservedSharedBookIds.includes('python'));
-    assert.deepEqual(rmPack1.data.removedBookIds.sort(), ['cs', 'git', 'networking']);
+    assert.deepEqual(rmPack1.data.removedBookIds, []);
 
     // Verify removing final pack removes remaining unshared books while learner progress stays 100% intact!
     snap = await service.loadInstalledState();
@@ -708,7 +683,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     if (finalSnap.ok) assert.equal(finalSnap.data.installedBooks.length, 0);
 
     const recoveredLearner = loadLearnerStateWithRecovery();
-    assert.equal(recoveredLearner.state.lessonProgress['py-01-variables-types']?.status, 'mastered');
+    assert.equal(recoveredLearner.state.lessonProgress['pyf-02-values-types-expressions']?.status, 'mastered');
     assert.equal(recoveredLearner.state.notes.length, 1);
     assert.equal(recoveredLearner.state.capstoneMilestones['m1']?.completed, true);
   } finally {

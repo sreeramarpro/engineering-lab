@@ -1,0 +1,1084 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-05-functions-call-stack",
+  "slug": "functions-call-stack",
+  "bookId": "python",
+  "moduleId": "pyf-m2-functions-data",
+  "moduleTitle": "Functions and Core Data Structures",
+  "order": 5,
+  "week": 3,
+  "title": "Functions and the Call Stack",
+  "shortDescription": "Functions as named, parameterised abstractions; what a call does (frames and the call stack); recursion; reading tracebacks; purity and first checks with assert.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-03-names-objects-memory",
+    "pyf-04-control-flow"
+  ],
+  "prerequisiteConcepts": [
+    "Names bound to objects; aliasing and mutation (Chapter 3)",
+    "Decisions and loops (Chapter 4)"
+  ],
+  "relatedChapters": [
+    "pyf-08-scope-closures-first-class",
+    "pyf-09-exceptions-context-managers",
+    "pyf-18-debugging-logging"
+  ],
+  "keywords": [
+    "function",
+    "def",
+    "parameter",
+    "argument",
+    "return",
+    "frame",
+    "call stack",
+    "recursion",
+    "traceback",
+    "docstring",
+    "assert",
+    "pure function"
+  ],
+  "objectives": [
+    "Explain what a function call does: frame creation, argument binding, execution and return; and what `def` does at run time.",
+    "Write functions with positional, keyword and immutable-default parameters and explicit return values.",
+    "Read a traceback as a snapshot of the call stack and identify the failing frame and its callers.",
+    "Decide whether a function should be pure, and write `assert` checks that specify its behaviour."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf05-obj-1",
+      "statement": "Explain what a function call does: frame creation, argument binding, execution and return; and what `def` does at run time.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf05-p2"
+      ]
+    },
+    {
+      "id": "pyf05-obj-2",
+      "statement": "Write functions with positional, keyword and immutable-default parameters and explicit return values.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf05-p1",
+        "pyf05-p3",
+        "pyf05-mastery"
+      ]
+    },
+    {
+      "id": "pyf05-obj-3",
+      "statement": "Read a traceback as a snapshot of the call stack and identify the failing frame and its callers.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf05-q2"
+      ]
+    },
+    {
+      "id": "pyf05-obj-4",
+      "statement": "Decide whether a function should be pure, and write `assert` checks that specify its behaviour.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf05-p3",
+        "pyf05-q1",
+        "pyf05-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-05-functions-call-stack",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The traceback in the incident channel",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A teammate pastes a traceback into the incident channel at midnight: eleven lines, four of them about code in "
+        },
+        {
+          "type": "code",
+          "text": "report.py"
+        },
+        {
+          "type": "text",
+          "text": ". Without a clear model it is a wall of text; with one, it is a precise answer to the question "
+        },
+        {
+          "type": "italic",
+          "text": "which call, made by which call, made by which call, failed?"
+        },
+        {
+          "type": "text",
+          "text": " This chapter builds that model from the ground up."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why functions",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Suppose an order-processing script needs to compute a line total, and the same three lines appear in five places. When the rule changes, you must find and fix all five, and you will miss one. A "
+        },
+        {
+          "type": "bold",
+          "text": "function"
+        },
+        {
+          "type": "text",
+          "text": " gives the behaviour a name, so there is one place to read, test and change it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Defining and calling",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def line_total(price_cents, quantity):\n    total = price_cents * quantity\n    return total\n\nresult = line_total(250, 3)\nprint(result)\nprint(type(line_total))",
+      "title": "def and call",
+      "caption": "`def` builds a function object and binds the name `line_total` to it. The body ran only on the call.",
+      "section": "B",
+      "expectedOutput": "750\n<class 'function'>"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The names in parentheses in the definition are "
+        },
+        {
+          "type": "bold",
+          "text": "parameters"
+        },
+        {
+          "type": "text",
+          "text": "; the values at the call are "
+        },
+        {
+          "type": "bold",
+          "text": "arguments"
+        },
+        {
+          "type": "text",
+          "text": ". They are matched by position, or by name with "
+        },
+        {
+          "type": "italic",
+          "text": "keyword arguments"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "line_total(quantity=3, price_cents=250)"
+        },
+        {
+          "type": "text",
+          "text": ". A parameter may have a "
+        },
+        {
+          "type": "bold",
+          "text": "default"
+        },
+        {
+          "type": "text",
+          "text": ", used when the caller omits it. (For now use only immutable defaults such as numbers, strings and "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": "; Chapter 8 explains why.)"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def price_with_tax(price_cents, tax_percent=8):\n    return price_cents + price_cents * tax_percent // 100\n\nprint(price_with_tax(1000))\nprint(price_with_tax(1000, 20))\nprint(price_with_tax(tax_percent=0, price_cents=1000))",
+      "title": "Defaults and keyword arguments",
+      "section": "B",
+      "expectedOutput": "1080\n1200\n1000"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": " ends the call and sends a value back. A function that reaches its end without a "
+        },
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "None"
+        },
+        {
+          "type": "text",
+          "text": ". Printing is not returning: "
+        },
+        {
+          "type": "code",
+          "text": "print"
+        },
+        {
+          "type": "text",
+          "text": " writes characters to the screen, while "
+        },
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": " hands an object to the caller, who can use it in another expression."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def shout(text):\n    print(text.upper())\n\nvalue = shout(\"hi\")\nprint(value)",
+      "title": "print is not return",
+      "section": "B",
+      "expectedOutput": "HI\nNone"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a call does: frames and the call stack",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A call is a precise sequence of events. First the argument expressions are evaluated. Then the interpreter creates a new "
+        },
+        {
+          "type": "bold",
+          "text": "frame"
+        },
+        {
+          "type": "text",
+          "text": " for this call, holding a fresh set of local names. The parameters are bound in that frame to the argument objects (the same binding operation as assignment, which is why aliasing from Chapter 3 applies). The body runs. On "
+        },
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": ", or when the body ends, the frame is discarded and the returned object is delivered to the caller."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Frames are kept on a "
+        },
+        {
+          "type": "bold",
+          "text": "call stack"
+        },
+        {
+          "type": "text",
+          "text": ". A call pushes a frame; a return pops it. While a function is running, the functions that called it are suspended below it, each waiting for its own call to return."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "title": "The call stack",
+      "altText": "Four stacked frames: line_total on top of order_total on top of main on top of the module.",
+      "caption": "The innermost call is on top; each frame waits for the one above it to return.",
+      "textFallback": "Stack, top first: parse_quantity, line_total, order_total, <module>.",
+      "assetId": "pyf05-diagram",
+      "relativePath": "assets/pyf-05-functions-call-stack.svg",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import inspect\n\ndef show(label):\n    names = [f.function for f in inspect.stack()]\n    print(label.ljust(10), names[1:names.index(\"<module>\") + 1])\n\ndef c():\n    show(\"in c\")\n\ndef b():\n    show(\"in b\")\n    c()\n    show(\"back in b\")\n\nb()",
+      "title": "Watching frames come and go",
+      "caption": "`c`'s frame sits on top of `b`'s while it runs, and disappears when it returns.",
+      "section": "B",
+      "expectedOutput": "in b       ['b', '<module>']\nin c       ['c', 'b', '<module>']\nback in b  ['b', '<module>']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Call by assignment",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because parameter binding is ordinary assignment, a function receives "
+        },
+        {
+          "type": "italic",
+          "text": "references"
+        },
+        {
+          "type": "text",
+          "text": ". If the function mutates the object, the caller sees it. If the function assigns a new object to the parameter name, only the function's own frame changes."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def update(values, extra):\n    values.append(extra)    # mutates the caller's list\n    extra = extra + 1       # rebinds a local name only\n    return extra\n\nnums = [1]\nn = 10\nr = update(nums, n)\nprint(nums, n, r)",
+      "title": "Mutation is visible, rebinding is not",
+      "section": "B",
+      "expectedOutput": "[1, 10] 10 11"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Recursion",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A function may call itself. This works because each call gets its own frame. A recursive function needs a "
+        },
+        {
+          "type": "bold",
+          "text": "base case"
+        },
+        {
+          "type": "text",
+          "text": " that returns without recursing, and each recursive call must move toward it. This factorial example accepts non-negative integers only: zero and one return 1, non-integer values and booleans are rejected, and negative integers raise ValueError."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def factorial(n):\n    if isinstance(n, bool) or not isinstance(n, int):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(5))",
+      "title": "Recursion with a base case",
+      "section": "B",
+      "expectedOutput": "120"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every pending call occupies a frame, so recursion depth is limited. CPython stops runaway recursion with a "
+        },
+        {
+          "type": "code",
+          "text": "RecursionError"
+        },
+        {
+          "type": "text",
+          "text": " once the depth exceeds "
+        },
+        {
+          "type": "code",
+          "text": "sys.getrecursionlimit()"
+        },
+        {
+          "type": "text",
+          "text": " (1000 by default). Missing the base case, or recursing on an argument that does not shrink, hits this limit."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\ndef forever(n):\n    return forever(n + 1)\n\nprint(sys.getrecursionlimit())\nforever(0)",
+      "title": "No base case",
+      "section": "B",
+      "expectedOutput": "1000\nRecursionError: maximum recursion depth exceeded"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reading a traceback",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When an exception is not handled, Python prints the call stack as it was at the moment of failure, outermost call first. Here is a real one from a script saved as "
+        },
+        {
+          "type": "code",
+          "text": "report.py"
+        },
+        {
+          "type": "text",
+          "text": " (paths shortened). It is read top to bottom as "
+        },
+        {
+          "type": "italic",
+          "text": "who called whom"
+        },
+        {
+          "type": "text",
+          "text": ", and the last lines say what went wrong."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "code": "Traceback (most recent call last):\n  File \"report.py\", line 16, in <module>\n    print(order_total([(250, \"2\"), (199, \"x3\")]))\n  File \"report.py\", line 12, in order_total\n    total += line_total(price, qty)\n  File \"report.py\", line 6, in line_total\n    return price_cents * parse_quantity(qty_text)\n  File \"report.py\", line 2, in parse_quantity\n    return int(text)\nValueError: invalid literal for int() with base 10: 'x3'",
+      "title": "A traceback",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "text",
+            "text": "The last line is the exception type and message: the quantity text "
+          },
+          {
+            "type": "code",
+            "text": "'x3'"
+          },
+          {
+            "type": "text",
+            "text": " is not an integer."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "The frame immediately above it is where the exception was "
+          },
+          {
+            "type": "italic",
+            "text": "raised"
+          },
+          {
+            "type": "text",
+            "text": ": "
+          },
+          {
+            "type": "code",
+            "text": "parse_quantity"
+          },
+          {
+            "type": "text",
+            "text": ", line 2."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Each frame above shows a "
+          },
+          {
+            "type": "italic",
+            "text": "caller"
+          },
+          {
+            "type": "text",
+            "text": " and the exact line of the call. The first frame is the module itself, where the program started."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "The bug is rarely in the innermost frame. The innermost frame shows where the bad value was "
+          },
+          {
+            "type": "italic",
+            "text": "noticed"
+          },
+          {
+            "type": "text",
+            "text": "; the caller that supplied it is often the one to fix."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pure functions, side effects, and checks",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "pure"
+        },
+        {
+          "type": "text",
+          "text": " function computes its result from its arguments only and changes nothing else. Pure functions are easy to test, reuse and reason about: the same arguments always give the same result. A "
+        },
+        {
+          "type": "bold",
+          "text": "side effect"
+        },
+        {
+          "type": "text",
+          "text": " is any other observable change: mutating an argument, writing output, reading a clock. Side effects are necessary somewhere in every program, but good design pushes them to the edges and keeps the core pure."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The simplest way to state what a function should do is an "
+        },
+        {
+          "type": "code",
+          "text": "assert"
+        },
+        {
+          "type": "text",
+          "text": ": a statement that raises "
+        },
+        {
+          "type": "code",
+          "text": "AssertionError"
+        },
+        {
+          "type": "text",
+          "text": " if its condition is false. Assertions are useful for internal assumptions, debugging and quick development checks. Python can remove them when run with optimization (`python -O`), so do not rely on them for essential input validation, security checks or other required behavior. Tests check behavior under a test runner; production validation must use explicit checks and raise appropriate exceptions. The factorial example above uses explicit checks because its input contract must hold at runtime."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def clamp(x, low, high):\n    \"\"\"Return x limited to the range low..high.\"\"\"\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x\n\nassert clamp(5, 0, 10) == 5\nassert clamp(-3, 0, 10) == 0\nassert clamp(99, 0, 10) == 10\nprint(\"all checks passed\")",
+      "title": "A function, a docstring, and three checks",
+      "caption": "The triple-quoted string right after `def` is the docstring: documentation attached to the function.",
+      "section": "B",
+      "expectedOutput": "all checks passed"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "You may also annotate parameters, as in "
+        },
+        {
+          "type": "code",
+          "text": "def clamp(x: int, low: int, high: int) -> int:"
+        },
+        {
+          "type": "text",
+          "text": ". Annotations are documentation read by humans and tools; Python does not enforce them at run time."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Under the hood",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A function object holds a "
+        },
+        {
+          "type": "bold",
+          "text": "code object"
+        },
+        {
+          "type": "text",
+          "text": " (the compiled body, as in Chapter 1) plus the namespace where it was defined and its defaults. A call creates a frame object that points at that code and carries the local names and the position of the next instruction. Parameters are simply the first local names. In CPython the frames of Python-to-Python calls are cheap, and the depth limit is a safety check rather than a physical stack size, but the language does not promise that exact limit or mechanism."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Sandbox note",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The browser runs Python inside WebAssembly, which has its own stack. Very deep recursion may fail differently there than on your machine. The experiment below keeps its depth small on purpose."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Code review is largely about function boundaries: what does it take, what does it return, what else does it touch? On call, a traceback is how you find the culprit across services' stack frames. Structured logging (Chapter 18) and tests (Chapter 17) both depend on small functions with clear inputs and outputs, because those are the units you can check in isolation."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-call-stack",
+      "title": "Call-stack visualiser",
+      "description": "An animation of frames being pushed and popped for a small program.",
+      "whatYouAreSeeing": "Each box is a frame with its local names. Step forward to push a call, step again to see it return and the frame vanish.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A teammate pastes a traceback into the incident channel at midnight: eleven lines, four of them about code in report.py. Without a clear model it is a wall of text; with one, it is a precise answer to the question which call, made by which call, made by which call, failed? This chapter builds that model from the ground up.",
+      "Suppose an order-processing script needs to compute a line total, and the same three lines appear in five places. When the rule changes, you must find and fix all five, and you will miss one. A function gives the behaviour a name, so there is one place to read, test and change it.",
+      "The names in parentheses in the definition are parameters; the values at the call are arguments. They are matched by position, or by name with keyword arguments: line_total(quantity=3, price_cents=250). A parameter may have a default, used when the caller omits it. (For now use only immutable defaults such as numbers, strings and None; Chapter 8 explains why.)"
+    ],
+    "whyItExists": "Programs of any size are built by naming pieces of behaviour and reusing them. Functions let you reason about one piece at a time, and the call stack is the mechanism that makes calls, recursion and error reports work.",
+    "problemItSolves": "Without functions, code is copied and edited in many places, and every fix must be repeated. Without a model of the call stack, tracebacks look like noise and recursion looks like magic.",
+    "definitions": [
+      {
+        "term": "function",
+        "definition": "A reusable block of code with a name, which takes inputs (parameters) and produces an output (a return value)."
+      },
+      {
+        "term": "parameter",
+        "definition": "A name in the function's definition that receives a value when the function is called."
+      },
+      {
+        "term": "argument",
+        "definition": "The value supplied for a parameter at a call site."
+      },
+      {
+        "term": "frame",
+        "definition": "The record the interpreter creates for one active call: its local names, the code being run, and where to continue afterwards.",
+        "analogy": "A sheet of scratch paper handed to each call, thrown away when the call returns."
+      },
+      {
+        "term": "call stack",
+        "definition": "The last-in, first-out collection of active frames. The innermost call is on top.",
+        "analogy": "A stack of plates: you can only finish the top one before returning to the one beneath."
+      },
+      {
+        "term": "pure function",
+        "definition": "A function whose result depends only on its arguments and which changes nothing outside itself."
+      },
+      {
+        "term": "side effect",
+        "definition": "Any observable change a function makes beyond returning a value: mutating an argument, printing, writing a file."
+      },
+      {
+        "term": "recursion",
+        "definition": "A function calling itself on a smaller version of the problem, with a base case that stops the descent."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Python passes arguments by value, so a function can never change my list.",
+        "reality": "The parameter becomes a new name bound to the same object (call by assignment). Mutating that object is visible to the caller; rebinding the parameter name is not."
+      },
+      {
+        "myth": "def runs the function.",
+        "reality": "def creates a function object and binds its name. The body runs only when the function is called."
+      },
+      {
+        "myth": "A function without return returns nothing.",
+        "reality": "It returns None. Assigning the result of such a function (for example x = print('hi')) gives x = None."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A handler delegates to small pure functions (validate, price, format) so each can be tested without a server.",
+      "Site reliability engineer: Reads a production traceback from top to bottom to find the caller that passed the bad value, rather than blaming the innermost frame.",
+      "Data engineer: Writes a transformation as a function from input rows to new rows; because it does not mutate its input, the pipeline can retry it safely."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Evaluate arguments",
+        "detail": "The caller evaluates the argument expressions into objects.",
+        "step": 1
+      },
+      {
+        "title": "Create a frame",
+        "detail": "The interpreter creates a frame for the call with its own empty local namespace.",
+        "step": 2
+      },
+      {
+        "title": "Bind parameters",
+        "detail": "Each parameter name is bound in the new frame to the matching argument object (defaults fill the gaps).",
+        "step": 3
+      },
+      {
+        "title": "Run the body",
+        "detail": "The body executes; names assigned inside are local to the frame.",
+        "step": 4
+      },
+      {
+        "title": "Return and discard",
+        "detail": "On return, the frame is popped and the returned object is given to the caller. Without a return statement the object is None.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The call stack, frames, tracebacks and the recursion limit are CPython behaviour built on top of language semantics (parameters bound by assignment, locals per call). The exact default limit and how it is counted have changed between releases; treat 1000 as typical, not as guaranteed. Python 3.14 also changes when annotations are evaluated (they are now evaluated lazily), which does not affect the behaviour of calls.",
+    "memoryOrStateNote": "Each call has its own local namespace; nothing in a frame survives its return unless a reference to an object it created is returned or stored elsewhere (a closure can also keep part of it alive, Chapter 8).",
+    "summary": "The internal mechanism progresses through Evaluate arguments -> Create a frame -> Bind parameters -> Run the body -> Return and discard."
+  },
+  "visualization": {
+    "id": "pyf-viz-call-stack",
+    "title": "Call-stack visualiser",
+    "description": "An animation of frames being pushed and popped for a small program.",
+    "whatYouAreSeeing": "Each box is a frame with its local names. Step forward to push a call, step again to see it return and the frame vanish."
+  },
+  "assets": [
+    {
+      "id": "pyf05-diagram",
+      "relativePath": "assets/pyf-05-functions-call-stack.svg",
+      "altText": "Four stacked frames with parse_quantity on top, then line_total, order_total, and the module.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Functions and the Call Stack diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Call-stack tracer",
+    "instructions": "Run the starter and read the stack listings. Predict, before changing anything, what each listing will look like. Then try the tweaks.",
+    "runtime": "pyodide",
+    "starterCode": "import inspect\n\ndef show(label):\n    names = [f.function for f in inspect.stack()]\n    print(label.ljust(12), names[1:names.index(\"<module>\") + 1])\n\ndef c(depth):\n    show(\"c depth=\" + str(depth))\n    if depth > 0:\n        c(depth - 1)\n    show(\"c back \" + str(depth))\n\ndef b():\n    show(\"in b\")\n    c(1)\n\nb()",
+    "suggestedTweaks": [
+      "Change `c(1)` to `c(3)` and count the frames in the longest listing. How many calls are pending at the deepest point?",
+      "Remove the `if depth > 0:` guard (keep the call to `c(depth - 1)` inside the function) and run it. Which error do you get, and why does the program stop?",
+      "Add a function `d(values)` that does `values.append(1)` and another `e(values)` that does `values = values + [1]`; call each on the same list and print it. Which one affects the caller?"
+    ],
+    "whyItHappens": "Each call pushes a frame and each return pops it, so the listings grow on the way down and shrink on the way back. Without a base case the depth grows until the interpreter's limit raises RecursionError. `append` mutates the object that the parameter shares with the caller; `values + [1]` builds a new list and rebinds only the local name.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_05_stack.py",
+      "terminalCommands": [
+        "python exp_05_stack.py",
+        "python -c \"import sys; print(sys.getrecursionlimit())\""
+      ],
+      "comparisonNote": "The listings are identical locally. In the browser the stack contains extra frames from the sandbox runner, which the starter trims by stopping at the module frame. Do not push recursion depth near the limit in the browser."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf05-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Which of the two parameters is bound to a mutable object?",
+        "`extra = extra + 1` assigns to the local name only."
+      ],
+      "explanation": "`values` and `nums` name the same list, so the append is visible to the caller. `extra = extra + 1` rebinds the local name; the caller's `n` still names 10. The function returns the new local value, 11.",
+      "codeSnippet": "def update(values, extra):\n    values.append(extra)\n    extra = extra + 1\n    return extra\n\nnums = [1]\nn = 10\nr = update(nums, n)\nprint(nums, n, r)",
+      "options": [
+        "[1, 10] 10 11",
+        "[1, 11] 11 11",
+        "[1] 10 11",
+        "[1, 10] 11 11"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf05-p2",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`outer()` calls `middle()`, which calls `inner()`. Put these events in the order they occur.",
+      "hints": [
+        "Each call must finish before the call that made it can continue.",
+        "The most recently started call is the first to finish."
+      ],
+      "explanation": "Frames are pushed in the order of the calls and popped in the reverse order: the last call started is the first to return.",
+      "orderingItems": [
+        {
+          "id": "xm",
+          "text": "middle returns to outer"
+        },
+        {
+          "id": "ei",
+          "text": "inner starts"
+        },
+        {
+          "id": "em",
+          "text": "middle starts"
+        },
+        {
+          "id": "xi",
+          "text": "inner returns to middle"
+        },
+        {
+          "id": "eo",
+          "text": "outer starts"
+        },
+        {
+          "id": "xo",
+          "text": "outer finishes"
+        }
+      ],
+      "correctOrder": [
+        "eo",
+        "em",
+        "ei",
+        "xi",
+        "xm",
+        "xo"
+      ],
+      "title": "Practice 2: `outer()` calls `middle()`, which calls `inner()`"
+    },
+    {
+      "id": "pyf05-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `clamp(x, low, high)` that returns `x` limited to the range from `low` to `high` inclusive: values below `low` give `low`, values above `high` give `high`, otherwise `x`. Include a one-line docstring.",
+      "hints": [
+        "Think about three cases: below the range, above it, and inside it.",
+        "Decide what must be returned when `x` equals a bound.",
+        "Use two `if` statements and a final `return x`. A docstring is a string literal as the first statement of the body."
+      ],
+      "explanation": "Each of the three cases returns a different value, and the boundaries are inside the range, so comparisons are strict (`<` and `>`). The docstring is stored on the function as `__doc__`.",
+      "starterCode": "def clamp(x, low, high):\n    pass",
+      "pythonTestHarness": "assert clamp(5, 0, 10) == 5\nassert clamp(-3, 0, 10) == 0\nassert clamp(99, 0, 10) == 10\nassert clamp(0, 0, 10) == 0 and clamp(10, 0, 10) == 10\nassert clamp(2.5, 0, 1) == 1\nassert clamp.__doc__ and clamp.__doc__.strip()",
+      "solutionCode": "def clamp(x, low, high):\n    \"\"\"Return x limited to the range low..high.\"\"\"\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x",
+      "title": "Practice 3: Write `clamp(x, low, high)` that returns `x` limited to the range from `low` to `high..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "TypeError: f() takes 2 positional arguments but 3 were given",
+      "cause": "The call supplied a different number of arguments than the parameters define.",
+      "fix": "Compare the call with the `def` line; check for a missing `self`-like parameter or an extra argument."
+    },
+    {
+      "symptom": "UnboundLocalError: local variable 'x' referenced before assignment",
+      "cause": "A name that is assigned anywhere in a function is local throughout it, so reading it before the assignment fails.",
+      "fix": "Pass the value as a parameter or assign it first; use `global`/`nonlocal` only deliberately (Chapter 8)."
+    },
+    {
+      "symptom": "The function prints the right answer but `result` is None",
+      "cause": "The function used `print` instead of `return`.",
+      "fix": "Return the value, and print it at the call site if needed."
+    },
+    {
+      "symptom": "RecursionError: maximum recursion depth exceeded",
+      "cause": "The base case is missing, wrong, or never reached because the argument does not shrink.",
+      "fix": "Add or fix the base case; print the argument each call to see whether it changes."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Functions with clear inputs and outputs are the unit of design, testing, review and debugging in every codebase.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A handler delegates to small pure functions (validate, price, format) so each can be tested without a server."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Reads a production traceback from top to bottom to find the caller that passed the bad value, rather than blaming the innermost frame."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Writes a transformation as a function from input rows to new rows; because it does not mutate its input, the pipeline can retry it safely."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can trace calls and returns, predict mutation through parameters, read a traceback, and write small pure functions that handle edge cases.",
+    "questions": [
+      {
+        "id": "pyf05-q1",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "`sorted_copy` should return a new sorted list and leave its argument unchanged, but it reorders the caller's list. Fix it.",
+        "hints": [
+          "`list.sort()` changes the list it is called on. Which list is that here?",
+          "Python has a built-in that returns a new sorted list instead."
+        ],
+        "explanation": "`values` is an alias of the caller's list, so `.sort()` mutates it. `sorted(values)` builds and returns a new list and leaves its argument alone, which makes the function pure.",
+        "starterCode": "def sorted_copy(values):\n    values.sort()\n    return values",
+        "pythonTestHarness": "data = [3, 1, 2]\nout = sorted_copy(data)\nassert out == [1, 2, 3], out\nassert data == [3, 1, 2], (\"input was modified\", data)\nassert out is not data",
+        "solutionCode": "def sorted_copy(values):\n    return sorted(values)",
+        "title": "Assessment 1: `sorted_copy` should return a new sorted list and leave its argument unchanged, but i..."
+      },
+      {
+        "id": "pyf05-q2",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "In a traceback, where does Python list the function in which the exception was actually raised?",
+        "hints": [
+          "The header says 'most recent call last'.",
+          "The innermost call is the most recent one."
+        ],
+        "explanation": "Frames are printed from the outermost call to the innermost, so the frame that raised the exception comes last, just above the exception line. The frames above it are its callers.",
+        "options": [
+          "Last, immediately above the exception type and message.",
+          "First, because it started the failure.",
+          "It is not listed; only callers are shown.",
+          "In the middle, between the module and its callers."
+        ],
+        "correctAnswer": 0,
+        "title": "Assessment 2: In a traceback, where does Python list the function in which the exception was actual..."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf05-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write three pure functions for a small statistics helper. `mean(values)` returns the arithmetic mean, or `None` for an empty list. `normalize(values)` returns a new list scaled to the range 0 to 1 using `(v - low) / (high - low)`; for an empty list return `[]`, and if all values are equal return a list of `0.0` of the same length. `running_totals(values)` returns a new list whose item `i` is the sum of the first `i + 1` values. None of the functions may modify its argument.",
+      "hints": [
+        "List the edge cases first: empty list, one item, all items equal. Decide what each function returns for them.",
+        "Never call `.sort()`, `.append()` or similar on the parameter itself; build a separate list and return it.",
+        "In `normalize`, avoid dividing by zero: check `high == low` before computing."
+      ],
+      "explanation": "Each function is pure: it reads its argument and builds a new result. The edge cases are what make them engineering code rather than formulas: an empty list has no mean, a single value has no range, and equal values would divide by zero. Returning a new list means callers can keep the original without defensive copying.",
+      "starterCode": "def mean(values):\n    pass\n\ndef normalize(values):\n    pass\n\ndef running_totals(values):\n    pass",
+      "pythonTestHarness": "data = [2, 4, 6]\nassert mean(data) == 4\nassert mean([]) is None\nassert mean([1.5]) == 1.5\nassert normalize([2, 4, 6]) == [0.0, 0.5, 1.0]\nassert normalize([5]) == [0.0]\nassert normalize([3, 3, 3]) == [0.0, 0.0, 0.0]\nassert normalize([]) == []\nassert normalize([-1, 0, 1]) == [0.0, 0.5, 1.0]\nassert running_totals([1, 2, 3, 4]) == [1, 3, 6, 10]\nassert running_totals([]) == []\nassert running_totals([-1, 1]) == [-1, 0]\nfor fn in (normalize, running_totals):\n    original = [4, 8, 2]\n    snapshot = list(original)\n    result = fn(original)\n    assert original == snapshot, (fn.__name__, \"modified its input\")\n    assert result is not original, (fn.__name__, \"must return a new list\")\nassert data == [2, 4, 6]",
+      "solutionCode": "def mean(values):\n    if not values:\n        return None\n    return sum(values) / len(values)\n\ndef normalize(values):\n    if not values:\n        return []\n    low = min(values)\n    high = max(values)\n    result = []\n    for v in values:\n        if high == low:\n            result.append(0.0)\n        else:\n            result.append((v - low) / (high - low))\n    return result\n\ndef running_totals(values):\n    totals = []\n    total = 0\n    for v in values:\n        total += v\n        totals.append(total)\n    return totals",
+      "title": "Mastery: Write three pure functions for a small statistics helper"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

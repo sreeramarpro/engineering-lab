@@ -1,0 +1,1229 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-15-files-filesystem",
+  "slug": "files-filesystem",
+  "bookId": "python",
+  "moduleId": "pyf-m4-modules-data",
+  "moduleTitle": "Modules and Data Exchange",
+  "order": 15,
+  "week": 10,
+  "title": "Files and the Filesystem",
+  "shortDescription": "The layered file model (text, buffer, raw, descriptor), open modes, encodings and newlines, buffering and flush, pathlib and platform path rules, error handling, and atomic writes.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "pyf-09-exceptions-context-managers",
+    "pyf-10-iterators-generators",
+    "pyf-14-text-bytes-encodings"
+  ],
+  "prerequisiteConcepts": [
+    "Exceptions and with (Chapter 9)",
+    "Iterators and generators (Chapter 10)",
+    "Text, bytes and encodings (Chapter 14)"
+  ],
+  "relatedChapters": [
+    "pyf-16-json-csv",
+    "pyf-19-command-line-programs",
+    "pyf-20-environments-project-layout"
+  ],
+  "keywords": [
+    "open",
+    "file object",
+    "mode",
+    "encoding",
+    "newline",
+    "buffer",
+    "flush",
+    "pathlib",
+    "Path",
+    "FileNotFoundError",
+    "atomic write",
+    "tempfile"
+  ],
+  "objectives": [
+    "Describe the layers of a Python file object (text wrapper, buffer, raw file, OS descriptor).",
+    "Use open, with and pathlib to read and write text and bytes with explicit encodings.",
+    "Diagnose buffering and flush, newline, encoding and path problems.",
+    "Implement an atomic file replacement and lazy line-by-line processing."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf15-obj-1",
+      "statement": "Describe the layers of a Python file object (text wrapper, buffer, raw file, OS descriptor).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf15-q1"
+      ]
+    },
+    {
+      "id": "pyf15-obj-2",
+      "statement": "Use open, with and pathlib to read and write text and bytes with explicit encodings.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf15-p3",
+        "pyf15-mastery"
+      ]
+    },
+    {
+      "id": "pyf15-obj-3",
+      "statement": "Diagnose buffering and flush, newline, encoding and path problems.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf15-p1",
+        "pyf15-p2",
+        "pyf15-q1",
+        "pyf15-mastery"
+      ]
+    },
+    {
+      "id": "pyf15-obj-4",
+      "statement": "Implement an atomic file replacement and lazy line-by-line processing.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf15-p3",
+        "pyf15-q2",
+        "pyf15-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-15-files-filesystem",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The configuration that vanished",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A service rewrites its configuration file with "
+        },
+        {
+          "type": "code",
+          "text": "open(\"app.conf\", \"w\")"
+        },
+        {
+          "type": "text",
+          "text": ". One night the machine loses power in the middle of a write. On reboot the file is empty, because "
+        },
+        {
+          "type": "code",
+          "text": "\"w\""
+        },
+        {
+          "type": "text",
+          "text": " truncated it before the new content was complete, and the service cannot start. A little care would have prevented it: write the new content elsewhere, then swap it in. That pattern, and the model of files that justifies it, is the content of this chapter."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What open() gives you: layers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "open()"
+        },
+        {
+          "type": "text",
+          "text": " does not return a file; it returns a stack of objects. Text mode puts a "
+        },
+        {
+          "type": "code",
+          "text": "TextIOWrapper"
+        },
+        {
+          "type": "text",
+          "text": " (which encodes and decodes, Chapter 14, and translates newlines) over a "
+        },
+        {
+          "type": "code",
+          "text": "BufferedWriter"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "BufferedReader"
+        },
+        {
+          "type": "text",
+          "text": " (which batches bytes) over a "
+        },
+        {
+          "type": "code",
+          "text": "FileIO"
+        },
+        {
+          "type": "text",
+          "text": " (which makes the actual operating-system calls on a "
+        },
+        {
+          "type": "bold",
+          "text": "file descriptor"
+        },
+        {
+          "type": "text",
+          "text": "). Knowing the layers explains most surprises: text conversion happens in the top layer, delay happens in the middle."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    path = pathlib.Path(d) / \"a.txt\"\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        print(type(f).__name__, type(f.buffer).__name__, type(f.buffer.raw).__name__)\n        f.write(\"hi\")",
+      "title": "Three layers",
+      "caption": "`tempfile.TemporaryDirectory` creates a scratch directory and removes it afterwards. All examples in this chapter use it so nothing is left behind.",
+      "section": "B",
+      "expectedOutput": "TextIOWrapper BufferedWriter FileIO"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Modes, encoding, and with",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The mode string says what you intend: "
+        },
+        {
+          "type": "code",
+          "text": "\"r\""
+        },
+        {
+          "type": "text",
+          "text": " read (the default), "
+        },
+        {
+          "type": "code",
+          "text": "\"w\""
+        },
+        {
+          "type": "text",
+          "text": " write and truncate, "
+        },
+        {
+          "type": "code",
+          "text": "\"a\""
+        },
+        {
+          "type": "text",
+          "text": " append, "
+        },
+        {
+          "type": "code",
+          "text": "\"x\""
+        },
+        {
+          "type": "text",
+          "text": " create and fail if the file exists, with "
+        },
+        {
+          "type": "code",
+          "text": "\"b\""
+        },
+        {
+          "type": "text",
+          "text": " for bytes instead of text. In text mode always pass "
+        },
+        {
+          "type": "code",
+          "text": "encoding=\"utf-8\""
+        },
+        {
+          "type": "text",
+          "text": " (or the encoding the data actually has). Always use "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": ", so the file is closed on every path (Chapter 9)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"notes.txt\"\n    with open(p, \"w\", encoding=\"utf-8\") as f:\n        f.write(\"caf\\u00e9\\n\")\n        f.write(\"second\\n\")\n    with open(p, \"a\", encoding=\"utf-8\") as f:\n        f.write(\"third\\n\")\n    with open(p, encoding=\"utf-8\") as f:\n        print(f.readline().rstrip(), \"|\", f.read().splitlines())\n    try:\n        open(p, \"x\", encoding=\"utf-8\")\n    except FileExistsError:\n        print(\"x mode refuses to overwrite\")\n    print(p.read_bytes()[:5])",
+      "title": "Writing, appending, reading, refusing to overwrite",
+      "section": "B",
+      "expectedOutput": "café | ['second', 'third']\nx mode refuses to overwrite\nb'caf\\xc3\\xa9'"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Reading without loading everything",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A text file object is an iterator over its lines (Chapter 10). A "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " loop over the file reads one line at a time and holds one line in memory, however large the file is. "
+        },
+        {
+          "type": "code",
+          "text": "read()"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "readlines()"
+        },
+        {
+          "type": "text",
+          "text": " load everything. Prefer iteration; remember each line includes its trailing newline."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tempfile, pathlib\n\ndef count_errors(path):\n    total = 0\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            if line.startswith(\"ERROR\"):\n                total += 1\n    return total\n\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"app.log\"\n    p.write_text(\"INFO start\\nERROR disk\\nINFO ok\\nERROR net\\n\", encoding=\"utf-8\")\n    print(count_errors(p))",
+      "title": "Streaming a file line by line",
+      "section": "B",
+      "expectedOutput": "2"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Newlines",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In text mode Python translates line endings. On reading, "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "\\r\\n"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "\\r"
+        },
+        {
+          "type": "text",
+          "text": " all become "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "italic",
+          "text": "universal newlines"
+        },
+        {
+          "type": "text",
+          "text": "). On writing, "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": " becomes the platform's line separator unless you pass "
+        },
+        {
+          "type": "code",
+          "text": "newline"
+        },
+        {
+          "type": "text",
+          "text": ". That means the same program writes "
+        },
+        {
+          "type": "code",
+          "text": "\\n"
+        },
+        {
+          "type": "text",
+          "text": " on Linux and "
+        },
+        {
+          "type": "code",
+          "text": "\\r\\n"
+        },
+        {
+          "type": "text",
+          "text": " on Windows. When the exact bytes matter (CSV, protocols, tests), pass "
+        },
+        {
+          "type": "code",
+          "text": "newline=\"\""
+        },
+        {
+          "type": "text",
+          "text": " or an explicit value, and check with "
+        },
+        {
+          "type": "code",
+          "text": "read_bytes()"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"lines.txt\"\n    with open(p, \"w\", encoding=\"utf-8\", newline=\"\\r\\n\") as f:\n        f.write(\"a\\nb\\n\")\n    print(p.read_bytes())\n    with open(p, encoding=\"utf-8\") as f:\n        print(repr(f.read()))\n    with open(p, encoding=\"utf-8\", newline=\"\") as f:\n        print(repr(f.read()))",
+      "title": "Newline translation",
+      "section": "B",
+      "expectedOutput": "b'a\\r\\nb\\r\\n'\n'a\\nb\\n'\n'a\\r\\nb\\r\\n'"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Buffering and flush",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "write()"
+        },
+        {
+          "type": "text",
+          "text": " puts data in the buffer. The buffer is passed to the operating system when it fills, when you "
+        },
+        {
+          "type": "code",
+          "text": "flush()"
+        },
+        {
+          "type": "text",
+          "text": ", and when you "
+        },
+        {
+          "type": "code",
+          "text": "close()"
+        },
+        {
+          "type": "text",
+          "text": " (which "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " does for you). Another handle reading the same file may therefore not yet see what you wrote. Even after "
+        },
+        {
+          "type": "code",
+          "text": "flush()"
+        },
+        {
+          "type": "text",
+          "text": ", the operating system may keep the data in memory; "
+        },
+        {
+          "type": "code",
+          "text": "os.fsync(f.fileno())"
+        },
+        {
+          "type": "text",
+          "text": " asks it to commit to the storage device, which is slower and used when durability matters."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"buffered.txt\"\n    writer = open(p, \"w\", encoding=\"utf-8\")\n    writer.write(\"hello\\n\")\n    print(\"before flush:\", repr(p.read_text(encoding=\"utf-8\")))\n    writer.flush()\n    print(\"after flush: \", repr(p.read_text(encoding=\"utf-8\")))\n    writer.close()",
+      "title": "Written is not the same as visible",
+      "section": "B",
+      "expectedOutput": "before flush: ''\nafter flush:  'hello\\n'"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Paths with pathlib",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "pathlib.Path"
+        },
+        {
+          "type": "text",
+          "text": " represents paths as objects. The "
+        },
+        {
+          "type": "code",
+          "text": "/"
+        },
+        {
+          "type": "text",
+          "text": " operator joins pieces; attributes give the parts; methods read, write, list and test. Because path rules differ between Windows and POSIX, "
+        },
+        {
+          "type": "code",
+          "text": "pathlib"
+        },
+        {
+          "type": "text",
+          "text": " has pure classes that work with either syntax anywhere, which is useful for understanding and for tests."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from pathlib import PureWindowsPath, PurePosixPath, Path\n\nw = PureWindowsPath(\"C:\\\\data\\\\reports\\\\sales.final.csv\")\nprint(w.name, w.stem, w.suffix, w.parent, w.drive)\nu = PurePosixPath(\"/home/ada/reports\") / \"q3\" / \"sales.csv\"\nprint(u, u.parts, u.with_suffix(\".json\").name)\nprint(PureWindowsPath(\"README.md\") == PureWindowsPath(\"readme.MD\"), PurePosixPath(\"README.md\") == PurePosixPath(\"readme.MD\"))\nprint(Path(\"a\") / \"b\" / \"c.txt\")",
+      "title": "Path objects and platform rules",
+      "caption": "Windows paths are case-insensitive and have drives; POSIX paths are case-sensitive. In WSL, the Windows drive `C:` appears as `/mnt/c`.",
+      "section": "B",
+      "expectedOutput": "sales.final.csv sales.final .csv C:\\data\\reports C:\n/home/ada/reports/q3/sales.csv ('/', 'home', 'ada', 'reports', 'q3', 'sales.csv') sales.json\nTrue False\na/b/c.txt"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "Path"
+        },
+        {
+          "type": "text",
+          "text": " objects have convenient methods: "
+        },
+        {
+          "type": "code",
+          "text": "p.read_text(encoding=...)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.write_text(...)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.exists()"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.is_file()"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.mkdir(parents=True, exist_ok=True)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.iterdir()"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "p.glob(\"*.csv\")"
+        },
+        {
+          "type": "text",
+          "text": ", and (Python 3.14 and later) "
+        },
+        {
+          "type": "code",
+          "text": "p.copy(...)"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "p.move(...)"
+        },
+        {
+          "type": "text",
+          "text": ". Use relative paths from a known base directory, never from an assumed current working directory."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "When it fails",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "File operations raise subclasses of "
+        },
+        {
+          "type": "code",
+          "text": "OSError"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "FileNotFoundError"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "PermissionError"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "FileExistsError"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "IsADirectoryError"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "NotADirectoryError"
+        },
+        {
+          "type": "text",
+          "text": ". Catch the specific ones you can handle (Chapter 9). The exception carries an "
+        },
+        {
+          "type": "code",
+          "text": "errno"
+        },
+        {
+          "type": "text",
+          "text": " code and, usually, the filename."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import errno, tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    missing = pathlib.Path(d) / \"nope.txt\"\n    try:\n        missing.read_text(encoding=\"utf-8\")\n    except FileNotFoundError as err:\n        print(type(err).__name__, err.errno == errno.ENOENT)\n    try:\n        pathlib.Path(d).read_text(encoding=\"utf-8\")\n    except OSError as err:\n        print(\"directory read fails with an OSError subclass:\", isinstance(err, (IsADirectoryError, PermissionError)))",
+      "title": "Specific OS errors",
+      "section": "B",
+      "expectedOutput": "FileNotFoundError True\ndirectory read fails with an OSError subclass: True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Safe replacement: write elsewhere, then swap",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The opening story's fix has four steps. Write the complete new content to a "
+        },
+        {
+          "type": "italic",
+          "text": "temporary file in the same directory"
+        },
+        {
+          "type": "text",
+          "text": "; flush it (and optionally "
+        },
+        {
+          "type": "code",
+          "text": "fsync"
+        },
+        {
+          "type": "text",
+          "text": "); then call "
+        },
+        {
+          "type": "code",
+          "text": "os.replace(temp, target)"
+        },
+        {
+          "type": "text",
+          "text": ", which the operating system performs as a single atomic step on the same filesystem; readers therefore see either the old file or the new one, never a half-written replacement. A failure while writing or replacing leaves the original target untouched in this pattern, and the cleanup removes the unique temporary file."
+        },
+        {
+          "type": "text",
+          "text": "`flush()` moves Python's buffered bytes into the operating-system file API, while `os.fsync()` asks the operating system to persist the file's data more strongly where the platform supports it. It does not make `os.replace()` a universal crash-durability guarantee: directory metadata may also need syncing, support varies, and power or hardware failure can still defeat durability."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import os, tempfile, pathlib\n\ndef atomic_write_text(path, text):\n    path = pathlib.Path(path)\n    directory = path.parent\n    temporary = tempfile.NamedTemporaryFile(\n        mode=\"w\", encoding=\"utf-8\", newline=\"\\n\",\n        dir=directory, prefix=\".\" + path.name + \".\", suffix=\".tmp\",\n        delete=False\n    )\n    tmp = pathlib.Path(temporary.name)\n    try:\n        with temporary:\n            temporary.write(text)\n            temporary.flush()\n            os.fsync(temporary.fileno())\n        os.replace(tmp, path)\n    except Exception:\n        tmp.unlink(missing_ok=True)\n        raise\n\nwith tempfile.TemporaryDirectory() as d:\n    target = pathlib.Path(d) / \"app.conf\"\n    atomic_write_text(target, \"debug=false\\n\")\n    atomic_write_text(target, \"debug=true\\n\")\n    print(target.read_text(encoding=\"utf-8\").strip(), sorted(p.name for p in pathlib.Path(d).iterdir()))",
+      "title": "Atomic replacement",
+      "caption": "`tempfile.NamedTemporaryFile(delete=False, dir=...)` is a more robust way to pick the temporary name when several writers may run at once.",
+      "section": "B",
+      "expectedOutput": "debug=true ['app.conf']"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Under the layers",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A file descriptor is just an integer indexing a per-process table in the operating system. "
+        },
+        {
+          "type": "code",
+          "text": "FileIO"
+        },
+        {
+          "type": "text",
+          "text": " calls "
+        },
+        {
+          "type": "code",
+          "text": "read"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "write"
+        },
+        {
+          "type": "text",
+          "text": " system calls on it. The buffer's default size is a few kilobytes (8 KiB in CPython, tuned to the device's block size), which is why short test strings stay invisible to another reader until a flush. Directories are files too, listing names and where to find them, and "
+        },
+        {
+          "type": "code",
+          "text": "os.replace"
+        },
+        {
+          "type": "text",
+          "text": " works by changing one directory entry, which is why it can be atomic. In the browser, Pyodide provides an in-memory filesystem emulation: the same Python API works, but nothing is written to your computer and everything vanishes when the page is reloaded. Python 3.15 changes the default text encoding to UTF-8; until then always pass "
+        },
+        {
+          "type": "code",
+          "text": "encoding"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Configuration management, log processing, data interchange, caching and backups are all file work. The recurring failure modes are exactly those of this chapter: wrong or missing encodings, files that grow without bound, scripts that read whole files into memory, non-atomic updates that corrupt state on a crash, and path assumptions that break between a developer's Windows laptop and a Linux server. Review checklists for file code ask: encoding explicit? closed on all paths? streamed? replaced atomically? paths built with pathlib?"
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-file-layers",
+      "title": "File layers and buffering",
+      "description": "A stack of text, buffer, raw and operating-system layers with data moving down on write and up on read.",
+      "whatYouAreSeeing": "Write a string and watch it sit in the buffer layer until you flush or close; read it from a second handle to see the difference.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A service rewrites its configuration file with open(\"app.conf\", \"w\"). One night the machine loses power in the middle of a write. On reboot the file is empty, because \"w\" truncated it before the new content was complete, and the service cannot start. A little care would have prevented it: write the new content elsewhere, then swap it in. That pattern, and the model of files that justifies it, is the content of this chapter.",
+      "open() does not return a file; it returns a stack of objects. Text mode puts a TextIOWrapper (which encodes and decodes, Chapter 14, and translates newlines) over a BufferedWriter or BufferedReader (which batches bytes) over a FileIO (which makes the actual operating-system calls on a file descriptor). Knowing the layers explains most surprises: text conversion happens in the top layer, delay happens in the middle.",
+      "The mode string says what you intend: \"r\" read (the default), \"w\" write and truncate, \"a\" append, \"x\" create and fail if the file exists, with \"b\" for bytes instead of text. In text mode always pass encoding=\"utf-8\" (or the encoding the data actually has). Always use with, so the file is closed on every path (Chapter 9)."
+    ],
+    "whyItExists": "Programs forget everything when they stop. Files are the simplest durable memory: configuration, data, logs, results. Reading and writing them correctly means handling bytes, text, time, platform differences, and failure.",
+    "problemItSolves": "It replaces the casual open(...).read() habit, which silently depends on the machine's default encoding, leaks handles, loads everything into memory, and can lose data on a crash, with a small set of safe patterns.",
+    "definitions": [
+      {
+        "term": "file object",
+        "definition": "The Python object returned by open(); it reads and writes through a stack of layers down to an operating-system file."
+      },
+      {
+        "term": "file descriptor",
+        "definition": "A small integer the operating system gives a process to refer to an open file."
+      },
+      {
+        "term": "buffer",
+        "definition": "Memory that collects written data (or pre-reads data) so that many small operations become fewer large system calls."
+      },
+      {
+        "term": "flush",
+        "definition": "Forcing buffered data to be handed to the operating system now."
+      },
+      {
+        "term": "path",
+        "definition": "A string-like description of a file's location. pathlib.Path represents it as an object with methods."
+      },
+      {
+        "term": "atomic replacement",
+        "definition": "Replacing a file so that any reader sees either the complete old content or the complete new content, never a mixture."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "When write() returns, the data is on disk.",
+        "reality": "The data is in Python's buffer and possibly the operating system's cache. It reaches the file when flushed or closed, and the disk only after the operating system writes it."
+      },
+      {
+        "myth": "open(path, 'w') creates the file only if needed.",
+        "reality": "It creates or truncates: existing content is erased as soon as the file is opened."
+      },
+      {
+        "myth": "Paths work the same on every platform.",
+        "reality": "Windows uses drive letters and backslashes and ignores case; Linux uses forward slashes from a single root and is case-sensitive. pathlib helps but the differences remain."
+      },
+      {
+        "myth": "readlines() is the normal way to loop over a file.",
+        "reality": "Iterating over the file object itself reads one line at a time. readlines() loads the whole file into a list."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Site reliability engineer: Rotates and summarises logs with scripts that stream line by line, tolerate corrupt lines, and publish results atomically so dashboards never read a half-written file.",
+      "Backend engineer: Writes configuration and cache files with a temporary file and `os.replace`, so a crash during deployment cannot leave a service unable to start.",
+      "Data engineer: Ingests partner files with unknown encodings and line endings, always opening them with explicit encodings and recording rejected lines for review."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Open",
+        "detail": "open() asks the OS for a descriptor (flags from the mode), then wraps it in FileIO, a buffer, and for text a TextIOWrapper configured with encoding and newline handling.",
+        "step": 1
+      },
+      {
+        "title": "Write",
+        "detail": "write(str) encodes to bytes in the text layer and appends them to the buffer; nothing need reach the OS yet.",
+        "step": 2
+      },
+      {
+        "title": "Flush",
+        "detail": "flush() hands buffered bytes to the OS, which may still cache them; fsync asks the OS to commit the temporary file to storage. Atomic replacement is then a separate directory-entry rename.",
+        "step": 3
+      },
+      {
+        "title": "Read",
+        "detail": "Reads fill the buffer in blocks; the text layer decodes and translates newlines, giving one line at a time during iteration.",
+        "step": 4
+      },
+      {
+        "title": "Replace",
+        "detail": "os.replace renames a same-filesystem temporary file over the target so readers see old or complete new content. For crash durability, also fsync the containing directory where the platform supports it.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The open() API, modes, encodings and universal newlines are Python semantics; the io layer stack, buffer sizes and error numbers are implementation and platform behaviour. Atomicity of os.replace relies on operating-system guarantees for renames within a filesystem and is weaker on some network filesystems. Python 3.14 adds Path.copy and Path.move; Python 3.15 makes UTF-8 the default encoding for open() (PEP 686), but explicit encodings remain good practice.",
+    "memoryOrStateNote": "A file's content lives outside your program's memory. An open file object holds a position, a buffer and a descriptor, all of which must be released: with, close and flush manage them.",
+    "summary": "The internal mechanism progresses through Open -> Write -> Flush -> Read -> Replace."
+  },
+  "visualization": {
+    "id": "pyf-viz-file-layers",
+    "title": "File layers and buffering",
+    "description": "A stack of text, buffer, raw and operating-system layers with data moving down on write and up on read.",
+    "whatYouAreSeeing": "Write a string and watch it sit in the buffer layer until you flush or close; read it from a second handle to see the difference."
+  },
+  "assets": [
+    {
+      "id": "pyf15-diagram",
+      "relativePath": "assets/pyf-15-files-filesystem.svg",
+      "altText": "Five stacked layers from your code down to the operating system.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Files and the Filesystem diagram"
+    }
+  ],
+  "experiment": {
+    "title": "File lab: buffer, newline, and refusing to overwrite",
+    "instructions": "Run the starter. It writes into the sandbox's in-memory filesystem (not your disk). Predict each printed line, then try the tweaks.",
+    "runtime": "pyodide",
+    "starterCode": "import tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    path = pathlib.Path(d) / \"notes.txt\"\n\n    writer = open(path, \"w\", encoding=\"utf-8\")\n    writer.write(\"hello\\n\")\n    print(\"before flush:\", repr(path.read_text(encoding=\"utf-8\")))\n    writer.flush()\n    print(\"after flush: \", repr(path.read_text(encoding=\"utf-8\")))\n    writer.close()\n\n    with open(path, \"w\", encoding=\"utf-8\", newline=\"\\r\\n\") as f:\n        f.write(\"a\\nb\\n\")\n    print(\"bytes on disk:\", path.read_bytes())\n    print(\"read back:    \", repr(path.read_text(encoding=\"utf-8\")))\n\n    try:\n        open(path, \"x\", encoding=\"utf-8\")\n    except FileExistsError:\n        print(\"mode 'x' refused: the file already exists\")",
+    "suggestedTweaks": [
+      "Remove the `writer.flush()` line and print the content after `writer.close()` instead. When does the text appear?",
+      "Before running, predict whether `writer.write(\"hello\\n\")` is already visible to another process. Which line first guarantees the text is handed to the operating system?",
+      "Change `newline=\"\\r\\n\"` to `newline=\"\"` and write `\"a\\r\\nb\\r\\n\"`; compare the bytes with `read_bytes()`. Which layer changed what you wrote?",
+      "Write 'é' with `encoding=\"latin-1\"` and read the bytes, then read the text with `encoding=\"utf-8\"`. What do you get, and why?",
+      "Resolve a data file as `PROJECT_ROOT = Path(__file__).resolve().parent` followed by `PROJECT_ROOT / \"data\" / \"events.csv\"`. Compare that with `Path(\"data/events.csv\")`, which depends on the process working directory."
+    ],
+    "whyItHappens": "The buffer holds the data until flush or close, so a second reader sees nothing first. Text mode translates newlines according to the `newline` argument, so the bytes on disk can differ from the string you wrote. Mode 'x' is a safety feature. A different encoding changes the bytes, so reading with another encoding fails or produces mojibake.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell and WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_15_files.py",
+      "terminalCommands": [
+        "python exp_15_files.py",
+        "cat -A notes.txt",
+        "ls -l notes.txt",
+        "wslpath -u 'C:\\Users'"
+      ],
+      "comparisonNote": "On WSL, `cat -A` shows line endings (`$` for LF, `^M$` for CRLF), so you can see what Python really wrote. Windows drives appear in WSL as `/mnt/c/...`. In the browser, the in-memory filesystem is wiped on reload, so nothing is saved; locally the files persist, which is why `x` mode and atomic writes matter."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf15-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "What does mode 'w' do to existing content when the file is opened?",
+        "The append only matters if nothing truncates afterwards."
+      ],
+      "explanation": "The final `open(..., \"w\")` truncates the file as soon as it is opened, so only `three` remains. Use `\"a\"` to add to a file.",
+      "codeSnippet": "import tempfile, pathlib\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"x.txt\"\n    p.write_text(\"one\\n\", encoding=\"utf-8\")\n    with open(p, \"a\", encoding=\"utf-8\") as f:\n        f.write(\"two\\n\")\n    with open(p, \"w\", encoding=\"utf-8\") as f:\n        f.write(\"three\\n\")\n    print(p.read_text(encoding=\"utf-8\").splitlines())",
+      "options": [
+        "['one', 'two', 'three']",
+        "['three']",
+        "['one', 'three']",
+        "['two', 'three']"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf15-p2",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`append_line(path, text)` should add `text` as a new line at the end of the file, keeping earlier lines. It currently destroys them. Fix it.",
+      "hints": [
+        "What does mode `\"w\"` do to a file that already exists?",
+        "Which mode adds to the end instead?",
+        "Use `\"a\"`."
+      ],
+      "explanation": "Mode `\"w\"` truncates on open, so each call erased the previous content. Mode `\"a\"` positions writes at the end and creates the file when missing.",
+      "starterCode": "def append_line(path, text):\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        f.write(text + \"\\n\")",
+      "pythonTestHarness": "import tempfile, pathlib\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"log.txt\"\n    append_line(p, \"first\")\n    append_line(p, \"caf\\u00e9\")\n    append_line(p, \"third\")\n    assert p.read_text(encoding=\"utf-8\") == \"first\\ncaf\\u00e9\\nthird\\n\", p.read_text(encoding=\"utf-8\")",
+      "solutionCode": "def append_line(path, text):\n    with open(path, \"a\", encoding=\"utf-8\") as f:\n        f.write(text + \"\\n\")",
+      "title": "Practice 2: `append_line(path, text)` should add `text` as a new line at the end of the file, kee..."
+    },
+    {
+      "id": "pyf15-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write a generator function `read_lines_lazy(path)` that yields the lines of a UTF-8 text file one at a time **without** the trailing newline characters (`\\n` or `\\r\\n`). It must not read the whole file at once, must work for an empty file, and must close the file when it is finished.",
+      "hints": [
+        "A generator function needs `yield`. Where does the loop over the file live?",
+        "Iterating over the file object gives lines one at a time; universal newlines already normalise `\\r\\n`.",
+        "`rstrip(\"\\r\\n\")` removes the line ending; keep the `with` inside the generator."
+      ],
+      "explanation": "The generator owns the file handle it opens: the `with` block keeps the file open only while the generator is suspended or iterating. Natural exhaustion or an explicit `close()` exits the block and closes the file deterministically. Stopping a `for` loop early does not by itself guarantee closure; place the loop in `with` or explicitly close the generator when code may stop before exhaustion. Garbage collection is not a portable cleanup strategy.",
+      "starterCode": "def read_lines_lazy(path):\n    pass",
+      "pythonTestHarness": "import tempfile, pathlib, types\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d) / \"data.txt\"\n    p.write_bytes(\"alpha\\r\\nb\\u00e9ta\\ngamma\".encode(\"utf-8\"))\n    gen = read_lines_lazy(p)\n    assert isinstance(gen, types.GeneratorType)\n    assert next(gen) == \"alpha\"\n    assert list(gen) == [\"b\\u00e9ta\", \"gamma\"]\n    p.write_bytes(b\"\")\n    assert list(read_lines_lazy(p)) == []\n    p.write_bytes(b\"\\n\\nx\\n\")\n    assert list(read_lines_lazy(p)) == [\"\", \"\", \"x\"]\n    big = pathlib.Path(d) / \"big.txt\"\n    big.write_text(\"\\n\".join(str(i) for i in range(5000)) + \"\\n\", encoding=\"utf-8\")\n    g = read_lines_lazy(big)\n    assert next(g) == \"0\" and next(g) == \"1\"",
+      "solutionCode": "def read_lines_lazy(path):\n    with open(path, encoding=\"utf-8\") as f:\n        for line in f:\n            yield line.rstrip(\"\\r\\n\")",
+      "title": "Practice 3: Write a generator function `read_lines_lazy(path)` that yields the lines of a UTF-8 t..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "FileNotFoundError: [Errno 2] No such file or directory",
+      "cause": "The path is wrong, the file does not exist yet, or the program's working directory is not what you assumed.",
+      "fix": "Print `Path.cwd()` and the absolute path; build paths from a known base (`Path(__file__).parent`); create directories with `mkdir(parents=True, exist_ok=True)`."
+    },
+    {
+      "symptom": "The file is empty or truncated after a crash",
+      "cause": "The file was opened with 'w' and the process stopped before finishing the write.",
+      "fix": "Write to a temporary file in the same directory and `os.replace` it over the target."
+    },
+    {
+      "symptom": "Text looks wrong on another machine",
+      "cause": "`open()` was called without `encoding`, so the platform default was used.",
+      "fix": "Always pass `encoding=\"utf-8\"` (or the true encoding)."
+    },
+    {
+      "symptom": "Lines have an extra blank line in the output, or `\\r` characters appear",
+      "cause": "Newline translation was applied twice, or Windows line endings were read in binary mode or with `newline=\"\"`.",
+      "fix": "Use text mode with default newline handling for reading; for writing, control it with `newline`; inspect with `cat -A`."
+    },
+    {
+      "symptom": "MemoryError or very slow processing of a large file",
+      "cause": "`read()` or `readlines()` loaded the whole file.",
+      "fix": "Iterate over the file object, or read in fixed-size chunks."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Reliable file handling underlies configuration, logging, data interchange and every batch pipeline.",
+    "useCases": [
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Rotates and summarises logs with scripts that stream line by line, tolerate corrupt lines, and publish results atomically so dashboards never read a half-written file."
+      },
+      {
+        "role": "Backend engineer",
+        "scenario": "Writes configuration and cache files with a temporary file and `os.replace`, so a crash during deployment cannot leave a service unable to start."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "Ingests partner files with unknown encodings and line endings, always opening them with explicit encodings and recording rejected lines for review."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain the file layers, predict mode, newline and buffering behaviour, and implement streaming and atomic-replacement patterns.",
+    "questions": [
+      {
+        "id": "pyf15-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Think about buffers when you read the second statement.",
+          "Which statements describe protection against data loss, and which describe the layers of the file object?"
+        ],
+        "explanation": "Mode `w` truncates on open; mode `x` refuses to overwrite. The text layer encodes and a lower buffer layer batches bytes. `write` only reaches the buffer. File objects are lazy iterators, and platform path rules differ.",
+        "options": [
+          "`open(path, \"w\")` erases the existing content as soon as the file is opened.",
+          "Data passed to `write()` is guaranteed to be on disk when the call returns.",
+          "Iterating over a text file object reads the whole file into memory first.",
+          "Mode `\"x\"` raises FileExistsError if the file already exists.",
+          "Windows and Linux use the same path separator and case rules.",
+          "In text mode the TextIOWrapper layer encodes text to bytes, and a buffer layer below it batches the bytes before they reach the operating system."
+        ],
+        "correctIndices": [
+          0,
+          3,
+          5
+        ],
+        "title": "Assessment 1: Select every accurate statement"
+      },
+      {
+        "id": "pyf15-q2",
+        "kind": "ordering",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Put the steps of an atomic file replacement in order.",
+        "hints": [
+          "The new content must be complete before it becomes visible.",
+          "Why must the temporary file be on the same filesystem as the target?"
+        ],
+        "explanation": "Write everything first, make sure it is flushed, then swap with one atomic rename. A crash before the swap leaves the old file intact; after it the new file is complete.",
+        "orderingItems": [
+          {
+            "id": "rep",
+            "text": "Replace the target with the temporary file using os.replace"
+          },
+          {
+            "id": "fl",
+            "text": "Flush (and optionally fsync) the temporary file"
+          },
+          {
+            "id": "wr",
+            "text": "Write the complete new content to a temporary file in the same directory"
+          },
+          {
+            "id": "rd",
+            "text": "Readers now see only the complete old or the complete new content"
+          }
+        ],
+        "correctOrder": [
+          "wr",
+          "fl",
+          "rep",
+          "rd"
+        ],
+        "title": "Assessment 2: Put the steps of an atomic file replacement in order"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf15-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement `summarize_log(src, dst)`. Read the UTF-8 text file `src` lazily, line by line, decoding with `errors=\"replace\"` so bad bytes never crash it. A valid line has the form `LEVEL|timestamp|message`, where LEVEL is `INFO`, `WARN` or `ERROR`; the message may itself contain `|`. Blank lines are ignored. Any other non-blank line is malformed. Write the summary to `dst` as UTF-8 text with `\\n` line endings, in this exact format, replacing `dst` atomically via a temporary file in the same directory: `INFO=<n>`, `WARN=<n>`, `ERROR=<n>`, `MALFORMED=<n>`, each on its own line. Return the counts as a dict with those four keys. If `src` does not exist, raise `FileNotFoundError` and leave any existing `dst` untouched. No temporary file may remain afterwards.",
+      "hints": [
+        "Plan the order of operations: read and count everything first, then write. What must stay unchanged if reading fails?",
+        "`line.split(\"|\", 2)` splits at most twice, so a message containing `|` stays in one piece.",
+        "Create a unique temporary file in `dst`'s directory, flush and optionally fsync it, then finish with `os.replace(tmp, dst)`."
+      ],
+      "explanation": "The function combines the chapter: explicit encodings with a tolerant error policy, lazy iteration, exact newline control, careful parsing, and a safe replacement. Doing all reading before touching `dst` means a missing input cannot damage the previous summary. Replacing a unique temporary file in the same directory gives atomic name replacement, but crash durability additionally requires syncing the file and, on supported platforms, the directory.",
+      "starterCode": "import os\nimport tempfile\n\ndef summarize_log(src, dst):\n    pass",
+      "pythonTestHarness": "import os, tempfile, pathlib\n\nwith tempfile.TemporaryDirectory() as d:\n    d = pathlib.Path(d)\n    src = d / \"app.log\"\n    dst = d / \"summary.txt\"\n    lines = [\n        \"INFO|2024-01-01T00:00:00|start\",\n        \"ERROR|2024-01-01T00:00:01|disk | full\",\n        \"\",\n        \"WARN|2024-01-01T00:00:02|slow\",\n        \"garbage line\",\n        \"ERROR|only two fields\",\n        \"DEBUG|2024-01-01|unknown level\",\n        \"ERROR|2024-01-01T00:00:03|caf\\u00e9\",\n        \"INFO||\",\n    ]\n    src.write_bytes(\"\\r\\n\".join(lines).encode(\"utf-8\") + b\"\\r\\n\\xff\\xfe broken bytes\\r\\n\")\n    counts = summarize_log(src, dst)\n    assert counts == {\"INFO\": 2, \"WARN\": 1, \"ERROR\": 2, \"MALFORMED\": 4}, counts\n    assert dst.read_bytes() == b\"INFO=2\\nWARN=1\\nERROR=2\\nMALFORMED=4\\n\", dst.read_bytes()\n    assert sorted(p.name for p in d.iterdir()) == [\"app.log\", \"summary.txt\"], sorted(p.name for p in d.iterdir())\n\n    empty = d / \"empty.log\"\n    empty.write_bytes(b\"\")\n    assert summarize_log(empty, dst) == {\"INFO\": 0, \"WARN\": 0, \"ERROR\": 0, \"MALFORMED\": 0}\n    assert dst.read_bytes() == b\"INFO=0\\nWARN=0\\nERROR=0\\nMALFORMED=0\\n\"\n\n    dst.write_bytes(b\"precious\\n\")\n    try:\n        summarize_log(d / \"missing.log\", dst)\n    except FileNotFoundError:\n        pass\n    else:\n        raise AssertionError(\"FileNotFoundError expected\")\n    assert dst.read_bytes() == b\"precious\\n\", \"dst must be untouched when src is missing\"\n    assert sorted(p.name for p in d.iterdir()) == [\"app.log\", \"empty.log\", \"summary.txt\"]\n\n    big = d / \"big.log\"\n    big.write_text(\"INFO|t|m\\n\" * 20000, encoding=\"utf-8\")\n    assert summarize_log(big, dst)[\"INFO\"] == 20000",
+      "solutionCode": "import os\nimport tempfile\n\ndef summarize_log(src, dst):\n    counts = {\"INFO\": 0, \"WARN\": 0, \"ERROR\": 0, \"MALFORMED\": 0}\n    with open(src, encoding=\"utf-8\", errors=\"replace\") as f:\n        for line in f:\n            line = line.rstrip(\"\\r\\n\")\n            if not line.strip():\n                continue\n            parts = line.split(\"|\", 2)\n            if len(parts) == 3 and parts[0] in (\"INFO\", \"WARN\", \"ERROR\"):\n                counts[parts[0]] += 1\n            else:\n                counts[\"MALFORMED\"] += 1\n    text = \"\".join(key + \"=\" + str(counts[key]) + \"\\n\" for key in (\"INFO\", \"WARN\", \"ERROR\", \"MALFORMED\"))\n    dst = os.path.abspath(os.fspath(dst))\n    directory = os.path.dirname(dst)\n    temporary = tempfile.NamedTemporaryFile(mode=\"w\", encoding=\"utf-8\", newline=\"\\n\", dir=directory, prefix=\".summary-\", suffix=\".tmp\", delete=False)\n    tmp = temporary.name\n    try:\n        with temporary:\n            temporary.write(text)\n            temporary.flush()\n            os.fsync(temporary.fileno())\n        os.replace(tmp, dst)\n    finally:\n        if os.path.exists(tmp):\n            os.unlink(tmp)\n    return counts",
+      "timeoutMs": 15000,
+      "title": "Mastery: Implement `summarize_log(src, dst)`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

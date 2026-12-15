@@ -1,0 +1,1229 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-09-exceptions-context-managers",
+  "slug": "exceptions-context-managers",
+  "bookId": "python",
+  "moduleId": "pyf-m3-errors-iteration-objects",
+  "moduleTitle": "Errors, Iteration, and Objects",
+  "order": 9,
+  "week": 6,
+  "title": "Exceptions and Context Managers",
+  "shortDescription": "Errors as control flow: raising, propagating and handling exceptions, try/except/else/finally ordering, chaining, custom exceptions, EAFP, and deterministic cleanup with with.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-04-control-flow",
+    "pyf-05-functions-call-stack"
+  ],
+  "prerequisiteConcepts": [
+    "The call stack and tracebacks (Chapter 5)",
+    "Decisions and loops (Chapter 4)"
+  ],
+  "relatedChapters": [
+    "pyf-10-iterators-generators",
+    "pyf-11-classes-instances",
+    "pyf-15-files-filesystem",
+    "pyf-17-testing"
+  ],
+  "keywords": [
+    "exception",
+    "try",
+    "except",
+    "finally",
+    "raise",
+    "traceback",
+    "EAFP",
+    "assert",
+    "with",
+    "context manager",
+    "exception chaining"
+  ],
+  "objectives": [
+    "Write try/except/else/finally with the correct order of execution.",
+    "Trace how an exception propagates through frames and how chaining records its cause.",
+    "Define and raise custom exceptions, use assert appropriately, and clean up with with.",
+    "Choose between look-before-you-leap and ask-forgiveness styles and decide what to catch and what to let propagate."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf09-obj-1",
+      "statement": "Write try/except/else/finally with the correct order of execution.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf09-p1",
+        "pyf09-p3",
+        "pyf09-mastery"
+      ]
+    },
+    {
+      "id": "pyf09-obj-2",
+      "statement": "Trace how an exception propagates through frames and how chaining records its cause.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf09-p2",
+        "pyf09-mastery"
+      ]
+    },
+    {
+      "id": "pyf09-obj-3",
+      "statement": "Define and raise custom exceptions, use assert appropriately, and clean up with with.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf09-mastery"
+      ]
+    },
+    {
+      "id": "pyf09-obj-4",
+      "statement": "Choose between look-before-you-leap and ask-forgiveness styles and decide what to catch and what to let propagate.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "pyf09-p3",
+        "pyf09-q1",
+        "pyf09-q2"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-09-exceptions-context-managers",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The batch job that left a mess",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A job processes ten thousand rows. On row 6,412 a value cannot be parsed, an exception propagates, and the job dies. The partial output file is left open and unflushed, a lock is never released, and the on-call engineer cannot tell from the log which row failed or why. A robust program must decide, for each possible failure, whether to recover, skip, or stop and report clearly, and it must release what it acquired in all cases."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Exceptions are objects that unwind the stack",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When something goes wrong Python "
+        },
+        {
+          "type": "italic",
+          "text": "raises"
+        },
+        {
+          "type": "text",
+          "text": " an exception: it creates an exception object (for example a "
+        },
+        {
+          "type": "code",
+          "text": "ValueError"
+        },
+        {
+          "type": "text",
+          "text": " with a message) and starts to "
+        },
+        {
+          "type": "bold",
+          "text": "unwind"
+        },
+        {
+          "type": "text",
+          "text": ". The current frame is abandoned, and control returns to the caller as if the call had raised. If the caller does not handle the exception, its frame is abandoned too, and so on up the call stack, until a handler is found or the program ends with a traceback. This is the same stack from Chapter 5, seen in the other direction."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def parse(text):\n    return int(text)\n\ndef total(texts):\n    result = 0\n    for t in texts:\n        result += parse(t)\n    return result\n\ntry:\n    print(total([\"1\", \"2\", \"x\", \"4\"]))\nexcept ValueError as err:\n    print(\"caught:\", err)\nprint(\"program continues\")",
+      "title": "Propagation through two frames",
+      "caption": "The exception was raised inside `parse`, passed through `total` (which has no handler), and was caught at the call site. The `4` was never processed.",
+      "section": "B",
+      "expectedOutput": "caught: invalid literal for int() with base 10: 'x'\nprogram continues"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "try, except, else, finally",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": " statement has up to four parts. The "
+        },
+        {
+          "type": "bold",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": " block holds the code to guard. Each "
+        },
+        {
+          "type": "bold",
+          "text": "except"
+        },
+        {
+          "type": "text",
+          "text": " clause names the exception types it handles; the first matching one runs. The optional "
+        },
+        {
+          "type": "bold",
+          "text": "else"
+        },
+        {
+          "type": "text",
+          "text": " block runs only if the try block completed "
+        },
+        {
+          "type": "italic",
+          "text": "without"
+        },
+        {
+          "type": "text",
+          "text": " raising. The optional "
+        },
+        {
+          "type": "bold",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " block runs "
+        },
+        {
+          "type": "italic",
+          "text": "always"
+        },
+        {
+          "type": "text",
+          "text": ", whatever happened, and is the place for cleanup."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def demo(x):\n    print(\"start\")\n    try:\n        print(\"try:\", 10 / x)\n    except ZeroDivisionError:\n        print(\"except\")\n    else:\n        print(\"else\")\n    finally:\n        print(\"finally\")\n    print(\"end\")\n\ndemo(2)\nprint(\"---\")\ndemo(0)",
+      "title": "Order of execution",
+      "section": "B",
+      "expectedOutput": "start\ntry: 5.0\nelse\nfinally\nend\n---\nstart\nexcept\nfinally\nend"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " runs on every ordinary Python control-flow exit from the associated try statement, including when the try block executes "
+        },
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": ", so the cleanup happens before the function actually leaves. It cannot guarantee execution after abrupt process termination, an interpreter crash, or machine power loss."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def f():\n    try:\n        return \"from try\"\n    finally:\n        print(\"cleanup runs first\")\n\nprint(f())",
+      "title": "finally runs before return completes",
+      "section": "B",
+      "expectedOutput": "cleanup runs first\nfrom try"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Do not leave a finally block with return, break or continue",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "return"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "break"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "continue"
+        },
+        {
+          "type": "text",
+          "text": " that exits a "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " block silently discards any exception in flight. Python 3.14 now reports it with a SyntaxWarning (PEP 765). Keep "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " for cleanup only."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Catch specifically",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An except clause names the types it handles. To handle several, give a tuple: "
+        },
+        {
+          "type": "code",
+          "text": "except (KeyError, ValueError):"
+        },
+        {
+          "type": "text",
+          "text": ". (Python 3.14 additionally accepts "
+        },
+        {
+          "type": "code",
+          "text": "except KeyError, ValueError:"
+        },
+        {
+          "type": "text",
+          "text": " without brackets when there is no "
+        },
+        {
+          "type": "code",
+          "text": "as"
+        },
+        {
+          "type": "text",
+          "text": " clause, PEP 758, but it is a syntax error in earlier versions; this book always writes the bracketed form, which works everywhere.) Exception types form a hierarchy: "
+        },
+        {
+          "type": "code",
+          "text": "ValueError"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "KeyError"
+        },
+        {
+          "type": "text",
+          "text": " are subclasses of "
+        },
+        {
+          "type": "code",
+          "text": "Exception"
+        },
+        {
+          "type": "text",
+          "text": ", which is a subclass of "
+        },
+        {
+          "type": "code",
+          "text": "BaseException"
+        },
+        {
+          "type": "text",
+          "text": ". A handler for a class also catches its subclasses."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two habits cause most exception-related bugs. A "
+        },
+        {
+          "type": "italic",
+          "text": "bare"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "except:"
+        },
+        {
+          "type": "text",
+          "text": " also catches "
+        },
+        {
+          "type": "code",
+          "text": "KeyboardInterrupt"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "SystemExit"
+        },
+        {
+          "type": "text",
+          "text": ", so you cannot stop the program with Ctrl-C. And "
+        },
+        {
+          "type": "code",
+          "text": "except Exception:"
+        },
+        {
+          "type": "text",
+          "text": " with a vague fallback converts every bug into silent wrong behaviour, as here:"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def price(item, table):\n    try:\n        return tabel[item]        # a typo: 'tabel'\n    except Exception:\n        return 0\n\nprint(price(\"apple\", {\"apple\": 3}))",
+      "title": "A broad handler hides a bug",
+      "caption": "The correct answer is 3. The `NameError` caused by the typo was swallowed, and the function silently returned 0.",
+      "section": "B",
+      "expectedOutput": "0"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Raising, re-raising and chaining",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "raise SomeError(\"message\")"
+        },
+        {
+          "type": "text",
+          "text": " raises an exception on purpose. Inside an "
+        },
+        {
+          "type": "code",
+          "text": "except"
+        },
+        {
+          "type": "text",
+          "text": " block, a bare "
+        },
+        {
+          "type": "code",
+          "text": "raise"
+        },
+        {
+          "type": "text",
+          "text": " re-raises the current exception unchanged and continues propagation. A matching except handler normally resumes after the try statement only if the handler completes without raising. It raises again if the handler raises a new exception or uses bare raise to re-raise the current exception. To translate a low-level failure into a domain-level one while keeping the original, use "
+        },
+        {
+          "type": "code",
+          "text": "raise NewError(...) from original"
+        },
+        {
+          "type": "text",
+          "text": ". The original is stored in the new exception's "
+        },
+        {
+          "type": "code",
+          "text": "__cause__"
+        },
+        {
+          "type": "text",
+          "text": ", and the traceback shows both."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "To define your own exception type you write a short class statement. Classes are the subject of Chapter 11; until then treat the two lines below as a template that creates a new kind of error."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "class ConfigError(Exception):\n    pass\n\ndef load_port(text):\n    try:\n        return int(text)\n    except ValueError as err:\n        raise ConfigError(\"bad port: \" + repr(text)) from err\n\ntry:\n    load_port(\"80a\")\nexcept ConfigError as e:\n    print(e, \"| cause:\", type(e.__cause__).__name__)",
+      "title": "A custom exception with a cause",
+      "section": "B",
+      "expectedOutput": "bad port: '80a' | cause: ValueError"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Custom exceptions let callers catch "
+        },
+        {
+          "type": "italic",
+          "text": "your"
+        },
+        {
+          "type": "text",
+          "text": " failure category without depending on which low-level error happened inside. They are part of a function's contract, like its return value."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Look before you leap, or ask forgiveness",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "There are two styles for operations that may fail. "
+        },
+        {
+          "type": "bold",
+          "text": "LBYL"
+        },
+        {
+          "type": "text",
+          "text": " checks conditions first ("
+        },
+        {
+          "type": "code",
+          "text": "if key in d:"
+        },
+        {
+          "type": "text",
+          "text": "). "
+        },
+        {
+          "type": "bold",
+          "text": "EAFP"
+        },
+        {
+          "type": "text",
+          "text": " attempts the operation and handles the exception. EAFP is idiomatic in Python when the check and the use could be separated by a change (a file can disappear between "
+        },
+        {
+          "type": "code",
+          "text": "exists()"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "open()"
+        },
+        {
+          "type": "text",
+          "text": "), and when the failure is the exceptional path. LBYL is clearer when the check is cheap and failure is common."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "config = {\"port\": \"8080\"}\n\n# LBYL\nif \"timeout\" in config:\n    timeout = int(config[\"timeout\"])\nelse:\n    timeout = 30\n\n# EAFP\ntry:\n    retries = int(config[\"retries\"])\nexcept KeyError:\n    retries = 3\n\nprint(timeout, retries)",
+      "title": "Two styles",
+      "section": "B",
+      "expectedOutput": "30 3"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "code",
+          "text": "assert"
+        },
+        {
+          "type": "text",
+          "text": " statement checks a condition that should "
+        },
+        {
+          "type": "italic",
+          "text": "always"
+        },
+        {
+          "type": "text",
+          "text": " hold and raises "
+        },
+        {
+          "type": "code",
+          "text": "AssertionError"
+        },
+        {
+          "type": "text",
+          "text": " if it does not. Use it for internal consistency checks and tests. Do not use it to validate input from users or files: Python can be run with "
+        },
+        {
+          "type": "code",
+          "text": "-O"
+        },
+        {
+          "type": "text",
+          "text": ", which removes asserts entirely."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Guaranteed cleanup: the with statement",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The problem from the opening story is resource handling. Anything acquired (a file, a lock, a connection) must be released even if an exception occurs. The manual pattern is "
+        },
+        {
+          "type": "code",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": ". The "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " statement packages it: an object used in a "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " statement is a "
+        },
+        {
+          "type": "bold",
+          "text": "context manager"
+        },
+        {
+          "type": "text",
+          "text": ", whose entry code runs at the start of the block and whose exit code is "
+        },
+        {
+          "type": "italic",
+          "text": "invoked"
+        },
+        {
+          "type": "text",
+          "text": " at ordinary exits from the block, through success or exception propagation. This provides deterministic cleanup only for failures that leave Python able to execute the context manager's exit mechanism."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import io\n\nf = io.StringIO(\"line 1\\nline 2\\n\")\ntry:\n    first = f.readline()\nfinally:\n    f.close()\nprint(first.strip(), f.closed)\n\nwith io.StringIO(\"line 1\\nline 2\\n\") as g:\n    second = g.readline()\nprint(second.strip(), g.closed)",
+      "title": "with is try/finally in one statement",
+      "caption": "`io.StringIO` behaves like a file held in memory. Files work the same way (Chapter 15): `with open(...) as f:` closes the file on every path out of the block.",
+      "section": "B",
+      "expectedOutput": "line 1 True\nline 1 True"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The standard library supplies many ready-made context managers, such as "
+        },
+        {
+          "type": "code",
+          "text": "contextlib.suppress"
+        },
+        {
+          "type": "text",
+          "text": ", which ignores specific exceptions in its block. Writing your own is a matter of implementing two special methods or using a decorator; Chapter 12 shows both once classes and generators are available."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import contextlib\n\ndata = {}\nwith contextlib.suppress(KeyError):\n    print(data[\"missing\"])\nprint(\"still running\")",
+      "title": "suppress for a narrowly expected failure",
+      "section": "B",
+      "expectedOutput": "still running"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What really happens",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Raising creates the exception object and records the traceback as it unwinds, one frame at a time. A handler is chosen by walking the frame's active "
+        },
+        {
+          "type": "code",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": " statements from the innermost outward and testing "
+        },
+        {
+          "type": "code",
+          "text": "isinstance"
+        },
+        {
+          "type": "text",
+          "text": " against each except clause. In modern CPython a "
+        },
+        {
+          "type": "code",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": " block may have near-zero measured cost for the unexceptional path in modern CPython, but that is an implementation/performance observation, not a Python language guarantee. Raising and handling exceptions remains the appropriate cost to account for on failure paths. "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " are compiled into code that runs on every exit path (normal completion, return, break, and exception). Python 3.11 and later can also attach notes to an exception with "
+        },
+        {
+          "type": "code",
+          "text": "add_note"
+        },
+        {
+          "type": "text",
+          "text": ", and group several exceptions with "
+        },
+        {
+          "type": "code",
+          "text": "ExceptionGroup"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "except*"
+        },
+        {
+          "type": "text",
+          "text": ", which concurrent code uses; you will meet them in later books."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Production code is mostly error handling. Services translate low-level errors to stable domain errors at their boundaries; batch jobs decide per record whether to skip, retry or abort; every resource has a "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": ". Tracebacks and chained causes are the raw material of incident response. Reviewers look for three things in particular: handlers that are too broad, resources released only on the happy path, and exceptions raised without enough context (which row? which file?) to act on."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-exception-flow",
+      "title": "Exception flow tracer",
+      "description": "A step-through of try, except, else and finally blocks across nested calls.",
+      "whatYouAreSeeing": "Choose whether the step fails and watch which blocks run, in which order, and where the exception goes if no handler matches.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A job processes ten thousand rows. On row 6,412 a value cannot be parsed, an exception propagates, and the job dies. The partial output file is left open and unflushed, a lock is never released, and the on-call engineer cannot tell from the log which row failed or why. A robust program must decide, for each possible failure, whether to recover, skip, or stop and report clearly, and it must release what it acquired in all cases.",
+      "When something goes wrong Python raises an exception: it creates an exception object (for example a ValueError with a message) and starts to unwind. The current frame is abandoned, and control returns to the caller as if the call had raised. If the caller does not handle the exception, its frame is abandoned too, and so on up the call stack, until a handler is found or the program ends with a traceback. This is the same stack from Chapter 5, seen in the other direction.",
+      "A try statement has up to four parts. The try block holds the code to guard. Each except clause names the exception types it handles; the first matching one runs. The optional else block runs only if the try block completed without raising. The optional finally block runs on every ordinary Python control-flow exit, whether the try block succeeds, returns, breaks, continues or raises; it cannot run after an abrupt process or machine failure."
+    ],
+    "whyItExists": "Things fail: files are missing, input is malformed, networks drop. A program's quality is largely decided by what it does when something goes wrong, and whether it leaves resources and data in a consistent state.",
+    "problemItSolves": "It replaces ad-hoc error codes and scattered checks with a mechanism that separates the normal path from the failure path and provides deterministic cleanup for ordinary Python control flow.",
+    "definitions": [
+      {
+        "term": "exception",
+        "definition": "An object that represents an error or unusual condition and interrupts normal execution until something handles it."
+      },
+      {
+        "term": "raise",
+        "definition": "The statement that creates and throws an exception."
+      },
+      {
+        "term": "propagation",
+        "definition": "When an exception is not handled in the current frame, the frame is discarded and the exception continues into the caller, and so on up the stack."
+      },
+      {
+        "term": "handler",
+        "definition": "An except clause that catches an exception of a given type. A handler normally resumes after the try statement only if it completes without raising or re-raising."
+      },
+      {
+        "term": "exception chaining",
+        "definition": "Recording that one exception was raised while handling or because of another, via __cause__ and __context__."
+      },
+      {
+        "term": "EAFP",
+        "definition": "'Easier to ask forgiveness than permission': try the operation and handle failure, rather than testing every precondition first."
+      },
+      {
+        "term": "context manager",
+        "definition": "An object used with with that invokes exit cleanup when ordinary Python control flow leaves the block, including exception propagation."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Catching Exception everywhere makes a program robust.",
+        "reality": "It hides bugs (a typo in a name raises NameError, which a broad handler turns into silent wrong behaviour). Catch the specific failures you can actually handle."
+      },
+      {
+        "myth": "else runs when an exception happens.",
+        "reality": "else runs only when the try block finished without an exception; except runs when it raised."
+      },
+      {
+        "myth": "finally is skipped if the try block returns.",
+        "reality": "finally runs on ordinary Python exits including return, break, continue and exception propagation. It cannot execute after abrupt process termination or a crash."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: Translates database and network errors into a small set of domain exceptions at a service boundary, so handlers and monitoring depend on stable categories.",
+      "Data engineer: A batch job skips malformed records with a count and reason but aborts on an unexpected error, always closing its output file and writing a summary.",
+      "Site reliability engineer: Uses the chain of `__cause__` entries in a production traceback to find the root failure behind a generic 500 error."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Raise",
+        "detail": "An exception object is created and the current frame starts to unwind; a traceback entry is added for each frame it leaves.",
+        "step": 1
+      },
+      {
+        "title": "Find a handler",
+        "detail": "The innermost active try statement is checked first; except clauses are tested in order with isinstance.",
+        "step": 2
+      },
+      {
+        "title": "Run finally blocks",
+        "detail": "On the way out of each try statement, its finally block runs, whether the exit is normal, a return, or an exception.",
+        "step": 3
+      },
+      {
+        "title": "Resume or terminate",
+        "detail": "After a handler runs, execution continues after the try statement. With no handler the program ends and prints the traceback.",
+        "step": 4
+      },
+      {
+        "title": "with statement",
+        "detail": "Calls the manager's entry method, binds the result, runs the block, and always calls the exit method, passing exception details if the block raised.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The semantics of try/except/else/finally, exception chaining and with belong to the language. How the interpreter finds a handler (exception tables in compiled code) and the near-zero cost of an untriggered try are CPython details of recent versions. Python 3.14 adds the bracket-free multi-except form (PEP 758) and a warning for leaving a finally block with return, break or continue (PEP 765); this book avoids both patterns so that its code is valid on every supported version.",
+    "memoryOrStateNote": "While an exception propagates, the program state is whatever the frames had at the moment of failure; locals of discarded frames disappear (unless referenced by the traceback). A finally or with block is how you restore invariants for the state that survives: files, locks, partially updated data.",
+    "summary": "The internal mechanism progresses through Raise -> Find a handler -> Run finally blocks -> Resume or terminate -> with statement."
+  },
+  "visualization": {
+    "id": "pyf-viz-exception-flow",
+    "title": "Exception flow tracer",
+    "description": "A step-through of try, except, else and finally blocks across nested calls.",
+    "whatYouAreSeeing": "Choose whether the step fails and watch which blocks run, in which order, and where the exception goes if no handler matches."
+  },
+  "assets": [
+    {
+      "id": "pyf09-diagram",
+      "relativePath": "assets/pyf-09-exceptions-context-managers.svg",
+      "altText": "The try block runs; on success the else block runs, on failure the matching except runs; finally runs on ordinary control-flow exits.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Exceptions and Context Managers diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Event-order tracer",
+    "instructions": "Run the starter and read the event log. Before each tweak predict the full sequence of events, then check.",
+    "runtime": "pyodide",
+    "starterCode": "events = []\n\ndef step(name, fail=False):\n    events.append(\"start \" + name)\n    try:\n        if fail:\n            raise ValueError(name)\n        events.append(\"body \" + name)\n    except ValueError:\n        events.append(\"except \" + name)\n    else:\n        events.append(\"else \" + name)\n    finally:\n        events.append(\"finally \" + name)\n\nstep(\"A\")\nstep(\"B\", fail=True)\nfor e in events:\n    print(e)",
+    "suggestedTweaks": [
+      "Change the `except ValueError:` to `except KeyError:` and call `step(\"B\", fail=True)` inside an outer `try/except ValueError`. Where does `finally B` appear relative to the outer handler?",
+      "Add `return` at the end of the `try` block (after the `body` line) and see where `else` goes. Does `finally` still run?",
+      "Add `raise` inside the `except ValueError:` block as its last line. What happens to `else` and `finally` for call B?"
+    ],
+    "whyItHappens": "`finally` runs on every exit path, and when no inner handler matches it runs *before* the exception reaches the outer handler. A return inside the try block skips `else`, because the block did not 'complete normally', but `finally` still runs. A re-raise inside an except block leaves the statement by exception, so `else` is skipped and `finally` still runs.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_09_exceptions.py",
+      "terminalCommands": [
+        "python exp_09_exceptions.py",
+        "python -c \"raise ValueError('boom')\"",
+        "echo $?"
+      ],
+      "comparisonNote": "Locally, an uncaught exception ends the process with exit status 1 (check `echo $?` in WSL, or `$LASTEXITCODE` in PowerShell). The browser sandbox reports the error in the output area instead of an exit status."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf09-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`finally` runs before the return completes.",
+        "For `f(True)` the code after the try statement never runs."
+      ],
+      "explanation": "In the first call `return \"r\"` exits through `finally`, which prints `c`, then the value `r` is delivered to the caller's `print`. In the second call the try block completes, `finally` prints `c`, execution continues to `d`, and `e` is returned.",
+      "codeSnippet": "def f(x):\n    try:\n        print(\"a\")\n        if x:\n            return \"r\"\n        print(\"b\")\n    finally:\n        print(\"c\")\n    print(\"d\")\n    return \"e\"\n\nprint(f(True))\nprint(f(False))",
+      "options": [
+        "a\nc\nr\na\nb\nc\nd\ne",
+        "a\nr\nc\na\nb\nc\nd\ne",
+        "a\nc\nr\na\nb\nd\ne",
+        "a\nc\nr\na\nb\nc\nd\nr"
+      ],
+      "correctAnswer": 0,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf09-p2",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Given the code below, put the printed lines in the order they appear.\n\ndef inner():\n    try:\n        raise ValueError(\"boom\")\n    finally:\n        print(\"inner cleanup\")\n\ndef outer():\n    try:\n        inner()\n    except ValueError:\n        print(\"handled\")\n    print(\"after\")\n\nouter()",
+      "hints": [
+        "The exception leaves `inner`, but its `finally` runs on the way out.",
+        "The handler is in `outer`; the code after the try statement runs once it finishes."
+      ],
+      "explanation": "The exception unwinds `inner`, whose `finally` prints first. It then reaches the handler in `outer`, which prints `handled`, and execution resumes after the try statement.",
+      "orderingItems": [
+        {
+          "id": "h",
+          "text": "handled"
+        },
+        {
+          "id": "a",
+          "text": "after"
+        },
+        {
+          "id": "c",
+          "text": "inner cleanup"
+        }
+      ],
+      "correctOrder": [
+        "c",
+        "h",
+        "a"
+      ],
+      "title": "Practice 2: Given the code below, put the printed lines in the order they appear"
+    },
+    {
+      "id": "pyf09-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write `parse_int(text, default=None)` that returns `int(text)` when the text is a valid integer and `default` when it is not (a `ValueError`). Other problems, such as passing `None` (a `TypeError`), must *not* be hidden: let them propagate.",
+      "hints": [
+        "Which exception does `int('x')` raise? Which one does `int(None)` raise?",
+        "Catch only the first.",
+        "`try: return int(text)` and `except ValueError: return default`."
+      ],
+      "explanation": "Catching only `ValueError` handles malformed text and leaves programming errors visible. A broad `except Exception` would also swallow the `TypeError` from `int(None)` and hide the caller's bug.",
+      "starterCode": "def parse_int(text, default=None):\n    pass",
+      "pythonTestHarness": "assert parse_int(\"42\") == 42\nassert parse_int(\" 7 \") == 7\nassert parse_int(\"x\") is None\nassert parse_int(\"x\", -1) == -1\nassert parse_int(\"\") is None\nassert parse_int(\"3.5\", 0) == 0\ntry:\n    parse_int(None)\nexcept TypeError:\n    pass\nelse:\n    raise AssertionError(\"TypeError must propagate\")",
+      "solutionCode": "def parse_int(text, default=None):\n    try:\n        return int(text)\n    except ValueError:\n        return default",
+      "title": "Practice 3: Write `parse_int(text, default=None)` that returns `int(text)` when the text is a val..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The program silently returns a wrong value after an error",
+      "cause": "A broad `except` (or bare `except:`) swallowed an unexpected exception.",
+      "fix": "Catch specific exception types; log or re-raise anything unexpected; let programming errors such as NameError and TypeError propagate."
+    },
+    {
+      "symptom": "The traceback shows only the high-level error and not the original cause",
+      "cause": "The exception was re-raised without chaining.",
+      "fix": "Use `raise NewError(...) from err` inside the handler; the cause appears in the traceback."
+    },
+    {
+      "symptom": "A file or lock is never released after an error",
+      "cause": "Cleanup code sits after the risky call instead of in `finally` or a `with` block.",
+      "fix": "Use `with` for resources that support it, or `try`/`finally`."
+    },
+    {
+      "symptom": "Ctrl-C does not stop the program",
+      "cause": "A bare `except:` or `except BaseException:` inside a loop swallows KeyboardInterrupt.",
+      "fix": "Catch `Exception` (or something narrower) instead."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Resilient services and batch jobs are built from deliberate decisions about which failures to recover from, which to report, and how to clean up.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "Translates database and network errors into a small set of domain exceptions at a service boundary, so handlers and monitoring depend on stable categories."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A batch job skips malformed records with a count and reason but aborts on an unexpected error, always closing its output file and writing a summary."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Uses the chain of `__cause__` entries in a production traceback to find the root failure behind a generic 500 error."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can predict the order of try/except/else/finally execution, choose precise handlers, chain errors, and clean up reliably with with and finally.",
+    "questions": [
+      {
+        "id": "pyf09-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "KeyboardInterrupt derives from BaseException, not Exception.",
+          "`else` means 'no exception happened'."
+        ],
+        "explanation": "A bare except catches everything including KeyboardInterrupt; `except Exception` does not, because KeyboardInterrupt is a BaseException. A broad handler can hide a NameError caused by a typo. `finally` runs on ordinary control-flow exits such as `return`; abrupt process termination cannot execute Python cleanup. `else` runs only after a try block that completed without raising.",
+        "options": [
+          "A bare `except:` also catches KeyboardInterrupt.",
+          "`except Exception:` catches KeyboardInterrupt.",
+          "Swallowing exceptions silently can hide bugs such as a misspelt variable name.",
+          "`finally` runs even when the try block executes `return`.",
+          "The `else` block runs when the try block raised an exception."
+        ],
+        "correctIndices": [
+          0,
+          2,
+          3
+        ],
+        "title": "Assessment 1: Select every accurate statement"
+      },
+      {
+        "id": "pyf09-q2",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "`read_age(record)` should return the integer in `record['age']`, or 0 if the key is missing or the text is not a number. The handler is too broad: `read_age(None)` must raise `TypeError` instead of returning 0. Fix it.",
+        "hints": [
+          "List the failures you *expect* here.",
+          "A missing key and unparseable text each raise a specific exception type.",
+          "Catch the tuple `(KeyError, ValueError)`."
+        ],
+        "explanation": "The function should recover from exactly two expected conditions. Catching those two types and nothing else means a wrong argument type (a bug in the caller) still surfaces.",
+        "starterCode": "def read_age(record):\n    try:\n        return int(record[\"age\"])\n    except Exception:\n        return 0",
+        "pythonTestHarness": "assert read_age({\"age\": \"7\"}) == 7\nassert read_age({}) == 0\nassert read_age({\"age\": \"x\"}) == 0\ntry:\n    read_age(None)\nexcept TypeError:\n    pass\nelse:\n    raise AssertionError(\"a bad record must raise TypeError\")",
+        "solutionCode": "def read_age(record):\n    try:\n        return int(record[\"age\"])\n    except (KeyError, ValueError):\n        return 0",
+        "title": "Assessment 2: `read_age(record)` should return the integer in `record['age']`, or 0 if the key is m..."
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf09-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Implement `process_all(items, handler, log)`. For each item, call `handler(item)`. If it succeeds append `(\"ok\", item)` to `log`. If it raises `ValueError`, append `(\"skipped\", item)` and continue. If it raises any other `Exception`, append `(\"failed\", item)` and raise `BatchError` with a message mentioning the item, chained from the original exception (`from`), which stops the batch. Whatever happens, including `BaseException`s such as `KeyboardInterrupt`, append `(\"cleanup\",)` exactly once when the function ends. Return the number of successful items. `BatchError` is provided.",
+      "hints": [
+        "Which statement guarantees something runs on every way out of the function, including exceptions that are not caught?",
+        "The order of the `except` clauses matters: specific ones first. Which exception types must *not* be converted?",
+        "Use `raise BatchError(...) from err` inside the generic handler, and put the cleanup log line in a `finally` around the whole loop."
+      ],
+      "explanation": "The outer `try`/`finally` makes cleanup unconditional, including for `KeyboardInterrupt`, which `except Exception` deliberately does not catch. The inner handlers separate expected, skippable failures from unexpected ones that stop the batch, and `from err` preserves the original cause for the person debugging. The `else` branch keeps the success path distinct from the error path.",
+      "starterCode": "class BatchError(Exception):\n    pass\n\ndef process_all(items, handler, log):\n    pass",
+      "pythonTestHarness": "log = []\ndef h(x):\n    if x < 0:\n        raise ValueError(\"negative\")\n    return x\nassert process_all([1, -1, 2], h, log) == 2\nassert log == [(\"ok\", 1), (\"skipped\", -1), (\"ok\", 2), (\"cleanup\",)], log\n\nlog = []\nassert process_all([], h, log) == 0\nassert log == [(\"cleanup\",)]\n\ndef h2(x):\n    if x == 2:\n        raise KeyError(\"k\")\n    return x\nlog = []\ntry:\n    process_all([1, 2, 3], h2, log)\nexcept BatchError as err:\n    assert isinstance(err.__cause__, KeyError), \"chain with raise ... from\"\n    assert \"2\" in str(err)\nelse:\n    raise AssertionError(\"BatchError expected\")\nassert log == [(\"ok\", 1), (\"failed\", 2), (\"cleanup\",)], log\n\ndef h3(x):\n    raise KeyboardInterrupt\nlog = []\ntry:\n    process_all([1], h3, log)\nexcept KeyboardInterrupt:\n    pass\nelse:\n    raise AssertionError(\"KeyboardInterrupt must propagate\")\nassert log == [(\"cleanup\",)], log",
+      "solutionCode": "class BatchError(Exception):\n    pass\n\ndef process_all(items, handler, log):\n    ok = 0\n    try:\n        for item in items:\n            try:\n                handler(item)\n            except ValueError:\n                log.append((\"skipped\", item))\n            except Exception as err:\n                log.append((\"failed\", item))\n                raise BatchError(\"item \" + repr(item) + \" failed\") from err\n            else:\n                log.append((\"ok\", item))\n                ok += 1\n        return ok\n    finally:\n        log.append((\"cleanup\",))",
+      "title": "Mastery: Implement `process_all(items, handler, log)`"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

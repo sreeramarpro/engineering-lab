@@ -4,98 +4,66 @@
   "slug": "programming-foundations",
   "title": "Programming Foundations Pack",
   "subtitle": "Phase 1: Become Technically Independent",
-  "shortDescription": "Cohesive 8-week engineering foundation uniting Python 3.14, Linux/WSL2, Git & GitHub, Networking, and Computer Science into a single structured curriculum.",
+  "shortDescription": "Single-book Python engineering launch baseline for Phase 1. Additional subjects (Linux, Git, Networking, and Computer Science) are offline for independent redesign.",
   "detailedDescription": "A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.",
   "educationalPurpose": "Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.",
   "intendedAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
   "subjectIds": [
-    "programming",
-    "operating-systems",
-    "version-control",
-    "computer-networking",
-    "computer-science"
+    "programming"
   ],
   "subjectTitles": [
-    "Programming",
-    "Operating Systems",
-    "Version Control",
-    "Computer Networking",
-    "Computer Science"
+    "Programming"
   ],
   "difficulty": "foundational",
   "bookIds": [
-    "python",
-    "linux",
-    "git",
-    "networking",
-    "cs"
+    "python"
   ],
-  "totalBooks": 5,
-  "totalChapters": 45,
-  "estimatedTotalHours": 28.4,
+  "totalBooks": 1,
+  "totalChapters": 21,
+  "estimatedTotalHours": 49,
   "estimatedWeeks": 8,
   "prerequisites": [
     "Basic familiarity with variables, loops, and editing text files on Windows."
   ],
   "learningOutcomes": [
-    "Python: Trace Python execution from UTF-8 source text and bytecode to stack frames, heap objects, and references.",
-    "Python: Select and combine lists, tuples, dicts, sets, strings, and lazy generators with explicit complexity awareness.",
-    "Linux: Install Ubuntu on WSL2 from Windows PowerShell and verify WSL version 2.",
-    "Linux: Explain the single-root Linux tree (`/`, `/home`, `/etc`, `/var/log`, `/tmp`, `/usr/bin`) vs Windows drive letters.",
-    "Git & GitHub: Explain the three local Git areas: Working Directory, Staging Area (Index), and `.git` Commit History.",
-    "Git & GitHub: Contrast fast-forward merges, 3-way merge commits, and `git rebase`.",
-    "Networking: Convert an IPv4 dotted-quad (`192.168.1.10`) into its 32-bit binary network prefix + host suffix.",
-    "Networking: Trace the TCP 3-way handshake (`SYN` -> `SYN-ACK` -> `ACK`) and explain why it takes 1 RTT before sending data.",
-    "Computer Science: Calculate element memory offset `base + index * element_size` for contiguous arrays.",
-    "Computer Science: Explain how a hash function turns a key (`\"alice\"`) into a deterministic integer bucket index."
+    "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
+    "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details."
   ],
   "learningSequence": [
     {
       "week": 1,
-      "title": "Week 1: Memory, Values & Shell Foundations",
-      "focus": "Python object model, control flow, Ubuntu WSL2 setup, and how RAM/CPU execute instructions.",
-      "chapterCount": 4
+      "title": "Week 1: Programs, Values, Memory & Control Flow",
+      "focus": "How Python executes source code, binds names to objects, controls execution flow, and builds call stack frames.",
+      "chapterCount": 5
     },
     {
       "week": 2,
-      "title": "Week 2: Collections, Strings & Filesystems",
-      "focus": "Python data structures paired with contiguous arrays, hash tables, and Linux filesystem trees.",
+      "title": "Week 2: Collections, Scope & Lazy Iteration",
+      "focus": "Sequences, hash-table collections (dict/set), LEGB closures, exceptions/context managers, and iterators/generators.",
       "chapterCount": 5
     },
     {
       "week": 3,
-      "title": "Week 3: Modularity, Permissions & Git Snapshots",
-      "focus": "Organizing Python code, OOP, Linux permissions, and Git DAG fundamentals.",
-      "chapterCount": 5
+      "title": "Week 3: Object Modeling & Package Architecture",
+      "focus": "Classes, instances, composition vs inheritance, Python's data model, and the module/package import system.",
+      "chapterCount": 3
     },
     {
       "week": 4,
-      "title": "Week 4: Algorithms, Complexity & Git Workflows",
-      "focus": "File I/O, searching/sorting, Big-O growth analysis, and merge/rebase conflict resolution.",
-      "chapterCount": 4
+      "title": "Week 4: Encodings, Files & Structured Data",
+      "focus": "Text vs bytes and UTF-8 encodings, filesystem operations with pathlib, and JSON/CSV parsing and serialization.",
+      "chapterCount": 3
     },
     {
       "week": 5,
-      "title": "Week 5: Networking & Talking to REST APIs",
-      "focus": "IP addressing, TCP/UDP, DNS, HTTP semantics, and Python HTTP clients.",
+      "title": "Week 5: Testing, Debugging & CLI Engineering",
+      "focus": "Automated testing, structured debugging/logging, command-line interfaces, environments/project layout, and HTTP/Web APIs.",
       "chapterCount": 5
     },
     {
       "week": 6,
-      "title": "Week 6: Reliability, TLS, Processes & Validation",
-      "focus": "Defensive Python validation, logging, Linux systemd processes, HTTPS/TLS, and OS concurrency.",
-      "chapterCount": 5
-    },
-    {
-      "week": 7,
-      "title": "Week 7: Environments, CLI Pipelines & CI/CD",
-      "focus": "venv/uv, type hints & pytest, Linux grep/jq/SSH, proxies, and GitHub Actions.",
-      "chapterCount": 8
-    },
-    {
-      "week": 8,
-      "title": "Week 8: Phase 1 Capstone — Personal Data Collector",
-      "focus": "Synthesize Python, HTTP, validation, logging, pytest, Linux, and GitHub into a shippable project.",
+      "title": "Week 6: Phase 1 Capstone — Personal Data Collector",
+      "focus": "Synthesize Python fundamentals, HTTP clients, validation, logging, and testing into a complete Personal Data Collector project.",
       "chapterCount": 0
     }
   ],
@@ -105,45 +73,35 @@
       "title": "Personal Data Collector Capstone Project",
       "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
       "milestoneCount": 8
-    },
-    {
-      "id": "cs-weekly-drills",
-      "title": "Weekly Algorithm & Systems Problem Set",
-      "summary": "16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.",
-      "problemCount": 16
     }
   ],
   "keywords": [
     "phase-1",
     "python",
-    "linux",
-    "git",
-    "networking",
-    "computer-science",
+    "program",
     "interpreter",
     "CPython",
-    "bytecode",
-    "AST",
-    "SyntaxError",
     "REPL",
+    "script",
+    "bytecode",
     "int",
     "float",
-    "str",
     "bool",
     "None",
-    "operators",
-    "reference",
-    "aliasing",
+    "str",
+    "type",
+    "name binding",
+    "object",
+    "identity",
     "mutability",
-    "rebinding",
+    "aliasing",
     "copy",
-    "deepcopy",
     "if",
     "elif",
-    "for",
-    "while",
-    "break",
-    "continue"
+    "else",
+    "truthiness",
+    "short-circuit",
+    "while"
   ],
   "version": "1.0.0",
   "compatibility": {
@@ -158,8 +116,8 @@
   "packageArtifact": {
     "fileName": "programming-foundations-1.0.0.zip",
     "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-    "sizeBytes": 293990,
-    "sha256": "ea05f7cbad44eef0d146f5ea8ea60169b8665c0179985039bcbcd01104b0178d",
+    "sizeBytes": 327071,
+    "sha256": "ce928c216b11195a2b4267da786539c8938e8f67c3037e3d74f3040aaed56f36",
     "downloadAvailable": false
   },
   "lastUpdated": "2026-12-09T10:55:00.000Z"

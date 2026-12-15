@@ -1,0 +1,1126 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-10-iterators-generators",
+  "slug": "iterators-generators",
+  "bookId": "python",
+  "moduleId": "pyf-m3-errors-iteration-objects",
+  "moduleTitle": "Errors, Iteration, and Objects",
+  "order": 10,
+  "week": 7,
+  "title": "Iterators, Comprehensions, and Generators",
+  "shortDescription": "The iteration protocol behind for loops, comprehensions, generator functions as suspended frames, laziness, and streaming pipelines.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-04-control-flow",
+    "pyf-05-functions-call-stack",
+    "pyf-06-sequences",
+    "pyf-09-exceptions-context-managers"
+  ],
+  "prerequisiteConcepts": [
+    "Loops and range (Chapter 4)",
+    "Functions and frames (Chapter 5)",
+    "Sequences (Chapter 6)",
+    "Exceptions (Chapter 9)"
+  ],
+  "relatedChapters": [
+    "pyf-11-classes-instances",
+    "pyf-12-inheritance-data-model",
+    "pyf-15-files-filesystem"
+  ],
+  "keywords": [
+    "iterable",
+    "iterator",
+    "next",
+    "StopIteration",
+    "comprehension",
+    "generator",
+    "yield",
+    "lazy evaluation",
+    "itertools",
+    "pipeline"
+  ],
+  "objectives": [
+    "Explain iterable versus iterator and how a for loop uses iter(), next() and StopIteration.",
+    "Write list, set and dict comprehensions and generator expressions.",
+    "Build lazy pipelines with generator functions and selected itertools tools.",
+    "Diagnose exhaustion bugs and reason about the memory and time trade-offs of eager versus lazy code."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf10-obj-1",
+      "statement": "Explain iterable versus iterator and how a for loop uses iter(), next() and StopIteration.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf10-p1",
+        "pyf10-p2",
+        "pyf10-q2"
+      ]
+    },
+    {
+      "id": "pyf10-obj-2",
+      "statement": "Write list, set and dict comprehensions and generator expressions.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf10-q1",
+        "pyf10-mastery"
+      ]
+    },
+    {
+      "id": "pyf10-obj-3",
+      "statement": "Build lazy pipelines with generator functions and selected itertools tools.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf10-p3",
+        "pyf10-mastery"
+      ]
+    },
+    {
+      "id": "pyf10-obj-4",
+      "statement": "Diagnose exhaustion bugs and reason about the memory and time trade-offs of eager versus lazy code.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf10-q2",
+        "pyf10-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-10-iterators-generators",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Ten gigabytes of log lines",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "An operations engineer must count the "
+        },
+        {
+          "type": "code",
+          "text": "ERROR"
+        },
+        {
+          "type": "text",
+          "text": " lines in a 10 GB log. The first attempt reads the whole file into a list of lines, filters it, and counts. On the laptop it exhausts memory before it begins. The fix is not a bigger machine; it is to process one line at a time and never hold more than one. Python's iteration protocol exists for exactly this, and "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " loops, comprehensions, file objects and generators are all built on it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The iteration protocol",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " loop does not know about lists. It works on any "
+        },
+        {
+          "type": "bold",
+          "text": "iterable"
+        },
+        {
+          "type": "text",
+          "text": ". The protocol has two steps. First the loop calls "
+        },
+        {
+          "type": "code",
+          "text": "iter(obj)"
+        },
+        {
+          "type": "text",
+          "text": ", which returns an "
+        },
+        {
+          "type": "bold",
+          "text": "iterator"
+        },
+        {
+          "type": "text",
+          "text": ". Then it repeatedly calls "
+        },
+        {
+          "type": "code",
+          "text": "next(iterator)"
+        },
+        {
+          "type": "text",
+          "text": ". Each call returns the next item, until the iterator signals that it is finished by raising "
+        },
+        {
+          "type": "code",
+          "text": "StopIteration"
+        },
+        {
+          "type": "text",
+          "text": ". That exception is not an error; it is how an iterator says 'no more' (and is why exceptions, Chapter 9, came first)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "it = iter([10, 20])\nprint(next(it), next(it))\nprint(next(it, \"no more\"))\nnext(it)",
+      "title": "Driving an iterator by hand",
+      "caption": "`next(it, default)` returns the default instead of raising.",
+      "section": "B",
+      "expectedOutput": "10 20\nno more\nStopIteration"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Here is what a "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " loop does, written out as a simplified conceptual equivalent. It is useful for understanding iter(), next(), and StopIteration, but it is not a literal expansion of every implementation detail of Python's loop machinery."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "numbers = [1, 2, 3]\n\niterator = iter(numbers)\nwhile True:\n    try:\n        item = next(iterator)\n    except StopIteration:\n        break\n    print(item * 2)",
+      "title": "What for really does",
+      "section": "B",
+      "expectedOutput": "2\n4\n6"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Iterators are "
+        },
+        {
+          "type": "bold",
+          "text": "single-use"
+        },
+        {
+          "type": "text",
+          "text": ". Once exhausted, they stay exhausted. This is the source of a very common bug: consuming a generator or an iterator twice and getting nothing the second time."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "squares = (n * n for n in range(4))\nprint(list(squares))\nprint(list(squares))\nnumbers = [1, 2, 3]\nprint(list(numbers), list(numbers))",
+      "title": "Exhaustion",
+      "caption": "A list is iterable and gives a fresh iterator every time; a generator *is* the iterator.",
+      "section": "B",
+      "expectedOutput": "[0, 1, 4, 9]\n[]\n[1, 2, 3] [1, 2, 3]"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Comprehensions",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "comprehension"
+        },
+        {
+          "type": "text",
+          "text": " builds a collection from an iterable in one expression: an expression, a "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " clause, and optionally an "
+        },
+        {
+          "type": "code",
+          "text": "if"
+        },
+        {
+          "type": "text",
+          "text": " filter. Square brackets build a list, braces a set, and "
+        },
+        {
+          "type": "code",
+          "text": "key: value"
+        },
+        {
+          "type": "text",
+          "text": " inside braces a dict."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "words = [\"pear\", \"fig\", \"apple\", \"kiwi\"]\nprint([w.upper() for w in words if len(w) > 3])\nprint({w: len(w) for w in words})\nprint({len(w) for w in words} == {3, 4, 5})\nprint([(x, y) for x in range(2) for y in \"ab\"])",
+      "title": "Three kinds of comprehension",
+      "section": "B",
+      "expectedOutput": "['PEAR', 'APPLE', 'KIWI']\n{'pear': 4, 'fig': 3, 'apple': 5, 'kiwi': 4}\nTrue\n[(0, 'a'), (0, 'b'), (1, 'a'), (1, 'b')]"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A comprehension has its own scope: its loop variable does not leak into the surrounding code (unlike a "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " statement). Keep comprehensions short. If you need more than one "
+        },
+        {
+          "type": "code",
+          "text": "for"
+        },
+        {
+          "type": "text",
+          "text": " and one "
+        },
+        {
+          "type": "code",
+          "text": "if"
+        },
+        {
+          "type": "text",
+          "text": ", or the expression is hard to read, a loop is clearer."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "squares = [n * n for n in range(3)]\nprint(squares)\nprint(n)",
+      "title": "The loop variable is local to the comprehension",
+      "section": "B",
+      "expectedOutput": "[0, 1, 4]\nNameError: name 'n' is not defined"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Generator expressions",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Replace the brackets of a list comprehension with parentheses and you get a "
+        },
+        {
+          "type": "bold",
+          "text": "generator expression"
+        },
+        {
+          "type": "text",
+          "text": ": it does not build a list; it produces items on demand. This is ideal when the consumer needs the items once, such as a sum, a maximum or a loop."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\ntotal = sum(n * n for n in range(1_000_000))\nprint(total)\neager = [n * n for n in range(100_000)]\nlazy = (n * n for n in range(100_000))\nprint(sys.getsizeof(eager) > 50 * sys.getsizeof(lazy))",
+      "title": "Lazy sum, and the memory difference",
+      "caption": "The generator object is small and the lazy expression avoids constructing an eager list. Laziness does not make every generator use constant memory: implementation state and a buffering consumer can retain additional data.",
+      "section": "B",
+      "expectedOutput": "333332833333500000\nTrue"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Generator functions: functions that pause",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A function that contains "
+        },
+        {
+          "type": "code",
+          "text": "yield"
+        },
+        {
+          "type": "text",
+          "text": " is a "
+        },
+        {
+          "type": "bold",
+          "text": "generator function"
+        },
+        {
+          "type": "text",
+          "text": ". Calling it does "
+        },
+        {
+          "type": "italic",
+          "text": "not"
+        },
+        {
+          "type": "text",
+          "text": " run the body; it returns a generator object. Each "
+        },
+        {
+          "type": "code",
+          "text": "next()"
+        },
+        {
+          "type": "text",
+          "text": " runs the body until the next "
+        },
+        {
+          "type": "code",
+          "text": "yield"
+        },
+        {
+          "type": "text",
+          "text": ", hands out that value, and "
+        },
+        {
+          "type": "bold",
+          "text": "suspends"
+        },
+        {
+          "type": "text",
+          "text": " the function with its local variables and position intact. The next "
+        },
+        {
+          "type": "code",
+          "text": "next()"
+        },
+        {
+          "type": "text",
+          "text": " resumes right after the "
+        },
+        {
+          "type": "code",
+          "text": "yield"
+        },
+        {
+          "type": "text",
+          "text": ". When the body ends, "
+        },
+        {
+          "type": "code",
+          "text": "StopIteration"
+        },
+        {
+          "type": "text",
+          "text": " is raised automatically."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def noisy():\n    print(\"start\")\n    yield 1\n    print(\"middle\")\n    yield 2\n    print(\"end\")\n\ng = noisy()\nprint(\"created\")\nprint(next(g))\nprint(next(g))\nprint(list(g))",
+      "title": "Execution is interleaved with consumption",
+      "caption": "Nothing ran when `noisy()` was called. The frame is suspended between items; the last `list(g)` ran the rest of the body and found nothing more to yield.",
+      "section": "B",
+      "expectedOutput": "created\nstart\n1\nmiddle\n2\nend\n[]"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because the function's frame (Chapter 5) is simply kept alive between items, a generator can hold state in ordinary local variables, and it can produce an "
+        },
+        {
+          "type": "bold",
+          "text": "infinite"
+        },
+        {
+          "type": "text",
+          "text": " sequence, since it only computes what is requested."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import itertools\n\ndef naturals(start=1):\n    n = start\n    while True:\n        yield n\n        n += 1\n\nprint(list(itertools.islice(naturals(), 5)))\nprint(next(itertools.dropwhile(lambda n: n < 100, naturals())))",
+      "title": "An infinite generator and itertools.islice",
+      "section": "B",
+      "expectedOutput": "[1, 2, 3, 4, 5]\n100"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pipelines",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Generators compose. Each stage pulls incrementally from the previous one. The demonstrated pipeline does not materialize the entire result and can be memory-efficient for a streaming source, although every stage retains suspended state and a consumer such as list(...) may buffer every yielded item."
+        },
+        {
+          "type": "code",
+          "text": "open(...)"
+        },
+        {
+          "type": "text",
+          "text": " itself is an iterator over lines, and each stage is a small generator."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "def lines():\n    yield from [\"INFO start\", \"ERROR disk\", \"INFO ok\", \"ERROR net\"]\n\ndef errors_only(items):\n    for line in items:\n        if line.startswith(\"ERROR\"):\n            yield line\n\ndef numbered(items):\n    for i, item in enumerate(items, 1):\n        yield str(i) + \": \" + item\n\nprint(list(numbered(errors_only(lines()))))",
+      "title": "A three-stage pipeline",
+      "caption": "`yield from iterable` yields each item of another iterable. `enumerate` and `zip` are lazy iterators too.",
+      "section": "B",
+      "expectedOutput": "['1: ERROR disk', '2: ERROR net']"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The "
+        },
+        {
+          "type": "code",
+          "text": "itertools"
+        },
+        {
+          "type": "text",
+          "text": " module is a toolbox of lazy building blocks: "
+        },
+        {
+          "type": "code",
+          "text": "islice"
+        },
+        {
+          "type": "text",
+          "text": " (a slice of any iterator), "
+        },
+        {
+          "type": "code",
+          "text": "chain"
+        },
+        {
+          "type": "text",
+          "text": " (concatenate), "
+        },
+        {
+          "type": "code",
+          "text": "count"
+        },
+        {
+          "type": "text",
+          "text": " (infinite counter), "
+        },
+        {
+          "type": "code",
+          "text": "takewhile"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "dropwhile"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "groupby"
+        },
+        {
+          "type": "text",
+          "text": ". A caution for "
+        },
+        {
+          "type": "code",
+          "text": "groupby"
+        },
+        {
+          "type": "text",
+          "text": ": it groups "
+        },
+        {
+          "type": "italic",
+          "text": "consecutive"
+        },
+        {
+          "type": "text",
+          "text": " equal keys. It does not group all matching keys across an unsorted iterable globally. Sorting first is one option for global grouping, but sorting changes order and may require extra memory or buffering, so it is not always appropriate for streaming or order-sensitive workflows."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "from itertools import groupby, chain\n\nprint([(k, len(list(g))) for k, g in groupby(\"aabbaa\")])\nprint(list(chain([1, 2], (3,), \"ab\")))",
+      "title": "groupby groups runs; chain concatenates",
+      "section": "B",
+      "expectedOutput": "[('a', 2), ('b', 2), ('a', 2)]\n[1, 2, 3, 'a', 'b']"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Choosing between list and generator",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Use a list when you need to index, take "
+        },
+        {
+          "type": "code",
+          "text": "len"
+        },
+        {
+          "type": "text",
+          "text": ", iterate more than once, or the data is small. Use a generator expression or function when you iterate once, the data is large or unbounded, or you want the first result early. Convert with "
+        },
+        {
+          "type": "code",
+          "text": "list(...)"
+        },
+        {
+          "type": "text",
+          "text": " at the edge when you need to."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A generator is a suspended frame",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In CPython a generator object owns a frame object. When it yields, the frame is "
+        },
+        {
+          "type": "italic",
+          "text": "not"
+        },
+        {
+          "type": "text",
+          "text": " discarded as an ordinary call's would be; it is kept, along with its local variables and the position of the next instruction. "
+        },
+        {
+          "type": "code",
+          "text": "next()"
+        },
+        {
+          "type": "text",
+          "text": " re-enters that frame. This is why generators are cheap, why they can pause inside loops and "
+        },
+        {
+          "type": "code",
+          "text": "try"
+        },
+        {
+          "type": "text",
+          "text": " blocks, and why resource-owning generators should be closed explicitly rather than left to incidental garbage collection ("
+        },
+        {
+          "type": "code",
+          "text": "close()"
+        },
+        {
+          "type": "text",
+          "text": " raises "
+        },
+        {
+          "type": "code",
+          "text": "GeneratorExit"
+        },
+        {
+          "type": "text",
+          "text": " inside it so that "
+        },
+        {
+          "type": "code",
+          "text": "finally"
+        },
+        {
+          "type": "text",
+          "text": " blocks run). Calling close() requests termination by raising GeneratorExit at the suspension point; its finally blocks get an opportunity to run. If cleanup code yields a value while handling GeneratorExit, Python raises RuntimeError. Relying on garbage collection for cleanup is not a portable resource-management strategy. Normal consumption of a finite generator does not require an explicit close, but generators that own files, locks or network resources should be explicitly closed or managed with a context manager. Comprehensions are compiled into similar iteration code; since Python 3.12 list, set and dict comprehensions are inlined for speed while keeping their own iteration-variable scope."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Streaming is the default way to handle logs, CSV and JSON-lines files, database result sets and HTTP bodies. ETL jobs are chains of generators; web servers stream large responses; test fixtures use generators for setup and teardown. Understanding exhaustion also explains a class of heisenbugs: a generator passed to two consumers, where the second silently receives nothing."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-generator-pipeline",
+      "title": "Generator pipeline stepper",
+      "description": "A set of linked stages, with a marker showing which stage is running and which are suspended.",
+      "whatYouAreSeeing": "Press next to pull one item from the consumer. Watch the request travel back through the stages and the item travel forward.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "An operations engineer must count the ERROR lines in a 10 GB log. The first attempt reads the whole file into a list of lines, filters it, and counts. On the laptop it exhausts memory before it begins. The fix is not a bigger machine; it is to process one line at a time when that is appropriate for the data flow. Lazy iteration does not automatically guarantee constant memory, because a generator or consumer can retain or accumulate data, but this streaming pipeline avoids materializing the complete log.",
+      "A for loop does not know about lists. It works on any iterable. The protocol has two steps. First the loop calls iter(obj), which returns an iterator. Then it repeatedly calls next(iterator). Each call returns the next item, until the iterator signals that it is finished by raising StopIteration. That exception is not an error; it is how an iterator says 'no more' (and is why exceptions, Chapter 9, came first).",
+      "Here is what a for loop does in simplified conceptual form. This is useful for understanding the iterator protocol, but it is not a literal expansion of every implementation detail."
+    ],
+    "whyItExists": "Data is often bigger than memory, infinite, or expensive to produce all at once: log files, database cursors, network streams. Iteration lets you process one item at a time, and generators let you write that as ordinary-looking code.",
+    "problemItSolves": "Building a full list first costs memory and delays the first result. Lazy iteration can reduce memory and produce early results, and it composes into pipelines. It provides no universal constant-memory guarantee.",
+    "definitions": [
+      {
+        "term": "iterable",
+        "definition": "An object that can produce an iterator when passed to iter(): lists, strings, dicts, files, ranges, generators."
+      },
+      {
+        "term": "iterator",
+        "definition": "An object with a __next__ method that returns the next item and raises StopIteration when there are none. Iterators are single-use.",
+        "analogy": "A bookmark that only moves forward."
+      },
+      {
+        "term": "comprehension",
+        "definition": "A compact expression that builds a list, set or dict from an iterable with optional filtering."
+      },
+      {
+        "term": "generator function",
+        "definition": "A function containing yield. Calling it returns a generator (an iterator) without running the body."
+      },
+      {
+        "term": "lazy evaluation",
+        "definition": "Computing values only when they are requested."
+      },
+      {
+        "term": "exhaustion",
+        "definition": "The state of an iterator that has produced all its items; further next calls raise StopIteration."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A list is an iterator.",
+        "reality": "A list is an iterable. iter(xs) creates a fresh iterator each time; the list itself has no position."
+      },
+      {
+        "myth": "A generator expression is just a faster list comprehension.",
+        "reality": "It produces items on demand and can be consumed once. It saves memory, not necessarily time, and cannot be indexed."
+      },
+      {
+        "myth": "Calling a generator function runs its body.",
+        "reality": "It only creates the generator object. The body runs, in steps, as items are requested."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Data engineer: An ETL job reads a CSV file lazily, validates and transforms each row in generator stages, and writes results in batches without holding the file in memory.",
+      "Backend engineer: Streams a large database result set to an HTTP response row by row, so a one-million-row export does not exhaust the server's memory.",
+      "Site reliability engineer: Scans rotated log files with a generator pipeline to count error bursts over a time window."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "iter()",
+        "detail": "Asks the iterable for an iterator. A list returns a new list iterator that tracks a position; an iterator returns itself.",
+        "step": 1
+      },
+      {
+        "title": "next()",
+        "detail": "Returns the next item and advances. At the end it raises StopIteration, which the for loop treats as normal termination.",
+        "step": 2
+      },
+      {
+        "title": "Generator call",
+        "detail": "Calling a generator function creates a generator object holding a new, not-yet-started frame.",
+        "step": 3
+      },
+      {
+        "title": "Resume and suspend",
+        "detail": "Each next() runs the frame until a yield, which hands out the value and suspends the frame in place.",
+        "step": 4
+      },
+      {
+        "title": "Finish",
+        "detail": "When the function body ends or returns, the generator raises StopIteration and the frame is released.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "The iterator protocol (__iter__, __next__, StopIteration) and the semantics of yield are part of the language. Frame reuse, inlined comprehensions and the size reported by sys.getsizeof for generator objects are CPython details. PEP 798 is implemented in released Python 3.15, but code in this book avoids it because the target runtime is Python 3.12/Pyodide.",
+    "memoryOrStateNote": "A generator's local variables and position persist between next() calls inside its suspended frame. An exhausted generator holds nothing and cannot be restarted: create a new one by calling the function again.",
+    "summary": "The internal mechanism progresses through iter() -> next() -> Generator call -> Resume and suspend -> Finish."
+  },
+  "visualization": {
+    "id": "pyf-viz-generator-pipeline",
+    "title": "Generator pipeline stepper",
+    "description": "A set of linked stages, with a marker showing which stage is running and which are suspended.",
+    "whatYouAreSeeing": "Press next to pull one item from the consumer. Watch the request travel back through the stages and the item travel forward."
+  },
+  "assets": [
+    {
+      "id": "pyf10-diagram",
+      "relativePath": "assets/pyf-10-iterators-generators.svg",
+      "altText": "Four stages in a row; the consumer pulls items through numbered, errors_only and lines one at a time.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Iterators, Comprehensions, and Generators diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Generator interleaving tracer",
+    "instructions": "Run the starter and read the order of the messages. Predict the order again after each tweak.",
+    "runtime": "pyodide",
+    "starterCode": "def source():\n    for n in range(1, 6):\n        print(\"  producing\", n)\n        yield n\n\ndef evens(items):\n    for x in items:\n        if x % 2 == 0:\n            print(\"  keeping\", x)\n            yield x\n\npipeline = evens(source())\nprint(\"pipeline built; nothing has run yet\")\nfor value in pipeline:\n    print(\"consumer got\", value)\nprint(\"done\")",
+    "suggestedTweaks": [
+      "Add `if value >= 2: break` inside the loop. How many numbers did `source` produce? What does this tell you about laziness?",
+      "Replace `evens(source())` with `list(evens(source()))` and print afterwards. Compare the interleaving with the original.",
+      "Call `list(pipeline)` twice at the end instead of the loop. What does the second call return, and why?"
+    ],
+    "whyItHappens": "Each request travels through the stages: the consumer asks `evens`, which asks `source`, which prints and yields one number. Nothing is computed until a request arrives, so breaking early stops production early. `list(...)` forces all production before the first use. An exhausted generator cannot restart.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_10_pipeline.py",
+      "terminalCommands": [
+        "python exp_10_pipeline.py",
+        "python -c \"print(sum(n * n for n in range(10**7)))\""
+      ],
+      "comparisonNote": "Behaviour and message order are identical locally and in the browser. Locally, watch your memory monitor while running the `sum(...)` one-liner and compare it with `sum([n * n for n in range(10**7)])`; the browser build is too limited to show the contrast reliably."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf10-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "`list(it)` consumes the iterator.",
+        "What remains after the first call to `next`?"
+      ],
+      "explanation": "`next(it)` takes 1. `list(it)` takes the remaining items and exhausts the iterator, so the second `list(it)` has nothing left. A fresh `iter(nums)` would start over.",
+      "codeSnippet": "nums = [1, 2, 3]\nit = iter(nums)\nfirst = next(it)\nrest = list(it)\nagain = list(it)\nprint(first, rest, again)",
+      "options": [
+        "1 [2, 3] [1, 2, 3]",
+        "1 [2, 3] []",
+        "1 [1, 2, 3] []",
+        "1 [2, 3] StopIteration"
+      ],
+      "correctAnswer": 1,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf10-p2",
+      "kind": "ordering",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "This program is run. Put the printed lines in the order they appear.\n\ndef numbers():\n    for n in (1, 2, 3):\n        print(\"make\", n)\n        yield n\n\nfor n in numbers():\n    print(\"use\", n)",
+      "hints": [
+        "A generator produces an item only when the loop asks for one.",
+        "After the loop body for item 1, the loop asks for item 2."
+      ],
+      "explanation": "Production and consumption alternate: the loop requests an item, the generator runs to the next `yield`, the body uses it, and then the loop requests the next.",
+      "orderingItems": [
+        {
+          "id": "m1",
+          "text": "make 1"
+        },
+        {
+          "id": "u1",
+          "text": "use 1"
+        },
+        {
+          "id": "m2",
+          "text": "make 2"
+        },
+        {
+          "id": "u2",
+          "text": "use 2"
+        },
+        {
+          "id": "m3",
+          "text": "make 3"
+        },
+        {
+          "id": "u3",
+          "text": "use 3"
+        }
+      ],
+      "correctOrder": [
+        "m1",
+        "u1",
+        "m2",
+        "u2",
+        "m3",
+        "u3"
+      ],
+      "title": "Practice 2: This program is run"
+    },
+    {
+      "id": "pyf10-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write a generator function `take(iterable, n)` that yields at most the first `n` items of `iterable` and then stops *without pulling an extra item* from it. `n <= 0` yields nothing.",
+      "hints": [
+        "A generator function yields items one at a time. How will it know when to stop?",
+        "If you check the count *before* asking for the next item you avoid pulling one too many.",
+        "Yield, then increment a counter, then `return` when it reaches `n`."
+      ],
+      "explanation": "The function yields an item and then checks the counter, so it stops right after the n-th item instead of asking the source for an (n+1)-th. The check for `n <= 0` happens first, so nothing is pulled at all in that case.",
+      "starterCode": "def take(iterable, n):\n    pass",
+      "pythonTestHarness": "from itertools import count\nassert list(take(count(), 3)) == [0, 1, 2]\nassert list(take([1, 2], 5)) == [1, 2]\nassert list(take([1, 2], 0)) == []\nassert list(take([1, 2], -3)) == []\npulled = []\ndef source():\n    i = 0\n    while True:\n        pulled.append(i)\n        yield i\n        i += 1\nassert list(take(source(), 3)) == [0, 1, 2]\nassert pulled == [0, 1, 2], (\"pulled too many items\", pulled)\nimport types\nassert isinstance(take([1], 1), types.GeneratorType)",
+      "solutionCode": "def take(iterable, n):\n    if n <= 0:\n        return\n    count = 0\n    for item in iterable:\n        yield item\n        count += 1\n        if count >= n:\n            return",
+      "timeoutMs": 5000,
+      "title": "Practice 3: Write a generator function `take(iterable, n)` that yields at most the first `n` item..."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "The second loop over the same data does nothing",
+      "cause": "The data is an iterator or generator that was exhausted by the first loop.",
+      "fix": "Keep a list if you need several passes, or recreate the generator by calling the function again."
+    },
+    {
+      "symptom": "A generator function seems to do nothing when called",
+      "cause": "Calling it only creates a generator; the body runs when it is iterated.",
+      "fix": "Iterate it (`for`, `list`, `next`)."
+    },
+    {
+      "symptom": "MemoryError or a huge slowdown when processing a large file",
+      "cause": "The data was materialised into a list (`readlines()`, `list(...)`) before processing.",
+      "fix": "Iterate the file object directly and use generator stages."
+    },
+    {
+      "symptom": "StopIteration appears in unexpected places",
+      "cause": "`next()` was called on an exhausted iterator without a default.",
+      "fix": "Use `next(it, default)` or catch `StopIteration` where you expect an end."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Streaming and lazy pipelines let programs handle data larger than memory and deliver first results early.",
+    "useCases": [
+      {
+        "role": "Data engineer",
+        "scenario": "An ETL job reads a CSV file lazily, validates and transforms each row in generator stages, and writes results in batches without holding the file in memory."
+      },
+      {
+        "role": "Backend engineer",
+        "scenario": "Streams a large database result set to an HTTP response row by row, so a one-million-row export does not exhaust the server's memory."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "Scans rotated log files with a generator pipeline to count error bursts over a time window."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can explain how a for loop uses iterators, predict generator interleaving and exhaustion, and write lazy functions that pull only what they need.",
+    "questions": [
+      {
+        "id": "pyf10-q1",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "After `squares = [x * x for x in range(3)]` runs at the top level of a script, what is the state of the name `x`?",
+        "hints": [
+          "Compare with a `for` statement, whose variable remains after the loop.",
+          "Comprehensions have their own scope."
+        ],
+        "explanation": "A comprehension runs in its own scope, so its loop variable does not leak. A `for` statement, by contrast, leaves its variable bound after the loop.",
+        "options": [
+          "`x` is bound to 2.",
+          "`x` is not defined: the comprehension variable is local to the comprehension.",
+          "`x` is bound to 0.",
+          "`x` is bound to None."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 1: After `squares = [x * x for x in range(3)]` runs at the top level of a script, what i..."
+      },
+      {
+        "id": "pyf10-q2",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "Which of these describe *when* work happens?",
+          "A list is iterable but is it an iterator?"
+        ],
+        "explanation": "A generator is exhausted after one pass. `for` works through `iter()` and `next()`. Calling the generator function only creates the generator; the body runs on `next`. A list is iterable, not an iterator. The generator expression inside `sum` never builds a list.",
+        "options": [
+          "Calling a generator function runs its body up to the first yield.",
+          "A generator can be iterated only once.",
+          "Every iterable is also an iterator.",
+          "`sum(x * x for x in data)` builds a complete list of squares first.",
+          "A `for` loop calls `iter()` on its object and then `next()` until `StopIteration`."
+        ],
+        "correctIndices": [
+          1,
+          4
+        ],
+        "title": "Assessment 2: Select every accurate statement"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf10-mastery",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Write three lazy tools. `batched(iterable, size)` is a generator yielding lists of `size` items (the last may be shorter) and raises `ValueError` if `size <= 0`; it must not pull more items than needed for the batch being yielded. `running_max(iterable)` is a generator yielding, for every item, the maximum seen so far. `first_where(iterable, predicate)` returns the first item for which `predicate(item)` is true, stopping immediately, or `None` if none match. The checks use a finite 1000-item source that records how many items were pulled.",
+      "hints": [
+        "Which of these must be generator functions, and which can be ordinary functions that return early?",
+        "Do not convert the input to a list: a lazy consumer must pull only what it needs. The recording source will show you if you pull too much.",
+        "`running_max` needs a way to tell 'no item yet' apart from a legitimate `None` or negative value; a separate flag works."
+      ],
+      "explanation": "Laziness is the property under test: the pull-recording source fails any solution that reads ahead or builds a list. Each tool consumes the input with a single `for` loop, holding only a tiny amount of state (the current batch, the best so far). The flag in `running_max` avoids using a sentinel that could collide with real data.",
+      "starterCode": "def batched(iterable, size):\n    pass\n\ndef running_max(iterable):\n    pass\n\ndef first_where(iterable, predicate):\n    pass",
+      "pythonTestHarness": "def counting(limit=1000):\n    pulled = []\n    def gen():\n        for i in range(limit):\n            pulled.append(i)\n            yield i\n    return gen(), pulled\n\ng, p = counting()\nb = batched(g, 3)\nassert next(b) == [0, 1, 2] and p == [0, 1, 2], p\nassert next(b) == [3, 4, 5]\nassert list(batched([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]\nassert list(batched([], 3)) == []\ntry:\n    list(batched([1], 0))\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"size must be positive\")\n\nassert list(running_max([3, 1, 4, 1, 5, 9, 2])) == [3, 3, 4, 4, 5, 9, 9]\nassert list(running_max([])) == []\nassert list(running_max([-5, -7])) == [-5, -5]\ng, p = counting()\nrm = running_max(g)\nassert [next(rm) for _ in range(3)] == [0, 1, 2] and p == [0, 1, 2], p\n\ng, p = counting()\nassert first_where(g, lambda x: x % 7 == 6) == 6\nassert p == [0, 1, 2, 3, 4, 5, 6], p\nassert first_where([1, 2], lambda x: x > 5) is None\nassert first_where([], lambda x: True) is None",
+      "solutionCode": "def batched(iterable, size):\n    if size <= 0:\n        raise ValueError(\"size must be positive\")\n    batch = []\n    for item in iterable:\n        batch.append(item)\n        if len(batch) == size:\n            yield batch\n            batch = []\n    if batch:\n        yield batch\n\ndef running_max(iterable):\n    best = None\n    started = False\n    for item in iterable:\n        if not started or item > best:\n            best = item\n            started = True\n        yield best\n\ndef first_where(iterable, predicate):\n    for item in iterable:\n        if predicate(item):\n            return item\n    return None",
+      "timeoutMs": 10000,
+      "title": "Mastery: Write three lazy tools"
+    }
+  },
+  "lifecycleStatus": "draft"
+}

@@ -1,0 +1,1213 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pyf-03-names-objects-memory",
+  "slug": "names-objects-memory",
+  "bookId": "python",
+  "moduleId": "pyf-m1-object-model",
+  "moduleTitle": "Programs, Values, and the Object Model",
+  "order": 3,
+  "week": 2,
+  "title": "Names, Objects, and Memory",
+  "shortDescription": "Variables are names bound to objects: identity versus equality, mutation versus rebinding, aliasing, copying, and how CPython decides when an object disappears.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "pyf-02-values-types-expressions"
+  ],
+  "prerequisiteConcepts": [
+    "Values and types (Chapter 2)",
+    "Expressions and assignment statements"
+  ],
+  "relatedChapters": [
+    "pyf-05-functions-call-stack",
+    "pyf-06-sequences",
+    "pyf-07-dicts-and-sets"
+  ],
+  "keywords": [
+    "name binding",
+    "object",
+    "identity",
+    "mutability",
+    "aliasing",
+    "copy",
+    "deepcopy",
+    "reference counting",
+    "garbage collection",
+    "is"
+  ],
+  "objectives": [
+    "Explain assignment as binding a name to an object, and distinguish identity, equality and type.",
+    "Predict the effect of aliasing and in-place mutation versus rebinding on lists, tuples, strings and integers.",
+    "Create independent copies (shallow or deep) when needed and verify their independence.",
+    "Describe reference counting and the cycle collector, and why `del` removes a name rather than an object."
+  ],
+  "learningObjectives": [
+    {
+      "id": "pyf03-obj-1",
+      "statement": "Explain assignment as binding a name to an object, and distinguish identity, equality and type.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf03-p2",
+        "pyf03-q1"
+      ]
+    },
+    {
+      "id": "pyf03-obj-2",
+      "statement": "Predict the effect of aliasing and in-place mutation versus rebinding on lists, tuples, strings and integers.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "pyf03-p1",
+        "pyf03-mastery"
+      ]
+    },
+    {
+      "id": "pyf03-obj-3",
+      "statement": "Create independent copies (shallow or deep) when needed and verify their independence.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf03-p3",
+        "pyf03-mastery"
+      ]
+    },
+    {
+      "id": "pyf03-obj-4",
+      "statement": "Describe reference counting and the cycle collector, and why `del` removes a name rather than an object.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "pyf03-q2"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "G",
+      "type": "application",
+      "title": "Real-world engineering",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    },
+    {
+      "key": "H",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": true
+    },
+    {
+      "key": "T",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "id": "pyf-03-names-objects-memory",
+      "requiredForCompletion": false
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The cleaning step that corrupted the source",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A data-preparation script reads a table, sorts each row 'on a copy', and writes a report. A week later someone notices that the original table, which other jobs read, has been silently reordered. The script never wrote to the original file. It changed the "
+        },
+        {
+          "type": "italic",
+          "text": "object in memory"
+        },
+        {
+          "type": "text",
+          "text": " that two different names referred to. This chapter gives you the model that makes this bug obvious before it happens."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "We need a little vocabulary from the next two chapters. A "
+        },
+        {
+          "type": "bold",
+          "text": "list"
+        },
+        {
+          "type": "text",
+          "text": " is an ordered, changeable collection written "
+        },
+        {
+          "type": "code",
+          "text": "[1, 2, 3]"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "xs.append(4)"
+        },
+        {
+          "type": "text",
+          "text": " adds an element, "
+        },
+        {
+          "type": "code",
+          "text": "xs[0]"
+        },
+        {
+          "type": "text",
+          "text": " reads the first, and "
+        },
+        {
+          "type": "code",
+          "text": "len(xs)"
+        },
+        {
+          "type": "text",
+          "text": " counts them. A "
+        },
+        {
+          "type": "bold",
+          "text": "tuple"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "(1, 2)"
+        },
+        {
+          "type": "text",
+          "text": " is an ordered collection that cannot be changed. A "
+        },
+        {
+          "type": "bold",
+          "text": "dict"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "{\"a\": 1}"
+        },
+        {
+          "type": "text",
+          "text": " maps keys to values. Chapters 6 and 7 treat them properly; here we use them only as examples of objects that do, or do not, change."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Objects have identity, type, and value",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every object has three things. Its "
+        },
+        {
+          "type": "bold",
+          "text": "identity"
+        },
+        {
+          "type": "text",
+          "text": " says which object it is and never changes during its life. Its "
+        },
+        {
+          "type": "bold",
+          "text": "type"
+        },
+        {
+          "type": "text",
+          "text": " says what it is and what you can do with it. Its "
+        },
+        {
+          "type": "bold",
+          "text": "value"
+        },
+        {
+          "type": "text",
+          "text": " is the data it holds, which may or may not be allowed to change. In CPython "
+        },
+        {
+          "type": "code",
+          "text": "id(obj)"
+        },
+        {
+          "type": "text",
+          "text": " returns a number identifying the object; the language only promises it is unique among objects alive at the same time."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A name is a reference, assignment is binding",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The statement "
+        },
+        {
+          "type": "code",
+          "text": "a = [1, 2, 3]"
+        },
+        {
+          "type": "text",
+          "text": " does two things in a definite order. First the right side is "
+        },
+        {
+          "type": "italic",
+          "text": "evaluated"
+        },
+        {
+          "type": "text",
+          "text": ", which creates a list object. Then the name "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "bold",
+          "text": "bound"
+        },
+        {
+          "type": "text",
+          "text": " to that object. The object is not 'inside' "
+        },
+        {
+          "type": "code",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": "; the name merely leads to it. Now watch what a second assignment does."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "a = [1, 2, 3]\nb = a            # bind a second name to the SAME object\nb.append(4)      # mutate that object through the name b\nprint(a)\nprint(a is b)",
+      "title": "Aliasing",
+      "caption": "`b = a` copied nothing. `a` and `b` are two names for one list, so a change through either name is visible through both.",
+      "section": "B",
+      "expectedOutput": "[1, 2, 3, 4]\nTrue"
+    },
+    {
+      "type": "diagram",
+      "title": "Two names, one object",
+      "altText": "Names a and b both point at one list object; a separate list is pointed to by c.",
+      "caption": "After b = a and c = list(a): a and b share an object, c refers to its own.",
+      "textFallback": "a -> list [1,2,3]; b -> the same list; c -> a different list with equal contents.",
+      "assetId": "pyf03-diagram",
+      "relativePath": "assets/pyf-03-names-objects-memory.svg",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Identity versus equality",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "=="
+        },
+        {
+          "type": "text",
+          "text": " compares "
+        },
+        {
+          "type": "italic",
+          "text": "values"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "is"
+        },
+        {
+          "type": "text",
+          "text": " compares "
+        },
+        {
+          "type": "italic",
+          "text": "identity"
+        },
+        {
+          "type": "text",
+          "text": ". Two separately built lists with the same elements are equal but not identical."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "a = [1, 2, 3]\nb = a\nc = list(a)      # a new list with the same elements\nprint(a == c, a is c, a is b)\nprint(int(\"1000\") == int(\"1000\"), int(\"1000\") is int(\"1000\"))",
+      "title": "== versus is",
+      "caption": "Use `is` for singletons such as `None` (`x is None`). Do not use it to compare numbers or strings: whether equal ints happen to share an object is a CPython optimisation you must not rely on.",
+      "section": "B",
+      "expectedOutput": "True False True\nTrue False"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Mutation versus rebinding",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "There are two quite different ways a program can make a name 'change'. "
+        },
+        {
+          "type": "bold",
+          "text": "Mutation"
+        },
+        {
+          "type": "text",
+          "text": " alters the object itself, so every alias sees it. "
+        },
+        {
+          "type": "bold",
+          "text": "Rebinding"
+        },
+        {
+          "type": "text",
+          "text": " points the name at a different object and leaves the old object (and its other names) alone. Whether a type supports mutation is part of the type."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Type",
+        "Mutable?",
+        "Examples of what changes it"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "int"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "float"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "bool"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "str"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "tuple"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "None"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Nothing: operations create new objects"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "list"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "append"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "sort"
+            },
+            {
+              "type": "text",
+              "text": ", item assignment, "
+            },
+            {
+              "type": "code",
+              "text": "+="
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "dict"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "set"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "d[k] = v"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "add"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "code",
+              "text": "update"
+            }
+          ]
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Augmented assignment shows the difference clearly. For a list, "
+        },
+        {
+          "type": "code",
+          "text": "+="
+        },
+        {
+          "type": "text",
+          "text": " mutates in place. For an int or a string, it must build a new object and rebind the name, because those objects cannot change."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "n = 5\nm = n\nn += 1           # new int; n is rebound; m still refers to 5\nprint(n, m)\n\nxs = [1, 2]\nys = xs\nxs += [3]        # in-place: the shared list is extended\nprint(xs, ys)\n\nxs = xs + [4]    # builds a new list and rebinds xs only\nprint(xs, ys)",
+      "title": "Three assignments, two behaviours",
+      "section": "B",
+      "expectedOutput": "6 5\n[1, 2, 3] [1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "A tuple is only shallowly immutable",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A tuple cannot change "
+        },
+        {
+          "type": "italic",
+          "text": "which"
+        },
+        {
+          "type": "text",
+          "text": " objects it holds, but if one of them is a list, that list can still change: "
+        },
+        {
+          "type": "code",
+          "text": "t = ([1],); t[0].append(2)"
+        },
+        {
+          "type": "text",
+          "text": " works. Immutability belongs to each object individually."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Copying: shallow versus deep",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "To get an independent list you must ask for one. "
+        },
+        {
+          "type": "code",
+          "text": "list(xs)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "xs[:]"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "xs.copy()"
+        },
+        {
+          "type": "text",
+          "text": " build a new list containing the "
+        },
+        {
+          "type": "italic",
+          "text": "same element objects"
+        },
+        {
+          "type": "text",
+          "text": "; this is a "
+        },
+        {
+          "type": "bold",
+          "text": "shallow copy"
+        },
+        {
+          "type": "text",
+          "text": ". It is enough for a list of numbers, but a list of lists shares its inner lists. "
+        },
+        {
+          "type": "code",
+          "text": "copy.deepcopy"
+        },
+        {
+          "type": "text",
+          "text": " asks Python to copy nested objects recursively, but it is not universal: some objects cannot be meaningfully copied, custom classes can customize copying, and external resources such as open files should not be duplicated blindly. Deep copying can also be expensive or break intentional sharing."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import copy\n\nrows = [[1, 2], [3, 4]]\nshallow = list(rows)\ndeep = copy.deepcopy(rows)\nrows[0].append(99)\nprint(shallow)\nprint(deep)\nprint(shallow[0] is rows[0], deep[0] is rows[0])",
+      "title": "A shallow copy shares the inner lists",
+      "section": "B",
+      "expectedOutput": "[[1, 2, 99], [3, 4]]\n[[1, 2], [3, 4]]\nTrue False"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Lifetime: how CPython decides an object is finished",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "CPython keeps, inside every object, a "
+        },
+        {
+          "type": "bold",
+          "text": "reference count"
+        },
+        {
+          "type": "text",
+          "text": ": how many references to it exist (from names, from elements of containers, from temporary uses). Each new reference increments it and each removed reference decrements it. When it reaches zero, CPython normally reclaims the object promptly,"
+        },
+        {
+          "type": "text",
+          "text": " and its storage becomes available to Python's allocator. The allocator may reuse it or retain it rather than immediately returning memory to the operating system. "
+        },
+        {
+          "type": "code",
+          "text": "del x"
+        },
+        {
+          "type": "text",
+          "text": " removes the name "
+        },
+        {
+          "type": "code",
+          "text": "x"
+        },
+        {
+          "type": "text",
+          "text": ", decrementing the count of the object it referred to; the object is reclaimed only if that was the last reference."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import sys\n\nxs = [1, 2]\nys = xs\nprint(sys.getrefcount(xs) - 1)    # minus one for the temporary argument reference\ndel xs\nprint(sys.getrefcount(ys) - 1)\nprint(\"xs\" in dir())",
+      "title": "Counting references",
+      "caption": "`getrefcount` reports one more than you expect because passing the object as an argument creates a temporary reference.",
+      "section": "C",
+      "expectedOutput": "2\n1\nFalse"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Reference counting cannot free objects that refer to each other, because their counts never reach zero. A list that contains itself is the smallest example. CPython therefore also runs a "
+        },
+        {
+          "type": "bold",
+          "text": "cycle collector"
+        },
+        {
+          "type": "text",
+          "text": " that periodically finds groups of objects unreachable from any name and reclaims them. You can request a collection with "
+        },
+        {
+          "type": "code",
+          "text": "gc.collect()"
+        },
+        {
+          "type": "text",
+          "text": ". Reclaiming unreachable cycles also does not guarantee that operating-system memory reports immediately decrease."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import gc\n\na = []\na.append(a)      # the list now refers to itself\ndel a            # the name is gone, but the count never reaches zero\nprint(gc.collect() >= 1)",
+      "title": "A reference cycle",
+      "section": "C",
+      "expectedOutput": "True"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "What is an implementation detail",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Names, binding, identity and mutability are "
+        },
+        {
+          "type": "italic",
+          "text": "language"
+        },
+        {
+          "type": "text",
+          "text": " semantics. Reference counting, immediate reclamation, the shared small-integer objects and the cycle collector's schedule are "
+        },
+        {
+          "type": "italic",
+          "text": "CPython"
+        },
+        {
+          "type": "text",
+          "text": " behaviour. The collector's policy has even changed between patch releases of Python 3.14: an incremental collector shipped in 3.14.0 to 3.14.4 was reverted in 3.14.5. Programs must therefore never depend on "
+        },
+        {
+          "type": "italic",
+          "text": "when"
+        },
+        {
+          "type": "text",
+          "text": " an object is reclaimed; use "
+        },
+        {
+          "type": "code",
+          "text": "with"
+        },
+        {
+          "type": "text",
+          "text": " statements (Chapter 9) for resources that must be released promptly."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where this shows up in engineering",
+      "section": "G"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Aliasing is behind many production bugs: a cached configuration object mutated by one request handler and seen by every other; a list returned from a method that is also the object's internal state; a 'copy' of a nested JSON document that shares inner dictionaries. Careful engineers decide, for each piece of data, who owns it and whether it may be mutated, and copy at the boundary when ownership changes."
+        }
+      ],
+      "section": "G"
+    },
+    {
+      "type": "visualization",
+      "visualizationId": "pyf-viz-names-objects-graph",
+      "title": "Names and objects graph",
+      "description": "A live diagram of names, the objects they refer to, and reference counts after each statement.",
+      "whatYouAreSeeing": "Step through assignments. Arrows are references. Watch what `b = a`, `b = list(a)`, `+=` and `del` each do to the arrows and to the counts.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A data-preparation script reads a table, sorts each row 'on a copy', and writes a report. A week later someone notices that the original table, which other jobs read, has been silently reordered. The script never wrote to the original file. It changed the object in memory that two different names referred to. This chapter gives you the model that makes this bug obvious before it happens.",
+      "We need a little vocabulary from the next two chapters. A list is an ordered, changeable collection written [1, 2, 3]; xs.append(4) adds an element, xs[0] reads the first, and len(xs) counts them. A tuple (1, 2) is an ordered collection that cannot be changed. A dict {\"a\": 1} maps keys to values. Chapters 6 and 7 treat them properly; here we use them only as examples of objects that do, or do not, change.",
+      "Every object has three things. Its identity says which object it is and never changes during its life. Its type says what it is and what you can do with it. Its value is the data it holds, which may or may not be allowed to change. In CPython id(obj) returns a number identifying the object; the language only promises it is unique among objects alive at the same time."
+    ],
+    "whyItExists": "Almost every confusing Python bug (a list that changes 'by itself', a default that remembers, a copy that is not a copy) is a misunderstanding of what a name is. Later chapters on functions, closures, dictionaries and classes all build on this model.",
+    "problemItSolves": "It replaces the picture of a variable as a labelled box that holds a value with the accurate one: a name is a label attached to an object, and objects live independently of the names pointing at them.",
+    "definitions": [
+      {
+        "term": "object",
+        "definition": "A unit of data with an identity (which one it is), a type, and a value. Every value in Python is an object."
+      },
+      {
+        "term": "name",
+        "definition": "An identifier in a namespace that refers to an object. Assignment creates or changes the reference; it does not copy the object.",
+        "analogy": "A sticky note you can attach to a thing and move to another thing; several notes can be on the same thing."
+      },
+      {
+        "term": "identity",
+        "definition": "What makes an object this particular object. In CPython, id(obj) is an integer that is unique among simultaneously living objects."
+      },
+      {
+        "term": "mutable",
+        "definition": "An object whose value can change without it becoming a different object (list, dict, set). Immutable objects (int, str, tuple, bool, None) cannot."
+      },
+      {
+        "term": "alias",
+        "definition": "A second name bound to the same object. Changing the object through either name is visible through both."
+      },
+      {
+        "term": "shallow copy",
+        "definition": "A new container holding references to the same element objects as the original."
+      },
+      {
+        "term": "deep copy",
+        "definition": "A copy that recursively copies nested objects where supported. It may preserve deliberate sharing, be customized by a class, fail for some objects, or be inappropriate for external resources; copying can also be costly."
+      },
+      {
+        "term": "reference count",
+        "definition": "In CPython, the number of references currently pointing at an object; when it reaches zero the object is usually reclaimed promptly, but its storage is not necessarily returned to the operating system."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A variable is a box that contains a value.",
+        "reality": "A name is a reference to an object. Assigning b = a makes both names refer to the same object; nothing is copied."
+      },
+      {
+        "myth": "is is a faster ==.",
+        "reality": "is asks whether two names refer to the same object; == asks whether the objects have equal values. Two equal lists are usually different objects."
+      },
+      {
+        "myth": "del x destroys the object x refers to.",
+        "reality": "del x removes the name x. The object lives on while any other reference to it exists."
+      },
+      {
+        "myth": "b = a.copy() always makes an independent structure.",
+        "reality": "copy is shallow: nested mutable elements are still shared. For suitable built-in data, copy.deepcopy can make nested structures independent, but it is not appropriate for every object graph."
+      }
+    ],
+    "codeExamples": [],
+    "realWorldExamples": [
+      "Backend engineer: A request handler gets a shared configuration object; to adjust a setting for one request it works on a deep copy so that other concurrent requests are unaffected.",
+      "Data engineer: A transformation step must not mutate its input table because the previous stage is also feeding a second consumer; the step copies or builds new objects.",
+      "Site reliability engineer: A memory leak is traced to a module-level list that keeps references to objects long after they were useful."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "title": "Evaluate the right-hand side",
+        "detail": "The expression on the right is evaluated first and produces an object (new or existing).",
+        "step": 1
+      },
+      {
+        "title": "Bind the name",
+        "detail": "The name on the left is made to refer to that object in the current namespace. Any previous binding of the name is dropped.",
+        "step": 2
+      },
+      {
+        "title": "Adjust reference counts",
+        "detail": "The object's count goes up for the new reference, and the old object's count goes down.",
+        "step": 3
+      },
+      {
+        "title": "Reclaim at zero",
+        "detail": "When a count reaches zero CPython usually reclaims the object promptly, which may release the references it held, cascading. Its storage becomes available to the allocator but is not necessarily returned to the operating system.",
+        "step": 4
+      },
+      {
+        "title": "Cycle collection",
+        "detail": "Occasionally the cycle collector finds and reclaims groups of mutually referencing, unreachable objects; reclaiming them does not guarantee an immediate drop in operating-system memory reports.",
+        "step": 5
+      }
+    ],
+    "deepDiveNote": "Because ints and strings are immutable, CPython may share one object between several equal values (small integers, interned strings). Which values are shared is an optimisation that differs between versions and between code compiled together or separately. It makes is on numbers unreliable and is the reason for the rule: use is only for None, True, False, and for deliberate identity checks. Newer CPython releases also mark some objects as immortal (their counts never change) and offer a free-threaded build; neither changes the language-level model in this chapter.",
+    "memoryOrStateNote": "Namespaces are mappings from names to objects (Chapter 5 and 13). Assignment edits the mapping; it never edits the object unless you call a mutating operation. Reference counts and the cycle collector are bookkeeping over those references.",
+    "summary": "The internal mechanism progresses through Evaluate the right-hand side -> Bind the name -> Adjust reference counts -> Reclaim at zero -> Cycle collection."
+  },
+  "visualization": {
+    "id": "pyf-viz-names-objects-graph",
+    "title": "Names and objects graph",
+    "description": "A live diagram of names, the objects they refer to, and reference counts after each statement.",
+    "whatYouAreSeeing": "Step through assignments. Arrows are references. Watch what `b = a`, `b = list(a)`, `+=` and `del` each do to the arrows and to the counts."
+  },
+  "assets": [
+    {
+      "id": "pyf03-diagram",
+      "relativePath": "assets/pyf-03-names-objects-memory.svg",
+      "altText": "Names a and b both point at one list object; a separate list is pointed to by c.",
+      "mimeType": "image/svg+xml",
+      "type": "diagram",
+      "title": "Names, Objects, and Memory diagram"
+    }
+  ],
+  "experiment": {
+    "title": "Object-graph tracer",
+    "instructions": "Run the starter and read the printed relationships. Then try each tweak, predicting `is` results and the reference count before you run. Compare relationships, not raw numbers: ids and counts can differ between environments.",
+    "runtime": "pyodide",
+    "starterCode": "import sys\n\na = [1, 2, 3]\nb = a\nc = list(a)\nprint(\"a is b:\", a is b, \"| a is c:\", a is c, \"| a == c:\", a == c)\nprint(\"names referring to a's list:\", sys.getrefcount(a) - 1)\nprint(\"names referring to c's list:\", sys.getrefcount(c) - 1)\n\nb.append(4)\nprint(\"after b.append(4):\", a, c)\n\nb = b + [5]\nprint(\"after b = b + [5]:\", a, b)\nprint(\"a is b:\", a is b)",
+    "suggestedTweaks": [
+      "Replace `b = a` with `b = a[:]` and rerun. Which lines of output change and why?",
+      "Add `del b` before the last print and then `print(sys.getrefcount(a) - 1)`. What does the count tell you about `del`?",
+      "Replace the lists with `a = (1, 2, 3)` and `b = a`, then try `b += (4,)`. What happened to `a`, and why is there no `append`?"
+    ],
+    "whyItHappens": "`b = a` creates a second reference to one object, so the first count is two and `append` is visible through both names. `b = b + [5]` builds a new list and rebinds `b`, leaving `a` with the old object. `del` only drops a reference. A tuple is immutable, so `+=` can only create a new tuple and rebind.",
+    "localGuide": {
+      "environmentLabel": "Windows PowerShell or WSL2 Ubuntu (Python 3.12 or newer)",
+      "filename": "exp_03_names.py",
+      "terminalCommands": [
+        "python exp_03_names.py",
+        "python -c \"import sys; x = []; y = x; print(sys.getrefcount(x))\""
+      ],
+      "comparisonNote": "Relationships (`is`, `==`, copies sharing inner lists) are identical in the browser and locally. Raw `id()` values and exact reference counts can differ, and in the browser nothing you create persists after the page is reloaded."
+    }
+  },
+  "practice": [
+    {
+      "id": "pyf03-p1",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "What does this program print?",
+      "hints": [
+        "Which names share an object after `b = a`? After `c = a[:]`?",
+        "Appending mutates the object that `b` refers to."
+      ],
+      "explanation": "`b = a` makes an alias, so `b.append(4)` is visible through `a`. `a[:]` built an independent list for `c`, which therefore stays `[1, 2, 3]`.",
+      "codeSnippet": "a = [1, 2, 3]\nb = a\nc = a[:]\nb.append(4)\nprint(a, c)",
+      "options": [
+        "[1, 2, 3] [1, 2, 3]",
+        "[1, 2, 3, 4] [1, 2, 3, 4]",
+        "[1, 2, 3, 4] [1, 2, 3]",
+        "[1, 2, 3] [1, 2, 3, 4]"
+      ],
+      "correctAnswer": 2,
+      "title": "Practice 1: What does this program print"
+    },
+    {
+      "id": "pyf03-p2",
+      "kind": "matching",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "Match each statement to what it does to names and objects.",
+      "hints": [
+        "Ask for each statement: does it create a new object, or reuse one?",
+        "Which of them is visible through an alias, and which is not?"
+      ],
+      "explanation": "Plain assignment never copies. `list(a)` is a shallow copy. `a + [4]` creates a new list, so only `a` moves. For lists, `+=` is in-place extension.",
+      "matchingPairs": [
+        {
+          "id": "alias",
+          "left": "b = a",
+          "right": "Binds a second name to the same object"
+        },
+        {
+          "id": "shallow",
+          "left": "c = list(a)",
+          "right": "Builds a new list that holds the same element objects"
+        },
+        {
+          "id": "rebind",
+          "left": "a = a + [4]",
+          "right": "Builds a new list and rebinds only the name a"
+        },
+        {
+          "id": "inplace",
+          "left": "a += [4]",
+          "right": "Extends the existing list in place; every alias sees it"
+        }
+      ],
+      "title": "Practice 2: Match each statement to what it does to names and objects"
+    },
+    {
+      "id": "pyf03-p3",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "`original` is a list of lists. Bind `snapshot` so that it is completely independent of `original`: appending to an inner list of `original` later must not change `snapshot`. The starter makes a copy that is not deep enough.",
+      "hints": [
+        "A slice copies the outer list only. Which objects do the two lists still share?",
+        "The standard library has a function that copies recursively.",
+        "`import copy` then `copy.deepcopy(...)`."
+      ],
+      "explanation": "A slice is shallow: `snapshot` and `original` are different outer lists but contain the very same inner lists. `copy.deepcopy` also copies the inner lists, so mutating `original[0]` cannot reach `snapshot`.",
+      "starterCode": "original = [[1, 2], [3, 4]]\nsnapshot = original[:]",
+      "pythonTestHarness": "original[0].append(99)\nassert snapshot == [[1, 2], [3, 4]], snapshot\nassert snapshot is not original\nassert snapshot[0] is not original[0] and snapshot[1] is not original[1]",
+      "solutionCode": "import copy\n\noriginal = [[1, 2], [3, 4]]\nsnapshot = copy.deepcopy(original)",
+      "title": "Practice 3: `original` is a list of lists"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Modifying a 'copy' also changes the original",
+      "cause": "The 'copy' is an alias (plain assignment) or only a shallow copy of nested data.",
+      "fix": "Use `list(x)`/`x.copy()` for flat data and `copy.deepcopy(x)` when elements are themselves mutable; verify with `is` on the inner objects."
+    },
+    {
+      "symptom": "A list built with `[[0] * 3] * 3` changes in every row at once",
+      "cause": "The outer `*` repeats one reference to the same inner list.",
+      "fix": "Build each row separately, for example `[[0] * 3 for _ in range(3)]` (comprehensions are covered in Chapter 10)."
+    },
+    {
+      "symptom": "`if x is 1000:` works in one place and fails in another",
+      "cause": "`is` compares identity; equal ints are shared only by an optimisation.",
+      "fix": "Use `==` for values. Reserve `is` for `None`, `True`, `False`."
+    },
+    {
+      "symptom": "A value you thought was deleted still uses memory",
+      "cause": "`del` removed a name; another reference keeps the object alive (a cache, a list, a closure).",
+      "fix": "Find the remaining references (for example with `gc.get_referrers`) and remove or scope them."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Deciding who owns mutable data, and where to copy it, is a daily design decision in services and data pipelines.",
+    "useCases": [
+      {
+        "role": "Backend engineer",
+        "scenario": "A request handler gets a shared configuration object; to adjust a setting for one request it works on a deep copy so that other concurrent requests are unaffected."
+      },
+      {
+        "role": "Data engineer",
+        "scenario": "A transformation step must not mutate its input table because the previous stage is also feeding a second consumer; the step copies or builds new objects."
+      },
+      {
+        "role": "Site reliability engineer",
+        "scenario": "A memory leak is traced to a module-level list that keeps references to objects long after they were useful."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "You pass when you can trace which names share which objects, predict the effect of mutation versus rebinding, and produce independent copies where independence is required.",
+    "questions": [
+      {
+        "id": "pyf03-q1",
+        "kind": "multiple-select",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "Select every accurate statement.",
+        "hints": [
+          "One of these confuses identity with value; another relies on an optimisation.",
+          "Identity is what `id()` reports for objects alive at the same time."
+        ],
+        "explanation": "Identity and equality are different questions: equal lists are usually distinct objects. Sharing of equal ints is a CPython optimisation, not a guarantee. `is` is not a speed trick for `==`.",
+        "options": [
+          "`a is b` is True exactly when a and b are bound to the same object.",
+          "`a == b` can be True while `a is b` is False.",
+          "`is` is just a faster way to write `==`.",
+          "If two ints are equal, `is` is guaranteed to be True for them.",
+          "If `id(a) == id(b)` while both objects are alive, they are the same object."
+        ],
+        "correctIndices": [
+          0,
+          1,
+          4
+        ],
+        "title": "Assessment 1: Select every accurate statement"
+      },
+      {
+        "id": "pyf03-q2",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "prompt": "After these statements, which description is correct?\n\nx = [1, 2]\ny = x\ndel x",
+        "hints": [
+          "What does `del` operate on, a name or an object?",
+          "Count the references to the list before and after."
+        ],
+        "explanation": "`del x` removes one reference (the name x). The list's count falls from two to one, so it survives and `y` still reaches it. Objects are reclaimed only when no references remain.",
+        "options": [
+          "The list has been destroyed because `del x` deletes objects.",
+          "The name x is gone, but the list still exists because y refers to it.",
+          "y is now None.",
+          "Both x and y still work; `del` does nothing visible."
+        ],
+        "correctAnswer": 1,
+        "title": "Assessment 2: After these statements, which description is correct"
+      }
+    ],
+    "masteryChallenge": {
+      "id": "pyf03-mastery",
+      "kind": "debugging",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "prompt": "This data-preparation snippet corrupts its inputs. After it runs: `raw` must still be `[[3, 1, 2], [9, 8]]`; `cleaned` must be the sorted rows `[[1, 2, 3], [8, 9]]`; `defaults` must still be `[0, 0]`; `row_template` must be `[0, 0, 2]`; and `summary` must hold two independent rows so that `summary[0][0] = 99` leaves `summary[1]` as `[0, 0, 2]`. Fix the aliasing without changing what the program is meant to compute.",
+      "hints": [
+        "There are three leaks. For each assignment ask: did this line create a new object or only a new name?",
+        "`cleaned` needs its own inner lists as well as its own outer list. `row_template` needs its own list. `[x] * 2` repeats a reference, not a copy.",
+        "Use `copy.deepcopy` for nested data, `list(...)` for a flat list, and build each summary row separately."
+      ],
+      "explanation": "Each of the three problems is one idea: an assignment that creates an alias. `cleaned = raw` shares everything, including the inner lists that `sort()` mutates. `row_template = defaults` shares the list `append` mutates. `[row] * 2` repeats one reference twice, so both 'rows' are the same object. The fixes create independent objects exactly where independence is required, and nowhere else.",
+      "starterCode": "raw = [[3, 1, 2], [9, 8]]\ndefaults = [0, 0]\n\ncleaned = raw\ncleaned[0].sort()\ncleaned[1].sort()\n\nrow_template = defaults\nrow_template.append(len(cleaned))\n\nsummary = [row_template] * 2\nsummary[0][0] = 99",
+      "pythonTestHarness": "assert raw == [[3, 1, 2], [9, 8]], (\"raw was modified\", raw)\nassert cleaned == [[1, 2, 3], [8, 9]], cleaned\nassert defaults == [0, 0], (\"defaults was modified\", defaults)\nassert row_template == [0, 0, 2], row_template\nassert summary == [[99, 0, 2], [0, 0, 2]], summary\nassert summary[0] is not summary[1], \"rows must be separate objects\"\nassert summary[0] is not row_template and summary[1] is not row_template\nassert cleaned[0] is not raw[0], \"cleaned must not share rows with raw\"",
+      "solutionCode": "import copy\n\nraw = [[3, 1, 2], [9, 8]]\ndefaults = [0, 0]\n\ncleaned = copy.deepcopy(raw)\ncleaned[0].sort()\ncleaned[1].sort()\n\nrow_template = list(defaults)\nrow_template.append(len(cleaned))\n\nsummary = [list(row_template), list(row_template)]\nsummary[0][0] = 99",
+      "title": "Mastery: This data-preparation snippet corrupts its inputs"
+    }
+  },
+  "lifecycleStatus": "draft"
+}
