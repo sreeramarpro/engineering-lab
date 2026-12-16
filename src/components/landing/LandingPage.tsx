@@ -126,6 +126,30 @@ export function LandingPage() {
                   Public Catalog
                 </Link>
               </div>
+
+              <div
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-2 text-xs"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--status-success)' }} aria-hidden="true" />
+                <span>
+                  <strong className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Private &amp; browser-stored:
+                  </strong>{' '}
+                  Your books, code, and progress autosave locally on this device—no sign-up, cloud database, or tracking.
+                </span>
+                <a
+                  href="#data-safety"
+                  className="font-medium underline underline-offset-4 hover:opacity-80"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  How storage works
+                </a>
+              </div>
             </div>
 
             {/* Compact Product Preview */}
