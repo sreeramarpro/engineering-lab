@@ -4,21 +4,39 @@ import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import { useLearner } from '@/context/LearnerContext';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
 
 export function SaveStatusIndicator() {
   const { saveStatus, lastSavedAt, saveError, retrySave } = useLearner();
+  const workspace = useOptionalWorkspace();
 
-  const formattedTime = lastSavedAt
-    ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const effectiveStatus =
+    saveStatus === 'error' || workspace?.saveStatus === 'error'
+      ? 'error'
+      : saveStatus === 'saving' || workspace?.saveStatus === 'saving'
+        ? 'saving'
+        : 'saved';
+  const effectiveErrorMessage =
+    saveError?.message ?? workspace?.saveError?.message ?? 'Local persistence failed. Click to retry.';
+  const effectiveLastSavedAt =
+    workspace?.lastSavedAt && (!lastSavedAt || Date.parse(workspace.lastSavedAt) > Date.parse(lastSavedAt))
+      ? workspace.lastSavedAt
+      : lastSavedAt;
+
+  const formattedTime = effectiveLastSavedAt
+    ? new Date(effectiveLastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : null;
 
-  if (saveStatus === 'error') {
+  if (effectiveStatus === 'error') {
     return (
       <div className="flex items-center gap-1.5" role="status" aria-live="polite">
         <button
           type="button"
-          onClick={() => retrySave()}
-          title={saveError?.message ?? 'Local persistence failed. Click to retry.'}
+          onClick={() => {
+            retrySave();
+            void workspace?.retryFailedSaves();
+          }}
+          title={effectiveErrorMessage}
           className="inline-flex min-h-[28px] items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors"
           style={{
             borderColor: 'var(--status-error)',
@@ -40,7 +58,7 @@ export function SaveStatusIndicator() {
     );
   }
 
-  if (saveStatus === 'saving') {
+  if (effectiveStatus === 'saving') {
     return (
       <div
         role="status"

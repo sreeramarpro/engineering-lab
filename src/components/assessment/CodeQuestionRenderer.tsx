@@ -9,6 +9,8 @@ import type { ExerciseAttemptRecord, PracticeExercise } from '@/types/curriculum
 export function CodeQuestionRenderer({
   exercise,
   record,
+  draftContent,
+  executionTargetKey,
   disabled,
   onDraftChange,
   onExecutionStart,
@@ -16,20 +18,25 @@ export function CodeQuestionRenderer({
 }: {
   exercise: PracticeExercise;
   record?: ExerciseAttemptRecord;
+  draftContent?: string;
+  executionTargetKey?: string;
   disabled?: boolean;
   onDraftChange?: (code: string) => void;
   onExecutionStart?: () => void;
   onSubmitOutcome: (outcome: EvaluationOutcome) => void;
 }) {
-  const [codeValue, setCodeValue] = useState<string>(
-    record?.lastAnswer && !exercise.options
-      ? record.lastAnswer
-      : exercise.starterCode ?? ''
-  );
+  const initialCode =
+    draftContent !== undefined
+      ? draftContent
+      : record?.lastAnswer !== undefined && !exercise.options
+        ? record.lastAnswer
+        : exercise.starterCode ?? '';
+  const [localCode, setLocalCode] = useState<string>(initialCode);
+  const codeValue = draftContent !== undefined ? draftContent : localCode;
 
   const handleChange = (next: string) => {
     if (disabled) return;
-    setCodeValue(next);
+    setLocalCode(next);
     onDraftChange?.(next);
   };
 
@@ -93,6 +100,7 @@ export function CodeQuestionRenderer({
       timeoutMs={exercise.timeoutMs ?? 10000}
       disabled={disabled}
       value={codeValue}
+      executionTargetKey={executionTargetKey}
       onChange={handleChange}
       onRunStart={onExecutionStart}
       onRunComplete={handleRun}

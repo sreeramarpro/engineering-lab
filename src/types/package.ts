@@ -16,7 +16,7 @@ import type { ContentBlock } from '@/types/contentBlocks';
 
 export type SchemaSemver = `${number}.${number}.${number}`;
 
-export type ContentLifecycleStatus = 'draft' | 'reviewed' | 'verified' | 'published';
+export type ContentLifecycleStatus = 'proposed' | 'draft' | 'reviewed' | 'verified' | 'published';
 
 export type BloomLevel =
   | 'remember'
@@ -32,6 +32,7 @@ export interface LearningObjective {
   bloomLevel: BloomLevel;
   /** IDs of practice exercises, assessments, or challenges measuring this objective */
   assessedBy: string[];
+  competencyIds?: string[];
 }
 
 export type AssetKind = 'diagram' | 'image' | 'data' | 'code-sample' | 'document';
@@ -131,6 +132,7 @@ export interface Chapter {
   assessment: Assessment;
   contentSchemaVersion?: string;
   contentBlocks?: ContentBlock[];
+  competencyIds?: string[];
   lifecycleStatus: ContentLifecycleStatus;
 }
 
@@ -242,6 +244,12 @@ export interface BookModuleDefinition {
   chapterIds: string[];
 }
 
+export interface BookPrerequisiteRef {
+  bookId: string;
+  kind: 'hard' | 'recommended';
+  reason?: string;
+}
+
 export interface BookManifest {
   schemaVersion: string;
   id: string;
@@ -256,7 +264,10 @@ export interface BookManifest {
   difficulty: 'foundational' | 'intermediate' | 'advanced';
   estimatedHours: number;
   prerequisites: string[];
+  bookPrerequisites?: BookPrerequisiteRef[];
   learningOutcomes: LearningObjective[];
+  competencyIds?: string[];
+  projectRefs?: string[];
   modules: BookModuleDefinition[];
   chapterFiles: string[];
   curriculumMapPath: string;
@@ -277,6 +288,7 @@ export interface PackBookReference {
   versionConstraint: string;
   required: boolean;
   order: number;
+  lifecycleHint?: ContentLifecycleStatus;
 }
 
 export interface PackLearningWeek {
@@ -287,6 +299,36 @@ export interface PackLearningWeek {
   csTopicNote: string;
 }
 
+export interface PackProjectReference {
+  projectId: string;
+  slug?: string;
+  path?: string;
+  required: boolean;
+  order: number;
+}
+
+export interface PackEnvironmentRequirement {
+  name: string;
+  version?: string;
+  purpose: string;
+  required: boolean;
+}
+
+export interface PackProgressionStage {
+  stage: number;
+  title: string;
+  description: string;
+  bookIds: string[];
+  projectIds?: string[];
+  competencyIds?: string[];
+}
+
+export interface PackPrerequisites {
+  packIds?: string[];
+  competencies?: string[];
+  summary?: string[];
+}
+
 export interface PackManifest {
   schemaVersion: string;
   id: string;
@@ -294,12 +336,20 @@ export interface PackManifest {
   title: string;
   subtitle?: string;
   description: string;
+  intendedRole?: string;
   packageVersion: string;
   lifecycleStatus: ContentLifecycleStatus;
   authors: { name: string; role?: string }[];
   license: string;
   tags: string[];
   books: PackBookReference[];
+  competencyIds?: string[];
+  projectRefs?: PackProjectReference[];
+  prerequisites?: PackPrerequisites;
+  environmentRequirements?: PackEnvironmentRequirement[];
+  professionalPractices?: string[];
+  assessmentExpectations?: string[];
+  progressionStages?: PackProgressionStage[];
   learningPath: PackLearningWeek[];
   capstoneProjectPath?: string;
   metadata: {
@@ -308,5 +358,95 @@ export interface PackManifest {
     createdAt: string;
     updatedAt: string;
     minAppVersion?: string;
+  };
+}
+
+export interface CompetencyEvidenceExpectation {
+  kind: 'chapter-assessment' | 'exercise' | 'project-milestone' | 'project-submission';
+  description: string;
+  minCount?: number;
+}
+
+export interface CompetencyDefinition {
+  id: string;
+  name: string;
+  description: string;
+  domain: string;
+  observableOutcomes: string[];
+  prerequisites: string[];
+  evidenceExpectations: CompetencyEvidenceExpectation[];
+  proficiencyLevels?: ('foundational' | 'practitioner' | 'independent')[];
+  lifecycleStatus?: ContentLifecycleStatus;
+}
+
+export interface CompetencyRegistryFile {
+  schemaVersion: string;
+  contentVersion: string;
+  competencies: CompetencyDefinition[];
+}
+
+export type ProjectExecutionMode = 'in-browser-pyodide' | 'local-ide-zip' | 'hybrid';
+export type ProjectScope = 'book' | 'pack' | 'standalone';
+
+export interface ProjectStarterFile {
+  path: string;
+  content: string;
+  description?: string;
+}
+
+export interface ProjectRubricCriterion {
+  id: string;
+  title: string;
+  description: string;
+  required: boolean;
+  competencyIds?: string[];
+}
+
+export interface ProjectSubmissionRequirements {
+  allowedExtensions: string[];
+  requiredFiles: string[];
+  forbiddenGlobs?: string[];
+  maxArchiveBytes: number;
+  maxFileCount: number;
+  requiresManifestFile?: boolean;
+}
+
+export interface ProjectManifest {
+  schemaVersion: string;
+  id: string;
+  slug: string;
+  title: string;
+  version: string;
+  description: string;
+  scope: ProjectScope;
+  executionMode: ProjectExecutionMode;
+  lifecycleStatus: ContentLifecycleStatus;
+  estimatedHours: number;
+  learningObjectives: string[];
+  competencyIds: string[];
+  prerequisites: {
+    bookIds?: string[];
+    competencyIds?: string[];
+    projectIds?: string[];
+    recommendedOrderNote?: string;
+  };
+  referencedByBooks?: string[];
+  referencedByPacks?: string[];
+  requiredTools: string[];
+  starterFiles: ProjectStarterFile[];
+  resources?: {
+    title: string;
+    path?: string;
+    url?: string;
+    description: string;
+  }[];
+  milestones: CapstoneMilestone[];
+  deliverables: string[];
+  acceptanceCriteria: string[];
+  rubric: ProjectRubricCriterion[];
+  submissionRequirements: ProjectSubmissionRequirements;
+  compatibility?: {
+    minAppVersion?: string;
+    legacyCapstoneBookId?: string;
   };
 }

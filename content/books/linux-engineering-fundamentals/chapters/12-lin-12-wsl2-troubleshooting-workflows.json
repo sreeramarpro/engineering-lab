@@ -1,0 +1,516 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-12-wsl2-troubleshooting-workflows",
+  "slug": "wsl2-workflows-and-troubleshooting",
+  "bookId": "linux",
+  "moduleId": "lin-m4-networking-workflows",
+  "moduleTitle": "Networking, Remote Access & Integrated Workflows",
+  "order": 12,
+  "week": 6,
+  "title": "WSL2 Engineering Workflows and Systematic Linux Troubleshooting",
+  "shortDescription": "Synthesize WSL2 configuration (.wslconfig vs. /etc/wsl.conf, wsl --shutdown, ext4.vhdx vs. /mnt/c) with a reversible 4-layer Linux incident triage playbook.",
+  "estimatedMinutes": 145,
+  "prerequisites": [
+    "lin-07-environment-bash-scripting",
+    "lin-09-systemd-services-logs",
+    "lin-10-networking-diagnostics",
+    "lin-11-ssh-remote-workflows"
+  ],
+  "prerequisiteConcepts": [
+    "Bash scripting and startup files",
+    "systemd and journald",
+    "ip, ss, and DNS diagnostics",
+    "SSH permissions and tunnels"
+  ],
+  "relatedChapters": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-03-filesystem-inodes-mounts",
+    "lin-09-systemd-services-logs",
+    "lin-10-networking-diagnostics",
+    "lin-11-ssh-remote-workflows"
+  ],
+  "keywords": [
+    "WSL2",
+    "wslconfig",
+    "wsl.conf",
+    "wsl --shutdown",
+    "ext4.vhdx",
+    "DrvFs",
+    "troubleshooting",
+    "triage"
+  ],
+  "commands": [
+    "wsl --version",
+    "wsl -l -v",
+    "wsl --shutdown",
+    "df -h",
+    "systemctl --failed"
+  ],
+  "objectives": [
+    "Configure global .wslconfig vs. per-distro /etc/wsl.conf, apply changes via wsl --shutdown, and identify Windows host build numbers without relying on 10.0 or ProductName.",
+    "Choose ext4 ($HOME) over /mnt/c (DrvFs/9p) for small-file developer workloads based on observed measurements and ext4.vhdx behavior.",
+    "Execute a structured, reversible 4-layer Linux triage playbook across disk/mounts, permissions, processes/systemd, and networking/DNS."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin12-obj-1",
+      "statement": "Configure global .wslconfig vs. per-distro /etc/wsl.conf, apply changes via wsl --shutdown, and identify Windows host build numbers without relying on 10.0 or ProductName.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin12-p1",
+        "lin12-q1",
+        "lin12-q4",
+        "lin12-mastery"
+      ]
+    },
+    {
+      "id": "lin12-obj-2",
+      "statement": "Choose ext4 ($HOME) over /mnt/c (DrvFs/9p) for small-file developer workloads based on observed measurements and ext4.vhdx behavior.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "lin12-p2",
+        "lin12-q2"
+      ]
+    },
+    {
+      "id": "lin12-obj-3",
+      "statement": "Execute a structured, reversible 4-layer Linux triage playbook across disk/mounts, permissions, processes/systemd, and networking/DNS.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin12-p3",
+        "lin12-p4",
+        "lin12-q3",
+        "lin12-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-12-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-12-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-12-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-12-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Working effectively on WSL2 requires separating **Windows-side host management** (PowerShell / Windows Terminal: `wsl --version`, `wsl -l -v`, `wsl --shutdown`) from **Linux-side guest commands** (`cat /etc/wsl.conf`, `df -h`, `ss -tulnp`, `systemctl --failed`). WSL2 uses two distinct configuration files: `%UserProfile%\\.wslconfig` on Windows controls global utility VM settings (`memory`, `processors`, `swap`, `networkingMode`), while `/etc/wsl.conf` inside each distro controls per-distro settings (`[boot] systemd=true`, `[automount] options=\"metadata\"`, `[interop]`, `[user]`).",
+      "Because the WSL2 utility VM stays running across terminal tab closes, edits to `.wslconfig` or `/etc/wsl.conf` do not take effect until the VM restarts—either by closing all distros and waiting (~8 seconds per Microsoft docs) or running `wsl --shutdown` from PowerShell. **Warning:** Never recommend destructive commands like `wsl --unregister <distro>` as routine troubleshooting; `wsl --unregister` permanently deletes the distribution's virtual disk (`ext4.vhdx`) and all files inside it.",
+      "WSL2 stores each distro's Linux root filesystem in a dynamically expanding `ext4.vhdx` virtual disk that grows automatically as files are added and does not automatically shrink when files are deleted. For small-file metadata workloads, keeping repositories on `ext4` (`$HOME`) avoids cross-OS `DrvFs`/`9p` overhead (13.30–20.33 ms vs. 8,877.29–11,192.42 ms for 1,000 create/stat/unlink ops in our Ubuntu 24.04.5 WSL2 benchmark—while noting this reflects one small-file workload, not every disk operation).",
+      "When incidents occur, follow a **reversible, 4-layer triage playbook** structured as **Symptom -> Hypothesis -> Evidence -> Verified Fix**: (1) Disk & Mounts (`df -h`, `findmnt`), (2) Permissions & Credentials (`stat`, `id`), (3) Processes & systemd (`ps`, `systemctl --failed`, `journalctl`), and (4) Networking & DNS (`ip addr`, `ip route`, `ss -tulnp`, `/etc/resolv.conf`). Note version-dependent features explicitly: `[boot] systemd=true` requires WSL 0.67.6+, and `networkingMode=mirrored` / `dnsTunneling` require newer Windows 11 + WSL 2.x builds (`wsl --version`)."
+    ],
+    "whyItExists": "Combining WSL2 boundary awareness with a disciplined 4-layer triage method prevents destructive 'nuke and reinstall' habits and isolates root causes quickly.",
+    "problemItSolves": "Stops learners from running `wsl --unregister` over a minor config typo, explains why `/etc/wsl.conf` edits appear ignored until `wsl --shutdown`, and unifies all 11 preceding chapters into one workflow.",
+    "definitions": [
+      {
+        "term": ".wslconfig vs. /etc/wsl.conf",
+        "definition": "%UserProfile%\\.wslconfig (Windows) sets global VM resources and networkingMode; /etc/wsl.conf (Linux) sets per-distro boot/automount/interop/user options."
+      },
+      {
+        "term": "wsl --shutdown vs. wsl --unregister",
+        "definition": "wsl --shutdown cleanly stops the utility VM so config changes reload (non-destructive); wsl --unregister DESTROYS the distro and its ext4.vhdx!"
+      },
+      {
+        "term": "ext4.vhdx Dynamic Expansion",
+        "definition": "WSL2 virtual disk grows on demand and does not auto-shrink on file deletion."
+      }
+    ],
+    "realWorldExamples": [
+      "On our research host (`WSL 2.7.14.0`, `CurrentBuild 26300`, `DisplayVersion 26H2`), `wsl --version` reported `Windows version: 10.0.26300.10253` and the registry `ProductName` still read `Windows 10 Home Single Language`—showing why you must inspect `CurrentBuild` and `DisplayVersion` rather than inferring Windows 10 from `10.0`.",
+      "Windows-Linux interoperability allows calling `wsl.exe` from PowerShell or Windows binaries from Linux when `[interop] enabled=true`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Read-only 4-layer Linux triage script (guest side)",
+        "language": "bash",
+        "code": "#!/usr/bin/env bash\nset -euo pipefail\ndf -h /\nfindmnt -T \"$HOME\" -o TARGET,FSTYPE,OPTIONS --noheadings\nps -p 1 -o pid,comm=\nss -tulnp | head -n 10",
+        "caption": "Reversible read-only checks across disk, mounts, PID 1, and sockets."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "wsl --version && wsl -l -v",
+        "summary": "[Windows PowerShell] Inspect WSL version, kernel version, and installed distributions without modifying state.",
+        "parts": [
+          {
+            "token": "wsl --version",
+            "meaning": "Display WSL, kernel, WSLg, and Windows build numbers (run in PowerShell)"
+          },
+          {
+            "token": "wsl -l -v",
+            "meaning": "List distributions, state (Running/Stopped), and WSL version (1 or 2)"
+          }
+        ],
+        "sampleOutput": "WSL version: 2.7.14.0\nKernel version: 6.18.33.2-2\n  NAME            STATE           VERSION\n* Ubuntu-24.04    Stopped         2"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Opening a new Ubuntu terminal tab reloads `/etc/wsl.conf`.",
+        "reality": "The WSL2 utility VM remains running in the background; run `wsl --shutdown` in Windows PowerShell to reload `.wslconfig` or `/etc/wsl.conf`."
+      },
+      {
+        "myth": "`wsl --unregister Ubuntu-24.04` is a safe way to reset networking or systemd.",
+        "reality": "DESTRUCTIVE: `wsl --unregister` permanently deletes the distro's `ext4.vhdx` and all Linux files inside it. Use reversible diagnostics first."
+      },
+      {
+        "myth": "`10.0` in `wsl --version` or `ProductName` proves the host is Windows 10.",
+        "reality": "Modern Windows 11 builds (e.g., `CurrentBuild 26300`, `26H2`) retain the `10.0` prefix and legacy registry `ProductName`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "WSL2 bridges Windows host configuration (`.wslconfig`), per-distro init (`/etc/wsl.conf`), and `ext4.vhdx` storage inside one utility VM.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "VM boot reads .wslconfig (Windows)",
+        "detail": "When WSL2 starts the utility VM, it applies `%UserProfile%\\.wslconfig` limits (RAM, CPUs, `networkingMode`, `dnsTunneling`)."
+      },
+      {
+        "step": 2,
+        "title": "Distro start reads /etc/wsl.conf (Linux)",
+        "detail": "Each distro's `/init` reads `/etc/wsl.conf` for `[boot] systemd=true`, `[automount]` options, `[network]`, and `[interop]`."
+      },
+      {
+        "step": 3,
+        "title": "4-layer reversible incident triage",
+        "detail": "Always inspect read-only state (Layer 1 Disk/Mounts -> Layer 2 Perms/Creds -> Layer 3 Proc/systemd -> Layer 4 Net/DNS) before mutating files or running `wsl --shutdown`."
+      }
+    ],
+    "deepDiveNote": "Results observed on one WSL2 build (`2.7.14.0`, kernel `6.18.33.2-2`, `Ubuntu 24.04.5`) are environment-specific; always verify `wsl --version`, `/etc/os-release`, and `/etc/wsl.conf` on the target host."
+  },
+  "assets": [
+    {
+      "id": "asset-lin12-wsl2",
+      "type": "diagram",
+      "title": "WSL2 Configuration Split (.wslconfig vs. wsl.conf) and 4-Layer Linux Triage",
+      "relativePath": "assets/diagrams/wsl2-config-triage.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram comparing Windows %UserProfile%\\.wslconfig (global VM) vs Linux /etc/wsl.conf (per-distro) and showing the 4-layer reversible Linux triage playbook.",
+      "caption": "WSL2 configuration boundaries and systematic 4-layer incident triage."
+    }
+  ],
+  "visualization": {
+    "id": "lin12-triage-playbook-sim",
+    "title": "4-Layer Linux Incident Triage Simulator",
+    "description": "Walks symptoms through Disk/Mounts, Permissions, Processes/systemd, and Networking/DNS to isolate root causes.",
+    "whatYouAreSeeing": "Reversible read-only inspection pinpoints which layer failed before making any edits."
+  },
+  "experiment": {
+    "title": "Separating Windows-Host vs. Linux-Guest Diagnostics",
+    "instructions": "[browser] Run the Python 4-layer triage simulator (conceptual model—NOT live WSL2). Then [local-wsl2] + [windows] run the non-destructive localGuide checks split cleanly between Windows PowerShell and the WSL2 Ubuntu guest.",
+    "runtime": "wsl-local",
+    "starterCode": "# Browser simulation of 4-layer Linux incident triage (NOT live WSL2)\nincidents = [\n    {'name': 'repo-slow', 'mount_fstype': '9p', 'mode_ok': True, 'systemd_ok': True, 'dns_ok': True},\n    {'name': 'ssh-key-rejected', 'mount_fstype': '9p', 'mode_ok': False, 'systemd_ok': True, 'dns_ok': True},\n    {'name': 'service-failed', 'mount_fstype': 'ext4', 'mode_ok': True, 'systemd_ok': False, 'dns_ok': True},\n]\n\nfor inc in incidents:\n    if inc['mount_fstype'] == '9p' and not inc['mode_ok']:\n        print(inc['name'], '-> Layer 1/2: DrvFs 9p without metadata broke chmod')\n    elif inc['mount_fstype'] == '9p':\n        print(inc['name'], '-> Layer 1: small-file I/O crossing 9p boundary; move repo to ext4')\n    elif not inc['systemd_ok']:\n        print(inc['name'], '-> Layer 3: check systemctl status and journalctl -u')\n",
+    "suggestedTweaks": [
+      "Add an incident where `systemd_ok=True` and `dns_ok=False` and route it to Layer 4 (`/etc/resolv.conf` / `resolvectl status`)."
+    ],
+    "whyItHappens": "Mapping each symptom to its layer (storage/mount, permissions, process/systemd, or network/DNS) eliminates guesswork.",
+    "localGuide": {
+      "environmentLabel": "Split context: Windows PowerShell (host) + Ubuntu 24.04 WSL2 (guest)",
+      "filename": "verify_wsl2_triage.txt",
+      "terminalCommands": [
+        "# [Windows PowerShell — host side]:",
+        "wsl --version; wsl -l -v",
+        "# [Ubuntu 24.04 WSL2 — Linux guest side, read-only]:",
+        "cat /etc/wsl.conf; df -h /; ps -p 1 -o pid,comm=; ip -br addr"
+      ],
+      "comparisonNote": "Always check whether a command targets the Windows host (`wsl.exe`) or the Linux guest (`cat /etc/wsl.conf`, `df`, `ss`). None of these read-only checks modify your system."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin12-p1",
+      "kind": "debugging",
+      "title": "/etc/wsl.conf Edit Appears Ignored",
+      "prompt": "You add `[boot] systemd=true` to `/etc/wsl.conf`, open a new Ubuntu tab in Windows Terminal, and `ps -p 1 -o comm=` still shows `init` instead of `systemd`. Why?",
+      "options": [
+        "systemd=true belongs in .wslconfig on Windows",
+        "The WSL2 utility VM remained running across tabs; run `wsl --shutdown` in Windows PowerShell and reopen Ubuntu",
+        "Ubuntu 24.04 does not support systemd",
+        "You must run wsl --unregister"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall how WSL2 reloads `/etc/wsl.conf`."
+      ],
+      "explanation": "Opening a new tab attaches to the already-running VM; `wsl --shutdown` in PowerShell restarts the VM so `/etc/wsl.conf` takes effect.",
+      "objectiveIds": [
+        "lin12-obj-1"
+      ]
+    },
+    {
+      "id": "lin12-p2",
+      "kind": "mcq",
+      "title": "Where to Store Linux Repositories & ext4.vhdx Behavior",
+      "prompt": "Why should you store active Linux codebases in `~/projects` (`ext4`) rather than `/mnt/c/...` (`DrvFs`/`9p`)?",
+      "options": [
+        "ext4.vhdx automatically shrinks whenever you delete files",
+        "Linux ext4 provides native POSIX permissions and avoids cross-OS 9p overhead on small-file metadata workloads",
+        "/mnt/c is read-only",
+        "Git cannot run on Windows"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall both small-file metadata speed and `chmod` permission semantics."
+      ],
+      "explanation": "`~/projects` on `ext4` supports real Linux permissions and avoids 9P protocol overhead on metadata-heavy tools (note `ext4.vhdx` grows dynamically and does not auto-shrink).",
+      "objectiveIds": [
+        "lin12-obj-2"
+      ]
+    },
+    {
+      "id": "lin12-p3",
+      "kind": "ordering",
+      "title": "Order the Reversible 4-Layer Incident Triage Playbook",
+      "prompt": "Order the 4-layer read-only diagnostic sequence from lowest-level storage to network.",
+      "orderingItems": [
+        {
+          "id": "l1",
+          "text": "Layer 1: Disk & Mounts (df -h, findmnt)"
+        },
+        {
+          "id": "l2",
+          "text": "Layer 2: Permissions & Credentials (stat, id)"
+        },
+        {
+          "id": "l3",
+          "text": "Layer 3: Processes & systemd (ps, systemctl status, journalctl)"
+        },
+        {
+          "id": "l4",
+          "text": "Layer 4: Networking & DNS (ip addr, ip route, ss -tulnp, resolv.conf)"
+        }
+      ],
+      "correctOrder": [
+        "l1",
+        "l2",
+        "l3",
+        "l4"
+      ],
+      "hints": [
+        "Start at disk/mounts, then permissions, then processes/services, then networking."
+      ],
+      "explanation": "Checking Disk/Mounts -> Permissions -> Processes/systemd -> Network/DNS prevents chasing network symptoms caused by a full disk or permission error.",
+      "objectiveIds": [
+        "lin12-obj-3"
+      ]
+    },
+    {
+      "id": "lin12-p4",
+      "kind": "debugging",
+      "title": "Structured Triage: Symptom -> Hypothesis -> Evidence -> Fix",
+      "prompt": "Symptom: After enabling a corporate VPN on Windows, `curl https://internal.corp` in WSL2 Ubuntu fails with `Could not resolve host`, while Windows PowerShell resolves `internal.corp` fine. What is the best evidence-first next step?",
+      "options": [
+        "Run `wsl --unregister Ubuntu-24.04` immediately",
+        "Inspect `wsl --version` (Windows), `/etc/resolv.conf`, and `getent hosts internal.corp` (Linux) to check whether NAT-mode `/mnt/wsl/resolv.conf` missed VPN DNS—then test `dnsTunneling=true` / `networkingMode=mirrored` in `.wslconfig` (if supported by your Windows/WSL version) + `wsl --shutdown`",
+        "Run `chmod 777 /etc/resolv.conf` inside Linux",
+        "Edit `/usr/lib/systemd/system/cron.service`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Follow Symptom -> Hypothesis -> Evidence -> Reversible Fix without destructive WSL commands."
+      ],
+      "explanation": "Inspecting `wsl --version` and `/etc/resolv.conf` gathers evidence before applying `.wslconfig` changes (`wsl --shutdown`), respecting version-dependent WSL2 networking features.",
+      "objectiveIds": [
+        "lin12-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`wsl --version` prints `10.0.26300.10253` and you need to confirm Windows build.",
+      "cause": "Windows retains the `10.0` version prefix across Windows 10 and Windows 11.",
+      "fix": "Inspect `CurrentBuild` (`26300`) and `DisplayVersion` (`26H2`) rather than inferring OS version from `10.0` or `ProductName`."
+    },
+    {
+      "symptom": "Large deleted files inside Linux did not shrink `ext4.vhdx` on Windows.",
+      "cause": "WSL2 `ext4.vhdx` expands dynamically and does not automatically compact when Linux files are deleted.",
+      "fix": "Monitor `df -h` inside Linux; if host disk reclamation is needed, shut down WSL (`wsl --shutdown`) and compact the VHDX using documented Windows tooling after backing up."
+    },
+    {
+      "symptom": "VPN DNS fails inside WSL2 NAT mode while Windows host DNS resolves internal hostnames.",
+      "cause": "Version-dependent NAT `/mnt/wsl/resolv.conf` forwarding can miss split-tunnel VPN resolvers on older configurations.",
+      "fix": "Verify `wsl --version` and `/etc/resolv.conf` first; on supported Windows 11 + WSL 2.x builds, test `networkingMode=mirrored` or `dnsTunneling=true` in `%UserProfile%\\.wslconfig` followed by `wsl --shutdown`."
+    },
+    {
+      "symptom": "`systemctl` reports `System has not been booted with systemd as init system (PID 1)` even after editing `/etc/wsl.conf`.",
+      "cause": "Either the utility VM was not restarted via `wsl --shutdown` in PowerShell, `[boot] systemd=true` has a syntax typo, or the WSL version predates systemd support (WSL 0.67.6+).",
+      "fix": "Check `wsl --version` (PowerShell), verify `cat /etc/wsl.conf` (Linux), and run `wsl --shutdown`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Mastering WSL2 configuration boundaries and a reversible 4-layer triage playbook equips engineers to debug real Linux and hybrid Windows/WSL2 environments confidently.",
+    "useCases": [
+      {
+        "role": "Full-Stack / Backend Engineer",
+        "scenario": "Tuning `.wslconfig` memory/CPU limits and keeping repositories on `ext4` while editing via VS Code Remote-WSL."
+      },
+      {
+        "role": "SRE / Platform Engineer",
+        "scenario": "Executing non-destructive read-only triage across disk, permissions, systemd/journald, and sockets during an incident."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `triage_incident` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin12-q1",
+        "kind": "mcq",
+        "title": ".wslconfig vs. /etc/wsl.conf",
+        "prompt": "Where do you set global WSL2 VM memory limits (`memory=8GB`) vs. per-distro `[boot] systemd=true`?",
+        "options": [
+          "Both go in /etc/wsl.conf",
+          "Global VM limits go in %UserProfile%\\.wslconfig on Windows; per-distro systemd=true goes in /etc/wsl.conf inside the distro",
+          "Both go in /etc/netplan/",
+          "Both require wsl --unregister"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate Windows-side global VM settings from Linux-side per-distro settings."
+        ],
+        "explanation": "`.wslconfig` lives in `%UserProfile%` on Windows (global VM); `wsl.conf` lives at `/etc/wsl.conf` inside each Linux distribution.",
+        "objectiveIds": [
+          "lin12-obj-1"
+        ]
+      },
+      {
+        "id": "lin12-q2",
+        "kind": "mcq",
+        "title": "WSL2 Filesystem Placement & Virtual Disk Behavior",
+        "prompt": "Why should active Git repositories and small-file build trees live under `$HOME` (`ext4`) rather than `/mnt/c` (`DrvFs`/`9p`), and what happens to `ext4.vhdx` after deleting large build artifacts?",
+        "options": [
+          "`/mnt/c` is read-only by default, and `ext4.vhdx` shrinks automatically every time `rm` completes",
+          "`$HOME` (`ext4`) avoids cross-OS `9p` metadata overhead, and `ext4.vhdx` grows dynamically without auto-shrinking",
+          "`/mnt/c` cannot store executable scripts, and `ext4.vhdx` is fixed at a 1 GB maximum size",
+          "`DrvFs` uses `systemd` for caching while `ext4` bypasses the Linux kernel page cache"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Compare small-file metadata overhead across `ext4` vs `9p` and recall that `ext4.vhdx` is a dynamically expanding virtual disk."
+        ],
+        "explanation": "Placing small-file workloads on Linux `ext4` (`$HOME`) avoids cross-OS `DrvFs`/`9p` metadata latency, while `ext4.vhdx` expands dynamically as blocks are allocated and does not automatically shrink when files are deleted inside Linux.",
+        "objectiveIds": [
+          "lin12-obj-2"
+        ]
+      },
+      {
+        "id": "lin12-q3",
+        "kind": "mcq",
+        "title": "Multi-Layer Incident Triage",
+        "prompt": "A service fails to start: `df -h` shows `/` at 100% full, and `journalctl` logs `No space left on device`. Which layer is the root cause?",
+        "options": [
+          "Layer 4 (DNS)",
+          "Layer 1 (Disk / open deleted-FD storage exhaustion)",
+          "Layer 2 (umask)",
+          "Layer 4 (SSH known_hosts)"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check which layer `df -h` and `No space left on device` belong to."
+        ],
+        "explanation": "Storage exhaustion is a Layer 1 (Disk/Mounts/open-FD) failure; fixing DNS or permissions will not resolve it.",
+        "objectiveIds": [
+          "lin12-obj-3"
+        ]
+      },
+      {
+        "id": "lin12-q4",
+        "kind": "mcq",
+        "title": "Safe WSL2 Recovery",
+        "prompt": "Which WSL command is DESTRUCTIVE and permanently deletes a distribution's `ext4.vhdx` virtual disk?",
+        "options": [
+          "wsl --version",
+          "wsl -l -v",
+          "wsl --shutdown",
+          "wsl --unregister <distro>"
+        ],
+        "correctAnswer": 3,
+        "hints": [
+          "`--shutdown` stops the VM cleanly; which flag removes the registered distro?"
+        ],
+        "explanation": "`wsl --unregister` deletes the distribution and its `ext4.vhdx`; never use it as routine troubleshooting.",
+        "objectiveIds": [
+          "lin12-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin12-mastery",
+      "kind": "code-challenge",
+      "title": "4-Layer WSL2 & Linux Incident Triage Classifier",
+      "prompt": "Implement `triage_incident(bundle)` where `bundle` is a dict with keys `disk_pct` (int), `mount_fstype` (str), `wsl_config_pending` (bool), `mode_ok` (bool), `systemd_failed` (list[str]), and `dns_ok` (bool). Return the highest-priority diagnosis: `'layer1-disk-full'` if `disk_pct >= 100`; `'layer1-drvfs-permissions'` if `mount_fstype == '9p' and not mode_ok`; `'layer2-permissions'` if `not mode_ok`; `'wsl-vm-restart-needed'` if `wsl_config_pending`; `'layer3-systemd-failed'` if `systemd_failed`; `'layer4-dns-failed'` if `not dns_ok`; else `'healthy'`.",
+      "starterCode": "def triage_incident(bundle: dict) -> str:\n    pass\n",
+      "solutionCode": "def triage_incident(bundle: dict) -> str:\n    if bundle['disk_pct'] >= 100:\n        return 'layer1-disk-full'\n    if bundle['mount_fstype'] == '9p' and not bundle['mode_ok']:\n        return 'layer1-drvfs-permissions'\n    if not bundle['mode_ok']:\n        return 'layer2-permissions'\n    if bundle['wsl_config_pending']:\n        return 'wsl-vm-restart-needed'\n    if bundle['systemd_failed']:\n        return 'layer3-systemd-failed'\n    if not bundle['dns_ok']:\n        return 'layer4-dns-failed'\n    return 'healthy'\n",
+      "pythonTestHarness": "assert triage_incident({'disk_pct': 100, 'mount_fstype': 'ext4', 'wsl_config_pending': True, 'mode_ok': False, 'systemd_failed': ['a'], 'dns_ok': False}) == 'layer1-disk-full'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': '9p', 'wsl_config_pending': False, 'mode_ok': False, 'systemd_failed': [], 'dns_ok': True}) == 'layer1-drvfs-permissions'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': 'ext4', 'wsl_config_pending': False, 'mode_ok': False, 'systemd_failed': [], 'dns_ok': True}) == 'layer2-permissions'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': 'ext4', 'wsl_config_pending': True, 'mode_ok': True, 'systemd_failed': [], 'dns_ok': True}) == 'wsl-vm-restart-needed'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': 'ext4', 'wsl_config_pending': False, 'mode_ok': True, 'systemd_failed': ['app.service'], 'dns_ok': True}) == 'layer3-systemd-failed'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': 'ext4', 'wsl_config_pending': False, 'mode_ok': True, 'systemd_failed': [], 'dns_ok': False}) == 'layer4-dns-failed'\nassert triage_incident({'disk_pct': 40, 'mount_fstype': 'ext4', 'wsl_config_pending': False, 'mode_ok': True, 'systemd_failed': [], 'dns_ok': True}) == 'healthy'\n",
+      "hints": [
+        "Evaluate Layer 1 disk/DrvFs before Layer 2 permissions, WSL VM restart, Layer 3 systemd, and Layer 4 DNS.",
+        "Return `'healthy'` only when all checks pass."
+      ],
+      "explanation": "Systematic layered triage prevents misattributing disk, DrvFs, or pending `wsl --shutdown` issues to higher-level service or network failures.",
+      "objectiveIds": [
+        "lin12-obj-1",
+        "lin12-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

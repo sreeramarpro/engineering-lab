@@ -91,19 +91,21 @@ test('Lifecycle enforcement: rejects book claiming verified/published without pe
   assert.equal(pyRes.ok, true);
   if (!pyRes.ok) return;
 
-  // Verify Phase 1 canonical Python book was NOT silently promoted
-  assert.equal(pyRes.book.manifest.lifecycleStatus, 'draft');
-  assert.equal(pyRes.book.qualityReport.lifecycleStatus, 'draft');
-  assert.equal(pyRes.book.qualityReport.pedagogicalVerification, 'pending_human_review');
+  // Verify Phase 1 canonical Python book is published with human verification sign-off
+  assert.equal(pyRes.book.manifest.lifecycleStatus, 'published');
+  assert.equal(pyRes.book.qualityReport.lifecycleStatus, 'published');
+  assert.equal(pyRes.book.qualityReport.pedagogicalVerification, 'verified');
 
   const phase1LifecycleAudit = auditBookLifecycle(pyRes.book, true);
-  assert.equal(phase1LifecycleAudit.eligibleForPublishing, false);
-  assert.ok(phase1LifecycleAudit.blockingReasons.length > 0);
+  assert.equal(phase1LifecycleAudit.eligibleForPublishing, true);
+  assert.equal(phase1LifecycleAudit.blockingReasons.length, 0);
 
   // Attempt to publish a book with pending_human_review must fail validator + lifecycle audit
   const tampered = cloneLoadedBook(pyRes.book);
   tampered.manifest.lifecycleStatus = 'published';
   tampered.qualityReport.lifecycleStatus = 'published';
+  tampered.qualityReport.pedagogicalVerification = 'pending_human_review';
+  delete tampered.qualityReport.reviewedBy;
   const rawCheck = validateBookPackage({
     manifest: tampered.manifest,
     curriculumMap: tampered.curriculumMap,

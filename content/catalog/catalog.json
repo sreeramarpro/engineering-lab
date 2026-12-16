@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "catalogVersion": "1.0.0",
-  "generatedAt": "2026-12-09T10:55:00.000Z",
+  "generatedAt": "2026-12-16T00:00:00.000Z",
   "downloadBaseUrl": "/downloads",
   "subjects": [
     {
@@ -17,6 +17,62 @@
         "programming-foundations"
       ],
       "estimatedHours": 49
+    },
+    {
+      "id": "operating-systems",
+      "slug": "operating-systems",
+      "title": "Operating Systems & Shell Engineering",
+      "description": "First-principles Linux engineering from kernel/userspace boundaries, Bash 5.2 semantics, and VFS inodes/mounts to security, processes, systemd, networking, SSH, and WSL2 workflows.",
+      "order": 2,
+      "bookIds": [
+        "linux"
+      ],
+      "packIds": [
+        "programming-foundations"
+      ],
+      "estimatedHours": 30.3
+    },
+    {
+      "id": "version-control",
+      "slug": "version-control",
+      "title": "Version Control & Collaboration",
+      "description": "Snapshot DAGs, branching, merge vs rebase, conflict resolution, PR reviews, and CI workflows.",
+      "order": 3,
+      "bookIds": [
+        "git"
+      ],
+      "packIds": [
+        "programming-foundations"
+      ],
+      "estimatedHours": 0
+    },
+    {
+      "id": "networking",
+      "slug": "networking",
+      "title": "Computer Networks & Web Protocols",
+      "description": "IPv4/CIDR subnetting, TCP/UDP, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+      "order": 4,
+      "bookIds": [
+        "networking"
+      ],
+      "packIds": [
+        "programming-foundations"
+      ],
+      "estimatedHours": 0
+    },
+    {
+      "id": "computer-science",
+      "slug": "computer-science",
+      "title": "Data Structures, Algorithms & Computer Systems",
+      "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
+      "order": 5,
+      "bookIds": [
+        "cs"
+      ],
+      "packIds": [
+        "programming-foundations"
+      ],
+      "estimatedHours": 0
     }
   ],
   "packs": [
@@ -26,30 +82,44 @@
       "slug": "programming-foundations",
       "title": "Programming Foundations Pack",
       "subtitle": "Phase 1: Become Technically Independent",
-      "shortDescription": "Single-book Python engineering launch baseline for Phase 1. Additional subjects (Linux, Git, Networking, and Computer Science) are offline for independent redesign.",
-      "detailedDescription": "A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.",
-      "educationalPurpose": "Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.",
-      "intendedAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
+      "shortDescription": "A structured Phase 1 engineering learning path designed to build technical independence across Python programming, Linux systems, Git & GitHub workflows, Networking fundamentals, and Computer Science.",
+      "detailedDescription": "A structured Phase 1 engineering learning path designed to build technical independence across Python programming, Linux systems, Git & GitHub workflows, Networking fundamentals, and Computer Science.",
+      "educationalPurpose": "Prepare learners for the Foundational Systems & Software Engineer role by building, debugging, and shipping software independently.",
+      "intendedAudience": "Engineering students and developers building technical independence across programming, systems, and tooling.",
       "subjectIds": [
-        "programming"
+        "programming",
+        "operating-systems",
+        "version-control",
+        "networking",
+        "computer-science"
       ],
       "subjectTitles": [
-        "Programming"
+        "Programming",
+        "Operating Systems & Shell Engineering",
+        "Version Control & Collaboration",
+        "Computer Networks & Web Protocols",
+        "Data Structures, Algorithms & Computer Systems"
       ],
       "difficulty": "foundational",
       "bookIds": [
-        "python"
+        "python",
+        "linux",
+        "git",
+        "networking",
+        "cs"
       ],
-      "totalBooks": 1,
-      "totalChapters": 21,
-      "estimatedTotalHours": 49,
-      "estimatedWeeks": 8,
+      "totalBooks": 5,
+      "totalChapters": 33,
+      "estimatedTotalHours": 79.3,
+      "estimatedWeeks": 12,
       "prerequisites": [
         "Basic familiarity with variables, loops, and editing text files on Windows."
       ],
       "learningOutcomes": [
         "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
-        "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details."
+        "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
+        "Linux Core: Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
+        "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions."
       ],
       "learningSequence": [
         {
@@ -91,15 +161,25 @@
       ],
       "practicalProjects": [
         {
-          "id": "python-capstone",
-          "title": "Personal Data Collector Capstone Project",
-          "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+          "id": "personal-data-collector",
+          "title": "Personal Data Collector",
+          "summary": "Build an end-to-end HTTP data collector CLI in Python with explicit timeouts, schema validation, structured logging, atomic persistence, and unit tests.",
+          "milestoneCount": 8
+        },
+        {
+          "id": "linux-service-diagnostics",
+          "title": "Linux Service Diagnostics",
+          "summary": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
           "milestoneCount": 8
         }
       ],
       "keywords": [
         "phase-1",
         "python",
+        "linux",
+        "git",
+        "networking",
+        "computer-science",
         "program",
         "interpreter",
         "CPython",
@@ -138,14 +218,469 @@
       "packageArtifact": {
         "fileName": "programming-foundations-1.0.0.zip",
         "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-        "sizeBytes": 327071,
-        "sha256": "ce928c216b11195a2b4267da786539c8938e8f67c3037e3d74f3040aaed56f36",
+        "sizeBytes": 480595,
+        "sha256": "28a6f0d92918c87560400d7ab62584bf2f62339e2b68ec6bc7753b74660eabb2",
         "downloadAvailable": false
       },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
+      "lastUpdated": "2026-12-16T00:00:00.000Z"
     }
   ],
   "books": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "linux",
+      "slug": "linux-fundamentals",
+      "title": "Linux Engineering Fundamentals",
+      "shortTitle": "Linux Core",
+      "shortDescription": "First-principles Linux engineering from kernel/userspace boundaries, Bash 5.2 semantics, and VFS inodes/mounts to security, processes, systemd, networking, SSH, and WSL2 workflows. Assumes basic familiarity with Python functions, lists, and dicts for in-browser diagnostic models.",
+      "detailedDescription": "First-principles Linux engineering from kernel/userspace boundaries, Bash 5.2 semantics, and VFS inodes/mounts to security, processes, systemd, networking, SSH, and WSL2 workflows. Assumes basic familiarity with Python functions, lists, and dicts for in-browser diagnostic models. Covers 12 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+      "subjectId": "operating-systems",
+      "subjectTitle": "Operating Systems & Shell Engineering",
+      "difficulty": "foundational",
+      "estimatedHours": 30.3,
+      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
+      "prerequisites": [],
+      "learningOutcomes": [
+        {
+          "id": "linux-outcome-1",
+          "statement": "Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
+          "bloomLevel": "understand",
+          "assessedBy": [
+            "lin01-mastery",
+            "lin03-mastery"
+          ]
+        },
+        {
+          "id": "linux-outcome-2",
+          "statement": "Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions.",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "lin02-mastery",
+            "lin04-mastery",
+            "lin07-mastery"
+          ]
+        },
+        {
+          "id": "linux-outcome-3",
+          "statement": "Diagnose filesystem, inode, hard-link vs. symlink, open-FD retention, permission, capability, and mount/I/O boundary behavior using stat, findmnt, chmod, and /proc/<pid>/fd.",
+          "bloomLevel": "apply",
+          "assessedBy": [
+            "lin03-mastery",
+            "lin05-mastery"
+          ]
+        },
+        {
+          "id": "linux-outcome-4",
+          "statement": "Inspect and control Linux processes, signals, process groups, interactive PTY job control, and systemd services/logs (ps, kill, jobs, systemctl, journalctl).",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "lin06-mastery",
+            "lin09-mastery"
+          ]
+        },
+        {
+          "id": "linux-outcome-5",
+          "statement": "Manage Ubuntu packages safely using dpkg, apt-get, and DEB822 Signed-By repositories while preserving cryptographic trust boundaries.",
+          "bloomLevel": "apply",
+          "assessedBy": [
+            "lin08-mastery"
+          ]
+        },
+        {
+          "id": "linux-outcome-6",
+          "statement": "Troubleshoot Linux networking, socket ownership, DNS resolution, SSH authentication, and WSL2 cross-OS workflow failures systematically.",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "lin10-mastery",
+            "lin11-mastery",
+            "lin12-mastery"
+          ]
+        }
+      ],
+      "chapterCount": 12,
+      "chapters": [
+        {
+          "id": "lin-01-kernel-userspace-wsl2",
+          "slug": "kernel-userspace-and-wsl2",
+          "order": 1,
+          "week": 1,
+          "title": "What Linux Is: Kernel, Userspace, Distributions, and WSL2",
+          "shortDescription": "Separate the Linux kernel from GNU/Ubuntu userspace, trace how programs cross the syscall boundary into /proc and /sys, and understand how WSL2 runs a real Linux kernel inside a Windows utility VM.",
+          "estimatedMinutes": 130,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Inspecting Kernel, Userspace, and cgroups v2 Metadata",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "kernel",
+            "userspace",
+            "syscall",
+            "glibc",
+            "procfs",
+            "sysfs",
+            "cgroups v2",
+            "namespaces",
+            "WSL2",
+            "Ubuntu 24.04"
+          ]
+        },
+        {
+          "id": "lin-02-shell-execution-quoting",
+          "slug": "shell-execution-and-quoting",
+          "order": 2,
+          "week": 1,
+          "title": "Shells, Terminals, Quoting, and Command Execution",
+          "shortDescription": "Master how Bash 5.2 tokenizes, quotes, expands, and resolves commands—including arrays, arithmetic/command substitution, PATH lookup, and why /bin/sh (dash) and POSIX mode differ from default Bash.",
+          "estimatedMinutes": 155,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Quoting, Array Argument Preservation, Globbing, and POSIX vs. Bash Lookup",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "bash",
+            "dash",
+            "POSIX",
+            "quoting",
+            "expansion order",
+            "word splitting",
+            "globbing",
+            "arrays",
+            "PATH",
+            "special builtin"
+          ]
+        },
+        {
+          "id": "lin-03-filesystem-inodes-mounts",
+          "slug": "filesystem-inodes-and-mounts",
+          "order": 3,
+          "week": 2,
+          "title": "Filesystem Hierarchy, Inodes, Links, and Mounts",
+          "shortDescription": "Understand the single-root VFS tree, FHS 3.0 vs. Ubuntu /usr-merge, directory entries vs. inodes vs. open file descriptions vs. file descriptors, and how ext4, tmpfs, and WSL2 DrvFs/9p mounts affect I/O.",
+          "estimatedMinutes": 145,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Hard Links, Symlinks, and Deleted-but-Open FD Retention",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "FHS 3.0",
+            "usrmerge",
+            "inode",
+            "directory entry",
+            "open file description",
+            "file descriptor",
+            "hard link",
+            "symlink",
+            "mount",
+            "ext4",
+            "DrvFs",
+            "9p"
+          ]
+        },
+        {
+          "id": "lin-04-streams-redirection-pipelines",
+          "slug": "streams-redirection-and-pipelines",
+          "order": 4,
+          "week": 2,
+          "title": "Standard Streams, File Descriptors, Redirection, and Pipelines",
+          "shortDescription": "Reason about Unix streams (FD 0, 1, 2), left-to-right dup2 redirection wiring, pipeline subshells vs. process substitution and lastpipe, PIPESTATUS/pipefail, tee, and composable text filters.",
+          "estimatedMinutes": 150,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "FD Redirection Order, Pipeline Subshells, PIPESTATUS, and lastpipe",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "stdin",
+            "stdout",
+            "stderr",
+            "file descriptors",
+            "redirection",
+            "dup2",
+            "pipeline",
+            "PIPESTATUS",
+            "pipefail",
+            "tee",
+            "subshell",
+            "process substitution",
+            "lastpipe",
+            "grep",
+            "sed",
+            "awk"
+          ]
+        },
+        {
+          "id": "lin-05-permissions-ownership-security",
+          "slug": "permissions-ownership-and-security",
+          "order": 5,
+          "week": 3,
+          "title": "Users, Groups, Permissions, Capabilities, and Security Boundaries",
+          "shortDescription": "Reason about Linux access control from process credentials and DAC mode bits through umask, special bits, capabilities, sudo, AppArmor, and WSL2 DrvFs/9p permission boundaries.",
+          "estimatedMinutes": 155,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Inspecting Credentials, Directory Traversal, AppArmor Status, and Disposable DAC Permissions",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "permissions",
+            "chmod",
+            "chown",
+            "umask",
+            "credentials",
+            "SUID",
+            "SGID",
+            "sticky bit",
+            "capabilities",
+            "sudo",
+            "AppArmor",
+            "DrvFs"
+          ]
+        },
+        {
+          "id": "lin-06-processes-signals-job-control",
+          "slug": "processes-signals-and-job-control",
+          "order": 6,
+          "week": 3,
+          "title": "Processes, Signals, Process Groups, and Job Control",
+          "shortDescription": "Build a durable mental model of fork/execve/wait, Linux process states, /proc inspection, signal dispositions and async-signal safety, process groups/sessions, and interactive PTY job control.",
+          "estimatedMinutes": 160,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Process States, Disposable Zombie, SIGTERM vs. SIGKILL, and Interactive PTY Job Control",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "fork",
+            "execve",
+            "wait",
+            "copy-on-write",
+            "process state",
+            "zombie",
+            "orphan",
+            "signal",
+            "SIGTERM",
+            "SIGKILL",
+            "SIGTSTP",
+            "SIGTTIN",
+            "PGID",
+            "SID",
+            "TPGID",
+            "job control"
+          ]
+        },
+        {
+          "id": "lin-07-environment-bash-scripting",
+          "slug": "environment-and-bash-scripting",
+          "order": 7,
+          "week": 4,
+          "title": "Environment Variables, Startup Files, and Reliable Bash Scripting",
+          "shortDescription": "Master environment inheritance across fork/execve, login vs. interactive startup files, quoting/arrays/expansions, progressive script construction, trap cleanup, and set -euo pipefail caveats including dash incompatibility.",
+          "estimatedMinutes": 165,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Environment Inheritance, dash pipefail Rejection, and Progressive Script Building",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "environment variables",
+            "export",
+            "PATH",
+            "startup files",
+            "bashrc",
+            "profile",
+            "bash scripting",
+            "arrays",
+            "parameter expansion",
+            "set -euo pipefail",
+            "dash",
+            "trap"
+          ]
+        },
+        {
+          "id": "lin-08-packages-apt-dpkg",
+          "slug": "package-management-apt-dpkg",
+          "order": 8,
+          "week": 4,
+          "title": "Software Installation and Package Management on Ubuntu/Debian",
+          "shortDescription": "Manage Ubuntu packages safely by understanding dpkg vs. apt-get vs. apt, package states and maintainer scripts, index updates vs. upgrades, DEB822 ubuntu.sources alongside .list support, and Signed-By trust boundaries.",
+          "estimatedMinutes": 145,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Inspecting Ubuntu 24.04 DEB822 Sources, Package Ownership, and Dry-Run Resolution",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "apt",
+            "apt-get",
+            "dpkg",
+            "DEB822",
+            "ubuntu.sources",
+            "sources.list",
+            "Signed-By",
+            "apt-key",
+            "keyrings",
+            "dependencies",
+            "Snap"
+          ]
+        },
+        {
+          "id": "lin-09-systemd-services-logs",
+          "slug": "systemd-services-and-logs",
+          "order": 9,
+          "week": 5,
+          "title": "systemd, Service Lifecycle, cgroups v2, and Journald",
+          "shortDescription": "Build, supervise, and troubleshoot Linux services with systemd: PID 1 architecture, unit precedence, incremental service directives, Wants/Requires vs. After/Before, systemctl, journalctl, cgroups v2, and WSL2 boundaries.",
+          "estimatedMinutes": 160,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Inspecting PID 1, systemd Units, cgroups v2, and Disposable Unit Verification",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "systemd",
+            "PID 1",
+            "systemctl",
+            "journalctl",
+            "journald",
+            "unit file",
+            "Requires",
+            "After",
+            "cgroups v2",
+            "wsl.conf"
+          ]
+        },
+        {
+          "id": "lin-10-networking-diagnostics",
+          "slug": "networking-and-diagnostics",
+          "order": 10,
+          "week": 5,
+          "title": "Linux Networking Fundamentals and Diagnostics",
+          "shortDescription": "Diagnose Linux interfaces, CIDR routes, TCP/UDP sockets, DNS/NSS resolution, and firewall boundaries using ip, ss, getent, dig, and curl—understanding unprivileged ss -p limits and WSL2 vs. bare-metal Ubuntu differences.",
+          "estimatedMinutes": 160,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Progressive Network Triage: Interfaces, Routes, Sockets, and WSL2 DNS",
+          "experimentRuntime": "network-sim",
+          "keywords": [
+            "ip",
+            "ip route",
+            "ss",
+            "CIDR",
+            "sockets",
+            "TCP",
+            "UDP",
+            "DNS",
+            "resolv.conf",
+            "systemd-resolved",
+            "Netplan",
+            "getent",
+            "dig"
+          ]
+        },
+        {
+          "id": "lin-11-ssh-remote-workflows",
+          "slug": "ssh-and-remote-workflows",
+          "order": 11,
+          "week": 6,
+          "title": "SSH, Key Authentication, and Secure Remote Workflows",
+          "shortDescription": "Separate server host-key verification from user public-key authentication, enforce strict ~/.ssh permissions, configure ~/.ssh/config aliases, transfer files with scp/sftp/rsync, and forward ports safely.",
+          "estimatedMinutes": 150,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 6,
+          "experimentTitle": "Disposable SSH Key Generation, Fingerprint Inspection, and ssh -G Config Resolution",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "SSH",
+            "ed25519",
+            "known_hosts",
+            "authorized_keys",
+            "ssh-keygen",
+            "ssh-agent",
+            "ssh_config",
+            "port forwarding",
+            "scp",
+            "sftp",
+            "rsync"
+          ]
+        },
+        {
+          "id": "lin-12-wsl2-troubleshooting-workflows",
+          "slug": "wsl2-workflows-and-troubleshooting",
+          "order": 12,
+          "week": 6,
+          "title": "WSL2 Engineering Workflows and Systematic Linux Troubleshooting",
+          "shortDescription": "Synthesize WSL2 configuration (.wslconfig vs. /etc/wsl.conf, wsl --shutdown, ext4.vhdx vs. /mnt/c) with a reversible 4-layer Linux incident triage playbook.",
+          "estimatedMinutes": 145,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Separating Windows-Host vs. Linux-Guest Diagnostics",
+          "experimentRuntime": "wsl-local",
+          "keywords": [
+            "WSL2",
+            "wslconfig",
+            "wsl.conf",
+            "wsl --shutdown",
+            "ext4.vhdx",
+            "DrvFs",
+            "troubleshooting",
+            "triage"
+          ]
+        }
+      ],
+      "practicalExercisesCount": 57,
+      "interactiveExperimentsCount": 12,
+      "assessmentQuestionsCount": 69,
+      "glossaryTermsCount": 22,
+      "projects": [
+        {
+          "id": "linux-service-diagnostics",
+          "title": "Linux Service Diagnostics",
+          "summary": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
+          "milestoneCount": 8
+        }
+      ],
+      "keywords": [
+        "kernel",
+        "userspace",
+        "syscall",
+        "glibc",
+        "procfs",
+        "sysfs",
+        "bash",
+        "dash",
+        "POSIX",
+        "quoting",
+        "expansion order",
+        "word splitting",
+        "FHS 3.0",
+        "usrmerge",
+        "inode",
+        "directory entry",
+        "open file description",
+        "file descriptor",
+        "stdin",
+        "stdout",
+        "stderr",
+        "file descriptors",
+        "redirection",
+        "dup2"
+      ],
+      "version": "1.0.0",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": true
+      },
+      "publicationStatus": "published",
+      "curriculumLifecycleStatus": "published",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "verified",
+      "includedInPackIds": [
+        "programming-foundations"
+      ],
+      "packageArtifact": {
+        "fileName": "linux-fundamentals-1.0.0.zip",
+        "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
+        "sizeBytes": 150290,
+        "sha256": "aa445b48d5958047324e0ad95728b9d917e6715990ec50d24a04ca24293dcf2c",
+        "downloadAvailable": true
+      },
+      "lastUpdated": "2026-12-16T15:54:00Z"
+    },
     {
       "schemaVersion": "1.0.0",
       "id": "python",
@@ -158,7 +693,7 @@
       "subjectTitle": "Programming",
       "difficulty": "foundational",
       "estimatedHours": 49,
-      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
       "prerequisites": [],
       "learningOutcomes": [
         {
@@ -799,9 +1334,9 @@
       "glossaryTermsCount": 144,
       "projects": [
         {
-          "id": "python-capstone",
-          "title": "Personal Data Collector Capstone Project",
-          "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+          "id": "personal-data-collector",
+          "title": "Personal Data Collector",
+          "summary": "Build an end-to-end HTTP data collector CLI in Python with explicit timeouts, schema validation, structured logging, atomic persistence, and unit tests.",
           "milestoneCount": 8
         }
       ],
@@ -837,21 +1372,180 @@
         "packageSchemaVersion": "1.0.0",
         "offlineSupported": true
       },
-      "publicationStatus": "draft",
-      "curriculumLifecycleStatus": "draft",
+      "publicationStatus": "published",
+      "curriculumLifecycleStatus": "published",
       "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
+      "pedagogicalVerification": "verified",
       "includedInPackIds": [
         "programming-foundations"
       ],
       "packageArtifact": {
         "fileName": "python-programming-1.0.0.zip",
         "downloadPath": "/downloads/python-programming-1.0.0.zip",
-        "sizeBytes": 322775,
-        "sha256": "f5cdf7e37f795333caddfb8a776c814e3a98d06bfa13161d9ee6660c850d5def",
+        "sizeBytes": 322809,
+        "sha256": "75228c8667a2948c01f462084a6dc00a17331d6da611440fd29fb43321e0f274",
+        "downloadAvailable": true
+      },
+      "lastUpdated": "2026-12-16T18:45:00Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "git",
+      "slug": "git-and-github",
+      "title": "Git & GitHub",
+      "shortTitle": "Git & GitHub",
+      "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
+      "detailedDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows. Planned for future release; curriculum structure and chapters are not yet finalized.",
+      "subjectId": "version-control",
+      "subjectTitle": "Version Control & Collaboration",
+      "difficulty": "foundational",
+      "estimatedHours": 0,
+      "intendedAudience": "Engineering learners preparing for technical independence.",
+      "prerequisites": [
+        "linux"
+      ],
+      "learningOutcomes": [],
+      "chapterCount": 0,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [],
+      "keywords": [
+        "git",
+        "github",
+        "branching",
+        "rebase",
+        "merge",
+        "ci"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "programming-foundations"
+      ],
+      "packageArtifact": {
+        "fileName": "git-and-github-upcoming.zip",
+        "downloadPath": "/downloads/git-and-github-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
         "downloadAvailable": false
       },
-      "lastUpdated": "2026-12-09T10:55:00.000Z"
+      "lastUpdated": "2026-12-16T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "networking",
+      "slug": "networking-fundamentals",
+      "title": "Networking Fundamentals",
+      "shortTitle": "Networking",
+      "shortDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+      "detailedDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies. Planned for future release; curriculum structure and chapters are not yet finalized.",
+      "subjectId": "networking",
+      "subjectTitle": "Computer Networks & Web Protocols",
+      "difficulty": "foundational",
+      "estimatedHours": 0,
+      "intendedAudience": "Engineering learners preparing for technical independence.",
+      "prerequisites": [
+        "cs"
+      ],
+      "learningOutcomes": [],
+      "chapterCount": 0,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [],
+      "keywords": [
+        "tcp",
+        "udp",
+        "dns",
+        "http",
+        "tls",
+        "subnetting"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "programming-foundations"
+      ],
+      "packageArtifact": {
+        "fileName": "networking-fundamentals-upcoming.zip",
+        "downloadPath": "/downloads/networking-fundamentals-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "cs",
+      "slug": "computer-science-fundamentals",
+      "title": "Computer Science Fundamentals",
+      "shortTitle": "Computer Science",
+      "shortDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+      "detailedDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism. Planned for future release; curriculum structure and chapters are not yet finalized.",
+      "subjectId": "computer-science",
+      "subjectTitle": "Data Structures, Algorithms & Computer Systems",
+      "difficulty": "foundational",
+      "estimatedHours": 0,
+      "intendedAudience": "Engineering learners preparing for technical independence.",
+      "prerequisites": [],
+      "learningOutcomes": [],
+      "chapterCount": 0,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [],
+      "keywords": [
+        "data-structures",
+        "algorithms",
+        "big-o",
+        "memory",
+        "concurrency"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "programming-foundations"
+      ],
+      "packageArtifact": {
+        "fileName": "computer-science-fundamentals-upcoming.zip",
+        "downloadPath": "/downloads/computer-science-fundamentals-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z"
     }
   ]
 }

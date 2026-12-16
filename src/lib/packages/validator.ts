@@ -544,6 +544,15 @@ export function validatePackBundle(
   for (const ref of pack.books) {
     const loaded = booksById.get(ref.bookId);
     if (!loaded) {
+      if (ref.lifecycleHint === 'proposed') {
+        warnings.push({
+          level: 'warning',
+          code: 'MISSING_BOOK',
+          scope: `pack:${pack.id}:books:${ref.bookId}`,
+          message: `Pack references upcoming proposed book "${ref.bookId}" (not yet materialized).`,
+        });
+        continue;
+      }
       issues.push({
         level: 'error',
         code: 'MISSING_BOOK',

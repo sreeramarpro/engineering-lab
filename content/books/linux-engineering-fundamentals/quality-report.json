@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "lifecycleStatus": "published",
+  "lastUpdatedAt": "2026-12-16T15:54:00Z",
+  "pedagogicalVerification": "verified",
+  "reviewedBy": "Project Owner",
+  "checks": [
+    {
+      "name": "Batch 1 Draft Authoring & Correction (Ch 1-3)",
+      "status": "passed",
+      "notes": "Chapters 1-3 authored, corrected, and audited in BATCH_1_CORRECTION_REVIEW.md."
+    },
+    {
+      "name": "Batch 2 Draft Authoring & Final Verification (Ch 4-6)",
+      "status": "passed",
+      "notes": "Chapters 4-6 authored, corrected, and independently verified in BATCH_2_FINAL_VERIFICATION.md."
+    },
+    {
+      "name": "Batch 3 Draft Authoring & Final Verification (Ch 7-9)",
+      "status": "passed",
+      "notes": "Chapters 7-9 authored, corrected, and independently verified in BATCH_3_FINAL_VERIFICATION.md."
+    },
+    {
+      "name": "Batch 4 Draft Authoring & Whole-Book Audit (Ch 10-12)",
+      "status": "passed",
+      "notes": "Chapters 10-12 authored, verified in BATCH_4_FINAL_VERIFICATION.md, and whole-book audited in WHOLE_BOOK_AUDIT.md."
+    },
+    {
+      "name": "Capstone Project (lin-capstone-service-diag)",
+      "status": "passed",
+      "notes": "8-milestone investigation-first capstone strengthened in projects/lin-capstone-service-diag.json and verified in CAPSTONE_DEPTH_REVIEW.md."
+    },
+    {
+      "name": "Content Depth Revision — Phase 1 (Ch 6, 7, 9)",
+      "status": "passed",
+      "notes": "Chapters 6, 7, and 9 deepened against CONTENT_DEPTH_STANDARD.md and verified in CONTENT_DEPTH_PHASE_1_REVIEW.md."
+    },
+    {
+      "name": "Content Depth Revision — Phase 2 (Ch 1-5, 8, 10-12)",
+      "status": "passed",
+      "notes": "All remaining 9 chapters revised against CONTENT_DEPTH_STANDARD.md and verified in CONTENT_DEPTH_PHASE_2_REVIEW.md."
+    },
+    {
+      "name": "Final Learner-Experience & Instructional Quality Review",
+      "status": "passed",
+      "notes": "Whole-book learner journey and capstone verified in FINAL_LEARNER_EXPERIENCE_REVIEW.md (Ready with documented limitations)."
+    },
+    {
+      "name": "Human Pedagogical Review",
+      "status": "passed",
+      "notes": "Release approved and signed off by Project Owner for public catalog release."
+    }
+  ],
+  "notes": "Canonical released package (all 12 chapters: lin-01 through lin-12, plus 8-milestone capstone lin-capstone-service-diag) under content/books/linux-engineering-fundamentals/."
+}

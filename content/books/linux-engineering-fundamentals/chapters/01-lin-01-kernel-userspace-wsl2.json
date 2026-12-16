@@ -1,0 +1,545 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-01-kernel-userspace-wsl2",
+  "slug": "kernel-userspace-and-wsl2",
+  "bookId": "linux",
+  "moduleId": "lin-m1-foundations",
+  "moduleTitle": "System Architecture, Shell Execution & Filesystem Model",
+  "order": 1,
+  "week": 1,
+  "title": "What Linux Is: Kernel, Userspace, Distributions, and WSL2",
+  "shortDescription": "Separate the Linux kernel from GNU/Ubuntu userspace, trace how programs cross the syscall boundary into /proc and /sys, and understand how WSL2 runs a real Linux kernel inside a Windows utility VM.",
+  "estimatedMinutes": 130,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "Using files and folders",
+    "Basic programming variables and functions",
+    "Typing commands in a terminal"
+  ],
+  "relatedChapters": [
+    "lin-02-shell-execution-quoting",
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "keywords": [
+    "kernel",
+    "userspace",
+    "syscall",
+    "glibc",
+    "procfs",
+    "sysfs",
+    "cgroups v2",
+    "namespaces",
+    "WSL2",
+    "Ubuntu 24.04"
+  ],
+  "commands": [
+    "uname -a",
+    "cat /etc/os-release",
+    "stat -fc %T /sys/fs/cgroup",
+    "cat /proc/self/cgroup",
+    "wsl --version"
+  ],
+  "objectives": [
+    "Distinguish the Linux kernel, C library (glibc), and userspace utilities (bash, apt), explaining why userspace tools can vary across distributions.",
+    "Explain how /proc and /sys expose kernel and process state as virtual files rather than disk-backed storage.",
+    "Inspect kernel version, distribution metadata, and unified cgroups v2 state on Ubuntu 24.04.",
+    "Contrast WSL2's utility VM and shared-kernel namespace isolation against WSL1 syscall translation and bare-metal Linux."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin01-obj-1",
+      "statement": "Distinguish the Linux kernel, C library (glibc), and userspace utilities (bash, apt), explaining why userspace tools can vary across distributions.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin01-p1",
+        "lin01-q1"
+      ]
+    },
+    {
+      "id": "lin01-obj-2",
+      "statement": "Explain how /proc and /sys expose kernel and process state as virtual files rather than disk-backed storage.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin01-p2",
+        "lin01-p4",
+        "lin01-q2"
+      ]
+    },
+    {
+      "id": "lin01-obj-3",
+      "statement": "Inspect kernel version, distribution metadata, and unified cgroups v2 state on Ubuntu 24.04.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin01-p3",
+        "lin01-mastery"
+      ]
+    },
+    {
+      "id": "lin01-obj-4",
+      "statement": "Contrast WSL2's utility VM and shared-kernel namespace isolation against WSL1 syscall translation and bare-metal Linux.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin01-q3",
+        "lin01-q4",
+        "lin01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-01-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-01-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-01-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-01-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "When engineers say 'Linux', they often mix two distinct layers: the Linux kernel (which manages CPU scheduling, memory, devices, and filesystems in privileged mode) and userspace (the unprivileged programs such as bash, ls, python3, apt, and systemd that run on top of it).",
+      "Unprivileged userspace programs cannot touch hardware or another process's memory directly. Instead, they cross the userspace-kernel syscall boundary—commonly via C library wrappers (glibc on Ubuntu) or through other interfaces including direct syscall instructions—to request services from the kernel.",
+      "To let userspace inspect and tune kernel state without inventing hundreds of ad-hoc binary APIs, Linux exposes virtual filesystems such as `/proc` (process and kernel structures, plus `/proc/modules` for loaded kernel modules) and `/sys` (sysfs kobject device/driver hierarchies, `/sys/block`, `/sys/module`), plus `/sys/fs/cgroup` for cgroups v2. Their entries and contents are generally generated dynamically by kernel code or subsystems—they are not ordinary disk-backed files, and should not be confused with conventional RAM filesystems such as `tmpfs`. Note also that on bare-metal Ubuntu, drivers often load as kernel modules (`lsmod`), whereas WSL2's custom kernel builds many drivers in statically.",
+      "WSL2 runs one shared Microsoft-compiled Linux kernel inside a lightweight Hyper-V utility VM on Windows, placing installed distributions (such as Ubuntu 24.04.5 LTS) in isolated kernel namespaces. Namespaces isolate selected resources rather than providing complete security isolation or separate virtual machines per distro."
+    ],
+    "whyItExists": "Separating privileged kernel mechanisms from replaceable userspace policy lets one kernel power Ubuntu servers, Alpine containers, Android devices, and WSL2 developer workstations without rewriting core hardware or isolation primitives.",
+    "problemItSolves": "Without a strict syscall boundary and virtual inspection interfaces (/proc, /sys), any buggy program could corrupt hardware or other processes, and operators would lack standardized, scriptable visibility into live kernel state.",
+    "definitions": [
+      {
+        "term": "Linux Kernel",
+        "definition": "The privileged core of the operating system that schedules processes, manages virtual memory, enforces permissions, and drives hardware or virtualized devices.",
+        "analogy": "Like an air-traffic controller: individual planes (processes) cannot claim arbitrary runways (hardware) without clearance through defined protocols (syscalls)."
+      },
+      {
+        "term": "System Call (Syscall)",
+        "definition": "The stable kernel-userspace ABI boundary (such as openat, read, write, fork, execve) through which unprivileged programs request kernel services."
+      },
+      {
+        "term": "/proc and /sys (sysfs)",
+        "definition": "Virtual filesystems exposing kernel-managed information and interfaces whose entries and contents are generally generated dynamically by kernel code or subsystems—not ordinary disk-backed files and distinct from conventional RAM filesystems like tmpfs."
+      },
+      {
+        "term": "Namespaces and cgroups v2",
+        "definition": "Kernel resource-isolation and control primitives: namespaces(7) isolate selected global resources (PIDs, mounts, network) per process—not complete VM security isolation—while cgroups(7) meter and limit CPU, memory, and I/O."
+      },
+      {
+        "term": "WSL2 Utility VM",
+        "definition": "A managed lightweight virtual machine on Windows running one shared Microsoft-compiled Linux kernel; WSL2 distributions do not run independent kernels, and are separated by selected-resource namespaces."
+      }
+    ],
+    "realWorldExamples": [
+      "Ubuntu 24.04 LTS bare-metal servers ship Linux kernel 6.8 GA, whereas Ubuntu 24.04.5 on WSL2 runs Microsoft's 6.18.33.2-microsoft-standard-WSL2 kernel with the same Ubuntu userspace packages (bash 5.2.21, systemd 255.4, apt 2.8.3).",
+      "Container runtimes do not boot a separate kernel; they use Linux namespaces(7) and cgroups(7) so isolated containers share the host kernel."
+    ],
+    "codeExamples": [
+      {
+        "title": "Parsing /proc/self/status fields in Python",
+        "language": "python",
+        "code": "def parse_proc_status(text: str) -> dict[str, str]:\n    out: dict[str, str] = {}\n    for line in text.splitlines():\n        if ':' in line:\n            k, v = line.split(':', 1)\n            out[k.strip()] = v.strip()\n    return out\n\nsample = 'Name:\\tbash\\nPid:\\t398\\nUid:\\t1000\\t1000\\t1000\\t1000'\nprint(parse_proc_status(sample))",
+        "caption": "Reading structured key-value lines exposed by procfs."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "uname -a",
+        "summary": "Print the running Linux kernel name, hostname, kernel release, and architecture.",
+        "parts": [
+          {
+            "token": "uname",
+            "meaning": "Query system/kernel identification via the uname(2) syscall"
+          },
+          {
+            "token": "-a",
+            "meaning": "Print all fields (kernel, nodename, release, version, machine)"
+          }
+        ],
+        "sampleOutput": "Linux avatar 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026 x86_64 GNU/Linux"
+      },
+      {
+        "command": "stat -fc %T /sys/fs/cgroup",
+        "summary": "Verify whether the system uses unified cgroups v2 (cgroup2fs).",
+        "parts": [
+          {
+            "token": "stat",
+            "meaning": "Display file or filesystem status"
+          },
+          {
+            "token": "-f",
+            "meaning": "Inspect filesystem status instead of file status"
+          },
+          {
+            "token": "-c %T",
+            "meaning": "Format output as filesystem type name"
+          },
+          {
+            "token": "/sys/fs/cgroup",
+            "meaning": "Mount point for Linux control groups"
+          }
+        ],
+        "sampleOutput": "cgroup2fs"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Commands like bash, ls, and apt are part of the Linux kernel.",
+        "reality": "They are unprivileged userspace programs. Linux is the kernel; Ubuntu combines that kernel with GNU/Ubuntu userspace packages."
+      },
+      {
+        "myth": "Files in /proc are normal 0-byte disk files because ls -l shows size 0.",
+        "reality": "/proc is a virtual pseudo-filesystem; reading a /proc file triggers kernel code that formats live kernel state on demand."
+      },
+      {
+        "myth": "Windows version 10.0 in wsl --version or ProductName proves the host is Windows 10.",
+        "reality": "Windows 11 retains the 10.0 prefix and often legacy ProductName strings; inspect CurrentBuild (e.g., 26300) and DisplayVersion (e.g., 26H2)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Every userspace action crosses from unprivileged CPU mode into the kernel through a syscall, and virtual filesystems turn kernel structures into readable paths.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Userspace prepares a system call",
+        "detail": "A program such as cat or python3 invokes a syscall—commonly via a glibc wrapper (for example, openat or read) or via another interface including direct syscall instructions.",
+        "memoryOrStateNote": "The syscall boundary sits between userspace and the kernel, not specifically between glibc and the kernel."
+      },
+      {
+        "step": 2,
+        "title": "CPU switches to kernel mode via syscall",
+        "detail": "The syscall instruction traps into the kernel, where the relevant subsystem validates arguments, object references, credentials, and permissions according to the requested operation.",
+        "memoryOrStateNote": "Validation is operation- and subsystem-specific, not a single universal step."
+      },
+      {
+        "step": 3,
+        "title": "Kernel VFS dispatches to procfs, sysfs, or disk driver",
+        "detail": "Reading /proc/self/cgroup invokes procfs kernel callbacks rather than disk I/O, formatting '0::/init.scope' dynamically.",
+        "memoryOrStateNote": "Virtual files do not consume disk blocks."
+      },
+      {
+        "step": 4,
+        "title": "Kernel returns result or -errno",
+        "detail": "Control returns to userspace with bytes read or an error code (e.g., EACCES, ENOENT)."
+      }
+    ],
+    "deepDiveNote": "On WSL2, multiple distributions share one Microsoft-compiled kernel inside the Hyper-V utility VM rather than running independent kernels. Linux namespaces isolate selected resources (such as PIDs and mount tables), which is not equivalent to separate VMs or complete security isolation. Because the kernel is Microsoft's rather than Ubuntu's stock 6.8 kernel, kernel-level features (such as AppArmor LSM parameters) can differ from bare-metal Ubuntu 24.04."
+  },
+  "assets": [
+    {
+      "id": "asset-lin01-arch",
+      "type": "diagram",
+      "title": "Linux Kernel, Userspace, and WSL2 Architecture",
+      "relativePath": "assets/diagrams/kernel-userspace-wsl2.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing unprivileged userspace calling syscalls (via glibc wrappers or direct syscall interfaces) into the privileged Linux kernel, alongside WSL2 utility VM namespaces sharing one Microsoft Linux kernel.",
+      "caption": "Userspace-to-kernel syscall boundary and WSL2 shared-kernel namespace model."
+    }
+  ],
+  "visualization": {
+    "id": "lin01-kernel-boundary-sim",
+    "title": "Kernel, Userspace, and WSL2 Boundary",
+    "description": "Visualizes how userspace tools cross the syscall ABI into kernel VFS (/proc, /sys) and how WSL2 isolates distros inside one utility VM.",
+    "whatYouAreSeeing": "Userspace programs cross the userspace-kernel syscall boundary (via glibc or direct syscall interfaces); /proc and /sys are dynamically generated virtual interfaces (distinct from tmpfs); WSL2 distros share one kernel with selected-resource namespaces."
+  },
+  "experiment": {
+    "title": "Inspecting Kernel, Userspace, and cgroups v2 Metadata",
+    "instructions": "[browser] Run the Python simulation to inspect how `/etc/os-release` and `/proc/self/status` distinguish userspace from kernel state (NOT accessing your OS). Then [local-wsl2] run the read-only `localGuide` commands in Ubuntu 24.04 WSL2 to inspect `/proc` and `/sys` directly.",
+    "runtime": "wsl-local",
+    "starterCode": "# Browser simulation (does not access your local OS)\nos_release = '''PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nVERSION_CODENAME=noble'''\nproc_status = '''Name:\tbash\nPid:\t398\nUid:\t1000\t1000\t1000\t1000\nCapEff:\t0000000000000000'''\nproc_cgroup = '0::/init.scope'\n\ndef summarize_env(os_txt, status_txt, cgroup_txt):\n    info = {}\n    for line in os_txt.splitlines():\n        if '=' in line:\n            k, v = line.split('=', 1)\n            info[k] = v.strip('\"')\n    for line in status_txt.splitlines():\n        if ':' in line:\n            k, v = line.split(':', 1)\n            info[k.strip()] = v.strip()\n    info['cgroup_v2'] = cgroup_txt.startswith('0::')\n    return info\n\nprint(summarize_env(os_release, proc_status, proc_cgroup))\n",
+    "suggestedTweaks": [
+      "Change proc_cgroup to a cgroups v1 line like '2:memory:/user.slice' and observe cgroup_v2 become False.",
+      "Add NSpid:\t398 to proc_status and inspect how namespace PIDs appear in /proc/self/status."
+    ],
+    "whyItHappens": "Distribution identity (/etc/os-release) belongs to userspace files, whereas /proc/self/status and /proc/self/cgroup are generated live by the kernel for the calling process.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (or any Ubuntu 24.04 terminal)",
+      "filename": "verify_kernel_userspace.sh",
+      "terminalCommands": [
+        "uname -a",
+        "cat /etc/os-release",
+        "stat -fc %T /sys/fs/cgroup; cat /proc/self/cgroup",
+        "head -n 8 /proc/meminfo; ls /sys/block; lsmod | head -n 5"
+      ],
+      "comparisonNote": "The browser Pyodide snippet simulates parsing captured outputs; running the terminalCommands in WSL2 Ubuntu 24.04 queries your live kernel directly."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin01-p1",
+      "kind": "mcq",
+      "title": "Kernel vs. Userspace Responsibility",
+      "prompt": "Which component is part of the Linux kernel rather than userspace?",
+      "options": [
+        "GNU Bash shell expansion",
+        "Virtual File System (VFS) syscall dispatch for /proc",
+        "The apt package dependency resolver",
+        "The systemd-journald CLI tool journalctl"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Ask which component runs in privileged CPU mode and implements syscalls.",
+        "Shells, package managers, and CLI tools are userspace executables."
+      ],
+      "explanation": "VFS and /proc callbacks execute inside the privileged kernel; bash, apt, and journalctl are unprivileged userspace programs.",
+      "objectiveIds": [
+        "lin01-obj-1"
+      ]
+    },
+    {
+      "id": "lin01-p2",
+      "kind": "predict-output",
+      "title": "Interpreting /proc/self/cgroup",
+      "prompt": "If `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs` and `/proc/self/cgroup` contains `0::/init.scope`, what does that tell you?",
+      "options": [
+        "The system is running legacy cgroups v1 with separate per-controller hierarchies",
+        "The system is running unified cgroups v2 and the current process is in /init.scope",
+        "The cgroup filesystem is unmounted",
+        "The process is running inside WSL1 syscall translation"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Notice the single hierarchy ID '0::' and filesystem type 'cgroup2fs'.",
+        "cgroups v2 uses one unified hierarchy prefixed with 0::."
+      ],
+      "explanation": "Unified cgroups v2 mounts cgroup2fs at /sys/fs/cgroup and formats /proc/<pid>/cgroup entries with hierarchy ID 0::.",
+      "objectiveIds": [
+        "lin01-obj-2"
+      ]
+    },
+    {
+      "id": "lin01-p3",
+      "kind": "debugging",
+      "title": "WSL2 Kernel vs. Ubuntu Release Mismatch",
+      "prompt": "A teammate sees `6.18.33.2-microsoft-standard-WSL2` from `uname -a` inside Ubuntu 24.04.5 LTS and worries their Ubuntu installation is corrupted because Ubuntu 24.04 GA ships kernel 6.8. What is the accurate diagnosis?",
+      "options": [
+        "Ubuntu 24.04 failed to upgrade its kernel package; run apt-get install linux-image-generic",
+        "WSL2 runs a Microsoft-compiled Linux kernel in its utility VM shared across distros, while /etc/os-release reflects Ubuntu userspace",
+        "WSL1 is active and faking the kernel version string",
+        "uname -a reads /etc/os-release instead of the kernel"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember how WSL2 delivers its Linux kernel.",
+        "WSL2 distros share Microsoft's utility VM kernel rather than booting Ubuntu's bare-metal kernel."
+      ],
+      "explanation": "WSL2 uses Microsoft's utility VM kernel for all distros; Ubuntu userspace packages remain Ubuntu 24.04.5 LTS.",
+      "objectiveIds": [
+        "lin01-obj-3"
+      ]
+    },
+    {
+      "id": "lin01-p4",
+      "kind": "debugging",
+      "title": "Investigating /proc/modules and /sys/block on WSL2",
+      "prompt": "You run `lsmod` inside WSL2 Ubuntu 24.04 and see very few (or zero) loaded modules compared to a bare-metal Ubuntu laptop, even though disk and networking work normally. Why?",
+      "options": [
+        "The kernel failed to boot and fell back to userspace drivers",
+        "WSL2's custom kernel compiles core virtualized drivers directly into the kernel image rather than loading them dynamically as `.ko` modules",
+        "`/proc/modules` is only populated when `sudo` is used",
+        "Userspace `bash` handles block device I/O in WSL2"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Compare modular bare-metal distro kernels with WSL2's built-in utility-VM kernel configuration."
+      ],
+      "explanation": "Drivers compiled directly into the kernel (`=y`) provide full hardware/virtual-device support without appearing as loadable modules in `lsmod` / `/proc/modules`.",
+      "objectiveIds": [
+        "lin01-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ls -l /proc/self/status` shows size `0`, leading you to think the file is empty.",
+      "cause": "`/proc` is a virtual pseudo-filesystem; kernel-generated files report size 0 in directory metadata.",
+      "fix": "Read the file directly with `cat /proc/self/status` or `head`—its contents are generated dynamically on `read(2)`."
+    },
+    {
+      "symptom": "A kernel feature or module expected on bare-metal Ubuntu 24.04 (e.g., AppArmor) is inactive in WSL2.",
+      "cause": "WSL2 runs Microsoft's custom kernel (`*-microsoft-standard-WSL2`) with its own kernel configuration.",
+      "fix": "Check `uname -r` and kernel parameters (such as `/sys/module/apparmor/parameters/enabled`) before assuming bare-metal kernel defaults."
+    },
+    {
+      "symptom": "A script infers Windows 10 from `10.0.26300.10253` or registry `ProductName`.",
+      "cause": "Microsoft retains the `10.0` version prefix and legacy `ProductName` registry strings on modern Windows 11 builds.",
+      "fix": "Check `CurrentBuild` (e.g., `26300`) and `DisplayVersion` (e.g., `26H2`) rather than relying on `10.0` or `ProductName`."
+    },
+    {
+      "symptom": "`lsmod` shows very few or zero loadable modules in WSL2 even though disk and network work.",
+      "cause": "Microsoft's custom WSL2 kernel compiles core virtualized drivers statically (`=y`) rather than as `.ko` modules.",
+      "fix": "Inspect `uname -r`, `/sys/block`, and `/proc/modules` before assuming a driver failed to load."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Distinguishing kernel state from userspace packaging prevents wasted hours debugging container limits, WSL2 vs. server discrepancies, and virtual filesystem behavior.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Verifying whether a production container's memory limit comes from cgroups v2 (`/sys/fs/cgroup`) rather than host RAM."
+      },
+      {
+        "role": "SRE / Platform Engineer",
+        "scenario": "Reading `/proc/<pid>/status` and `/proc/self/cgroup` during an incident when high-level dashboards are unavailable."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all conceptual questions and implement `classify_environment` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin01-q1",
+        "kind": "mcq",
+        "title": "Syscall Boundary",
+        "prompt": "Why does an unprivileged program cross the syscall boundary (via glibc or direct syscall interfaces) instead of reading disk sectors directly?",
+        "options": [
+          "Userspace lacks string parsing libraries",
+          "The CPU and kernel enforce privilege separation so only kernel mode can access hardware and VFS structures",
+          "Syscalls bypass file permissions",
+          "glibc runs inside kernel mode"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Consider CPU privilege rings and kernel access control."
+        ],
+        "explanation": "Userspace runs unprivileged; the syscall boundary between userspace and the kernel (accessed via glibc wrappers or direct syscall interfaces) is the controlled ABI into privileged kernel mode.",
+        "objectiveIds": [
+          "lin01-obj-1"
+        ]
+      },
+      {
+        "id": "lin01-q2",
+        "kind": "mcq",
+        "title": "Virtual Filesystems",
+        "prompt": "Which statement accurately describes `/sys` (`sysfs`) and `/proc`?",
+        "options": [
+          "They are conventional RAM filesystems identical to tmpfs",
+          "They are virtual filesystems whose entries and contents are dynamically generated by kernel code/subsystems, not ordinary disk-backed files",
+          "They are static configuration files written once at boot by systemd",
+          "They are hidden ext4 directories mounted at /usr/lib"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Distinguish dynamic kernel-generated virtual filesystems from disk-backed files and tmpfs."
+        ],
+        "explanation": "/proc and /sys expose kernel-managed information and interfaces dynamically via kernel callbacks; they are neither disk-backed files nor conventional tmpfs RAM storage.",
+        "objectiveIds": [
+          "lin01-obj-2"
+        ]
+      },
+      {
+        "id": "lin01-q3",
+        "kind": "mcq",
+        "title": "WSL2 vs. Separate VMs",
+        "prompt": "How does WSL2 run multiple Linux distributions (such as Ubuntu 24.04 and another distro) on Windows?",
+        "options": [
+          "Each distro boots its own independent Linux kernel in a separate VM",
+          "They share one Microsoft-compiled Linux kernel inside a utility VM, separated by selected-resource namespaces (not full VM isolation)",
+          "They translate Linux syscalls into Windows NT syscalls without a Linux kernel",
+          "They share the Windows NT kernel directly"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Distinguish shared-kernel namespace separation from independent VMs."
+        ],
+        "explanation": "WSL2 uses one shared Linux kernel in a utility VM; namespaces isolate selected resources per distro, which is not equivalent to separate VMs or complete security isolation.",
+        "objectiveIds": [
+          "lin01-obj-4"
+        ]
+      },
+      {
+        "id": "lin01-q4",
+        "kind": "debugging",
+        "title": "Namespace Isolation vs. Full VM Boundary",
+        "prompt": "Two WSL2 distributions (`Ubuntu-24.04` and `Debian`) run concurrently on the same Windows host. If a kernel panic or kernel-level `sysctl` bug occurs in the WSL2 utility VM, why can both distributions be affected?",
+        "options": [
+          "Because both distributions share the same Linux kernel inside one Hyper-V utility VM, separated by namespaces rather than separate kernels",
+          "Because `Ubuntu-24.04` mounts `Debian`'s `/` as `/etc`",
+          "Because WSL2 uses WSL1 syscall translation",
+          "Because `/proc` is stored on `/mnt/c`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Recall how many Linux kernels run inside the WSL2 utility VM."
+        ],
+        "explanation": "All WSL2 distributions share one Linux kernel in the utility VM; namespaces isolate selected resources, not the kernel itself.",
+        "objectiveIds": [
+          "lin01-obj-4"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin01-mastery",
+      "kind": "code-challenge",
+      "title": "Kernel & Userspace Identity Classifier",
+      "prompt": "Implement `classify_environment(uname_r, os_release_text, cgroup_text)` returning a dict with keys `kernel_release`, `distro_name`, `is_wsl2` (bool: `'WSL2'` in `uname_r`), and `cgroup_v2` (bool: `cgroup_text.strip().startswith('0::')`).",
+      "starterCode": "def classify_environment(uname_r: str, os_release_text: str, cgroup_text: str) -> dict:\n    # Parse NAME=\"...\" from os_release_text and classify WSL2 + cgroups v2\n    pass\n",
+      "solutionCode": "def classify_environment(uname_r: str, os_release_text: str, cgroup_text: str) -> dict:\n    distro_name = ''\n    for line in os_release_text.splitlines():\n        if line.startswith('NAME='):\n            distro_name = line.split('=', 1)[1].strip().strip('\"')\n            break\n    return {\n        'kernel_release': uname_r.strip(),\n        'distro_name': distro_name,\n        'is_wsl2': 'WSL2' in uname_r,\n        'cgroup_v2': cgroup_text.strip().startswith('0::'),\n    }\n",
+      "pythonTestHarness": "res1 = classify_environment('6.18.33.2-microsoft-standard-WSL2', 'NAME=\"Ubuntu\"\\nVERSION_ID=\"24.04\"', '0::/init.scope\\n')\nassert res1 == {'kernel_release': '6.18.33.2-microsoft-standard-WSL2', 'distro_name': 'Ubuntu', 'is_wsl2': True, 'cgroup_v2': True}\nres2 = classify_environment('6.8.0-45-generic', 'NAME=\"Ubuntu\"\\n', '2:memory:/user.slice\\n')\nassert res2 == {'kernel_release': '6.8.0-45-generic', 'distro_name': 'Ubuntu', 'is_wsl2': False, 'cgroup_v2': False}\n",
+      "hints": [
+        "Split `os_release_text` by lines and look for the `NAME=` prefix.",
+        "Strip surrounding double quotes from the `NAME=` value.",
+        "Check `'WSL2' in uname_r` and `cgroup_text.strip().startswith('0::')`."
+      ],
+      "explanation": "Separating kernel release (`uname -r`), userspace distro (`NAME=` in `/etc/os-release`), and cgroup hierarchy (`0::` for v2) mirrors how engineers classify a Linux host before debugging.",
+      "objectiveIds": [
+        "lin01-obj-3",
+        "lin01-obj-4"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

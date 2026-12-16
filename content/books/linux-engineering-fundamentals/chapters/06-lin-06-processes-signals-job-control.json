@@ -1,0 +1,631 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-06-processes-signals-job-control",
+  "slug": "processes-signals-and-job-control",
+  "bookId": "linux",
+  "moduleId": "lin-m2-streams-security-processes",
+  "moduleTitle": "Streams, Security & Process Control",
+  "order": 6,
+  "week": 3,
+  "title": "Processes, Signals, Process Groups, and Job Control",
+  "shortDescription": "Build a durable mental model of fork/execve/wait, Linux process states, /proc inspection, signal dispositions and async-signal safety, process groups/sessions, and interactive PTY job control.",
+  "estimatedMinutes": 160,
+  "prerequisites": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-04-streams-redirection-pipelines"
+  ],
+  "prerequisiteConcepts": [
+    "Userspace-kernel syscall boundary",
+    "Pipelines and subshells"
+  ],
+  "relatedChapters": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-04-streams-redirection-pipelines"
+  ],
+  "keywords": [
+    "fork",
+    "execve",
+    "wait",
+    "copy-on-write",
+    "process state",
+    "zombie",
+    "orphan",
+    "signal",
+    "SIGTERM",
+    "SIGKILL",
+    "SIGTSTP",
+    "SIGTTIN",
+    "PGID",
+    "SID",
+    "TPGID",
+    "job control"
+  ],
+  "commands": [
+    "ps -eo pid,ppid,pgid,sid,tpgid,stat,comm",
+    "kill",
+    "jobs -l",
+    "bg",
+    "fg"
+  ],
+  "objectives": [
+    "Trace fork(2), execve(2), wait(2), process states (R, S, D, T, Z), and zombies vs. orphans.",
+    "Contrast SIGTERM (graceful, trappable) with SIGKILL (uncatchable) and async-signal safety.",
+    "Use PGIDs, TPGID, and PTY job control (Ctrl+Z, jobs -l, bg, fg, SIGTTIN) to control foreground and background jobs."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin06-obj-1",
+      "statement": "Trace fork(2), execve(2), wait(2), process states (R, S, D, T, Z), and zombies vs. orphans.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin06-p1",
+        "lin06-p4",
+        "lin06-q1",
+        "lin06-q4",
+        "lin06-mastery"
+      ]
+    },
+    {
+      "id": "lin06-obj-2",
+      "statement": "Contrast SIGTERM (graceful, trappable) with SIGKILL (uncatchable) and async-signal safety.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin06-p2",
+        "lin06-p5",
+        "lin06-q2",
+        "lin06-q5"
+      ]
+    },
+    {
+      "id": "lin06-obj-3",
+      "statement": "Use PGIDs, TPGID, and PTY job control (Ctrl+Z, jobs -l, bg, fg, SIGTTIN) to control foreground and background jobs.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin06-p3",
+        "lin06-q3",
+        "lin06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-06-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-06-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-06-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-06-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "When you type `ls > out.txt` in Bash, the shell does not magically ask the kernel to 'run ls with a file'. Instead, POSIX splits launching a program into two distinct system calls: `fork(2)` creates a new child process (duplicating the parent's address space, credentials, and open file descriptors), and `execve(2)` replaces the child's memory image with `/usr/bin/ls`. Separating `fork` from `execve` is what makes Unix redirection and pipelines possible: between `fork` and `execve`, the child shell runs `open`/`dup2` to wire stdout to `out.txt` without altering the parent shell's descriptors. On Linux, `fork(2)` does not eagerly copy every memory page immediately—it uses **copy-on-write (COW)** so parent and child share read-only pages until one writes, which is a Linux/modern-UNIX implementation optimization rather than a POSIX mandate.",
+      "Once running, a process transitions through well-defined kernel states visible in `ps` (`STAT`) and `/proc/<pid>/stat`: **`R`** (running or runnable on a CPU runqueue), **`S`** (interruptible sleep, waiting for an event such as a timer, pipe, or socket and responsive to signals), **`D`** (uninterruptible sleep, typically waiting on low-level disk/NFS I/O where even `SIGKILL` waits until the kernel I/O call returns), **`T`** (stopped by `SIGSTOP`, `SIGTSTP`, or `SIGTTIN`), and **`Z`** (zombie). When a child exits, the kernel frees its memory and open files immediately, but retains its PID slot and exit status (`Z`) until the parent calls `wait(2)` or `waitpid(2)` to reap it. If the parent exits *before* the child, the child is an **orphan**—it keeps running and is reparented to PID 1 (or a designated subreaper) so PID 1 will eventually reap it.",
+      "Signals (`signal(7)`) are asynchronous software notifications delivered to a process or process group. A common beginner misconception is that `kill` always kills a process. In reality, `kill` simply sends a signal (defaulting to `SIGTERM`, signal 15). Every signal has a **default disposition** (terminate, terminate with core dump, ignore, or stop). Most signals—including `SIGTERM` (15), `SIGINT` (2), `SIGQUIT` (3), and `SIGHUP` (1)—are **catchable**: a program can install a handler (or Bash `trap`) to flush logs, drain connections, or reload configuration. By contrast, `SIGKILL` (9) and `SIGSTOP` (19) are **uncatchable**: they cannot be caught, blocked, or ignored. In C/systems code, handlers must only call async-signal-safe functions (`signal-safety(7)`) such as `write(2)` or `_exit(2)`—never `malloc` or `printf`—because a signal can interrupt the process mid-lock.",
+      "To prevent background commands from fighting over your keyboard, the kernel groups processes into **sessions (`SID`)** and **process groups (`PGID`)**. A login shell typically starts a new session (`SID == PID`) attached to a controlling terminal (such as `/dev/pts/2`). Each command or pipeline launched by Bash gets its own job `PGID`, while the terminal tracks exactly one **foreground process group (`TPGID`)**. Keyboard-generated signals—`Ctrl+C` (`SIGINT`), `Ctrl+Z` (`SIGTSTP`), and `Ctrl+\\` (`SIGQUIT`)—are delivered to every process in `TPGID`, not to background jobs.",
+      "Interactive job control (`jobs -l`, `bg %n`, `fg %n`) shifts a job's `PGID` into or out of the terminal's `TPGID`. If you run `sleep 60` in the foreground and press `Ctrl+Z`, the terminal sends `SIGTSTP`, moving it to state `T` (`Stopped`) and returning `TPGID` to your shell. Running `bg %1` sends `SIGCONT` while keeping `PGID != TPGID`. However, if a background job (`PGID != TPGID`) tries to *read* from the controlling terminal (for example `cat &`), the kernel sends `SIGTTIN` and stops the job (`Stopped (tty input)`) until you bring it forward with `fg %1` or terminate it."
+    ],
+    "whyItExists": "Separating process creation (`fork`), image replacement (`execve`), reaping (`wait`), signal dispositions, and terminal process groups lets shells compose pipelines safely, let services shut down cleanly, and let engineers multiplex interactive jobs on one terminal.",
+    "problemItSolves": "Prevents engineers from firing `kill -9` at zombies (which are already dead) or databases (risking corruption), explains why `D`-state I/O hangs ignore signals, and clarifies why background interactive tools freeze with `Stopped (tty input)`.",
+    "definitions": [
+      {
+        "term": "fork(2), execve(2), and wait(2)",
+        "definition": "fork(2) creates a child process; execve(2) replaces the child's program image while keeping open FDs; wait(2) collects the child's exit status and removes its zombie entry."
+      },
+      {
+        "term": "Process States (R, S, D, T, Z)",
+        "definition": "R = running/runnable; S = interruptible sleep; D = uninterruptible sleep (ignores signals until I/O completes); T = stopped; Z = zombie (exited, awaiting wait)."
+      },
+      {
+        "term": "Zombie (Z) vs. Orphan Process",
+        "definition": "A zombie has exited and holds only a process table slot awaiting parent wait(2); an orphan is a live child whose parent exited and is reparented to PID 1 (or a subreaper)."
+      },
+      {
+        "term": "SIGTERM (15) vs. SIGKILL (9) & signal-safety(7)",
+        "definition": "SIGTERM is a catchable termination request allowing cleanup; SIGKILL cannot be caught or ignored. C signal handlers must only call async-signal-safe functions."
+      },
+      {
+        "term": "PID, PPID, PGID, SID, and TPGID",
+        "definition": "PID is process ID; PPID is parent PID; PGID groups a pipeline/job; SID groups jobs sharing a controlling terminal; TPGID is the terminal's foreground PGID."
+      }
+    ],
+    "realWorldExamples": [
+      "In a genuine interactive Linux PTY session (`/dev/pts/2`, Bash 5.2.21 with `flags=himBHs`), pressing `Ctrl+Z` during `sleep 60` suspended it (`[1]+ Stopped sleep 60`, `STAT=T`, `PGID=426`, `TPGID=427`); `bg %1` resumed it in the background; `fg %1` + `Ctrl+C` terminated it; and `cat &` immediately paused with `[1]+ Stopped (tty input) cat` due to `SIGTTIN`.",
+      "Running `ps -eo pid,ppid,pgid,sid,tpgid,stat,comm` on Ubuntu 24.04.5 WSL2 reveals `systemd` at `PID=1 PPID=0 PGID=1 SID=1 STAT=Ss`, the interactive shell as session leader (`Ss`), and the `ps` command itself marked `+` (`R+`) because its `PGID` equals `TPGID`."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Observing a safe disposable zombie before parent wait()",
+        "language": "bash",
+        "code": "# Initial condition: parent Python process forks a child that exits immediately while parent sleeps 15s before wait()\npython3 -c 'import os, time; pid=os.fork(); os._exit(0) if pid==0 else (time.sleep(15), os.waitpid(pid, 0))' &\nPARENT=$!\nsleep 1\nps -o pid,ppid,stat,comm --ppid \"$PARENT\" -p \"$PARENT\"\nwait \"$PARENT\" 2>/dev/null || true",
+        "caption": "During the 15s window before os.waitpid(), the child shows STAT=Z (<defunct>). Sending kill -9 to the child PID has no effect; once the parent calls waitpid() (or exits), the Z entry disappears."
+      },
+      {
+        "title": "2. SIGTERM cleanup trap vs. uncatchable SIGKILL",
+        "language": "bash",
+        "code": "# Graceful SIGTERM: trap executes cleanup before exiting 0\nbash -c 'trap \"echo caught_TERM_cleaning_up; exit 0\" TERM; kill -TERM $$; sleep 1'\n# Forced SIGKILL: trap never runs; shell reports Killed (exit status 137 = 128 + 9)\nbash -c 'trap \"echo never_prints\" TERM; kill -KILL $$; sleep 1'; echo \"rc=$?\"",
+        "caption": "SIGTERM lets the application run its handler and exit cleanly; SIGKILL bypasses all user handlers (exit status 128+9=137)."
+      },
+      {
+        "title": "3. Pause/resume with SIGSTOP/SIGCONT (non-destructive inspection)",
+        "language": "bash",
+        "code": "sleep 30 &\nJPID=$!\nkill -STOP \"$JPID\"; ps -o pid,stat,comm -p \"$JPID\"   # STAT=T (Stopped)\nkill -CONT \"$JPID\"; ps -o pid,stat,comm -p \"$JPID\"   # STAT=S (Sleeping)\nkill -TERM \"$JPID\"; wait \"$JPID\" 2>/dev/null || true",
+        "caption": "Demonstrates that kill(1) delivers arbitrary signals (pause/resume), not only termination."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ps -eo pid,ppid,pgid,sid,tpgid,stat,comm",
+        "summary": "Inspect process hierarchy, process groups, sessions, terminal foreground PGID, and state flags.",
+        "parts": [
+          {
+            "token": "-e",
+            "meaning": "Select all processes on the system"
+          },
+          {
+            "token": "-o pid,ppid,pgid,sid,tpgid,stat,comm",
+            "meaning": "Show IDs, terminal foreground PGID, state (`R`/`S`/`D`/`T`/`Z`/`+`/`s`), and command name"
+          }
+        ],
+        "sampleOutput": "    PID    PPID    PGID     SID   TPGID STAT COMMAND\n      1       0       1       1      -1 Ss   systemd\n    424     423     424     424     430 Ss   bash\n    430     424     430     424     430 R+   ps"
+      },
+      {
+        "command": "jobs -l; bg %1; fg %1",
+        "summary": "List shell jobs with PIDs, resume a stopped job in the background, or move it back to foreground TPGID.",
+        "parts": [
+          {
+            "token": "jobs -l",
+            "meaning": "Show job number, state (Running/Stopped), PID, and command"
+          },
+          {
+            "token": "bg %1",
+            "meaning": "Send SIGCONT to job 1 while keeping PGID != TPGID"
+          },
+          {
+            "token": "fg %1",
+            "meaning": "Set TPGID to job 1's PGID and send SIGCONT if stopped"
+          }
+        ],
+        "sampleOutput": "[1]+   426 Stopped                 sleep 60\n[1]+ sleep 60 &"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`kill -9` kills zombie (`Z`) processes.",
+        "reality": "A zombie has already terminated; signals have no effect on it. Only the parent calling `wait(2)` (or exiting so PID 1 reaps it) removes the zombie entry."
+      },
+      {
+        "myth": "`kill` only terminates processes.",
+        "reality": "`kill` sends any signal (defaulting to `SIGTERM`); it can pause (`SIGSTOP`), resume (`SIGCONT`), or trigger config reloads (`SIGHUP`)."
+      },
+      {
+        "myth": "`fork(2)` always copies all parent memory pages immediately.",
+        "reality": "POSIX specifies `fork()` semantics, while Linux implements copy-on-write (COW) page sharing until either process modifies a page."
+      },
+      {
+        "myth": "Every process stuck in `ps` can be terminated immediately with `kill -9`.",
+        "reality": "Processes in uninterruptible sleep (`D`, usually kernel disk/NFS I/O) defer signal delivery until the blocking kernel call returns, and `Z` zombies are already dead."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Linux schedules tasks across states (`R`, `S`, `D`, `T`, `Z`), delivers pending signals on kernel-to-user transitions, and routes TTY signals/reads by comparing `PGID` to `TPGID`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "fork(2) with Linux COW and execve(2)",
+        "detail": "`fork(2)` allocates a new task sharing parent memory pages copy-on-write on Linux and duplicating open FD references; `execve(2)` replaces the address space with the target binary while preserving FDs (unless `FD_CLOEXEC` is set)."
+      },
+      {
+        "step": 2,
+        "title": "Exit, zombie slot (Z), and wait(2) reaping",
+        "detail": "When a child exits, memory and FDs are freed immediately, leaving only the `task_struct` PID and exit status (`Z`) until the parent calls `wait(2)` (or exits, reparenting the orphan to PID 1)."
+      },
+      {
+        "step": 3,
+        "title": "Signal delivery and signal-safety(7)",
+        "detail": "Catchable signals (`SIGTERM`, `SIGINT`, `SIGHUP`) invoke registered handlers (restricted in C to async-signal-safe calls); `SIGKILL`/`SIGSTOP` act in the kernel without invoking userspace handlers."
+      },
+      {
+        "step": 4,
+        "title": "Controlling TTY TPGID and SIGTTIN",
+        "detail": "The PTY line discipline delivers `Ctrl+C` (`SIGINT`) and `Ctrl+Z` (`SIGTSTP`) to `TPGID`. Background jobs (`PGID != TPGID`) attempting a TTY read receive `SIGTTIN` and enter `T` (`Stopped`)."
+      }
+    ],
+    "deepDiveNote": "Signal numbers for some signals (`SIGUSR1`, `SIGSTOP`) vary across Linux CPU architectures—always use symbolic names (`SIGTERM`, `SIGKILL`). You can also inspect raw process state and pending/caught signal masks in `/proc/<pid>/status` (`State:`, `Tgid:`, `PPid:`, `SigCgt:`)."
+  },
+  "assets": [
+    {
+      "id": "asset-lin06-lifecycle",
+      "type": "diagram",
+      "title": "Process Lifecycle, Signals, and PTY Job Control",
+      "relativePath": "assets/diagrams/process-lifecycle-pgid.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing fork/execve/wait process lifecycle including Zombie state Z, SIGTERM vs SIGKILL, and foreground (PGID == TPGID) vs background (SIGTTIN) PTY job control.",
+      "caption": "Process creation/reaping lifecycle and terminal foreground vs. background job control."
+    }
+  ],
+  "visualization": {
+    "id": "lin06-process-pgid-sim",
+    "title": "Process State & Job Control Simulator",
+    "description": "Simulates fork, exit -> Z, wait reaping, SIGTSTP/SIGCONT, and background SIGTTIN.",
+    "whatYouAreSeeing": "Zombies persist in state Z until reaped by wait(); foreground PGID matches TPGID while background reads trigger SIGTTIN."
+  },
+  "experiment": {
+    "title": "Process States, Disposable Zombie, SIGTERM vs. SIGKILL, and Interactive PTY Job Control",
+    "instructions": "[browser] Run the Python state-machine model below (conceptual simulation—NOT real kernel processes). Then [local-wsl2] open a genuine interactive Ubuntu 24.04 WSL2 terminal (with a real PTY) and run the 6-step disposable lab below, cleaning up every test process afterward.",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual state-machine model (NOT real kernel processes)\nprocs = {100: {'ppid': 1, 'pgid': 100, 'stat': 'Ss', 'comm': 'bash'}}\n\ndef spawn_child(pid, ppid, pgid, comm):\n    procs[pid] = {'ppid': ppid, 'pgid': pgid, 'stat': 'S', 'comm': comm}\n\ndef exit_proc(pid):\n    procs[pid]['stat'] = 'Z'\n\ndef send_sigkill(pid):\n    if procs[pid]['stat'] == 'Z':\n        print(f'PID {pid} is already a zombie (Z); SIGKILL has no effect')\n    else:\n        procs[pid]['stat'] = 'Z'\n\ndef wait_reap(pid):\n    if procs[pid]['stat'] == 'Z':\n        del procs[pid]\n        print(f'Parent reaped PID {pid}')\n\nspawn_child(105, 100, 105, 'worker')\nexit_proc(105)\nsend_sigkill(105)\nwait_reap(105)\n",
+    "suggestedTweaks": [
+      "Add a `tpgid = 100` check: if a background child (`pgid != tpgid`) tries to read TTY, transition its `stat` to `'T'` (Stopped via `SIGTTIN`).",
+      "Simulate an orphan by deleting parent PID `100` while child `105` is still `'S'` and reparenting `ppid` to `1`."
+    ],
+    "whyItHappens": "Because zombies have already exited, `SIGKILL` cannot terminate them again; only `wait(2)` removes the process table slot.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Genuine interactive Ubuntu 24.04 WSL2 terminal (PTY required for Ctrl+Z)",
+      "filename": "verify_processes_jobctl.sh",
+      "terminalCommands": [
+        "# 1. Inspect parent-child hierarchy, PGID, SID, TPGID, and STAT (read-only):",
+        "ps -eo pid,ppid,pgid,sid,tpgid,stat,comm | head -n 15",
+        "# 2. Predict before running: SIGTERM runs trap; SIGKILL skips trap (exit 137):",
+        "bash -c 'trap \"echo caught_TERM; exit 0\" TERM; kill -TERM $$; sleep 1'",
+        "bash -c 'trap \"echo never_prints\" TERM; kill -KILL $$; sleep 1'; echo \"sigkill_rc=$?\"",
+        "# 3. Disposable zombie demo (reaped automatically after 5s):",
+        "python3 -c 'import os, time; p=os.fork(); os._exit(0) if p==0 else (time.sleep(5), os.waitpid(p,0))' & ZP=$!; sleep 1; ps -o pid,ppid,stat,comm --ppid \"$ZP\" -p \"$ZP\"; wait \"$ZP\" 2>/dev/null",
+        "# 4. Interactive PTY job control (run directly in terminal): sleep 60, press Ctrl+Z, then:",
+        "jobs -l; ps -o pid,ppid,pgid,tpgid,stat,comm; bg %1; jobs -l; fg %1   # then press Ctrl+C",
+        "# 5. Background TTY read (SIGTTIN) and clean up:",
+        "cat &   # observe Stopped (tty input), then clean up: kill %1; wait 2>/dev/null"
+      ],
+      "comparisonNote": "The browser Python code models state transitions; genuine Ctrl+Z (SIGTSTP) and SIGTTIN require a real interactive PTY in WSL2 Ubuntu 24.04 (we verified SIGTTIN experimentally; SIGTTOU was not tested)."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin06-p1",
+      "kind": "ordering",
+      "title": "Order the POSIX Process Creation & Reaping Sequence",
+      "prompt": "Order the lifecycle steps from launching a new program in a shell to cleaning up its process table entry.",
+      "orderingItems": [
+        {
+          "id": "p1",
+          "text": "Shell calls fork(2) to create a child process"
+        },
+        {
+          "id": "p2",
+          "text": "Child calls execve(2) to replace its image with the target program"
+        },
+        {
+          "id": "p3",
+          "text": "Child finishes and exits, entering zombie (Z) state"
+        },
+        {
+          "id": "p4",
+          "text": "Parent calls wait(2) to collect exit status and reap the zombie"
+        }
+      ],
+      "correctOrder": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "hints": [
+        "First duplicate the process, then replace the image, then exit, then reap."
+      ],
+      "explanation": "POSIX splits creation (`fork`), execution (`execve`), termination (`exit` -> `Z`), and reaping (`wait`).",
+      "objectiveIds": [
+        "lin06-obj-1"
+      ]
+    },
+    {
+      "id": "lin06-p2",
+      "kind": "predict-output",
+      "title": "SIGTERM Trap vs. SIGKILL",
+      "prompt": "A script registers `trap 'echo cleanup; exit 0' TERM`. What happens if another process sends `SIGTERM` vs. `SIGKILL`?",
+      "options": [
+        "Both run the cleanup trap",
+        "SIGTERM prints 'cleanup' and exits 0; SIGKILL terminates immediately without running the trap",
+        "SIGKILL prints 'cleanup'; SIGTERM is ignored",
+        "Both are ignored by Bash"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Which signal cannot be caught or blocked?"
+      ],
+      "explanation": "`SIGTERM` invokes the registered trap for graceful cleanup; `SIGKILL` cannot be caught and terminates immediately.",
+      "objectiveIds": [
+        "lin06-obj-2"
+      ]
+    },
+    {
+      "id": "lin06-p3",
+      "kind": "debugging",
+      "title": "Background Job Stops With 'Stopped (tty input)'",
+      "prompt": "You launch `cat &` in an interactive Bash terminal and `jobs -l` reports `Stopped (tty input)`. What happened and how do you interact with it?",
+      "options": [
+        "cat crashed with a segmentation fault",
+        "cat's PGID differs from the terminal's foreground TPGID, so the kernel sent SIGTTIN when cat tried to read stdin; use `fg` to give it the terminal or `kill %1` to stop it",
+        "cat ran out of memory",
+        "Bash paused cat because it lacked executable permission"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall which process group is allowed to read from the controlling terminal."
+      ],
+      "explanation": "Background jobs (`PGID != TPGID`) receive `SIGTTIN` when reading from the controlling terminal, suspending them (`T`) until brought to the foreground (`fg`) or terminated.",
+      "objectiveIds": [
+        "lin06-obj-3"
+      ]
+    },
+    {
+      "id": "lin06-p4",
+      "kind": "predict-output",
+      "title": "Interpreting ps STAT Flags (D, T, Z, +)",
+      "prompt": "In `ps -eo pid,pgid,tpgid,stat,comm`, a process shows `STAT=D`. You run `sudo kill -9 <pid>`, yet `ps` still shows it in `D` 3 seconds later. Why?",
+      "options": [
+        "The process trapped SIGKILL",
+        "D is uninterruptible sleep (waiting on kernel I/O); signal delivery waits until the blocking kernel call returns",
+        "D means foreground debug mode",
+        "kill -9 only works on root processes"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Contrast `S` (interruptible sleep) with `D` (uninterruptible sleep)."
+      ],
+      "explanation": "Processes in `D` state are blocked inside an uninterruptible kernel I/O call; even `SIGKILL` remains pending until that kernel operation completes or times out.",
+      "objectiveIds": [
+        "lin06-obj-1"
+      ]
+    },
+    {
+      "id": "lin06-p5",
+      "kind": "fill-code",
+      "title": "Graceful Shutdown Before Forceful Fallback",
+      "prompt": "Complete the safe shutdown snippet: send `SIGTERM` by symbolic name first, then wait for exit.",
+      "codeTemplate": "kill __BLANK_1__ \"$worker_pid\"\n__BLANK_2__ \"$worker_pid\" 2>/dev/null || true",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Graceful termination signal flag",
+          "acceptedAnswers": [
+            "-TERM",
+            "-s TERM",
+            "-SIGTERM"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Reap child exit status",
+          "acceptedAnswers": [
+            "wait"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use symbolic `-TERM` (portable across architectures) and `wait` to reap."
+      ],
+      "explanation": "Sending `-TERM` allows cleanup handlers to run, and `wait` reaps the child's exit status cleanly.",
+      "objectiveIds": [
+        "lin06-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ps` shows a `Z` (zombie) process that refuses to disappear after `kill -9 <pid>`.",
+      "cause": "Zombies are already dead; `SIGKILL` cannot kill them. Their parent has not called `wait(2)`.",
+      "fix": "Inspect `PPID` via `ps -o pid,ppid,stat,comm -p <pid>` and fix or restart the parent process (or let the parent exit so PID 1 reaps the orphaned zombie)."
+    },
+    {
+      "symptom": "A backgrounded command (`cmd &`) freezes silently until you check `jobs -l`.",
+      "cause": "It attempted to read from the terminal while `PGID != TPGID` and was suspended by `SIGTTIN` (`Stopped (tty input)`).",
+      "fix": "Redirect stdin (`cmd </dev/null &`) or bring it to the foreground with `fg`."
+    },
+    {
+      "symptom": "A hung process in `STAT=D` ignores both `SIGTERM` and `SIGKILL`.",
+      "cause": "Uninterruptible sleep (`D`) means the thread is waiting inside a kernel I/O path (e.g., failing disk or stalled network mount) where signals are deferred.",
+      "fix": "Investigate the underlying I/O or mount (`dmesg`, `df`, `findmnt`) instead of repeating `kill -9`."
+    },
+    {
+      "symptom": "Killing a database or worker with `kill -9` leaves stale lockfiles or partially flushed writes.",
+      "cause": "`SIGKILL` terminates immediately in the kernel, bypassing all `SIGTERM` cleanup handlers.",
+      "fix": "Always send `SIGTERM` first and allow a shutdown grace window before considering `SIGKILL`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Process lifecycle and signal semantics govern safe service shutdowns, container PID 1 zombie reaping, and interactive terminal session management.",
+    "useCases": [
+      {
+        "role": "SRE",
+        "scenario": "Sending `SIGTERM` first during rolling deployments so HTTP servers drain active requests before any `SIGKILL` timeout."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Ensuring a Python or shell entrypoint reaps child processes so long-running containers do not leak zombie PIDs."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `simulate_procs` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin06-q1",
+        "kind": "mcq",
+        "title": "Zombie vs. Orphan",
+        "prompt": "What is the key difference between a zombie process and an orphan process?",
+        "options": [
+          "A zombie is running without a parent; an orphan has exited",
+          "A zombie has exited and awaits parent wait(2); an orphan is still running after its parent exited and is reparented to PID 1 (or a subreaper)",
+          "Both require kill -9 to remove from the process table",
+          "A zombie is stopped by SIGTSTP (T); an orphan is blocked on disk I/O (D)"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check which one has exited vs. which one lost its parent."
+        ],
+        "explanation": "Zombies have exited and await reaping; orphans are live processes whose parent exited.",
+        "objectiveIds": [
+          "lin06-obj-1"
+        ]
+      },
+      {
+        "id": "lin06-q2",
+        "kind": "mcq",
+        "title": "Why Avoid Routine kill -9",
+        "prompt": "Why should `kill -9` (`SIGKILL`) NOT be your first choice to stop a database or web server?",
+        "options": [
+          "SIGKILL only works on zombies",
+          "SIGKILL cannot be caught, preventing the process from flushing buffers, closing sockets, or cleaning up lockfiles",
+          "SIGKILL sends SIGHUP instead",
+          "SIGKILL pauses the process like SIGSTOP"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast `SIGTERM` cleanup vs. immediate `SIGKILL` termination."
+        ],
+        "explanation": "Always try `SIGTERM` first so applications can perform graceful shutdown; reserve `SIGKILL` for unresponsive processes.",
+        "objectiveIds": [
+          "lin06-obj-2"
+        ]
+      },
+      {
+        "id": "lin06-q3",
+        "kind": "mcq",
+        "title": "Foreground Process Group (TPGID)",
+        "prompt": "When you press `Ctrl+C` in an interactive Bash PTY while running `sleep 60`, which processes receive `SIGINT`?",
+        "options": [
+          "Every process on the Linux machine",
+          "Processes in the controlling terminal's current foreground process group (TPGID)",
+          "Only PID 1",
+          "Only backgrounded jobs"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall how TTY line discipline routes keyboard-generated signals."
+        ],
+        "explanation": "The TTY driver sends `SIGINT` (and `SIGTSTP` on `Ctrl+Z`) to the terminal's foreground process group (`TPGID`).",
+        "objectiveIds": [
+          "lin06-obj-3"
+        ]
+      },
+      {
+        "id": "lin06-q4",
+        "kind": "debugging",
+        "title": "Why Redirections Happen Between fork() and execve()",
+        "prompt": "A student writes a mini-shell in C that calls `execve(\"/bin/ls\", ...)` directly inside the shell process without `fork(2)` first. They run `ls > out.txt` and notice `ls` prints, then the entire shell session exits immediately. Why?",
+        "options": [
+          "Because POSIX mandates copy-on-write page sharing before `execve(2)`",
+          "Because `execve(2)` replaced the shell's own process image with `/bin/ls` instead of replacing a forked child, so the shell ended when `ls` exited",
+          "Because `execve(2)` cannot inherit open file descriptors from a parent",
+          "Because `/bin/ls` sends `SIGKILL` to its parent shell on exit"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think about what would happen to your interactive shell if it called `execve` without `fork`."
+        ],
+        "explanation": "Calling `fork` creates a child where redirections and job PGIDs can be configured before `execve` replaces the child image, keeping the parent shell intact.",
+        "objectiveIds": [
+          "lin06-obj-1"
+        ]
+      },
+      {
+        "id": "lin06-q5",
+        "kind": "mcq",
+        "title": "Async-Signal Safety in Signal Handlers",
+        "prompt": "Why does `signal-safety(7)` forbid calling non-async-signal-safe functions like `malloc()` or `printf()` inside a C `SIGTERM` handler?",
+        "options": [
+          "Signals can interrupt the process mid-heap/stdio lock, risking deadlock or memory corruption",
+          "`printf()` blocks waiting for `SIGKILL` before flushing",
+          "POSIX forbids any `write(2)` system call inside signal handlers",
+          "Signal handlers run in a separate process without access to heap memory"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Consider what happens if `SIGTERM` arrives while the main thread already holds `malloc`'s lock."
+        ],
+        "explanation": "Because signals arrive asynchronously, re-entering locked library routines like `malloc` or `printf` can deadlock or corrupt internal state.",
+        "objectiveIds": [
+          "lin06-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin06-mastery",
+      "kind": "code-challenge",
+      "title": "Process Lifecycle, Signals & PTY Job Control Model",
+      "prompt": "Implement `simulate_procs(events)` tracking `{pid: {'ppid': int, 'pgid': int, 'stat': str}}` and `tpgid` (initially `1`, with PID `1` `{ppid: 0, pgid: 1, stat: 'Ss'}`). Support events: `('fork', pid, ppid, pgid)` -> stat `'S'`; `('ctrl_z',)` -> set stat `'T'` for all live processes (`pid != 1` and `stat != 'Z'`) whose `pgid == tpgid` and reset `tpgid = 1`; `('bg', pgid)` -> set stat `'S'` for stopped (`'T'`) processes in `pgid`; `('fg', pgid)` -> set `tpgid = pgid` and `'S'` for `'T'` processes in `pgid`; `('tty_read', pid)` -> if `pgid != tpgid` and `stat == 'S'`, set stat `'T'`; `('sigkill', pid)` -> if `stat != 'Z'`, set stat `'Z'`; `('wait', pid)` -> if `stat == 'Z'`, delete `pid`. Return `{pid: stat}` for remaining processes.",
+      "starterCode": "def simulate_procs(events: list[tuple]) -> dict[int, str]:\n    pass\n",
+      "solutionCode": "def simulate_procs(events: list[tuple]) -> dict[int, str]:\n    procs = {1: {'ppid': 0, 'pgid': 1, 'stat': 'Ss'}}\n    tpgid = 1\n    for ev in events:\n        kind = ev[0]\n        if kind == 'fork':\n            _, pid, ppid, pgid = ev\n            procs[pid] = {'ppid': ppid, 'pgid': pgid, 'stat': 'S'}\n        elif kind == 'ctrl_z':\n            for pid, p in procs.items():\n                if pid != 1 and p['pgid'] == tpgid and p['stat'] != 'Z':\n                    p['stat'] = 'T'\n            tpgid = 1\n        elif kind == 'bg':\n            _, pgid = ev\n            for p in procs.values():\n                if p['pgid'] == pgid and p['stat'] == 'T':\n                    p['stat'] = 'S'\n        elif kind == 'fg':\n            _, pgid = ev\n            tpgid = pgid\n            for p in procs.values():\n                if p['pgid'] == pgid and p['stat'] == 'T':\n                    p['stat'] = 'S'\n        elif kind == 'tty_read':\n            _, pid = ev\n            if pid in procs and procs[pid]['pgid'] != tpgid and procs[pid]['stat'] == 'S':\n                procs[pid]['stat'] = 'T'\n        elif kind == 'sigkill':\n            _, pid = ev\n            if pid in procs and procs[pid]['stat'] != 'Z':\n                procs[pid]['stat'] = 'Z'\n        elif kind == 'wait':\n            _, pid = ev\n            if pid in procs and procs[pid]['stat'] == 'Z':\n                del procs[pid]\n    return {pid: p['stat'] for pid, p in procs.items()}\n",
+      "pythonTestHarness": "assert simulate_procs([('fork', 10, 1, 10), ('fg', 10), ('ctrl_z',)]) == {1: 'Ss', 10: 'T'}\nassert simulate_procs([('ctrl_z',)]) == {1: 'Ss'}\nassert simulate_procs([('fork', 10, 1, 10), ('fg', 10), ('ctrl_z',), ('bg', 10)]) == {1: 'Ss', 10: 'S'}\nassert simulate_procs([('fork', 20, 1, 20), ('tty_read', 20)]) == {1: 'Ss', 20: 'T'}\nassert simulate_procs([('fork', 30, 1, 30), ('sigkill', 30), ('sigkill', 30)]) == {1: 'Ss', 30: 'Z'}\nassert simulate_procs([('fork', 30, 1, 30), ('sigkill', 30), ('wait', 30)]) == {1: 'Ss'}\n",
+      "hints": [
+        "Track `tpgid` alongside `procs`.",
+        "`ctrl_z` stops live processes in `tpgid` and returns foreground control (`tpgid = 1`).",
+        "`sigkill` transitions live processes to `'Z'`, and only `wait` removes `'Z'` entries."
+      ],
+      "explanation": "This state machine captures foreground TPGID signals (`Ctrl+Z`), `bg`/`fg`, background `SIGTTIN` (`tty_read`), and why zombies (`Z`) require `wait` rather than `SIGKILL`.",
+      "objectiveIds": [
+        "lin06-obj-1",
+        "lin06-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

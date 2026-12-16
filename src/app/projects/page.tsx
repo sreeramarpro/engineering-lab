@@ -1,26 +1,80 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Download, FolderKanban, Library, Loader2, Terminal } from 'lucide-react';
+import { CheckCircle2, Download, FolderKanban, History, Library, Loader2, Terminal } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
 import { CodeLab } from '@/components/lab/CodeLab';
+import { ProjectZipWorkflow } from '@/components/projects/ProjectZipWorkflow';
+import { BUILTIN_PROJECTS_RAW } from '../../../content/generated/projects';
 import { useLearningTimeSession } from '@/lib/learning-time/useLearningTimeSession';
+import { buildCapstoneTargetKey, buildCapstoneWorkspaceId } from '@/lib/workspace/workspaceStore';
+
+function getMilestoneStorageKey(bookId: string, milestoneId: string): string {
+  return bookId === 'python' ? milestoneId : `${bookId}:${milestoneId}`;
+}
 
 export default function ProjectsPage() {
   const { state, toggleCapstoneCriterion, saveCapstoneCode } = useLearner();
   const { libraryHydrated, installedEngine, installBook, busyBookIds } = useLibrary();
-  const milestones = installedEngine.capstoneMilestones;
+  const workspace = useOptionalWorkspace();
+  const booksWithCapstone = installedEngine.books.filter((b) => b.projects.length > 0);
+  const [selectedBookId, setSelectedBookId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const bookParam = params.get('book');
+      if (bookParam) return bookParam;
+      if (params.get('capstone') === 'lin-capstone-service-diag') return 'linux';
+    }
+    return '';
+  });
+  const activeBook =
+    booksWithCapstone.find((b) => b.manifest.id === selectedBookId) ?? booksWithCapstone[0];
+  const activeBookId = activeBook?.manifest.id ?? 'python';
+  const milestones = activeBook ? activeBook.projects : installedEngine.capstoneMilestones;
   const [activeId, setActiveId] = useState<string>('');
+  const [showSnapshots, setShowSnapshots] = useState(false);
+
+  const activeMilestone = milestones.find((m) => m.id === activeId) ?? milestones[0];
+  const activeScopedId = activeMilestone
+    ? getMilestoneStorageKey(activeBookId, activeMilestone.id)
+    : '';
+  const activeWsId = activeScopedId ? buildCapstoneWorkspaceId(activeScopedId) : '';
+  const activeTargetKey = activeScopedId ? buildCapstoneTargetKey(activeScopedId) : '';
+
+  useEffect(() => {
+    if (!workspace?.workspaceHydrated || !activeMilestone) return;
+    if (activeMilestone.practicalTask.runtime !== 'pyodide') return;
+    const savedProgress = state.capstoneMilestones[activeScopedId];
+    const starterContent =
+      savedProgress?.code !== undefined && savedProgress.code !== ''
+        ? savedProgress.code
+        : activeMilestone.practicalTask.starterCode;
+    void workspace.ensureWorkspace({
+      workspaceId: activeWsId,
+      kind: 'capstone-milestone',
+      title: `Capstone ${activeMilestone.title}`,
+      entryFile: activeMilestone.practicalTask.filename,
+      starterContent,
+      bookId: activeBookId,
+      milestoneId: activeScopedId,
+    });
+    void workspace.loadSubmissions(activeTargetKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeScopedId, workspace?.workspaceHydrated]);
 
   useLearningTimeSession({
     enabled: libraryHydrated && milestones.length > 0,
     defaultActivityType: 'project',
-    bookId: 'python',
-    chapterId: activeId || 'capstone',
-    title: 'Personal Data Collector Capstone',
+    bookId: activeBookId,
+    chapterId: activeScopedId || 'capstone',
+    title:
+      activeBookId === 'linux'
+        ? 'Linux Service Diagnostics Capstone'
+        : 'Personal Data Collector Capstone',
   });
 
   if (!libraryHydrated) {
@@ -94,15 +148,59 @@ export default function ProjectsPage() {
   }
 
   const milestone = milestones.find((m) => m.id === activeId) ?? milestones[0];
-  const progress = state.capstoneMilestones[milestone.id];
+  const scopedMilestoneId = getMilestoneStorageKey(activeBookId, milestone.id);
+  const progress = state.capstoneMilestones[scopedMilestoneId];
   const checked = progress?.checkedCriteria ?? [];
   const totalDone = milestones.filter(
-    (m) => state.capstoneMilestones[m.id]?.completed
+    (m) => state.capstoneMilestones[getMilestoneStorageKey(activeBookId, m.id)]?.completed
   ).length;
+  const activeCanonicalProject = BUILTIN_PROJECTS_RAW.find(
+    (p) =>
+      p.compatibility?.legacyCapstoneBookId === activeBookId ||
+      p.referencedByBooks?.includes(activeBookId)
+  );
+  const capstoneTitle =
+    activeCanonicalProject?.title ?? `${activeBook?.manifest.title ?? 'Book'} Capstone`;
+  const capstoneSummary =
+    activeCanonicalProject?.description ?? activeBook?.manifest.description ?? '';
 
   return (
     <AppShell currentCourseLabel="CAPSTONE PROJECT">
       <div className="mx-auto max-w-6xl space-y-6">
+        {booksWithCapstone.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="Installed capstone projects"
+            className="flex flex-wrap gap-2 border-b pb-4"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            {booksWithCapstone.map((b) => {
+              const selected = b.manifest.id === activeBookId;
+              return (
+                <button
+                  key={b.manifest.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setSelectedBookId(b.manifest.id);
+                    setActiveId('');
+                    setShowSnapshots(false);
+                  }}
+                  className="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+                  style={{
+                    borderColor: selected ? 'var(--text-primary)' : 'var(--border-subtle)',
+                    backgroundColor: selected ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                    color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {b.manifest.title} ({b.projects.length} milestones)
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <header
           className="flex flex-wrap items-end justify-between gap-4 border-b pb-6"
           style={{ borderColor: 'var(--border-subtle)' }}
@@ -113,13 +211,13 @@ export default function ProjectsPage() {
               style={{ color: 'var(--text-secondary)' }}
             >
               <FolderKanban className="h-4 w-4" aria-hidden="true" />
-              <span>Phase 1 Capstone Project</span>
+              <span>{activeBook?.manifest.shortTitle ?? 'Phase 1'} Capstone Project</span>
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Personal Data Collector
+              {capstoneTitle}
             </h1>
             <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Build and publish a production-grade Python 3.14 application that fetches a public REST API, parses JSON, cleans and validates records, exports CSV &amp; JSON, handles failed requests and malformed rows, logs cleanly, runs pytest, and ships on GitHub.
+              {capstoneSummary}
             </p>
           </div>
           <div
@@ -138,7 +236,9 @@ export default function ProjectsPage() {
           <nav aria-label="Capstone milestones" className="space-y-1">
             {milestones.map((m) => {
               const active = m.id === milestone.id;
-              const done = Boolean(state.capstoneMilestones[m.id]?.completed);
+              const done = Boolean(
+                state.capstoneMilestones[getMilestoneStorageKey(activeBookId, m.id)]?.completed
+              );
               return (
                 <button
                   key={m.id}
@@ -217,7 +317,7 @@ export default function ProjectsPage() {
                           checked={isChecked}
                           onChange={() =>
                             toggleCapstoneCriterion(
-                              milestone.id,
+                              scopedMilestoneId,
                               crit,
                               milestone.acceptanceCriteria.length
                             )
@@ -233,26 +333,162 @@ export default function ProjectsPage() {
             </section>
 
             <section className="space-y-3">
-              <h3 className="text-base font-semibold">Practical Milestone Task</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-semibold">Practical Milestone Task</h3>
+                {milestone.practicalTask.runtime === 'pyodide' && workspace && (() => {
+                  const wsId = buildCapstoneWorkspaceId(scopedMilestoneId);
+                  const targetKey = buildCapstoneTargetKey(scopedMilestoneId);
+                  const bundle = workspace.getWorkspace(wsId);
+                  const snapshots = workspace.getCachedSubmissions(targetKey);
+                  return (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!bundle) return;
+                          void workspace.recordSubmission({
+                            targetKey,
+                            answer:
+                              bundle.files.find((f) => f.relativePath === bundle.workspace.activeFile)?.content ??
+                              bundle.files[0]?.content ??
+                              '',
+                            filesSnapshot: bundle.files.map((f) => ({
+                              relativePath: f.relativePath,
+                              content: f.content,
+                            })),
+                            passed: Boolean(progress?.completed),
+                            feedback: progress?.completed
+                              ? 'Saved accepted milestone snapshot.'
+                              : 'Saved milestone checkpoint snapshot.',
+                            hintsUsed: 0,
+                          });
+                        }}
+                        className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                        style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+                      >
+                        Save Milestone Snapshot
+                      </button>
+                      {snapshots.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSnapshots((s) => !s)}
+                          className="inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs hover:bg-[var(--bg-elevated)]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                        >
+                          <History className="h-3 w-3" aria-hidden="true" />
+                          {showSnapshots ? 'Hide Snapshots' : `Snapshots (${snapshots.length})`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 {milestone.practicalTask.prompt}
               </p>
 
+              {workspace?.conflicts
+                .filter((c) => c.entityId.startsWith(`${buildCapstoneWorkspaceId(scopedMilestoneId)}::`))
+                .map((conflict) => (
+                  <div
+                    key={conflict.entityId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs"
+                    style={{
+                      borderColor: 'var(--status-error)',
+                      backgroundColor: 'var(--status-error-bg)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <span>
+                      Another tab modified <code>{conflict.entityId.split('::')[1]}</code> (rev{' '}
+                      {conflict.remoteRevision}). Choose which version to keep:
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void workspace.resolveConflict(conflict.entityId, 'keep-local')}
+                        className="rounded border px-2 py-1 text-[11px] font-semibold"
+                        style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)' }}
+                      >
+                        Keep My Version
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void workspace.resolveConflict(conflict.entityId, 'accept-remote')}
+                        className="rounded border px-2 py-1 text-[11px]"
+                        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                      >
+                        Use Other Tab
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+              {showSnapshots && workspace && (() => {
+                const snapshots = workspace.getCachedSubmissions(buildCapstoneTargetKey(scopedMilestoneId));
+                if (snapshots.length === 0) return null;
+                return (
+                  <div
+                    className="space-y-2 rounded-md border p-3 text-xs"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                  >
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      Preserved Milestone Snapshots
+                    </div>
+                    {snapshots.slice(0, 5).map((snap) => (
+                      <div key={snap.submissionId} className="space-y-1 rounded border p-2" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span style={{ color: snap.passed ? 'var(--status-success)' : 'var(--text-primary)' }}>
+                            Snapshot #{snap.attemptNumber} · {snap.passed ? 'Accepted' : 'Checkpoint'} ({snap.filesSnapshot?.length ?? 1} file(s))
+                          </span>
+                          <span style={{ color: 'var(--text-secondary)' }}>
+                            {new Date(snap.submittedAt).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {milestone.practicalTask.runtime === 'pyodide' ? (
                 <CodeLab
-                  key={milestone.id}
+                  key={scopedMilestoneId}
                   title={`Capstone ${milestone.title}`}
                   starterCode={milestone.practicalTask.starterCode}
-                  value={progress?.code || milestone.practicalTask.starterCode}
+                  value={progress?.code ?? milestone.practicalTask.starterCode}
+                  workspaceId={buildCapstoneWorkspaceId(scopedMilestoneId)}
+                  executionTargetKey={buildCapstoneTargetKey(scopedMilestoneId)}
                   pythonTestHarness={milestone.practicalTask.testHarness}
                   localGuide={{
-                    environmentLabel: 'Local Collector Repository (VS Code + Python 3.14.7)',
+                    environmentLabel:
+                      activeBookId === 'linux'
+                        ? 'Ubuntu 24.04 (WSL2) + Bash / Python 3'
+                        : 'Local Collector Repository (VS Code + Python 3.14.7)',
                     filename: milestone.practicalTask.filename,
                     terminalCommands: milestone.practicalTask.localCommands,
                     comparisonNote:
-                      'Build and verify your core logic in Pyodide here (autosaved locally), then integrate it into your local Git repository.',
+                      activeBookId === 'linux'
+                        ? 'Run real Linux/systemd/WSL2 commands in Ubuntu 24.04; use the in-browser Pyodide lab for the conceptual diagnostic model.'
+                        : 'Build and verify your multi-file project in Pyodide (/workspace, autosaved in IndexedDB), then integrate it into your local Git repository.',
                   }}
-                  onChange={(val) => saveCapstoneCode(milestone.id, val)}
+                  onChange={(val) => saveCapstoneCode(scopedMilestoneId, val)}
+                  onRunComplete={(res, code) => {
+                    if (res.testsPassed === true && workspace) {
+                      const bundle = workspace.getWorkspace(buildCapstoneWorkspaceId(scopedMilestoneId));
+                      void workspace.recordSubmission({
+                        targetKey: buildCapstoneTargetKey(scopedMilestoneId),
+                        answer: code,
+                        filesSnapshot: bundle?.files.map((f) => ({
+                          relativePath: f.relativePath,
+                          content: f.content,
+                        })),
+                        passed: true,
+                        feedback: 'Milestone automated tests passed.',
+                        hintsUsed: 0,
+                      });
+                    }
+                  }}
                   height="260px"
                 />
               ) : (
@@ -292,6 +528,10 @@ export default function ProjectsPage() {
             </section>
           </div>
         </div>
+
+        {activeCanonicalProject && (
+          <ProjectZipWorkflow project={activeCanonicalProject} />
+        )}
       </div>
     </AppShell>
   );

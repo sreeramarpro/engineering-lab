@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.0.0",
+  "books": [
+    {
+      "id": "git",
+      "slug": "git-and-github",
+      "title": "Git & GitHub",
+      "shortTitle": "Git & GitHub",
+      "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
+      "subjectId": "version-control",
+      "subjectTitle": "Version Control & Collaboration",
+      "difficulty": "foundational",
+      "prerequisites": ["linux"],
+      "keywords": ["git", "github", "branching", "rebase", "merge", "ci"],
+      "includedInPackIds": ["programming-foundations"]
+    },
+    {
+      "id": "networking",
+      "slug": "networking-fundamentals",
+      "title": "Networking Fundamentals",
+      "shortTitle": "Networking",
+      "shortDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+      "subjectId": "networking",
+      "subjectTitle": "Computer Networks & Web Protocols",
+      "difficulty": "foundational",
+      "prerequisites": ["cs"],
+      "keywords": ["tcp", "udp", "dns", "http", "tls", "subnetting"],
+      "includedInPackIds": ["programming-foundations"]
+    },
+    {
+      "id": "cs",
+      "slug": "computer-science-fundamentals",
+      "title": "Computer Science Fundamentals",
+      "shortTitle": "Computer Science",
+      "shortDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+      "subjectId": "computer-science",
+      "subjectTitle": "Data Structures, Algorithms & Computer Systems",
+      "difficulty": "foundational",
+      "prerequisites": [],
+      "keywords": ["data-structures", "algorithms", "big-o", "memory", "concurrency"],
+      "includedInPackIds": ["programming-foundations"]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-linux-syscalls",
+      "kind": "specification",
+      "title": "Linux man-pages: syscalls(2) & intro(2)",
+      "notes": "System call ABI boundary between userspace and Linux kernel.",
+      "url": "https://man7.org/linux/man-pages/man2/syscalls.2.html",
+      "chapterIds": ["lin-01-kernel-userspace-wsl2"]
+    },
+    {
+      "id": "ref-kernel-proc-sysfs",
+      "kind": "official-docs",
+      "title": "Linux Kernel Documentation: /proc and sysfs",
+      "notes": "Official kernel documentation for procfs and sysfs virtual filesystems.",
+      "url": "https://www.kernel.org/doc/html/latest/filesystems/proc.html",
+      "chapterIds": ["lin-01-kernel-userspace-wsl2"]
+    },
+    {
+      "id": "ref-linux-cgroups-ns",
+      "kind": "specification",
+      "title": "Linux man-pages: namespaces(7) & cgroups(7)",
+      "notes": "Kernel resource isolation and unified cgroups v2 accounting.",
+      "url": "https://man7.org/linux/man-pages/man7/cgroups.7.html",
+      "chapterIds": ["lin-01-kernel-userspace-wsl2"]
+    },
+    {
+      "id": "ref-posix-shell",
+      "kind": "specification",
+      "title": "POSIX.1-2024 Shell Command Language (Chapter 2)",
+      "notes": "Normative quoting (2.2) and command search precedence (2.9.1.4).",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+      "chapterIds": ["lin-02-shell-execution-quoting", "lin-07-environment-bash-scripting"]
+    },
+    {
+      "id": "ref-gnu-bash-manual",
+      "kind": "official-docs",
+      "title": "GNU Bash Reference Manual (5.2)",
+      "notes": "Quoting (3.1.2), 5-stage expansion order (3.5), and command execution.",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "chapterIds": ["lin-02-shell-execution-quoting", "lin-07-environment-bash-scripting"]
+    },
+    {
+      "id": "ref-fhs-30",
+      "kind": "specification",
+      "title": "Filesystem Hierarchy Standard (FHS) 3.0",
+      "notes": "Standard Linux directory hierarchy.",
+      "url": "https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html",
+      "chapterIds": ["lin-03-filesystem-inodes-mounts"]
+    },
+    {
+      "id": "ref-linux-inode-mount-ext4",
+      "kind": "specification",
+      "title": "Linux man-pages: inode(7), mount(8), ext4(5)",
+      "notes": "Inode metadata, mount points, and ext4 implementation details.",
+      "url": "https://www.man7.org/linux/man-pages/man7/inode.7.html",
+      "chapterIds": ["lin-03-filesystem-inodes-mounts"]
+    },
+    {
+      "id": "ref-wsl-docs",
+      "kind": "official-docs",
+      "title": "Microsoft Learn: Windows Subsystem for Linux Documentation",
+      "notes": "WSL2 utility VM architecture and DrvFs/9p filesystem guidance.",
+      "url": "https://learn.microsoft.com/en-us/windows/wsl/",
+      "chapterIds": ["lin-01-kernel-userspace-wsl2", "lin-03-filesystem-inodes-mounts", "lin-05-permissions-ownership-security", "lin-09-systemd-services-logs", "lin-10-networking-diagnostics", "lin-12-wsl2-troubleshooting-workflows"]
+    },
+    {
+      "id": "ref-posix-redirection",
+      "kind": "specification",
+      "title": "POSIX.1-2024 Redirection & Pipelines (2.7, 2.9.2)",
+      "notes": "Normative file descriptor redirection order and pipeline semantics.",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+      "chapterIds": ["lin-04-streams-redirection-pipelines"]
+    },
+    {
+      "id": "ref-bash-redirection-jobctl",
+      "kind": "official-docs",
+      "title": "GNU Bash Reference Manual: Redirections, Process Substitution, lastpipe & Job Control",
+      "notes": "Covers 3.5.6 process substitution, 3.6 redirections, shopt lastpipe, and Section 7 job control.",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "chapterIds": ["lin-04-streams-redirection-pipelines", "lin-06-processes-signals-job-control", "lin-07-environment-bash-scripting"]
+    },
+    {
+      "id": "ref-linux-credentials-caps-chmod",
+      "kind": "specification",
+      "title": "Linux man-pages: credentials(7), capabilities(7), chmod(1)",
+      "notes": "Process UID/GID/CapEff credentials, granular capabilities, and restricted deletion (sticky bit).",
+      "url": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+      "chapterIds": ["lin-05-permissions-ownership-security"]
+    },
+    {
+      "id": "ref-ubuntu-apparmor",
+      "kind": "official-docs",
+      "title": "Ubuntu Server Documentation: AppArmor",
+      "notes": "Mandatory Access Control profiles on standard Ubuntu installations (vs. WSL2 kernel behavior).",
+      "url": "https://ubuntu.com/server/docs",
+      "chapterIds": ["lin-05-permissions-ownership-security"]
+    },
+    {
+      "id": "ref-linux-proc-signals",
+      "kind": "specification",
+      "title": "Linux man-pages: fork(2), execve(2), wait(2), signal(7), signal-safety(7)",
+      "notes": "Process creation, image replacement, child reaping, signal dispositions, and async-signal safety.",
+      "url": "https://man7.org/linux/man-pages/man7/signal.7.html",
+      "chapterIds": ["lin-06-processes-signals-job-control"]
+    },
+    {
+      "id": "ref-ubuntu-apt-dpkg",
+      "kind": "specification",
+      "title": "Ubuntu 24.04 Manpages: apt(8), apt-get(8), dpkg(1), sources.list(5)",
+      "notes": "APT scripting guidance (SCRIPT USAGE), dpkg local state, DEB822 .sources format, and Signed-By keyrings.",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+      "chapterIds": ["lin-08-packages-apt-dpkg"]
+    },
+    {
+      "id": "ref-systemd-docs",
+      "kind": "specification",
+      "title": "systemd Manual Pages: systemd.unit(5), systemd.service(5), systemctl(1), journalctl(1)",
+      "notes": "Unit precedence, service supervision, lifecycle control, and journald log querying.",
+      "url": "https://www.freedesktop.org/software/systemd/man/systemd.unit.html",
+      "chapterIds": ["lin-09-systemd-services-logs"]
+    },
+    {
+      "id": "ref-linux-iproute2-dns",
+      "kind": "specification",
+      "title": "Linux man-pages: ip(8), ip-route(8), ss(8), resolv.conf(5)",
+      "notes": "Netlink interface/route management, socket inspection, and DNS resolver configuration.",
+      "url": "https://man7.org/linux/man-pages/man8/ss.8.html",
+      "chapterIds": ["lin-10-networking-diagnostics"]
+    },
+    {
+      "id": "ref-openssh-docs",
+      "kind": "official-docs",
+      "title": "OpenSSH Manual Pages: ssh(1), ssh_config(5), sshd(8), ssh-keygen(1)",
+      "notes": "Host-key verification, StrictModes permissions, ssh_config aliases, and port forwarding.",
+      "url": "https://www.openssh.com/manual.html",
+      "chapterIds": ["lin-11-ssh-remote-workflows"]
+    }
+  ]
+}

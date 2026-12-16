@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "subjects": [
+    {
+      "id": "programming",
+      "slug": "programming",
+      "title": "Programming",
+      "aliases": ["Programming and Software Engineering"],
+      "description": "Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and testing work from first principles in Python.",
+      "order": 1
+    },
+    {
+      "id": "operating-systems",
+      "slug": "operating-systems",
+      "title": "Operating Systems & Shell Engineering",
+      "aliases": ["Operating Systems & Shell Engineering"],
+      "description": "First-principles Linux engineering from kernel/userspace boundaries, Bash 5.2 semantics, and VFS inodes/mounts to security, processes, systemd, networking, SSH, and WSL2 workflows.",
+      "order": 2
+    },
+    {
+      "id": "version-control",
+      "slug": "version-control",
+      "title": "Version Control & Collaboration",
+      "description": "Snapshot DAGs, branching, merge vs rebase, conflict resolution, PR reviews, and CI workflows.",
+      "order": 3
+    },
+    {
+      "id": "networking",
+      "slug": "networking",
+      "title": "Computer Networks & Web Protocols",
+      "description": "IPv4/CIDR subnetting, TCP/UDP, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+      "order": 4
+    },
+    {
+      "id": "computer-science",
+      "slug": "computer-science",
+      "title": "Data Structures, Algorithms & Computer Systems",
+      "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
+      "order": 5
+    }
+  ]
+}

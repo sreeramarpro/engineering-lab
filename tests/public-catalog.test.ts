@@ -144,6 +144,7 @@ function cloneCatalog(): PublicCatalogManifest {
 function makeVerifiedPublishedFixture(): PublicCatalogManifest {
   const cat = cloneCatalog();
   for (const b of cat.books) {
+    if (b.publicationStatus === 'proposed') continue;
     b.curriculumLifecycleStatus = 'verified';
     b.pedagogicalVerification = 'verified';
     b.publicationStatus = 'published';
@@ -167,15 +168,21 @@ test('Catalog validation: generated catalog bundle and catalog.json validate cle
   const fromDisk = validateCatalogManifest(rawDisk);
   assert.equal(fromDisk.ok, true);
 
-  // Real workspace Phase 1 books remain draft / pending_human_review -> 0 publicly published
+  // Draft pack (programming-foundations) remains draft / pending_human_review -> not publicly published;
+  // verified + published Python and Linux books are publicly listed
   const workspaceService = createPublicCatalogService(PUBLIC_CATALOG_RAW);
   assert.equal(workspaceService.getPublishedPacks().length, 0);
-  assert.equal(workspaceService.getPublishedBooks().length, 0);
-  assert.equal(workspaceService.getPublishedSubjects().length, 0);
+  assert.equal(workspaceService.getPublishedBooks().length, 2);
+  assert.deepEqual(
+    workspaceService.getPublishedBooks().map((b) => b.id).sort(),
+    ['linux', 'python']
+  );
+  assert.equal(workspaceService.getPublishedSubjects().length, 2);
 
-  // Tampered catalog claiming publicationStatus="published" for draft/pending_human_review is rejected
+  // Tampered catalog claiming publicationStatus="published" with pending_human_review is rejected
   const forged = cloneCatalog();
   forged.books[0].publicationStatus = 'published';
+  forged.books[0].pedagogicalVerification = 'pending_human_review';
   const forgedCheck = validateCatalogManifest(forged);
   assert.equal(forgedCheck.ok, false);
   if (!forgedCheck.ok) {
@@ -184,8 +191,8 @@ test('Catalog validation: generated catalog bundle and catalog.json validate cle
 
   const verifiedService = createPublicCatalogService(makeVerifiedPublishedFixture());
   assert.equal(verifiedService.getPublishedPacks().length, 1);
-  assert.equal(verifiedService.getPublishedBooks().length, 1);
-  assert.equal(verifiedService.getPublishedSubjects().length, 1);
+  assert.equal(verifiedService.getPublishedBooks().length, 2);
+  assert.equal(verifiedService.getPublishedSubjects().length, 2);
 });
 
 test('Catalog validation: rejects invalid metadata, duplicate IDs, missing refs, bad versions, and invalid checksums', () => {
@@ -238,21 +245,25 @@ test('Catalog validation: rejects invalid metadata, duplicate IDs, missing refs,
 
 test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empty subjects', () => {
   const modified = makeVerifiedPublishedFixture();
-  // Mark Python Fundamentals as draft (not published)
+  // Mark Python Fundamentals and Linux as draft (not published)
   const pyBook = modified.books.find((b) => b.id === 'python');
   assert.ok(pyBook);
   pyBook.publicationStatus = 'draft';
   pyBook.curriculumLifecycleStatus = 'draft';
+  const linBook = modified.books.find((b) => b.id === 'linux');
+  assert.ok(linBook);
+  linBook.publicationStatus = 'draft';
+  linBook.curriculumLifecycleStatus = 'draft';
 
-  // Add an extra pack still in reviewed state (keep includedInPackIds consistent for valid schema)
-  for (const b of modified.books) {
-    b.includedInPackIds = [...b.includedInPackIds, 'draft-devops-pack'];
-  }
+  // Add an extra pack still in reviewed state with only an unpublished draft book
+  pyBook.includedInPackIds = [...pyBook.includedInPackIds, 'draft-devops-pack'];
   modified.packs.push({
     ...modified.packs[0],
     id: 'draft-devops-pack',
     slug: 'draft-devops-pack',
     title: 'Draft DevOps Pack',
+    bookIds: ['python'],
+    totalBooks: 1,
     publicationStatus: 'reviewed',
     curriculumLifecycleStatus: 'reviewed',
   });
@@ -271,6 +282,7 @@ test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empt
 
   const service = createPublicCatalogService(modified);
   assert.equal(service.getPublishedBookById('python'), undefined);
+  assert.equal(service.getPublishedBookById('linux'), undefined);
   assert.equal(service.getPublishedBooks().length, 0);
   assert.equal(service.getPublishedPackById('draft-devops-pack'), undefined);
   assert.equal(service.getPublishedPacks().length, 0);
@@ -283,8 +295,8 @@ test('Catalog lifecycle: hides unpublished draft/reviewed packs, books, and empt
   // Draft pack/book must never show in public search
   const searchDraft = service.searchCatalog('Draft DevOps Pack');
   assert.equal(searchDraft.some((h) => h.id === 'draft-devops-pack'), false);
-  const searchLinux = service.searchCatalog('WSL2');
-  assert.equal(searchLinux.some((h) => h.id === 'linux'), false);
+  const searchPython = service.searchCatalog('Python');
+  assert.equal(searchPython.some((h) => h.id === 'python'), false);
 });
 
 test('Catalog search, filtering, and sorting work without backend', () => {
@@ -307,13 +319,13 @@ test('Catalog search, filtering, and sorting work without backend', () => {
   }
 });
 
-test('Distribution integrity: all 2 ZIPs exist in public/downloads with exact byte size and SHA-256 checksum', () => {
+test('Distribution integrity: all 3 ZIPs exist in public/downloads with exact byte size and SHA-256 checksum', () => {
   const service = createPublicCatalogService(makeVerifiedPublishedFixture());
   const artifacts = [
     ...service.getPublishedPacks().map((p) => ({ label: p.id, artifact: p.packageArtifact })),
     ...service.getPublishedBooks().map((b) => ({ label: b.id, artifact: b.packageArtifact })),
   ];
-  assert.equal(artifacts.length, 2);
+  assert.equal(artifacts.length, 3);
 
   for (const item of artifacts) {
     assert.equal(item.artifact.downloadAvailable, true, `${item.label} should be marked downloadable`);
@@ -399,20 +411,100 @@ test('End-to-end Milestone 3 + 4 integration: distributed catalog ZIPs pass SHA-
   assert.equal(commitResult.ok, true, commitResult.ok ? '' : commitResult.error.message);
   if (!commitResult.ok) return;
 
-  assert.equal(commitResult.data.installedBookIds.length, 1);
+  assert.equal(commitResult.data.installedBookIds.length, 2);
   assert.equal(commitResult.data.packId, 'programming-foundations');
 
   const reloaded = await lib.loadInstalledState();
   assert.equal(reloaded.ok, true);
   if (!reloaded.ok) return;
 
-  assert.equal(reloaded.data.installedBooks.length, 1);
+  assert.equal(reloaded.data.installedBooks.length, 2);
   assert.equal(reloaded.data.installedPacks.length, 1);
 
   const engine = lib.buildInstalledEngine(reloaded.data.installedBooks, reloaded.data.installedPacks);
-  assert.equal(engine.courses.length, 1);
-  assert.equal(engine.lessons.length, 21);
+  assert.equal(engine.courses.length, 2);
+  assert.equal(engine.lessons.length, 33);
   const firstPython = engine.getLessonById('pyf-01-programs-and-interpreter');
   assert.ok(firstPython);
   assert.ok(engine.getLessonById('pyf-02-values-types-expressions'));
+});
+
+test('Upcoming books: proposed books appear in roadmap discovery, cannot be downloaded/installed, and have no placeholder ZIPs', () => {
+  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+
+  // 1. Proposed books are visible in catalog discovery
+  const upcoming = service.getUpcomingBooks();
+  const upcomingIds = upcoming.map((b) => b.id).sort();
+  assert.deepEqual(upcomingIds, ['cs', 'git', 'networking']);
+
+  for (const b of upcoming) {
+    assert.equal(b.publicationStatus, 'proposed');
+    assert.equal(b.curriculumLifecycleStatus, 'proposed');
+    assert.equal(b.chapterCount, 0);
+    assert.equal(b.chapters.length, 0);
+    assert.equal(b.estimatedHours, 0);
+    // 2. Proposed books cannot be downloaded or installed
+    assert.equal(b.packageArtifact.downloadAvailable, false);
+    assert.equal(b.packageArtifact.sizeBytes, 0);
+    // 6. No placeholder ZIPs exist on disk
+    assert.equal(fs.existsSync(path.join(PUBLIC_DIR, b.packageArtifact.downloadPath)), false);
+    // 5. Catalog detail helper returns upcoming entry without exposing it in published books
+    assert.equal(service.getPublishedBookById(b.id), undefined);
+    assert.equal(service.getCatalogBookById(b.id)?.publicationStatus, 'proposed');
+  }
+
+  // Search surfaces upcoming entries as Upcoming
+  const gitHits = service.searchCatalog('Git');
+  assert.ok(gitHits.some((h) => h.kind === 'book' && h.id === 'git' && h.subtitle.startsWith('Upcoming')));
+
+  // 3. Released Linux and Python remain downloadable & installable
+  const linux = service.getPublishedBookById('linux');
+  assert.ok(linux);
+  assert.equal(linux.publicationStatus, 'published');
+  assert.equal(linux.packageArtifact.downloadAvailable, true);
+  const python = service.getPublishedBookById('python');
+  assert.ok(python);
+  assert.equal(python.publicationStatus, 'published');
+  assert.equal(python.packageArtifact.downloadAvailable, true);
+
+  // Tampered proposed book claiming downloadAvailable=true is rejected
+  const forged = cloneCatalog();
+  const forgedGit = forged.books.find((b) => b.id === 'git');
+  assert.ok(forgedGit);
+  forgedGit.packageArtifact.downloadAvailable = true;
+  forgedGit.packageArtifact.sizeBytes = 1024;
+  const forgedRes = validateCatalogManifest(forged);
+  assert.equal(forgedRes.ok, false);
+});
+
+test('Public pack discovery: Programming Foundations is discoverable as expanding path with lifecycle-derived membership', () => {
+  const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
+
+  // Strict published packs remains empty while pack is draft
+  assert.equal(service.getPublishedPacks().length, 0);
+
+  // Discoverable packs includes programming-foundations without enabling incomplete pack ZIP download
+  const discoverable = service.getDiscoverablePacks();
+  assert.equal(discoverable.length, 1);
+  const pf = service.getDiscoverablePackById('programming-foundations');
+  assert.ok(pf);
+  assert.equal(pf.packageArtifact.downloadAvailable, false);
+
+  const membership = service.getPackMembershipByLifecycle('programming-foundations');
+  assert.deepEqual(
+    membership.available.map((b) => b.id),
+    ['python', 'linux']
+  );
+  assert.deepEqual(
+    membership.inDevelopment.map((b) => b.id),
+    []
+  );
+  assert.deepEqual(
+    membership.upcoming.map((b) => b.id).sort(),
+    ['cs', 'git', 'networking']
+  );
+  for (const up of membership.upcoming) {
+    assert.equal(up.packageArtifact.downloadAvailable, false);
+    assert.equal(up.packageArtifact.sizeBytes, 0);
+  }
 });

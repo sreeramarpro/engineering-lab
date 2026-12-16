@@ -4,30 +4,44 @@
   "slug": "programming-foundations",
   "title": "Programming Foundations Pack",
   "subtitle": "Phase 1: Become Technically Independent",
-  "shortDescription": "Single-book Python engineering launch baseline for Phase 1. Additional subjects (Linux, Git, Networking, and Computer Science) are offline for independent redesign.",
-  "detailedDescription": "A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.",
-  "educationalPurpose": "Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.",
-  "intendedAudience": "Engineering learners preparing for technical independence on Windows/WSL2 and Python 3.14",
+  "shortDescription": "A structured Phase 1 engineering learning path designed to build technical independence across Python programming, Linux systems, Git & GitHub workflows, Networking fundamentals, and Computer Science.",
+  "detailedDescription": "A structured Phase 1 engineering learning path designed to build technical independence across Python programming, Linux systems, Git & GitHub workflows, Networking fundamentals, and Computer Science.",
+  "educationalPurpose": "Prepare learners for the Foundational Systems & Software Engineer role by building, debugging, and shipping software independently.",
+  "intendedAudience": "Engineering students and developers building technical independence across programming, systems, and tooling.",
   "subjectIds": [
-    "programming"
+    "programming",
+    "operating-systems",
+    "version-control",
+    "networking",
+    "computer-science"
   ],
   "subjectTitles": [
-    "Programming"
+    "Programming",
+    "Operating Systems & Shell Engineering",
+    "Version Control & Collaboration",
+    "Computer Networks & Web Protocols",
+    "Data Structures, Algorithms & Computer Systems"
   ],
   "difficulty": "foundational",
   "bookIds": [
-    "python"
+    "python",
+    "linux",
+    "git",
+    "networking",
+    "cs"
   ],
-  "totalBooks": 1,
-  "totalChapters": 21,
-  "estimatedTotalHours": 49,
-  "estimatedWeeks": 8,
+  "totalBooks": 5,
+  "totalChapters": 33,
+  "estimatedTotalHours": 79.3,
+  "estimatedWeeks": 12,
   "prerequisites": [
     "Basic familiarity with variables, loops, and editing text files on Windows."
   ],
   "learningOutcomes": [
     "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
-    "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details."
+    "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
+    "Linux Core: Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
+    "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions."
   ],
   "learningSequence": [
     {
@@ -69,15 +83,25 @@
   ],
   "practicalProjects": [
     {
-      "id": "python-capstone",
-      "title": "Personal Data Collector Capstone Project",
-      "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+      "id": "personal-data-collector",
+      "title": "Personal Data Collector",
+      "summary": "Build an end-to-end HTTP data collector CLI in Python with explicit timeouts, schema validation, structured logging, atomic persistence, and unit tests.",
+      "milestoneCount": 8
+    },
+    {
+      "id": "linux-service-diagnostics",
+      "title": "Linux Service Diagnostics",
+      "summary": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
       "milestoneCount": 8
     }
   ],
   "keywords": [
     "phase-1",
     "python",
+    "linux",
+    "git",
+    "networking",
+    "computer-science",
     "program",
     "interpreter",
     "CPython",
@@ -116,9 +140,9 @@
   "packageArtifact": {
     "fileName": "programming-foundations-1.0.0.zip",
     "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-    "sizeBytes": 327071,
-    "sha256": "ce928c216b11195a2b4267da786539c8938e8f67c3037e3d74f3040aaed56f36",
+    "sizeBytes": 480595,
+    "sha256": "28a6f0d92918c87560400d7ab62584bf2f62339e2b68ec6bc7753b74660eabb2",
     "downloadAvailable": false
   },
-  "lastUpdated": "2026-12-09T10:55:00.000Z"
+  "lastUpdated": "2026-12-16T00:00:00.000Z"
 }

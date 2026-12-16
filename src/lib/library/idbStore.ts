@@ -39,6 +39,7 @@ export interface LibraryIDBStore {
     pkg: LoadedBookPackage,
     options?: {
       assets?: StoredBookAssetRecord[];
+      preserveExistingAssets?: boolean;
       abortBeforeCommit?: boolean;
       leaveInstallingState?: boolean;
     }
@@ -383,6 +384,7 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
     pkg: LoadedBookPackage,
     options?: {
       assets?: StoredBookAssetRecord[];
+      preserveExistingAssets?: boolean;
       abortBeforeCommit?: boolean;
       leaveInstallingState?: boolean;
     }
@@ -417,22 +419,24 @@ export function createIndexedDBLibraryStore(injectedFactory?: IDBFactory | null)
       tx.objectStore(STORE_INSTALLED_BOOKS).put(finalRecord);
       if (!options?.leaveInstallingState) {
         tx.objectStore(STORE_BOOK_PACKAGES).put(storedPkg);
-        const incomingAssets = options?.assets ?? [];
-        const incomingKeys = new Set(incomingAssets.map((a) => a.assetKey));
+        if (!options?.preserveExistingAssets) {
+          const incomingAssets = options?.assets ?? [];
+          const incomingKeys = new Set(incomingAssets.map((a) => a.assetKey));
 
-        // Prune stale assets from prior versions of this book inside the same transaction
-        const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
-        assetsReq.onsuccess = () => {
-          const existing = (assetsReq.result ?? []) as StoredBookAssetRecord[];
-          for (const oldAsset of existing) {
-            if (oldAsset.bookId === record.bookId && !incomingKeys.has(oldAsset.assetKey)) {
-              tx.objectStore(STORE_BOOK_ASSETS).delete(oldAsset.assetKey);
+          // Prune stale assets from prior versions of this book inside the same transaction
+          const assetsReq = tx.objectStore(STORE_BOOK_ASSETS).getAll();
+          assetsReq.onsuccess = () => {
+            const existing = (assetsReq.result ?? []) as StoredBookAssetRecord[];
+            for (const oldAsset of existing) {
+              if (oldAsset.bookId === record.bookId && !incomingKeys.has(oldAsset.assetKey)) {
+                tx.objectStore(STORE_BOOK_ASSETS).delete(oldAsset.assetKey);
+              }
             }
-          }
-        };
+          };
 
-        for (const asset of incomingAssets) {
-          tx.objectStore(STORE_BOOK_ASSETS).put(asset);
+          for (const asset of incomingAssets) {
+            tx.objectStore(STORE_BOOK_ASSETS).put(asset);
+          }
         }
       }
 

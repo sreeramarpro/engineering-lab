@@ -1738,5 +1738,5 @@
       "title": "Mastery: Write `check_project_config(pyproject_text)`, which reviews a `pyproject.toml` and re..."
     }
   },
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published"
 }

@@ -2,20 +2,42 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Compass, Cpu, FolderKanban, Lock } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, FolderKanban, Library } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { buildPackProgressionSummary } from '@/lib/packages/competencyEngine';
+import { BUILTIN_COMPETENCIES_RAW, BUILTIN_PROJECTS_RAW } from '../../../content/generated/projects';
 
 export default function LearningPathsPage() {
-  const { getLessonStatus } = useLearner();
-  const { installedEngine, catalogPacks, findCatalogBookForChapter } = useLibrary();
+  const { state, getLessonStatus } = useLearner();
+  const { libraryHydrated, installedEngine, catalogBooks } = useLibrary();
+  const workspace = useOptionalWorkspace();
 
-  const weeks =
-    installedEngine.learningPathWeeks.length > 0
-      ? installedEngine.learningPathWeeks
-      : catalogPacks[0]?.pack.learningPath ?? [];
+  const installedBooks = installedEngine.books;
+  const catalogLifecycles: Record<string, string> = {};
+  for (const cb of catalogBooks) {
+    catalogLifecycles[cb.bookId] = cb.lifecycleStatus;
+  }
+  const allSubmissions = workspace
+    ? BUILTIN_PROJECTS_RAW.flatMap((p) => workspace.getCachedSubmissions(`project:${p.id}`))
+    : [];
+  const packSummaries =
+    installedBooks.length > 0
+      ? installedEngine.packs.map((pack) =>
+          buildPackProgressionSummary({
+            pack,
+            installedBooks,
+            catalogBookLifecycles: catalogLifecycles,
+            competencies: BUILTIN_COMPETENCIES_RAW,
+            projects: BUILTIN_PROJECTS_RAW,
+            learnerState: state,
+            projectSubmissions: allSubmissions,
+          })
+        )
+      : [];
 
   return (
     <AppShell currentCourseLabel="LEARNING PATHS">
@@ -26,147 +48,253 @@ export default function LearningPathsPage() {
             style={{ color: 'var(--text-secondary)' }}
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>Phase 1 · Integrated Python Sequence</span>
+            <span>Dynamic Learning Path</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Phase 1 Learning Path: Become Technically Independent
+            Your Installed Learning Path
           </h1>
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Structured week-by-week progression through Python Fundamentals: Engineering Edition—connecting memory models, collections, OOP, file I/O, testing, CLI design, and HTTP clients into the Personal Data Collector capstone.
+            Modules, chapters, and prerequisite readiness are generated dynamically from the books
+            currently installed in your local Bookshelf.
           </p>
         </header>
 
-        <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-          {weeks.map((wk) => {
-            const installedLessons = wk.lessonIds
-              .map((id) => installedEngine.getLessonById(id))
-              .filter(Boolean);
-            const masteredCount = installedLessons.filter(
-              (l) => l && getLessonStatus(l) === 'mastered'
-            ).length;
+        {libraryHydrated && installedBooks.length === 0 ? (
+          <section
+            className="space-y-4 rounded-lg border border-dashed p-6"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <div
+              className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <Library className="h-4 w-4" aria-hidden="true" />
+              <span>No Books Installed</span>
+            </div>
+            <h2 className="text-lg font-semibold">Install a book to populate your learning path</h2>
+            <p className="max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Your learning path starts empty until you install a book. Visit the Bookshelf or
+              Public Catalog to install a released book and unlock its module sequence.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/library"
+                className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)',
+                }}
+              >
+                <Library className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Open Bookshelf</span>
+              </Link>
+              <Link
+                href="/catalog"
+                className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)]"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <span>Browse Public Catalog</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-10">
+            {installedBooks.map((bookEntry) => {
+              const bookLessons = installedEngine.getLessonsForCourse(bookEntry.manifest.id);
+              const bookMastered = bookLessons.filter(
+                (l) => getLessonStatus(l) === 'mastered'
+              ).length;
 
-            return (
-              <section key={wk.week} className="py-6 first:pt-0">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg font-semibold">{wk.title}</h2>
-                    <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                      {wk.focus}
-                    </p>
-                  </div>
-                  {wk.lessonIds.length > 0 && (
-                    <span className="font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                      {masteredCount}/{wk.lessonIds.length} mastered ({installedLessons.length} installed)
-                    </span>
-                  )}
-                </div>
-
-                <div
-                  className="mt-3 flex items-start gap-2 border-l-2 py-1.5 pl-3 text-xs"
-                  style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-elevated)' }}
+              return (
+                <section
+                  key={bookEntry.manifest.id}
+                  className="space-y-6 rounded-lg border p-5 sm:p-6"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface)',
+                  }}
                 >
-                  <Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span style={{ color: 'var(--text-secondary)' }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>CS Integration: </strong>
-                    {wk.csTopicNote}
-                  </span>
-                </div>
-
-                {wk.lessonIds.length > 0 ? (
-                  <div className="mt-4 grid gap-2.5 md:grid-cols-2">
-                    {wk.lessonIds.map((lid) => {
-                      const lesson = installedEngine.getLessonById(lid);
-                      if (lesson) {
-                        const course = installedEngine.getCourseById(lesson.courseId);
-                        const lessonStatus = getLessonStatus(lesson);
-                        const unmetPrereqs = lesson.prerequisites.filter((pid) => {
-                          const p = installedEngine.getLessonById(pid);
-                          if (!p) return true;
-                          const ps = getLessonStatus(p);
-                          return ps !== 'practiced' && ps !== 'mastered';
-                        });
-                        return (
-                          <Link
-                            key={lesson.id}
-                            href={`/lessons/${lesson.id}`}
-                            className="flex items-center justify-between gap-2 rounded-md border p-3 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-                            style={{
-                              borderColor: 'var(--border-subtle)',
-                              backgroundColor: 'var(--bg-surface)',
-                            }}
-                          >
-                            <div className="min-w-0">
-                              <div
-                                className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase"
-                                style={{ color: 'var(--text-secondary)' }}
-                              >
-                                <span>{course?.shortTitle}</span>
-                                {lesson.prerequisites.length > 0 && (
-                                  <span>
-                                    ·{' '}
-                                    {unmetPrereqs.length === 0
-                                      ? 'Prereqs met'
-                                      : `${unmetPrereqs.length} prereq${unmetPrereqs.length > 1 ? 's' : ''} pending`}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="truncate text-sm font-medium">{lesson.title}</div>
-                            </div>
-                            <StatusBadge status={lessonStatus} />
-                          </Link>
-                        );
-                      }
-
-                      const ownerBook = findCatalogBookForChapter(lid);
-                      return (
+                  <div
+                    className="flex flex-wrap items-start justify-between gap-3 border-b pb-4"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="space-y-1">
+                      <div
+                        className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {bookEntry.manifest.subject} · v{bookEntry.manifest.contentVersion}
+                        </span>
+                      </div>
+                      <h2 className="text-xl font-semibold">
                         <Link
-                          key={lid}
-                          href={
-                            ownerBook
-                              ? `/library#book-${ownerBook.bookId}`
-                              : '/library#available-books'
-                          }
-                          className="flex items-center justify-between gap-2 rounded-md border border-dashed p-3 transition-colors hover:bg-[var(--bg-elevated)]"
-                          style={{
-                            borderColor: 'var(--border-subtle)',
-                            backgroundColor: 'var(--bg-surface)',
-                            color: 'var(--text-secondary)',
-                          }}
+                          href={`/courses/${bookEntry.manifest.id}`}
+                          className="underline-offset-4 hover:underline"
                         >
-                          <div className="min-w-0">
-                            <div className="font-mono text-[10px] uppercase">
-                              {ownerBook?.shortTitle ?? 'Library'} · Not installed
-                            </div>
-                            <div className="truncate text-sm font-medium">{lid}</div>
-                          </div>
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px]" style={{ borderColor: 'var(--border-subtle)' }}>
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            View book to install
-                          </span>
+                          {bookEntry.manifest.title}
                         </Link>
+                      </h2>
+                    </div>
+                    <span className="font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {bookMastered}/{bookLessons.length} mastered
+                    </span>
+                  </div>
+
+                  <div className="space-y-6">
+                    {bookEntry.manifest.modules.map((mod, idx) => {
+                      const modLessons = mod.chapterIds
+                        .map((cid) => installedEngine.getLessonById(cid))
+                        .filter((l): l is NonNullable<typeof l> => Boolean(l));
+                      const modMastered = modLessons.filter(
+                        (l) => getLessonStatus(l) === 'mastered'
+                      ).length;
+
+                      return (
+                        <div key={mod.id} className="space-y-3">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <div>
+                              <h3 className="text-sm font-semibold">
+                                {String(idx + 1).padStart(2, '0')} · {mod.title}
+                              </h3>
+                              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                                {mod.description}
+                              </p>
+                            </div>
+                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                              {modMastered}/{modLessons.length} mastered
+                            </span>
+                          </div>
+
+                          <div className="grid gap-2.5 md:grid-cols-2">
+                            {modLessons.map((lesson) => {
+                              const lessonStatus = getLessonStatus(lesson);
+                              const unmetPrereqs = lesson.prerequisites.filter((pid) => {
+                                const p = installedEngine.getLessonById(pid);
+                                if (!p) return true;
+                                const ps = getLessonStatus(p);
+                                return ps !== 'practiced' && ps !== 'mastered';
+                              });
+
+                              return (
+                                <Link
+                                  key={lesson.id}
+                                  href={`/lessons/${lesson.id}`}
+                                  className="flex items-center justify-between gap-2 rounded-md border p-3 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                                  style={{
+                                    borderColor: 'var(--border-subtle)',
+                                    backgroundColor: 'var(--bg-canvas)',
+                                  }}
+                                >
+                                  <div className="min-w-0">
+                                    <div
+                                      className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase"
+                                      style={{ color: 'var(--text-secondary)' }}
+                                    >
+                                      <span>Ch {String(lesson.order).padStart(2, '0')}</span>
+                                      {lesson.prerequisites.length > 0 && (
+                                        <span>
+                                          ·{' '}
+                                          {unmetPrereqs.length === 0
+                                            ? 'Prereqs met'
+                                            : `${unmetPrereqs.length} prereq${unmetPrereqs.length > 1 ? 's' : ''} pending`}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="truncate text-sm font-medium">{lesson.title}</div>
+                                  </div>
+                                  <StatusBadge status={lessonStatus} />
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
-                ) : (
-                  <div className="mt-4">
-                    <Link
-                      href="/projects"
-                      className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
-                      style={{
-                        backgroundColor: 'var(--btn-primary-bg)',
-                        color: 'var(--btn-primary-fg)',
-                      }}
-                    >
-                      <FolderKanban className="h-4 w-4" aria-hidden="true" />
-                      Launch Personal Data Collector Capstone Workspace
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+
+                  {bookEntry.projects.length > 0 && (
+                    <div className="border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <Link
+                        href={`/projects?book=${bookEntry.manifest.id}`}
+                        className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+                        style={{
+                          backgroundColor: 'var(--btn-primary-bg)',
+                          color: 'var(--btn-primary-fg)',
+                        }}
+                      >
+                        <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          Open {bookEntry.manifest.shortTitle} Capstone ({bookEntry.projects.length}{' '}
+                          milestones)
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+
+            {packSummaries.map((summary) => (
+              <section
+                key={summary.packId}
+                className="space-y-4 rounded-lg border p-5 sm:p-6"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <div>
+                    <div className="font-mono text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      Pack Progression {summary.isExpanding ? '· Expanding' : ''}
+                    </div>
+                    <h2 className="text-base font-semibold">{summary.title}</h2>
+                  </div>
+                  <div className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    {summary.achievedCompetencyCount}/{summary.competencies.length} competencies achieved
+                  </div>
+                </div>
+                {summary.competencies.length > 0 && (
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {summary.competencies.map((comp) => (
+                      <div
+                        key={comp.competencyId}
+                        className="space-y-1 rounded border p-3 text-xs"
+                        style={{
+                          borderColor: 'var(--border-subtle)',
+                          backgroundColor: 'var(--bg-elevated)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">{comp.name}</span>
+                          <span
+                            className="rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase"
+                            style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+                          >
+                            {comp.status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                          {comp.explanation}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </AppShell>
   );

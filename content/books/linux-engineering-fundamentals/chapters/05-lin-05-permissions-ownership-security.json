@@ -1,0 +1,581 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-05-permissions-ownership-security",
+  "slug": "permissions-ownership-and-security",
+  "bookId": "linux",
+  "moduleId": "lin-m2-streams-security-processes",
+  "moduleTitle": "Streams, Security & Process Control",
+  "order": 5,
+  "week": 3,
+  "title": "Users, Groups, Permissions, Capabilities, and Security Boundaries",
+  "shortDescription": "Reason about Linux access control from process credentials and DAC mode bits through umask, special bits, capabilities, sudo, AppArmor, and WSL2 DrvFs/9p permission boundaries.",
+  "estimatedMinutes": 155,
+  "prerequisites": [
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "prerequisiteConcepts": [
+    "Directory records, VFS dentries, and inodes",
+    "Mounted filesystems (ext4 vs. DrvFs/9p)"
+  ],
+  "relatedChapters": [
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "keywords": [
+    "permissions",
+    "chmod",
+    "chown",
+    "umask",
+    "credentials",
+    "SUID",
+    "SGID",
+    "sticky bit",
+    "capabilities",
+    "sudo",
+    "AppArmor",
+    "DrvFs"
+  ],
+  "commands": [
+    "id",
+    "chmod",
+    "chown",
+    "chgrp",
+    "umask",
+    "aa-status"
+  ],
+  "objectives": [
+    "Evaluate file vs. directory rwx checks and umask defaults using process UID/GID credentials.",
+    "Explain SUID, SGID, and the sticky bit (1000, restricted deletion flag including the privileged-process exception).",
+    "Distinguish Linux capabilities, sudo, AppArmor (active on bare-metal Ubuntu vs. disabled in observed WSL2), and WSL2 DrvFs/9p metadata behavior."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin05-obj-1",
+      "statement": "Evaluate file vs. directory rwx checks and umask defaults using process UID/GID credentials.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin05-p1",
+        "lin05-p4",
+        "lin05-q1",
+        "lin05-q4",
+        "lin05-q5",
+        "lin05-mastery"
+      ]
+    },
+    {
+      "id": "lin05-obj-2",
+      "statement": "Explain SUID, SGID, and the sticky bit (1000, restricted deletion flag including the privileged-process exception).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin05-p2",
+        "lin05-q2",
+        "lin05-mastery"
+      ]
+    },
+    {
+      "id": "lin05-obj-3",
+      "statement": "Distinguish Linux capabilities, sudo, AppArmor (active on bare-metal Ubuntu, disabled in observed WSL2), and DrvFs/9p chmod behavior without metadata.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin05-p3",
+        "lin05-p5",
+        "lin05-q3"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-05-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-05-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-05-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-05-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Every Linux access decision starts with **process credentials** (`credentials(7)`): real UID/GID (who started the process), effective UID/GID (used for most permission checks), saved set-user-ID/GID, filesystem UID/GID, and supplementary group IDs (`id`). When a process touches an inode, Discretionary Access Control (DAC) compares those credentials against the inode's owner UID, group GID, and three permission triads (owner, group, other) using a **first-match-wins** rule—if you are the owner, only owner bits apply.",
+      "The `r`, `w`, and `x` bits mean fundamentally different things on regular files versus directories. On a regular file, `r` reads bytes, `w` modifies contents, and `x` permits execution. On a directory, `r` lists filenames (`ls`), `w` creates/deletes/renames entries (only when paired with `x`), and `x` grants traversal/lookup access to inodes inside. Consequently, you can read a `0644` file inside a `0711` directory even though you cannot `ls` the directory, and you can delete a `0444` read-only file if you have `w` and `x` on its *containing directory*.",
+      "Newly created files and directories have their default permissions (`0666` for regular files, `0777` for directories) masked by the process's `umask` (e.g., `umask 022` produces `0644`/`0755`; `umask 027` produces `0640`/`0750`). Three special mode bits extend DAC: **SUID (`4000`)** and **SGID (`2000`)** run an executable with the file's owner/group effective ID (while **SGID on a directory** makes new files inherit the directory's group GID), and the **sticky bit (`1000`)** on shared directories like `/tmp` (`1777`) restricts unprivileged deletion/renaming to the file owner or directory owner—with privileged processes (`root` / `CAP_FOWNER`) exempt.",
+      "Beyond DAC, Linux decomposes traditional `root` (`UID 0`) authority into granular per-thread **capabilities** (`capabilities(7)`, such as `CAP_NET_BIND_SERVICE` to bind port 80/443 without full root), **`sudo`** delegates policy-approved commands with audit logging, and Mandatory Access Control (MAC) Linux Security Modules such as **AppArmor** confine programs even when running as `root`. Always inspect your actual environment before assuming MAC is active: while AppArmor is enabled by default on standard Ubuntu servers, in our observed WSL2 Ubuntu 24.04.5 environment (`6.18.33.2-microsoft-standard-WSL2`), `/sys/module/apparmor/parameters/enabled` is `N` and `aa-status` reports the apparmor filesystem is not mounted.",
+      "Finally, filesystem mount boundaries govern whether POSIX mode bits persist at all. On WSL2, `/mnt/c` (`DrvFs`/`9p`) depends on mount configuration: without `metadata` in `/etc/wsl.conf`, `chmod 600` on `/mnt/c` exited `0` in local testing while `stat` still reported `777`. Always inspect `id`, `stat`, `getcap`, and `findmnt` before guessing why access was allowed or denied."
+    ],
+    "whyItExists": "Layered access control (DAC credentials, umask, capabilities, sudo, and MAC) enforces least privilege so a compromised service or careless command cannot compromise the whole host.",
+    "problemItSolves": "Prevents engineers from reaching for dangerous `chmod 777` workarounds, explains why read-only files can still be deleted in writable directories, and clarifies why AppArmor or `chmod` behave differently on WSL2 `/mnt/c`.",
+    "definitions": [
+      {
+        "term": "Directory r / w / x Bits",
+        "definition": "r allows listing filenames; w allows adding, removing, or renaming directory entries (requiring x); x allows traversing the directory to access inodes by name."
+      },
+      {
+        "term": "Sticky Bit (1000 / Restricted Deletion Flag)",
+        "definition": "On shared directories like /tmp, prevents unprivileged users from deleting or renaming entries unless they own the file or the directory. Privileged processes (root / CAP_FOWNER) remain exempt."
+      },
+      {
+        "term": "Linux Capabilities (capabilities(7))",
+        "definition": "Granular per-thread privilege bits decomposing UID 0 powers into independent units (e.g., CAP_NET_BIND_SERVICE, CAP_KILL) distinct from UID/GID checks and sudo."
+      },
+      {
+        "term": "umask",
+        "definition": "Per-process bitmask that clears permission bits when new files or directories are created (e.g., umask 022 turns default 0666 file creation into 0644 and 0777 directory creation into 0755)."
+      }
+    ],
+    "realWorldExamples": [
+      "In an Ubuntu 24.04.5 WSL2 check, `/proc/self/status` for an unprivileged user showed `Uid: 1000 1000 1000 1000` and `CapEff: 0000000000000000`, while `cat /sys/module/apparmor/parameters/enabled` returned `N`.",
+      "Without `metadata` in `/etc/wsl.conf`, running `chmod 600` on a disposable file under `/mnt/c/.../Temp` left its `stat` mode unchanged at `777`."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Disposable /tmp permission and umask check",
+        "language": "bash",
+        "code": "d=$(mktemp -d /tmp/perm.XXXXXX)\numask\ntouch \"$d/note.txt\"\nchmod 640 \"$d/note.txt\"\nstat -c '%n mode=%a uid=%u gid=%g' \"$d\" \"$d/note.txt\"\nrm -rf \"$d\"",
+        "caption": "Always test permission experiments in disposable directories rather than system paths."
+      },
+      {
+        "title": "2. Directory traversal (x) vs. read (r) in a disposable directory",
+        "language": "bash",
+        "code": "d=$(mktemp -d /tmp/trav.XXXXXX)\necho secret > \"$d/data.txt\"\nchmod 0644 \"$d\"    # r-- on dir, NO x traversal!\ncat \"$d/data.txt\" 2>&1 || true   # fails: Permission denied\nchmod 0755 \"$d\" && rm -rf \"$d\"",
+        "caption": "Without x on the parent directory, you cannot access files inside even if the file itself is 0644."
+      },
+      {
+        "title": "3. Inspecting capabilities on system binaries (read-only)",
+        "language": "bash",
+        "code": "getcap /usr/bin/ping 2>/dev/null || ls -l /usr/bin/ping",
+        "caption": "Modern Linux grants ping cap_net_raw via file capabilities rather than full SUID root where supported."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "grep -E '^(Uid|Gid|Groups|CapEff):' /proc/self/status",
+        "summary": "Inspect process real/effective/saved/fs UID/GID, supplementary groups, and effective capability mask.",
+        "parts": [
+          {
+            "token": "grep -E",
+            "meaning": "Filter lines matching an extended regular expression"
+          },
+          {
+            "token": "/proc/self/status",
+            "meaning": "Virtual file exposing the calling process's kernel credentials"
+          }
+        ],
+        "sampleOutput": "Uid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\nGroups:\t4 20 24 27 1000\nCapEff:\t0000000000000000"
+      },
+      {
+        "command": "id && umask",
+        "summary": "Show current user UID, GID, supplementary groups, and active file-creation umask.",
+        "parts": [
+          {
+            "token": "id",
+            "meaning": "Print effective/real user and group identities"
+          },
+          {
+            "token": "umask",
+            "meaning": "Print current octal permission mask"
+          }
+        ],
+        "sampleOutput": "uid=1000(ayith) gid=1000(ayith) groups=1000(ayith),27(sudo)\n0022"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`chmod 777` is a harmless quick fix for `Permission denied` errors.",
+        "reality": "`chmod 777` grants world write and execute access, breaking security isolation and causing tools like `ssh` and `sudo` to reject over-permissive files."
+      },
+      {
+        "myth": "Deleting a file requires write (`w`) permission on the file itself.",
+        "reality": "Unlinking removes a directory entry from the parent directory, so it requires `w` and `x` on the containing directory (subject to the sticky bit for unprivileged users)."
+      },
+      {
+        "myth": "AppArmor is always active and enforcing on every Ubuntu system, including WSL2.",
+        "reality": "While enabled by default on standard Ubuntu servers, in our tested WSL2 Ubuntu 24.04.5 environment AppArmor was disabled (`enabled=N`, filesystem unmounted)."
+      },
+      {
+        "myth": "Adding a user to a new group (`usermod -aG`) updates their already-open terminal immediately.",
+        "reality": "Supplementary GIDs are populated at login; existing shells keep their old `Groups:` list until a new login or `newgrp`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "The kernel evaluates DAC using process effective/filesystem credentials against matching owner/group/other bits, then checks capabilities and any active LSM.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Read process credentials",
+        "detail": "The kernel inspects effective UID/GID (or filesystem UID/GID) and supplementary GIDs from the process task structure."
+      },
+      {
+        "step": 2,
+        "title": "Select matching DAC triad (first match wins)",
+        "detail": "If process UID == inode UID, only owner bits apply; else if process GID or any supplementary GID == inode GID, only group bits apply; else other bits apply.",
+        "memoryOrStateNote": "Owner bits do NOT fall through to group or other bits if owner lacks permission."
+      },
+      {
+        "step": 3,
+        "title": "Evaluate directory traversal and sticky bit",
+        "detail": "Each directory in the path requires `x` for lookup. Unlinking requires `w`+`x` on the parent directory; if sticky bit (1000) is set, unprivileged callers must own the file or directory."
+      },
+      {
+        "step": 4,
+        "title": "Check Linux capabilities and LSM hooks",
+        "detail": "Privileged operations check CapEff (e.g., CAP_FOWNER), and active LSMs (such as AppArmor on bare-metal Ubuntu) enforce MAC policy independently of UID 0."
+      }
+    ],
+    "deepDiveNote": "Note that first-match DAC evaluation means a file with mode `0070` owned by `alice:devs` denies `alice` even if `alice` is in group `devs`. On WSL2 `/mnt/c`, DrvFs/9p permission behavior depends on mount options (`metadata` vs. default synthesized `777` modes)."
+  },
+  "assets": [
+    {
+      "id": "asset-lin05-access",
+      "type": "diagram",
+      "title": "Linux Credentials, DAC, Capabilities, and LSM / WSL2 Boundaries",
+      "relativePath": "assets/diagrams/dac-capabilities-lsm.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of Linux access control layers: process credentials, first-match DAC mode checks with directory semantics, Linux capabilities, AppArmor LSM status (bare-metal vs observed WSL2), and WSL2 DrvFs/9p boundary.",
+      "caption": "Linux credential evaluation, capabilities, AppArmor scope, and WSL2 DrvFs/9p behavior."
+    }
+  ],
+  "visualization": {
+    "id": "lin05-dac-evaluator",
+    "title": "DAC & Sticky-Bit Permission Evaluator",
+    "description": "Evaluates owner/group/other first-match DAC rules and sticky-bit deletion checks.",
+    "whatYouAreSeeing": "DAC stops at the first matching identity class (owner -> group -> other); sticky bit restricts unprivileged deletion in shared directories."
+  },
+  "experiment": {
+    "title": "Inspecting Credentials, Directory Traversal, AppArmor Status, and Disposable DAC Permissions",
+    "instructions": "[browser] Run the Python DAC evaluator to test first-match owner/group/other logic (NOT real kernel enforcement). Then [local-wsl2] run the non-privileged, disposable `/tmp` checks in Ubuntu 24.04 WSL2 (AppArmor policy enforcement labs require [local-vm]).",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual model of Linux DAC first-match rule (NOT kernel execution)\ndef check_dac(proc_uid: int, proc_gids: set[int], file_uid: int, file_gid: int, mode_octal: str, need: str) -> bool:\n    bits = {'r': 4, 'w': 2, 'x': 1}\n    req = sum(bits[c] for c in need)\n    m = int(mode_octal[-3:], 8)\n    if proc_uid == file_uid:\n        granted = (m >> 6) & 7\n    elif file_gid in proc_gids:\n        granted = (m >> 3) & 7\n    else:\n        granted = m & 7\n    return (granted & req) == req\n\nprint('alice (uid 1000, in devs 2000) on 0070 owned by alice:devs -> read?', check_dac(1000, {1000, 2000}, 1000, 2000, '0070', 'r'))\nprint('bob   (uid 1001, in devs 2000) on 0070 owned by alice:devs -> read?', check_dac(1001, {1001, 2000}, 1000, 2000, '0070', 'r'))\n",
+    "suggestedTweaks": [
+      "Change `mode_octal` to `'0640'` and test `bob` (in `devs`) requesting `'r'` vs. `'w'`.",
+      "Test `charlie` (`uid 1002`, not in `devs`) against `'0755'` requesting `'rx'`."
+    ],
+    "whyItHappens": "Linux DAC evaluates only the single most-specific matching class (owner, else group, else other), never combining them.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (non-privileged, disposable /tmp directory; AppArmor enforcement labs require [local-vm])",
+      "filename": "verify_permissions_env.sh",
+      "terminalCommands": [
+        "id && umask",
+        "grep -E '^(Uid|Gid|Groups|CapEff):' /proc/self/status",
+        "cat /sys/module/apparmor/parameters/enabled; aa-status 2>&1 || true",
+        "d=$(mktemp -d /tmp/englab-perm.XXXXXX); touch \"$d/ro\"; chmod 444 \"$d/ro\"; rm \"$d/ro\"; chmod 0644 \"$d\"; ls \"$d\" && ls -l \"$d/missing\" 2>&1 || true; chmod 0755 \"$d\" && rm -rf \"$d\""
+      ],
+      "comparisonNote": "The browser Python model simulates first-match DAC logic; the WSL2 commands prove you can delete a `0444` file in a writable directory, observe directory `0644` missing-`x` failure, and inspect your local AppArmor state safely."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin05-p1",
+      "kind": "predict-output",
+      "title": "Deleting a Read-Only (0444) File",
+      "prompt": "User `ayith` owns directory `/tmp/box` (`0755`) and file `/tmp/box/ro.txt` (`0444`, read-only). What happens when `ayith` runs `rm /tmp/box/ro.txt`?",
+      "options": [
+        "Permission denied because ro.txt lacks write permission",
+        "Succeeds (possibly prompting if interactive without -f) because ayith has w and x on the parent directory /tmp/box",
+        "Fails unless sticky bit is set",
+        "Requires sudo"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Which inode is actually modified when a filename is unlinked?"
+      ],
+      "explanation": "Unlinking modifies the parent directory (`/tmp/box`), which `ayith` can write and traverse (`0755`), so `rm` succeeds regardless of `ro.txt`'s `0444` mode.",
+      "objectiveIds": [
+        "lin05-obj-1"
+      ]
+    },
+    {
+      "id": "lin05-p2",
+      "kind": "mcq",
+      "title": "Sticky Bit (1000) Semantics",
+      "prompt": "Why can unprivileged user `bob` not delete `alice`'s file inside `/tmp` (`drwxrwxrwt`), while `root` can?",
+      "options": [
+        "/tmp is mounted read-only for bob",
+        "The sticky bit (restricted deletion flag) blocks unprivileged users from deleting files they or the directory do not own, while privileged processes remain exempt",
+        "bob lacks read permission on alice's file",
+        "SUID prevents deletion"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Review `chmod(1)` RESTRICTED DELETION FLAG OR STICKY BIT."
+      ],
+      "explanation": "The sticky bit (1000) restricts unprivileged deletion/renaming to the file owner or directory owner; privileged processes (root / CAP_FOWNER) are exempt.",
+      "objectiveIds": [
+        "lin05-obj-2"
+      ]
+    },
+    {
+      "id": "lin05-p3",
+      "kind": "debugging",
+      "title": "chmod 600 Appears Ignored on /mnt/c in WSL2",
+      "prompt": "A developer stores a file in `/mnt/c/Users/dev/secret.txt`, runs `chmod 600`, sees no error, yet `stat` still shows `777`. Based on WSL2 mount evidence, what explains this?",
+      "options": [
+        "chmod is broken on Ubuntu 24.04",
+        "/mnt/c is mounted via DrvFs/9p without the `metadata` option, so Linux permission mode changes are not persisted on that mount",
+        "AppArmor blocked chmod",
+        "umask 022 forced 777"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall how `DrvFs` / `9p` handles Linux metadata when `metadata` is absent."
+      ],
+      "explanation": "Without `metadata` configured in `/etc/wsl.conf` `[automount]`, `/mnt/c` (`9p`) does not store Linux mode bits. Store permission-sensitive files on Linux `ext4` (`$HOME`) or configure `metadata`.",
+      "objectiveIds": [
+        "lin05-obj-3"
+      ]
+    },
+    {
+      "id": "lin05-p4",
+      "kind": "debugging",
+      "title": "Readable File Inside Un-Traversable Parent Directory",
+      "prompt": "File `/tmp/vault/report.txt` has mode `0644` owned by `alice:devs`, and directory `/tmp/vault` has mode `0644` owned by `alice:devs`. User `bob` (in `devs`) runs `ls /tmp/vault` and sees `report.txt`, then runs `cat /tmp/vault/report.txt` and gets `Permission denied`. Why?",
+      "options": [
+        "`report.txt` needs `0755` execute permission to be read by `cat`",
+        "`/tmp/vault` has `r` (`4`) so `bob` can list names, but lacks `x` (`1`) traversal permission so `bob` cannot resolve `/tmp/vault/report.txt`",
+        "The sticky bit blocked `cat`",
+        "`umask 022` prevents reading group-owned files"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Separate directory `r` (listing) from directory `x` (inode lookup/traversal)."
+      ],
+      "explanation": "Traversing a directory to open an inode inside requires `x` on every directory in the path (`0755` or `0750`).",
+      "objectiveIds": [
+        "lin05-obj-1"
+      ]
+    },
+    {
+      "id": "lin05-p5",
+      "kind": "mcq",
+      "title": "Access Denied Despite 0644 Mode Bits (MAC / Capabilities)",
+      "prompt": "On a bare-metal Ubuntu 24.04 server, a web daemon running as `www-data` (and even tested as `root`) fails with `Permission denied` reading a `0644` config file outside `/var/www`, and `dmesg` logs `apparmor=\"DENIED\"`. Why?",
+      "options": [
+        "DAC first-match rule ignores `0644` for `root`",
+        "An active AppArmor Mandatory Access Control (MAC) profile confined the daemon's allowed paths independently of DAC mode bits",
+        "`umask` overrode `0644` at runtime",
+        "`/var/www` lacks the sticky bit"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check what security layer evaluates after DAC and capabilities on bare-metal Ubuntu."
+      ],
+      "explanation": "AppArmor (when enabled, as on bare-metal Ubuntu) enforces path-based MAC confinement even on processes that pass DAC checks.",
+      "objectiveIds": [
+        "lin05-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ls /tmp/dir` works, yet `cat /tmp/dir/file` fails with `Permission denied` on a directory with mode `0644`.",
+      "cause": "A directory with `r` (`4`) but without `x` (`1`) allows listing names but forbids traversing into inodes.",
+      "fix": "Grant execute/traversal permission (`chmod u+x` or `0755`/`0750` as appropriate)."
+    },
+    {
+      "symptom": "`aa-status` on WSL2 reports `apparmor filesystem is not mounted`.",
+      "cause": "In the observed WSL2 kernel, `/sys/module/apparmor/parameters/enabled` is `N` (AppArmor is inactive).",
+      "fix": "Do not assume AppArmor confinement is active in default WSL2; test AppArmor policies on a bare-metal or VM Ubuntu 24.04 host."
+    },
+    {
+      "symptom": "You added a user to group `docker` or `devs` with `usermod -aG`, yet `id` in their existing terminal still lacks the group.",
+      "cause": "Supplementary GIDs are loaded into process credentials at login; existing shells keep their old `Groups:` set.",
+      "fix": "Start a fresh login shell (or run `newgrp <group>`) and verify with `id`."
+    },
+    {
+      "symptom": "`chmod 600` on a file under `/mnt/c` exits `0`, yet `stat` still shows `777`.",
+      "cause": "`/mnt/c` is mounted via `DrvFs`/`9p` without the `metadata` mount option.",
+      "fix": "Keep permission-sensitive Linux files under `$HOME` (`ext4`) or enable `metadata` in `/etc/wsl.conf` `[automount]`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Accurate permission reasoning prevents accidental `chmod 777` vulnerabilities, clarifies `sudo` vs. capabilities, and prevents WSL2 `/mnt/c` permission surprises.",
+    "useCases": [
+      {
+        "role": "Systems / Security Engineer",
+        "scenario": "Granting a web service `CAP_NET_BIND_SERVICE` instead of running the entire application as UID 0 (`root`)."
+      },
+      {
+        "role": "Developer on WSL2",
+        "scenario": "Moving private config or SSH keys from `/mnt/c` onto Linux `ext4` (`$HOME`) so `0600` permissions are actually enforced."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `can_unlink` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin05-q1",
+        "kind": "mcq",
+        "title": "First-Match DAC Rule",
+        "prompt": "File `secret` is owned by `alice:devs` with mode `0070`. `alice` belongs to group `devs`. Can `alice` read `secret`?",
+        "options": [
+          "Yes, because group devs has rwx",
+          "No, because DAC matches owner (`alice`) first and owner bits are 000",
+          "Yes, because supplementary GIDs override owner bits",
+          "Only if sticky bit is set"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Linux DAC checks only the most specific matching class."
+        ],
+        "explanation": "Because `alice` is the owner, only the owner triad (`0`) is checked; it does not fall through to the group triad (`7`).",
+        "objectiveIds": [
+          "lin05-obj-1"
+        ]
+      },
+      {
+        "id": "lin05-q2",
+        "kind": "mcq",
+        "title": "SGID on Directories",
+        "prompt": "What does setting SGID (`chmod g+s`, `2000`) on a shared team directory do?",
+        "options": [
+          "Prevents anyone from deleting files",
+          "Causes newly created files/subdirectories inside to inherit the directory's group GID instead of the creator's primary GID",
+          "Runs all files inside as root",
+          "Disables umask"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast SUID/SGID on executables vs. SGID on directories."
+        ],
+        "explanation": "SGID on a directory causes new entries to inherit the directory's group ownership, aiding shared team directories.",
+        "objectiveIds": [
+          "lin05-obj-2"
+        ]
+      },
+      {
+        "id": "lin05-q3",
+        "kind": "mcq",
+        "title": "Capabilities vs. sudo vs. AppArmor",
+        "prompt": "Which statement accurately distinguishes Linux capabilities, `sudo`, and AppArmor?",
+        "options": [
+          "sudo is a kernel capability; AppArmor replaces file permissions",
+          "Capabilities decompose UID 0 kernel privileges per thread; sudo delegates authorized commands; AppArmor is a MAC LSM that can confine even root processes (when enabled)",
+          "Capabilities work only on WSL2",
+          "AppArmor is active in every Ubuntu environment including all WSL2 kernels"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate userspace delegation (sudo), kernel privilege units (capabilities), and MAC (AppArmor)."
+        ],
+        "explanation": "Capabilities split root privileges in the kernel, `sudo` handles policy-driven command elevation, and AppArmor adds MAC confinement when enabled in the kernel.",
+        "objectiveIds": [
+          "lin05-obj-3"
+        ]
+      },
+      {
+        "id": "lin05-q4",
+        "kind": "predict-output",
+        "title": "Predicting Default Modes from umask 027",
+        "prompt": "With `umask 027`, what octal permissions do a newly created regular file (base 0666) and a newly created directory (base 0777) receive?",
+        "options": [
+          "File 0644, Directory 0755",
+          "File 0640, Directory 0750",
+          "File 0600, Directory 0700",
+          "File 0750, Directory 0640"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "umask clears bits: subtract/mask out group write (2) and all other bits (7)."
+        ],
+        "explanation": "`0666 & ~0027 = 0640` for regular files and `0777 & ~0027 = 0750` for directories.",
+        "objectiveIds": [
+          "lin05-obj-1"
+        ]
+      },
+      {
+        "id": "lin05-q5",
+        "kind": "debugging",
+        "title": "Diagnosing Group Access Failure via Process Credentials",
+        "prompt": "An admin adds `bob` to group `analytics` with `sudo usermod -aG analytics bob`, yet in `bob`'s open terminal `cat /srv/analytics/data.csv` (`0640 root:analytics`) still fails with `Permission denied`. Which inspection proves why?",
+        "options": [
+          "`id` / `/proc/self/status` `Groups:` in `bob`'s current shell does not yet include `analytics`'s GID until a new login or `newgrp analytics`",
+          "`0640` denies group read access",
+          "`/srv/analytics` needs `chmod 777`",
+          "`umask 022` blocks reading existing files"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Check whether `bob`'s existing shell process already refreshed its supplementary GIDs."
+        ],
+        "explanation": "Process credentials are inherited from login; `id` immediately reveals whether the current shell has the new supplementary GID.",
+        "objectiveIds": [
+          "lin05-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin05-mastery",
+      "kind": "code-challenge",
+      "title": "Kernel DAC & Sticky-Bit Access Evaluator",
+      "prompt": "Implement `can_unlink(caller_uid, caller_gids, dir_uid, dir_gid, dir_mode, file_uid, has_cap_fowner)` returning `bool`: whether `caller_uid` can unlink a file in the parent directory. Rules: (1) if `has_cap_fowner` is True, return True; (2) check DAC on `dir_mode` (4-digit octal string like `'1777'` or `'0755'`): caller must have BOTH `w` (2) and `x` (1) in the first-matching triad (`caller_uid == dir_uid` -> owner, else `dir_gid in caller_gids` -> group, else other); (3) if sticky bit (`int(dir_mode, 8) & 0o1000`) is set, caller must ALSO satisfy `caller_uid == file_uid or caller_uid == dir_uid`.",
+      "starterCode": "def can_unlink(\n    caller_uid: int,\n    caller_gids: set[int],\n    dir_uid: int,\n    dir_gid: int,\n    dir_mode: str,\n    file_uid: int,\n    has_cap_fowner: bool = False,\n) -> bool:\n    pass\n",
+      "solutionCode": "def can_unlink(\n    caller_uid: int,\n    caller_gids: set[int],\n    dir_uid: int,\n    dir_gid: int,\n    dir_mode: str,\n    file_uid: int,\n    has_cap_fowner: bool = False,\n) -> bool:\n    if has_cap_fowner:\n        return True\n    m = int(dir_mode, 8)\n    if caller_uid == dir_uid:\n        triad = (m >> 6) & 7\n    elif dir_gid in caller_gids:\n        triad = (m >> 3) & 7\n    else:\n        triad = m & 7\n    if (triad & 0o3) != 0o3:\n        return False\n    if (m & 0o1000) and caller_uid not in (file_uid, dir_uid):\n        return False\n    return True\n",
+      "pythonTestHarness": "assert can_unlink(1000, {1000}, 0, 0, '1777', 1001) is False\nassert can_unlink(1000, {1000}, 0, 0, '1777', 1000) is True\nassert can_unlink(1000, {1000}, 1000, 1000, '1755', 1001) is True\nassert can_unlink(1000, {1000}, 0, 0, '0777', 1001) is True\nassert can_unlink(1000, {1000}, 1000, 1000, '0555', 1000) is False\nassert can_unlink(0, {0}, 1000, 1000, '1755', 1001, has_cap_fowner=True) is True\n",
+      "hints": [
+        "Check `has_cap_fowner` first to model the privileged-process exemption.",
+        "Require `(triad & 0o3) == 0o3` (`w` + `x`) on the first-matching directory triad.",
+        "If `m & 0o1000` is set, require `caller_uid == file_uid or caller_uid == dir_uid`."
+      ],
+      "explanation": "Modeling parent-directory `w`+`x`, sticky-bit ownership checks, and `CAP_FOWNER` exemption captures real Linux unlink access control.",
+      "objectiveIds": [
+        "lin05-obj-1",
+        "lin05-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

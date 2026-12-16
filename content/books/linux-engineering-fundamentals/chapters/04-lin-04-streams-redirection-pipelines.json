@@ -1,0 +1,631 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-04-streams-redirection-pipelines",
+  "slug": "streams-redirection-and-pipelines",
+  "bookId": "linux",
+  "moduleId": "lin-m2-streams-security-processes",
+  "moduleTitle": "Streams, Security & Process Control",
+  "order": 4,
+  "week": 2,
+  "title": "Standard Streams, File Descriptors, Redirection, and Pipelines",
+  "shortDescription": "Reason about Unix streams (FD 0, 1, 2), left-to-right dup2 redirection wiring, pipeline subshells vs. process substitution and lastpipe, PIPESTATUS/pipefail, tee, and composable text filters.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "lin-02-shell-execution-quoting",
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "prerequisiteConcepts": [
+    "Bash quoting and 5-stage expansion order",
+    "Open file descriptions and per-process file descriptors"
+  ],
+  "relatedChapters": [
+    "lin-02-shell-execution-quoting",
+    "lin-03-filesystem-inodes-mounts",
+    "lin-06-processes-signals-job-control"
+  ],
+  "keywords": [
+    "stdin",
+    "stdout",
+    "stderr",
+    "file descriptors",
+    "redirection",
+    "dup2",
+    "pipeline",
+    "PIPESTATUS",
+    "pipefail",
+    "tee",
+    "subshell",
+    "process substitution",
+    "lastpipe",
+    "grep",
+    "sed",
+    "awk"
+  ],
+  "commands": [
+    "tee",
+    "grep",
+    "sort",
+    "uniq",
+    "wc",
+    "cut",
+    "sed",
+    "awk"
+  ],
+  "objectives": [
+    "Redirect stdin, stdout, and stderr accurately, predicting why >file 2>&1 differs from 2>&1 >file.",
+    "Explain pipeline subshell variable scoping, exit status (PIPESTATUS/pipefail), process substitution (< <(cmd)), and non-interactive shopt -s lastpipe.",
+    "Compose tee, grep, sort, uniq, wc, cut, sed, and awk pipelines to extract and summarize structured log data."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin04-obj-1",
+      "statement": "Redirect stdin, stdout, and stderr accurately, predicting why >file 2>&1 differs from 2>&1 >file.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-p1",
+        "lin04-p4",
+        "lin04-q1",
+        "lin04-mastery"
+      ]
+    },
+    {
+      "id": "lin04-obj-2",
+      "statement": "Explain pipeline subshell variable scoping, exit status (PIPESTATUS/pipefail), process substitution (< <(cmd)), and non-interactive shopt -s lastpipe.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin04-p2",
+        "lin04-p5",
+        "lin04-q2",
+        "lin04-q4"
+      ]
+    },
+    {
+      "id": "lin04-obj-3",
+      "statement": "Compose tee, grep, sort, uniq, wc, cut, sed, and awk pipelines to extract and summarize structured log data.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin04-p3",
+        "lin04-q3",
+        "lin04-q5"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-04-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-04-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-04-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-04-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Every standard Linux process inherits three open file descriptors: **FD 0** (standard input, `stdin`), **FD 1** (standard output, `stdout`), and **FD 2** (standard error, `stderr`). Separating `stdout` (primary data) from `stderr` (diagnostics) lets you pipe a tool's output into downstream filters—or discard noisy data to `/dev/null`—without losing error messages.",
+      "Shell redirections (`<`, `>`, `>>`, `2>`, `2>&1`, `/dev/null`) are evaluated **strictly left-to-right** before the command executes. Think of `2>&1` as an assignment (`fd[2] = fd[1]` at this exact moment), not a permanent symbolic link. In `cmd >out.log 2>&1`, FD 1 is pointed to `out.log` first, and then `2>&1` copies `out.log` into FD 2 so both streams write to the file. Reversing them (`cmd 2>&1 >out.log`) copies FD 1's *original* target (usually the TTY) into FD 2 first, then points FD 1 to `out.log`—leaving errors on the terminal.",
+      "A pipeline (`cmd1 | cmd2`) wires `cmd1`'s `stdout` to `cmd2`'s `stdin` via a kernel `pipe(2)` buffer. Note that `|` only connects `stdout` (unless `|&` is used in Bash), and by default a pipeline's exit status (`$?`) is the **exit status of its last command** (`cmd2`). That means `false | true` exits `0`—silently hiding `false`'s failure! In Bash, inspect `${PIPESTATUS[@]}` for per-stage codes or enable `set -o pipefail` so any failing stage makes the pipeline non-zero (Chapter 7 covers `dash`'s `pipefail` rejection).",
+      "In Bash default mode, every pipeline stage runs in its own child **subshell** process, so `echo after | read -r x` assigns `x` in a child subshell and leaves `x` unchanged in the parent shell. (Not all shells behave identically: `zsh` and `ksh` run the last stage in the current shell.) Two Bash features solve this: **process substitution** (`read -r x < <(echo after)`) runs the producer in a subprocess via `/dev/fd/N` while `read` executes in the parent shell; and `shopt -s lastpipe` runs the final stage in the current shell—**only** when job control is off (`set +m`, non-interactive scripts), never when `set -m` is active.",
+      "To both save a stream to a file *and* pass it downstream, insert `tee` (`cmd | tee raw.log | grep ERROR`). Combined with composable text filters (`grep`, `cut`, `sort`, `uniq`, `wc`, `sed`, `awk`), you can transform multi-megabyte logs in a single streaming pass."
+    ],
+    "whyItExists": "Standard streams, left-to-right FD duplication, and kernel pipes decouple where data comes from and goes, enabling composable automation without modifying program source code.",
+    "problemItSolves": "Prevents `2>&1 >file` from dropping stderr, catches silent mid-pipeline crashes with `pipefail`/`PIPESTATUS`, and eliminates mysterious lost variables inside `| while read` loops.",
+    "definitions": [
+      {
+        "term": "Standard Streams (FD 0, 1, 2) & /dev/null",
+        "definition": "The three conventional per-process file descriptors: 0 (stdin, input), 1 (stdout, primary output), and 2 (stderr, diagnostics); redirecting to `/dev/null` discards output to the kernel null sink."
+      },
+      {
+        "term": "File Descriptor Duplication (2>&1)",
+        "definition": "Copies the open file description referenced by FD 1 into FD 2 (via dup2) at the moment that redirection token is evaluated left-to-right."
+      },
+      {
+        "term": "Pipeline Exit Status (PIPESTATUS & pipefail)",
+        "definition": "By default $? reflects only the rightmost stage; Bash's ${PIPESTATUS[@]} records every stage's exit code, and set -o pipefail returns the rightmost non-zero status."
+      },
+      {
+        "term": "Pipeline Subshell vs. Process Substitution (< <(cmd))",
+        "definition": "Default Bash pipelines fork each stage into a subshell; process substitution exposes a child's stdout as /dev/fd/N so the main command runs in the parent shell."
+      },
+      {
+        "term": "shopt -s lastpipe & tee",
+        "definition": "lastpipe (off by default) runs the final pipeline stage in the current shell only when job control is off (set +m); tee duplicates stdin to a file and stdout."
+      }
+    ],
+    "realWorldExamples": [
+      "In a local Ubuntu 24.04.5 Bash 5.2.21 test, `x=before; echo after | read x` left `x=before`, whereas `read x < <(echo after)` set `x=after`. With `shopt -s lastpipe; set +m`, `$BASHPID` inside the final stage matched the parent shell and set `x=after`; with `set -m`, a subshell was still spawned and `x` stayed `before`.",
+      "Saving raw output while summarizing errors: `curl -fsS http://127.0.0.1:8080/logs | tee /tmp/raw.log | grep ' 500 ' | awk '{print $7}' | sort | uniq -c | sort -nr`."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Left-to-right redirection order in Bash",
+        "language": "bash",
+        "code": "d=$(mktemp -d /tmp/redir.XXXXXX)\n{ echo 'out-line'; echo 'err-line' >&2; } >\"$d/both.log\" 2>&1\ncat \"$d/both.log\"   # contains both out-line and err-line\nrm -rf \"$d\"",
+        "caption": "Redirecting >both.log before 2>&1 sends both stdout and stderr to both.log."
+      },
+      {
+        "title": "2. Pipeline subshell vs. process substitution vs. lastpipe",
+        "language": "bash",
+        "code": "x='before'\necho 'after' | read -r x; printf 'pipe: %s\\n' \"$x\"          # before\nread -r x < <(echo 'after'); printf 'procsub: %s\\n' \"$x\" # after\nbash -c 'shopt -s lastpipe; set +m; x=before; echo after | read -r x; printf \"lastpipe: %s\\n\" \"$x\"'",
+        "caption": "Process substitution and non-interactive lastpipe (with set +m) update parent variables."
+      },
+      {
+        "title": "3. Detecting silent pipeline failures with PIPESTATUS and tee",
+        "language": "bash",
+        "code": "false | true; echo \"default_rc=$? pipestatus=${PIPESTATUS[*]}\"\nbash -c 'set -o pipefail; false | true'; echo \"pipefail_rc=$?\"",
+        "caption": "Default $? is 0 for false | true; PIPESTATUS shows '1 0' and pipefail returns 1."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "grep -E 'ERROR|WARN' app.log | cut -d' ' -f2 | sort | uniq -c",
+        "summary": "Filter log lines by severity, extract field 2, sort, and count unique occurrences.",
+        "parts": [
+          {
+            "token": "grep -E 'ERROR|WARN' app.log",
+            "meaning": "Select lines matching extended regex ERROR or WARN"
+          },
+          {
+            "token": "cut -d' ' -f2",
+            "meaning": "Split on single space delimiter and print field 2"
+          },
+          {
+            "token": "sort",
+            "meaning": "Sort lines so identical adjacent lines group together"
+          },
+          {
+            "token": "uniq -c",
+            "meaning": "Collapse adjacent duplicates and prefix with count"
+          }
+        ],
+        "sampleOutput": "      3 auth\n      1 db"
+      },
+      {
+        "command": "sed -n 's/^ERROR: //p' app.log | tee /tmp/errors.txt | wc -l",
+        "summary": "Strip 'ERROR: ' prefix, save matching lines via tee, and count them.",
+        "parts": [
+          {
+            "token": "sed -n 's/^ERROR: //p'",
+            "meaning": "Suppress default output (-n), strip prefix, print matching lines (p)"
+          },
+          {
+            "token": "tee /tmp/errors.txt",
+            "meaning": "Write stream to file while passing stdout to wc -l"
+          },
+          {
+            "token": "wc -l",
+            "meaning": "Count newline-delimited lines"
+          }
+        ],
+        "sampleOutput": "4"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`cmd 2>&1 >out.log` sends both stdout and stderr to `out.log`.",
+        "reality": "Redirections evaluate left-to-right: `2>&1` copies FD 1's *current* target (the terminal) to FD 2 before `>out.log` points FD 1 to the file."
+      },
+      {
+        "myth": "`cmd | while read -r line; do count=$((count+1)); done` updates `count` in the parent shell.",
+        "reality": "In Bash default mode, pipeline stages run in subshells, so `count` changes are discarded when the subshell exits."
+      },
+      {
+        "myth": "Enabling `shopt -s lastpipe` makes pipelines update parent variables in interactive terminals too.",
+        "reality": "`lastpipe` only takes effect when job control is disabled (`set +m`); interactive shells enable job control (`set -m`) by default."
+      },
+      {
+        "myth": "If `cmd1 | cmd2` returns exit code `0`, both `cmd1` and `cmd2` succeeded.",
+        "reality": "Without `set -o pipefail` (or checking `${PIPESTATUS[@]}`), `$?` only reports `cmd2`'s exit status."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Redirections wire FDs via dup2(2) in left-to-right order before execve(2), while pipelines create anonymous kernel pipes and subshell forks.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "pipe(2) allocates kernel ring buffer",
+        "detail": "For `cmd1 | cmd2`, the shell calls pipe(2), obtaining a read FD and write FD backed by an in-kernel pipe buffer.",
+        "memoryOrStateNote": "Writers block if the pipe buffer fills; readers see EOF when all write FDs close."
+      },
+      {
+        "step": 2,
+        "title": "Subshell forks wire FDs left-to-right via dup2(2)",
+        "detail": "In Bash default mode, each stage forks a child; redirections apply left-to-right (`>` opens a file, `2>&1` calls dup2(1, 2))."
+      },
+      {
+        "step": 3,
+        "title": "Process substitution exposes /dev/fd/N",
+        "detail": "For `< <(cmd)`, Bash spawns `cmd` writing to a pipe/FIFO and substitutes `/dev/fd/N` as a filename argument for the parent command."
+      },
+      {
+        "step": 4,
+        "title": "Non-interactive lastpipe bypasses final fork",
+        "detail": "With `shopt -s lastpipe` and `set +m` (no job control), Bash executes the last pipeline command in the parent shell process itself."
+      }
+    ],
+    "deepDiveNote": "Process substitution (`< <(...)`), `lastpipe`, and `PIPESTATUS` are Bash extensions, not POSIX `sh` features (`dash` rejects them). Use `while IFS= read -r line` to avoid backslash mangling and whitespace trimming."
+  },
+  "assets": [
+    {
+      "id": "asset-lin04-redir",
+      "type": "diagram",
+      "title": "FD Redirection Order and Pipeline Subshell Model",
+      "relativePath": "assets/diagrams/fd-redirection-pipe.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram comparing >out.log 2>&1 (both stdout and stderr to file) against 2>&1 >out.log (stderr remains on TTY), and Bash pipeline subshells vs. process substitution and non-interactive lastpipe.",
+      "caption": "Left-to-right FD redirection wiring and Bash pipeline execution modes."
+    }
+  ],
+  "visualization": {
+    "id": "lin04-fd-redirection-sim",
+    "title": "FD Table & Redirection Simulator",
+    "description": "Traces FD 0, 1, and 2 targets step-by-step across left-to-right shell redirections.",
+    "whatYouAreSeeing": "2>&1 copies whatever FD 1 points to at that exact step; changing redirection order changes where stderr goes."
+  },
+  "experiment": {
+    "title": "FD Redirection Order, Pipeline Subshells, PIPESTATUS, and lastpipe",
+    "instructions": "[browser] Run the Python simulation to trace left-to-right `dup2` redirection wiring (NOT a real shell). Then [local-wsl2] run the disposable `/tmp` Bash 5.2 lab in Ubuntu 24.04 WSL2.",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Simulation of left-to-right FD redirection (NOT a real shell)\ndef trace_redirections(ops: list[tuple[str, str]]) -> dict[int, str]:\n    fds = {0: 'TTY', 1: 'TTY', 2: 'TTY'}\n    for op, target in ops:\n        if op == '1>':\n            fds[1] = target\n        elif op == '2>':\n            fds[2] = target\n        elif op == '2>&1':\n            fds[2] = fds[1]\n        elif op == '1>&2':\n            fds[1] = fds[2]\n    return fds\n\nprint('>out.log 2>&1:', trace_redirections([('1>', 'out.log'), ('2>&1', '')]))\nprint('2>&1 >out.log:', trace_redirections([('2>&1', ''), ('1>', 'out.log')]))\n",
+    "suggestedTweaks": [
+      "Trace `[('1>', '/dev/null'), ('2>&1', '')]` to see how both streams are silenced.",
+      "Trace `[('2>', 'err.log'), ('1>', 'out.log')]` to separate stdout and stderr into distinct files."
+    ],
+    "whyItHappens": "Each redirection mutates the FD table immediately in left-to-right order; `2>&1` copies FD 1's target at that moment, not as a symbolic alias.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (Bash 5.2.21, disposable /tmp directory)",
+      "filename": "verify_streams_lastpipe.sh",
+      "terminalCommands": [
+        "d=$(mktemp -d /tmp/englab-fd.XXXXXX); { echo out; echo err >&2; } >\"$d/a.log\" 2>&1; { echo out; echo err >&2; } 2>&1 >\"$d/b.log\"; echo '---a.log---'; cat \"$d/a.log\"; echo '---b.log---'; cat \"$d/b.log\"; rm -rf \"$d\"",
+        "x=before; echo after | read -r x; printf 'default_pipe=%s\\n' \"$x\"",
+        "bash -c 'shopt -s lastpipe; set +m; x=before; echo after | read -r x; printf \"lastpipe_no_jobctl=%s\\n\" \"$x\"'",
+        "bash -c 'shopt -s lastpipe; set -m; x=before; echo after | read -r x; printf \"lastpipe_with_jobctl=%s\\n\" \"$x\"'",
+        "false | true; echo \"default_rc=$? pipestatus=${PIPESTATUS[*]}\"; bash -c 'set -o pipefail; false | true'; echo \"pipefail_rc=$?\""
+      ],
+      "comparisonNote": "The browser Python snippet models FD table mutations in memory; the WSL2 commands run real Bash 5.2.21 `pipe(2)`, `dup2(2)`, `PIPESTATUS`, and `lastpipe` behavior."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin04-p1",
+      "kind": "predict-output",
+      "title": "Predicting 2>&1 >file Behavior",
+      "prompt": "A command writes `ok` to stdout and `fail` to stderr. If you run `cmd 2>&1 >out.txt` in a terminal, what ends up inside `out.txt`?",
+      "options": [
+        "Both ok and fail",
+        "Only ok (fail prints to the terminal)",
+        "Only fail",
+        "Neither (out.txt is empty)"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Evaluate redirections left-to-right starting with FD 1 -> TTY and FD 2 -> TTY.",
+        "2>&1 runs before >out.txt."
+      ],
+      "explanation": "First `2>&1` points FD 2 to FD 1's current target (the terminal); then `>out.txt` redirects FD 1 to `out.txt`, leaving FD 2 on the terminal.",
+      "objectiveIds": [
+        "lin04-obj-1"
+      ]
+    },
+    {
+      "id": "lin04-p2",
+      "kind": "debugging",
+      "title": "Why lastpipe Failed in an Interactive Shell",
+      "prompt": "A learner runs `shopt -s lastpipe` at their interactive Bash prompt, then runs `x=0; echo 5 | read -r x; echo \"$x\"`, and sees `0`. Why?",
+      "options": [
+        "read -r cannot read from pipes",
+        "Interactive Bash has job control (set -m) enabled by default, which disables lastpipe",
+        "lastpipe only works for grep, not read",
+        "echo runs in a subshell"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check what condition `lastpipe` requires regarding job control (`set -m` vs `set +m`)."
+      ],
+      "explanation": "Bash's `lastpipe` option takes effect only when job control is off (`set +m`, typical of non-interactive scripts). In interactive shells, use `< <(...)` or `set +m`.",
+      "objectiveIds": [
+        "lin04-obj-2"
+      ]
+    },
+    {
+      "id": "lin04-p3",
+      "kind": "fill-code",
+      "title": "Deduplicating and Counting Sorted Lines",
+      "prompt": "Complete the pipeline to count unique error codes from `app.log` (space-delimited, code in column 3) sorted highest count first.",
+      "codeTemplate": "grep 'ERROR' app.log | cut -d' ' -f3 | __BLANK_1__ | __BLANK_2__ -c | sort -nr",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Sort before counting",
+          "acceptedAnswers": [
+            "sort"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Count adjacent duplicates",
+          "acceptedAnswers": [
+            "uniq"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "`uniq -c` only collapses *adjacent* identical lines.",
+        "Sort the extracted column before piping into `uniq -c`."
+      ],
+      "explanation": "`uniq` requires adjacent duplicates, so `sort` must precede `uniq -c`, followed by `sort -nr` for numeric descending order.",
+      "objectiveIds": [
+        "lin04-obj-3"
+      ]
+    },
+    {
+      "id": "lin04-p4",
+      "kind": "debugging",
+      "title": "Why stderr Bypassed the Pipe",
+      "prompt": "You run `app >/dev/null 2>&1 | grep ERROR` hoping to discard stdout and grep stderr, yet `grep` prints nothing even though `app` logged `ERROR` to stderr. Why?",
+      "options": [
+        "`grep` cannot read stderr even when piped",
+        "Redirections ran left-to-right: `>/dev/null` pointed FD 1 away from the pipe to `/dev/null`, and `2>&1` then pointed FD 2 to `/dev/null` too",
+        "`|` connects stderr instead of stdout",
+        "`2>&1` always discards FD 2 when `/dev/null` is in the command"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember that `|` sets FD 1 to the pipe *before* per-command redirections (`>/dev/null 2>&1`) are evaluated left-to-right."
+      ],
+      "explanation": "Evaluating `>/dev/null` first overwrites the pipe FD 1 with `/dev/null`, and `2>&1` then copies `/dev/null` to FD 2—leaving the pipe empty. To grep only stderr, swap the order: `app 2>&1 >/dev/null | grep ERROR`.",
+      "objectiveIds": [
+        "lin04-obj-1"
+      ]
+    },
+    {
+      "id": "lin04-p5",
+      "kind": "fill-code",
+      "title": "Saving Raw Stream with tee & Checking Pipeline Status",
+      "prompt": "Complete the Bash snippet to save `make` output to `build.log` while counting lines with `wc -l`, and print the exit code of `make` (`PIPESTATUS[0]`).",
+      "codeTemplate": "make | __BLANK_1__ build.log | wc -l\necho \"make_rc=${__BLANK_2__[0]}\"",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Duplicate stdout to file and pipe",
+          "acceptedAnswers": [
+            "tee"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Bash pipeline exit-status array",
+          "acceptedAnswers": [
+            "PIPESTATUS"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use `tee` to split stdout to a file and downstream pipe, and `${PIPESTATUS[0]}` for the first stage's exit code."
+      ],
+      "explanation": "`tee` writes `build.log` while passing stdout to `wc -l`, and `${PIPESTATUS[0]}` captures `make`'s exit status before `wc` overwrites `$?`.",
+      "objectiveIds": [
+        "lin04-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`uniq -c` prints duplicate entries separately instead of combining their counts.",
+      "cause": "`uniq` only compares adjacent lines; unsorted duplicates elsewhere in the stream are not merged.",
+      "fix": "Insert `sort` immediately before `uniq -c` (or use `sort -u` if you do not need counts)."
+    },
+    {
+      "symptom": "Cron or CI log file is missing error messages even though the command ended with `2>&1 >job.log`.",
+      "cause": "Wrong redirection order (`2>&1` ran before `>job.log`).",
+      "fix": "Write `>job.log 2>&1` (or Bash `&>job.log` in Bash scripts)."
+    },
+    {
+      "symptom": "`pg_dump db | gzip > backup.sql.gz` exits `0` even though `pg_dump` crashed mid-export.",
+      "cause": "Without `set -o pipefail`, `$?` only reflects `gzip` (which exited `0` on empty/truncated input).",
+      "fix": "Enable `set -o pipefail` in Bash scripts or check `${PIPESTATUS[0]}`."
+    },
+    {
+      "symptom": "`cat list.txt | while read -r item; do total=$((total+1)); done; echo \"$total\"` prints nothing.",
+      "cause": "Bash ran the `while` loop in a pipeline subshell, discarding `total` on exit.",
+      "fix": "Redirect from the file (`while read -r item; do ...; done < list.txt`) or use process substitution (`< <(cmd)`)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Stream redirection, `tee`, `PIPESTATUS`, and text pipelines let engineers triage multi-gigabyte logs, keep cron jobs quiet on success while capturing errors, and avoid silent pipeline failures.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Separating structured JSON output on stdout from human diagnostics on stderr so downstream `jq` or `awk` pipelines never break."
+      },
+      {
+        "role": "Data / Platform Engineer",
+        "scenario": "Building streaming `grep | awk | sort | uniq -c` summaries over rotated service logs without loading files into memory."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `eval_redirections` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin04-q1",
+        "kind": "mcq",
+        "title": "Standard Error Separation",
+        "prompt": "How do you discard stdout while keeping stderr visible on the terminal?",
+        "options": [
+          "cmd 2>/dev/null",
+          "cmd >/dev/null",
+          "cmd >/dev/null 2>&1",
+          "cmd >/dev/null 2>/dev/null"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Remember FD 1 is stdout and FD 2 is stderr."
+        ],
+        "explanation": "`>/dev/null` redirects only FD 1 (stdout) to `/dev/null`, leaving FD 2 (stderr) attached to the terminal.",
+        "objectiveIds": [
+          "lin04-obj-1"
+        ]
+      },
+      {
+        "id": "lin04-q2",
+        "kind": "mcq",
+        "title": "Pipe vs. Process Substitution",
+        "prompt": "Why does `read -r line < <(printf 'hi\\n')` set `line` in the parent Bash shell while `printf 'hi\\n' | read -r line` does not (by default)?",
+        "options": [
+          "Process substitution runs `read` in the parent shell while `printf` runs in a child connected via `/dev/fd/N`",
+          "Process substitution disables subshells globally for all commands",
+          "Pipes can only connect external binaries, not built-ins like `read`",
+          "`printf` writes to stderr when used inside process substitution"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Which process executes the `read` built-in in each form?"
+        ],
+        "explanation": "In `< <(...)`, `read` executes in the parent shell reading from the `/dev/fd/N` pipe; in a default Bash pipeline, `read` runs in a child subshell.",
+        "objectiveIds": [
+          "lin04-obj-2"
+        ]
+      },
+      {
+        "id": "lin04-q3",
+        "kind": "mcq",
+        "title": "awk Field Extraction",
+        "prompt": "Which command cleanly prints the 4th whitespace-delimited field of each line in `metrics.txt`?",
+        "options": [
+          "cut -d' ' -f4 metrics.txt",
+          "awk '{print $4}' metrics.txt",
+          "sed -n '4p' metrics.txt",
+          "grep -n '$4' metrics.txt"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "`cut -d' '` treats consecutive spaces as separate delimiters, whereas `awk` splits on whitespace runs by default."
+        ],
+        "explanation": "`awk '{print $4}'` splits on arbitrary whitespace runs by default and prints the fourth field.",
+        "objectiveIds": [
+          "lin04-obj-3"
+        ]
+      },
+      {
+        "id": "lin04-q4",
+        "kind": "debugging",
+        "title": "Silent Mid-Pipeline Failure",
+        "prompt": "In a Bash script without `set -o pipefail`, `curl -fsS https://bad.example/data | jq '.items[]'` fails inside `curl` (exit 22), yet the script reports `$? = 0`. Why?",
+        "options": [
+          "`curl -f` suppresses non-zero exit codes when piped",
+          "By default `$?` reflects only the rightmost command (`jq`, which exited `0` on empty input); enable `set -o pipefail` or check `${PIPESTATUS[0]}`",
+          "Pipes convert all non-zero exit codes to `0`",
+          "`jq` runs in the parent shell and resets `$?`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall how default pipeline exit status is determined."
+        ],
+        "explanation": "Default pipeline `$?` equals the last stage's exit code; `set -o pipefail` or `${PIPESTATUS[@]}` catches earlier stage failures.",
+        "objectiveIds": [
+          "lin04-obj-2"
+        ]
+      },
+      {
+        "id": "lin04-q5",
+        "kind": "predict-output",
+        "title": "Predicting tee + wc -l Output",
+        "prompt": "Given `printf 'a\\nb\\nc\\n' | tee /tmp/copy.txt | wc -l`, what is printed to stdout and what is inside `/tmp/copy.txt`?",
+        "options": [
+          "stdout prints `3`, and `/tmp/copy.txt` contains `a`, `b`, `c` (3 lines)",
+          "stdout prints `a`, `b`, `c`, and `/tmp/copy.txt` contains `3`",
+          "stdout prints `3`, and `/tmp/copy.txt` is empty",
+          "stdout prints nothing because `tee` consumes stdin"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`tee` writes a copy of its stdin to `/tmp/copy.txt` AND forwards the same lines to `wc -l`."
+        ],
+        "explanation": "`tee` duplicates the 3-line stream to `/tmp/copy.txt` and to `wc -l`, which prints `3`.",
+        "objectiveIds": [
+          "lin04-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin04-mastery",
+      "kind": "code-challenge",
+      "title": "Left-to-Right FD Redirection Evaluator",
+      "prompt": "Implement `eval_redirections(tokens)` where `tokens` is a list of redirection strings from `['>FILE', '>>FILE', '<FILE', '2>FILE', '2>&1', '1>&2']` (e.g. `'>out.log'`, `'2>&1'`, `'<in.txt'`). Starting from `{0: 'TTY', 1: 'TTY', 2: 'TTY'}`, apply each token left-to-right (`>>FILE` records `'FILE (append)'`, `>FILE` records `'FILE'`, `<FILE` sets FD 0 to `'FILE'`, `2>FILE` sets FD 2 to `'FILE'`, `2>&1` copies FD 1's target to FD 2, `1>&2` copies FD 2's target to FD 1) and return the final dict.",
+      "starterCode": "def eval_redirections(tokens: list[str]) -> dict[int, str]:\n    pass\n",
+      "solutionCode": "def eval_redirections(tokens: list[str]) -> dict[int, str]:\n    fds = {0: 'TTY', 1: 'TTY', 2: 'TTY'}\n    for tok in tokens:\n        if tok == '2>&1':\n            fds[2] = fds[1]\n        elif tok == '1>&2':\n            fds[1] = fds[2]\n        elif tok.startswith('2>'):\n            fds[2] = tok[2:]\n        elif tok.startswith('>>'):\n            fds[1] = f'{tok[2:]} (append)'\n        elif tok.startswith('>'):\n            fds[1] = tok[1:]\n        elif tok.startswith('<'):\n            fds[0] = tok[1:]\n    return fds\n",
+      "pythonTestHarness": "assert eval_redirections(['>out.log', '2>&1']) == {0: 'TTY', 1: 'out.log', 2: 'out.log'}\nassert eval_redirections(['2>&1', '>out.log']) == {0: 'TTY', 1: 'out.log', 2: 'TTY'}\nassert eval_redirections(['<in.txt', '>>app.log', '2>/dev/null']) == {0: 'in.txt', 1: 'app.log (append)', 2: '/dev/null'}\nassert eval_redirections(['2>err.log', '1>&2']) == {0: 'TTY', 1: 'err.log', 2: 'err.log'}\n",
+      "hints": [
+        "Check `'2>&1'` and `'1>&2'` before `'2>'` and `'>'`.",
+        "Check `'>>'` before `'>'` so append redirections are not misparsed as overwrite.",
+        "Process `tokens` sequentially from index 0 to the end."
+      ],
+      "explanation": "Evaluating FD mutations strictly left-to-right explains why `>out.log 2>&1` and `2>&1 >out.log` produce completely different stderr destinations.",
+      "objectiveIds": [
+        "lin04-obj-1"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

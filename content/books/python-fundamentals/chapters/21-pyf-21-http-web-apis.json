@@ -1457,5 +1457,5 @@
       "title": "Mastery: Implement `fetch_json(transport, url, *, retries=3, sleep=time.sleep)`"
     }
   },
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published"
 }

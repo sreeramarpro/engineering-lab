@@ -77,12 +77,12 @@ export const CatalogBookEntrySchema = z.object({
   subjectId: z.string().min(1),
   subjectTitle: z.string().min(1),
   difficulty: z.enum(['foundational', 'intermediate', 'advanced']),
-  estimatedHours: z.number().positive(),
+  estimatedHours: z.number().nonnegative(),
   intendedAudience: z.string().min(1),
   prerequisites: z.array(z.string()),
-  learningOutcomes: z.array(LearningObjectiveSchema).min(1),
-  chapterCount: z.number().int().positive(),
-  chapters: z.array(CatalogChapterSummarySchema).min(1),
+  learningOutcomes: z.array(LearningObjectiveSchema),
+  chapterCount: z.number().int().nonnegative(),
+  chapters: z.array(CatalogChapterSummarySchema),
   practicalExercisesCount: z.number().int().nonnegative(),
   interactiveExperimentsCount: z.number().int().nonnegative(),
   assessmentQuestionsCount: z.number().int().nonnegative(),
@@ -98,6 +98,46 @@ export const CatalogBookEntrySchema = z.object({
   includedInPackIds: z.array(z.string().min(1)),
   packageArtifact: PackageArtifactRefSchema,
   lastUpdated: z.string().min(1),
+}).superRefine((val, ctx) => {
+  if (val.publicationStatus === 'proposed') {
+    if (val.curriculumLifecycleStatus !== 'proposed') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['curriculumLifecycleStatus'],
+        message: 'Proposed upcoming books must have curriculumLifecycleStatus="proposed".',
+      });
+    }
+    if (val.packageArtifact.downloadAvailable || val.packageArtifact.sizeBytes > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['packageArtifact'],
+        message: 'Proposed upcoming books must not have downloadable or non-zero package artifacts.',
+      });
+    }
+    return;
+  }
+
+  if (val.estimatedHours <= 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['estimatedHours'],
+      message: 'Non-proposed books must have positive estimatedHours.',
+    });
+  }
+  if (val.learningOutcomes.length < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['learningOutcomes'],
+      message: 'Non-proposed books must define at least one learning outcome.',
+    });
+  }
+  if (val.chapterCount < 1 || val.chapters.length < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['chapters'],
+      message: 'Non-proposed books must include at least one chapter.',
+    });
+  }
 });
 
 export const CatalogPackEntrySchema = z.object({

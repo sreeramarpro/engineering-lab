@@ -1,0 +1,14 @@
+{
+  "id": "computer-science",
+  "slug": "computer-science",
+  "title": "Data Structures, Algorithms & Computer Systems",
+  "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
+  "order": 5,
+  "bookIds": [
+    "cs"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 0
+}

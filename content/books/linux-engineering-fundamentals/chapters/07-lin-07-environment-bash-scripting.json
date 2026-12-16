@@ -1,0 +1,626 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-07-environment-bash-scripting",
+  "slug": "environment-and-bash-scripting",
+  "bookId": "linux",
+  "moduleId": "lin-m3-automation-admin",
+  "moduleTitle": "Automation, Packages & Service Management",
+  "order": 7,
+  "week": 4,
+  "title": "Environment Variables, Startup Files, and Reliable Bash Scripting",
+  "shortDescription": "Master environment inheritance across fork/execve, login vs. interactive startup files, quoting/arrays/expansions, progressive script construction, trap cleanup, and set -euo pipefail caveats including dash incompatibility.",
+  "estimatedMinutes": 165,
+  "prerequisites": [
+    "lin-02-shell-execution-quoting",
+    "lin-04-streams-redirection-pipelines",
+    "lin-06-processes-signals-job-control"
+  ],
+  "prerequisiteConcepts": [
+    "Quoting and 5-stage expansion order",
+    "Pipelines and subshells",
+    "fork/execve and signals/trap"
+  ],
+  "relatedChapters": [
+    "lin-02-shell-execution-quoting",
+    "lin-04-streams-redirection-pipelines",
+    "lin-06-processes-signals-job-control",
+    "lin-09-systemd-services-logs"
+  ],
+  "keywords": [
+    "environment variables",
+    "export",
+    "PATH",
+    "startup files",
+    "bashrc",
+    "profile",
+    "bash scripting",
+    "arrays",
+    "parameter expansion",
+    "set -euo pipefail",
+    "dash",
+    "trap"
+  ],
+  "commands": [
+    "env",
+    "export",
+    "printenv",
+    "chmod +x",
+    "bash -n"
+  ],
+  "objectives": [
+    "Distinguish shell variables from exported environment variables (PATH lookup, child inheritance) and login vs. interactive startup files.",
+    "Choose [[ ... ]] over [ ... ] appropriately in Bash scripts and avoid set -euo pipefail traps (including dash rejecting pipefail).",
+    "Write defensive Bash scripts using #!/usr/bin/env bash, quoted expansions, functions with local, and trap ... EXIT temp-dir cleanup."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin07-obj-1",
+      "statement": "Distinguish shell variables from exported environment variables (PATH lookup, child inheritance) and login vs. interactive startup files.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin07-p1",
+        "lin07-q1",
+        "lin07-q4"
+      ]
+    },
+    {
+      "id": "lin07-obj-2",
+      "statement": "Choose [[ ... ]] over [ ... ] appropriately in Bash scripts and avoid set -euo pipefail traps (including dash rejecting pipefail).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin07-p2",
+        "lin07-p4",
+        "lin07-q2",
+        "lin07-q5",
+        "lin07-mastery"
+      ]
+    },
+    {
+      "id": "lin07-obj-3",
+      "statement": "Write defensive Bash scripts using #!/usr/bin/env bash, quoted expansions, functions with local, and trap ... EXIT temp-dir cleanup.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "lin07-p3",
+        "lin07-p5",
+        "lin07-q3",
+        "lin07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-07-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-07-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-07-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-07-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Every Linux process carries an `environ` array of `KEY=VALUE` strings passed downward by its parent across `fork(2)` and `execve(2)`. In Bash, a plain assignment (`APP_MODE=dev`) creates a shell-local variable visible only inside the current shell; `export APP_MODE=dev` places it into `environ` so child processes inherit a copy. Because inheritance is strictly parent-to-child, a child script (`./setup.sh`) cannot `export` a variable or `cd` back into your interactive parent shell—to mutate the current shell's environment, you must run it in-process with `source ./setup.sh` (or `. ./setup.sh`).",
+      "Which startup files Bash reads depends on how it is invoked (`Bash Reference Manual 6.2`): an **interactive login shell** (such as SSH or `bash -l`) reads `/etc/profile` and the first existing file of `~/.bash_profile`, `~/.bash_login`, or `~/.profile`; an **interactive non-login shell** (such as opening a new terminal tab) reads `~/.bashrc` instead; and a **non-interactive script** (or `cron`/`systemd` job) reads *neither* by default. That is why a `PATH` addition in `~/.profile` appears missing in a new GUI tab until a login shell runs, and why `~/.bashrc` edits are invisible to `cron`.",
+      "Reliable scripting starts with quoting and expansion discipline. Single quotes (`'...'`) suppress all expansion; double quotes (`\"...\"`) allow parameter (`$var`, `${var:?msg}`, `${var:-default}`), command (`$(...)`), and arithmetic (`$((...))`) expansion while preventing `$IFS` word splitting and pathname globbing (`*`, `?`). Unquoted expansions (`rm -rf $dir/*`, `for f in $files`) split on whitespace and expand globs—for multi-item lists, always use Bash arrays (`files=(...)`) and iterate with `\"${files[@]}\"` so filenames containing spaces remain intact.",
+      "Build operational scripts incrementally rather than dumping flags into a one-liner: start with `#!/usr/bin/env bash` and `chmod +x`; validate positional arguments (`\"$1\"`, `\"$#\"`, `\"$@\"`) early; organize logic into functions using `local` variables so helper state does not leak globally; send diagnostics to `stderr` (`>&2`); and return explicit exit codes (`0` for success, non-zero on validation or runtime failure).",
+      "For error handling, `set -euo pipefail` catches many mistakes (`-e` exits on unhandled failures, `-u` errors on unset variables, `-o pipefail` propagates the rightmost non-zero pipeline status), and `trap 'rm -rf \"$tmp\"' EXIT` guarantees `mktemp` cleanup on normal exit, error, or `SIGTERM`. Crucially, `set -e` is **not** a universal safety net: POSIX/Bash intentionally suppresses `errexit` inside `if`, `while`, `until`, `&&`/`||` lists, and `!` negations—so check critical commands explicitly rather than assuming `-e` always aborts.",
+      "Finally, distinguish standardization from implementation support: although POSIX.1-2024 Issue 8 standardized `set -o pipefail`, Ubuntu 24.04.5's `/bin/sh` (`dash 0.5.12-6ubuntu5`) still rejects `set -o pipefail` with `Illegal option -o pipefail` (exit code 2), and `dash` also lacks `[[ ... ]]` and Bash arrays. Any script using `pipefail`, `[[ ... ]]`, or arrays must declare `#!/usr/bin/env bash`, never `#!/bin/sh`."
+    ],
+    "whyItExists": "Understanding process `environ` inheritance, startup file dispatch, quoting/array safety, and `set -e`/portability boundaries turns fragile one-off shell snippets into predictable operational scripts.",
+    "problemItSolves": "Eliminates 'works in my terminal, fails in cron/CI' `PATH` mysteries, prevents `rm -rf $dir/*` disasters on empty/spaced variables, and stops `#!/bin/sh` scripts from crashing under `dash` on Ubuntu.",
+    "definitions": [
+      {
+        "term": "Shell Variable vs. Environment Variable",
+        "definition": "A shell variable exists only inside the current shell; an exported environment variable is copied into the child's environ array across execve(2)."
+      },
+      {
+        "term": "Login vs. Non-Login Interactive Shell",
+        "definition": "A login shell loads /etc/profile and ~/.profile (or ~/.bash_profile); a non-login interactive shell loads ~/.bashrc; non-interactive scripts skip both."
+      },
+      {
+        "term": "Bash Arrays & Parameter Expansion",
+        "definition": "\"${arr[@]}\" expands each array element as a separate quoted word; \"${VAR:?msg}\" aborts with msg if VAR is unset or empty."
+      },
+      {
+        "term": "[[ ... ]] vs. [ ... ]",
+        "definition": "[[ ... ]] is a Bash compound command that suppresses word splitting and globbing on operands; [ ... ] is a standard utility whose arguments undergo normal expansion."
+      },
+      {
+        "term": "set -euo pipefail & trap EXIT",
+        "definition": "Exit on unhandled non-zero status (-e, suppressed in if/&&/||), error on unset vars (-u), propagate pipeline failure (-o pipefail, unsupported in Ubuntu 24.04 dash), and run cleanup on EXIT."
+      }
+    ],
+    "realWorldExamples": [
+      "On Ubuntu 24.04.5 LTS, running `sh -c 'set -o pipefail'` under `/bin/sh` (`dash 0.5.12-6ubuntu5`) fails with `sh: 1: set: Illegal option -o pipefail` (exit code 2), whereas `bash -c 'set -o pipefail'` succeeds.",
+      "Safe temporary workspace pattern: `tmp=$(mktemp -d /tmp/job.XXXXXX); trap 'rm -rf \"$tmp\"' EXIT` guarantees cleanup on normal exit or error."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Parent-to-child environ inheritance vs. source",
+        "language": "bash",
+        "code": "SHELL_ONLY=local_val\nexport INHERITED=env_val\nbash -c 'printf \"child: SHELL_ONLY=%s INHERITED=%s\\n\" \"${SHELL_ONLY:-unset}\" \"${INHERITED:-unset}\"'\n# Output: child: SHELL_ONLY=unset INHERITED=env_val",
+        "caption": "Only exported variables cross execve(2) into child processes; child mutations never flow back unless sourced."
+      },
+      {
+        "title": "2. Safe Bash arrays vs. broken unquoted word splitting",
+        "language": "bash",
+        "code": "files=(\"access log.txt\" \"error.log\")\nfor f in \"${files[@]}\"; do\n  printf 'item=<%s>\\n' \"$f\"\ndone\n# Output: item=<access log.txt> then item=<error.log> (2 items, not 3)",
+        "caption": "Using \"${files[@]}\" preserves spaces inside filenames; storing lists in a plain string and writing $files splits on spaces."
+      },
+      {
+        "title": "3. set -e suppression trap inside if / && lists",
+        "language": "bash",
+        "code": "bash -c 'set -e; if false; then echo no; fi; echo still_running_after_if'\nbash -c 'set -e; false && echo no; echo still_running_after_and'",
+        "caption": "Both scripts print still_running_* because POSIX/Bash suppresses -e while testing conditions in if and &&/|| lists."
+      },
+      {
+        "title": "4. Progressive operational diagnostic script",
+        "language": "bash",
+        "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nusage() { printf 'Usage: %s <target-dir>\\n' \"${0##*/}\" >&2; }\n\ntmp=$(mktemp -d /tmp/englab-diag.XXXXXX)\ncleanup() { rm -rf \"$tmp\"; }\ntrap cleanup EXIT\n\ncheck_dir() {\n  local dir=\"${1:?missing target-dir}\"\n  [[ -d \"$dir\" ]] || { printf 'ERROR: not a directory: %s\\n' \"$dir\" >&2; return 1; }\n  printf 'OK: %s (files=%d)\\n' \"$dir\" \"$(find \"$dir\" -maxdepth 1 -type f | wc -l)\"\n}\n\n[[ $# -eq 1 ]] || { usage; exit 2; }\ncheck_dir \"$1\"",
+        "caption": "Combines #!/usr/bin/env bash, set -euo pipefail, mktemp + trap EXIT, argument count check, local function vars, and stderr diagnostics."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "sh -c 'set -o pipefail'",
+        "summary": "Verify that Ubuntu 24.04.5's /bin/sh (dash) rejects set -o pipefail despite POSIX.1-2024 standardization.",
+        "parts": [
+          {
+            "token": "sh -c",
+            "meaning": "Invoke /bin/sh (/usr/bin/dash on Ubuntu 24.04) non-interactively"
+          },
+          {
+            "token": "'set -o pipefail'",
+            "meaning": "Attempt to enable pipefail option"
+          }
+        ],
+        "sampleOutput": "sh: 1: set: Illegal option -o pipefail"
+      },
+      {
+        "command": "bash -n ./deploy.sh",
+        "summary": "Syntax-check a Bash script without executing any commands.",
+        "parts": [
+          {
+            "token": "-n",
+            "meaning": "Read and parse commands for syntax errors only (no execution)"
+          }
+        ],
+        "sampleOutput": "(exits 0 with no output if valid; prints line number and token on syntax error)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`set -e` causes a script to exit immediately whenever any command returns non-zero.",
+        "reality": "`set -e` is suppressed inside `if`, `while`, `until`, `&&`/`||` lists, negated (`!`) pipelines, and certain subshell/function contexts."
+      },
+      {
+        "myth": "Because POSIX.1-2024 standardized `set -o pipefail`, `#!/bin/sh` scripts on Ubuntu 24.04 can safely use it.",
+        "reality": "Standardization does not equal implementation support: Ubuntu 24.04.5's `dash 0.5.12-6ubuntu5` rejects `set -o pipefail` with exit status 2."
+      },
+      {
+        "myth": "Running `./setup_env.sh` updates `PATH` in your current terminal.",
+        "reality": "Executing a script spawns a child process; any `export PATH=...` inside it dies when the child exits. Use `source ./setup_env.sh` to run in the current shell."
+      },
+      {
+        "myth": "Using `[[ -f $var ]]` means you never need quotes anywhere else in Bash.",
+        "reality": "`[[ ... ]]` suppresses splitting/globbing only inside `[[ ... ]]`; commands like `rm`, `cp`, and `printf` still require quotes (`\"$var\"`)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Environment inheritance flows strictly downward via `execve(2)` `environ`, while startup files and `set -euo pipefail` depend on shell invocation mode and implementation.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Shell variable vs. environ table",
+        "detail": "Unexported variables stay in the shell's internal symbol table; `export` marks them for inclusion in the `environ` array passed to `execve(2)`."
+      },
+      {
+        "step": 2,
+        "title": "Startup file dispatch by invocation mode",
+        "detail": "Bash checks whether it is a login shell (`argv[0]` starts with `-` or `--login`) and whether it is interactive (`-i` / TTY) to decide which profile/rc files to source."
+      },
+      {
+        "step": 3,
+        "title": "Quoting, arrays, and trap EXIT cleanup",
+        "detail": "Quoted parameter expansions (`\"$var\"`, `\"${arr[@]}\"`) bypass stage-3 `$IFS` splitting and stage-4 globbing, while `trap cleanup EXIT` executes on normal exit, `-e` abort, or `SIGTERM`."
+      }
+    ],
+    "deepDiveNote": "Shell scripting is an orchestration layer over Linux processes and files—never a substitute for understanding `fork`/`execve`, quoting, and `PATH` resolution. When complex data structures, JSON parsing, or strict error handling are needed, prefer Python over sprawling Bash."
+  },
+  "assets": [
+    {
+      "id": "asset-lin07-env",
+      "type": "diagram",
+      "title": "Environment Inheritance, Startup Files, and Defensive Bash Scripting",
+      "relativePath": "assets/diagrams/env-startup-inheritance.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing shell-local vs exported environ variables across fork/execve, login vs interactive startup files, and #!/usr/bin/env bash with set -euo pipefail vs dash.",
+      "caption": "Parent-to-child environ inheritance, Bash startup files, and script safety boundaries."
+    }
+  ],
+  "visualization": {
+    "id": "lin07-env-inheritance-sim",
+    "title": "Environment Inheritance & Script Safety Simulator",
+    "description": "Simulates shell-local vs. exported variables across child execution and flags unsafe script patterns.",
+    "whatYouAreSeeing": "Only exported variables cross execve into child processes; child modifications never propagate back to the parent."
+  },
+  "experiment": {
+    "title": "Environment Inheritance, dash pipefail Rejection, and Progressive Script Building",
+    "instructions": "[browser] Run the Python simulation of shell vs. exported `environ` inheritance (conceptual model only). Then [local-wsl2] execute the progressive 6-step Bash lab in Ubuntu 24.04 WSL2 inside a disposable `/tmp` directory and verify cleanup.",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual model of shell-local vs exported environ inheritance (NOT a real shell)\nparent_shell = {'LOCAL': 'only_here'}\nparent_environ = {'PATH': '/usr/bin:/bin'}\n\ndef export_var(name, val):\n    parent_shell[name] = val\n    parent_environ[name] = val\n\ndef run_child(child_updates):\n    child_env = dict(parent_environ)\n    child_env.update(child_updates)\n    return child_env\n\nexport_var('APP_ENV', 'staging')\nchild = run_child({'APP_ENV': 'prod', 'CHILD_ONLY': '1'})\nprint('child sees:', child)\nprint('parent_environ unchanged:', parent_environ)\n",
+    "suggestedTweaks": [
+      "Inspect why `parent_shell['LOCAL']` does not appear in `child`.",
+      "Modify `parent_environ['PATH']` to prepend `'/home/user/.local/bin'` and see child processes inherit the new lookup order."
+    ],
+    "whyItHappens": "Because `execve(2)` passes a copy of `environ` to the child process, unexported shell variables are invisible and child mutations cannot flow upward.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (Bash 5.2.21 and dash 0.5.12)",
+      "filename": "verify_env_bash.sh",
+      "terminalCommands": [
+        "# 1. Shell-local vs exported environ inheritance:",
+        "LOCAL_X=1; export EXPORTED_Y=2; bash -c 'printf \"LOCAL_X=%s EXPORTED_Y=%s\\n\" \"${LOCAL_X:-unset}\" \"${EXPORTED_Y:-unset}\"'",
+        "# 2. Compare startup mode flags (login vs non-login):",
+        "bash -c 'shopt -q login_shell && echo login || echo non-login'; bash -lc 'shopt -q login_shell && echo login || echo non-login'",
+        "# 3. Verify dash rejects pipefail while bash accepts it:",
+        "sh -c 'set -o pipefail' 2>&1; echo \"dash_rc=$?\"",
+        "# 4. Test set -e suppression in if/&&:",
+        "bash -c 'set -e; if false; then :; fi; echo survived_if'",
+        "# 5. Safe spaced-filename array handling + mktemp/trap cleanup in disposable dir:",
+        "bash -c 'set -euo pipefail; d=$(mktemp -d /tmp/englab-s7.XXXXXX); trap \"rm -rf \\\"$d\\\"\" EXIT; touch \"$d/my log.txt\"; files=(\"$d\"/*.txt); ls -l \"${files[@]}\"'"
+      ],
+      "comparisonNote": "The browser Python code models `environ` copying; the WSL2 commands test real Bash 5.2.21 and `dash` 0.5.12 behavior."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin07-p1",
+      "kind": "predict-output",
+      "title": "Shell Variable vs. Exported Variable",
+      "prompt": "In Bash you run `A=10; export B=20; bash -c 'echo \"$A:$B\"'`. What is printed?",
+      "options": [
+        "10:20",
+        ":20",
+        "10:",
+        "Error: A is unbound"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Only `export`ed variables enter `environ` for child processes."
+      ],
+      "explanation": "`A` is unexported so the child `bash -c` sees an empty string for `$A`, while `B` was exported and prints `20`.",
+      "objectiveIds": [
+        "lin07-obj-1"
+      ]
+    },
+    {
+      "id": "lin07-p2",
+      "kind": "debugging",
+      "title": "Script Fails on #!/bin/sh With set -euo pipefail",
+      "prompt": "A deployment script starts with `#!/bin/sh` and `set -euo pipefail`. On Ubuntu 24.04 it aborts immediately with `Illegal option -o pipefail`. What is the correct fix?",
+      "options": [
+        "Remove set -e and keep #!/bin/sh",
+        "Change the shebang to #!/usr/bin/env bash so Bash executes the script",
+        "Replace `set -euo pipefail` with `set -e` and `shopt -s lastpipe` under `#!/bin/sh`",
+        "Keep #!/bin/sh and pass --posix to set -euo pipefail"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember which shell `/bin/sh` points to on Ubuntu 24.04."
+      ],
+      "explanation": "On Ubuntu 24.04.5, `/bin/sh` is `dash 0.5.12`, which rejects `-o pipefail`. Use `#!/usr/bin/env bash` for Bash scripts using `pipefail`.",
+      "objectiveIds": [
+        "lin07-obj-2"
+      ]
+    },
+    {
+      "id": "lin07-p3",
+      "kind": "fill-code",
+      "title": "Safe Temporary Directory Cleanup",
+      "prompt": "Complete the defensive Bash snippet to register cleanup on exit and safely iterate over log files.",
+      "codeTemplate": "tmp=$(mktemp -d /tmp/work.XXXXXX)\n__BLANK_1__ 'rm -rf \"$tmp\"' EXIT\nfor f in \"$1\"/*.log; do\n  [[ -e \"$f\" ]] || __BLANK_2__\n  wc -l \"$f\"\ndone",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Register exit handler",
+          "acceptedAnswers": [
+            "trap"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Skip unmatched glob",
+          "acceptedAnswers": [
+            "continue",
+            "break"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use `trap` with the `EXIT` pseudo-signal.",
+        "If no `*.log` matches, an unguarded glob stays literal unless skipped."
+      ],
+      "explanation": "`trap ... EXIT` guarantees temporary directory cleanup, and `[[ -e \"$f\" ]] || continue` avoids treating an unmatched literal `*.log` as a filename.",
+      "objectiveIds": [
+        "lin07-obj-3"
+      ]
+    },
+    {
+      "id": "lin07-p4",
+      "kind": "predict-output",
+      "title": "set -e Inside an if Condition",
+      "prompt": "A script runs `set -e; if grep -q 'FAIL' app.log; then echo found; fi; echo done` when `app.log` does NOT contain `FAIL`. What happens?",
+      "options": [
+        "The script aborts immediately on `grep` returning 1 and never prints `done`",
+        "The script prints `done` because `set -e` is suppressed inside `if` conditions",
+        "`grep` returns 0",
+        "Bash prints an `unbound variable` error"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check when POSIX/Bash suppresses `errexit` (`-e`)."
+      ],
+      "explanation": "`set -e` is intentionally suppressed when testing conditions in `if`, `while`, `until`, and `&&`/`||` lists, so execution continues to `echo done`.",
+      "objectiveIds": [
+        "lin07-obj-2"
+      ]
+    },
+    {
+      "id": "lin07-p5",
+      "kind": "fill-code",
+      "title": "Argument Validation & Safe Array Iteration",
+      "prompt": "Complete the Bash function to require a non-empty first argument (aborting with `'missing dir'` if empty) and iterate safely over a `targets` array with spaces.",
+      "codeTemplate": "dir=\"${1:__BLANK_1__missing dir}\"\nfor item in \"__BLANK_2__\"; do\n  ls -d \"$item\"\ndone",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Parameter expansion error operator",
+          "acceptedAnswers": [
+            ":?",
+            "?"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Quoted array all-elements expansion",
+          "acceptedAnswers": [
+            "${targets[@]}"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use `:?` inside `${1:?message}` to fail if `$1` is unset or empty.",
+        "Use `${targets[@]}` inside double quotes to preserve each element intact."
+      ],
+      "explanation": "`${1:?missing dir}` enforces non-empty positional parameters, and `\"${targets[@]}\"` preserves whitespace within each element.",
+      "objectiveIds": [
+        "lin07-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "A script runs `cd /app && export MY_KEY=1`, yet after `./script.sh` finishes, `echo $MY_KEY` in the terminal is empty.",
+      "cause": "Running `./script.sh` executes it in a child process; child `cd` and `export` never modify the parent shell.",
+      "fix": "If the script is meant to configure your current shell environment, invoke it with `source ./script.sh` (or `. ./script.sh`)."
+    },
+    {
+      "symptom": "`set -e` did not abort a script when `grep -q 'pattern' file` returned 1 inside `if grep -q 'pattern' file; then ...`.",
+      "cause": "POSIX/Bash intentionally suppresses `errexit` (`-e`) when testing conditions in `if`, `while`, `until`, or `&&`/`||` lists.",
+      "fix": "Understand where `-e` is suppressed and check critical commands explicitly rather than relying blindly on `set -e`."
+    },
+    {
+      "symptom": "A binary installed in `~/.local/bin` works in an interactive terminal but fails with `command not found` in a `cron` job.",
+      "cause": "Non-interactive `cron` shells do not read `~/.bashrc` or `~/.profile` and start with a minimal `PATH`.",
+      "fix": "Use full paths or explicitly set `PATH` inside the script."
+    },
+    {
+      "symptom": "A script fails with `Permission denied` when run as `./check.sh`, even though `bash ./check.sh` works.",
+      "cause": "Executing `./check.sh` directly requires execute permission (`+x`) on the file; passing it to `bash` only requires read permission.",
+      "fix": "Run `chmod +x ./check.sh` (or `chmod 0750 ./check.sh`) and ensure line 1 has `#!/usr/bin/env bash`."
+    },
+    {
+      "symptom": "A loop `for f in $FILES; do rm \"$f\"; done` tries to delete `my` and `file.txt` separately instead of `my file.txt`.",
+      "cause": "Unquoted `$FILES` underwent `$IFS` word splitting.",
+      "fix": "Store multiple paths in a Bash array (`files=(\"my file.txt\")`) and iterate with `\"${files[@]}\"`."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding `environ` inheritance, startup file scope, and defensive Bash patterns prevents fragile CI pipelines and silent production script bugs.",
+    "useCases": [
+      {
+        "role": "DevOps / CI Engineer",
+        "scenario": "Writing CI entrypoint scripts with `#!/usr/bin/env bash`, `set -euo pipefail`, quoted expansions, and `trap EXIT` cleanup."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Diagnosing missing `PATH` or environment variables between an interactive WSL2 shell and a backgrounded `systemd` or `cron` job."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `audit_script` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin07-q1",
+        "kind": "mcq",
+        "title": "Startup File Scope",
+        "prompt": "Which file is read by an interactive *non-login* Bash shell (such as opening a new terminal tab), but NOT by a non-interactive script?",
+        "options": [
+          "/etc/os-release",
+          "~/.bashrc",
+          "/etc/wsl.conf",
+          "/proc/self/environ"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Review Bash startup files (Manual 6.2)."
+        ],
+        "explanation": "Interactive non-login Bash shells source `~/.bashrc`; non-interactive scripts skip `~/.bashrc` and `~/.profile`.",
+        "objectiveIds": [
+          "lin07-obj-1"
+        ]
+      },
+      {
+        "id": "lin07-q2",
+        "kind": "mcq",
+        "title": "Why [[ ... ]] Beats [ ... ] in Bash",
+        "prompt": "Why is `[[ -f $path ]]` safer against filenames with spaces than `[ -f $path ]` in a Bash script?",
+        "options": [
+          "[[ ... ]] performs word splitting automatically",
+          "[[ ... ]] is a Bash compound command that does not perform word splitting or filename globbing on operands",
+          "[ ... ] only works for integers",
+          "[[ ... ]] works in dash /bin/sh too"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Compare Bash Manual 6.4 (`[[`) with the `[` utility."
+        ],
+        "explanation": "Bash suppresses word splitting and globbing inside `[[ ... ]]` (though quoting `\"$path\"` remains good habit, and `[[` requires Bash, not `dash`).",
+        "objectiveIds": [
+          "lin07-obj-2"
+        ]
+      },
+      {
+        "id": "lin07-q3",
+        "kind": "mcq",
+        "title": "Preventing Unquoted Glob & Empty-Var Hazards",
+        "prompt": "Why is `rm -rf $BUILD_DIR/*` dangerous if `BUILD_DIR` is unset?",
+        "options": [
+          "Bash expands `/*` and attempts to delete `/` contents (subject to permissions)",
+          "`rm` refuses to run when `$BUILD_DIR` is empty",
+          "`set -u` silently substitutes `.` instead of failing",
+          "Double-quoting `\"$BUILD_DIR/*\"` would still expand `/` if `BUILD_DIR` is unset"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Substitute empty string for `$BUILD_DIR` before globbing."
+        ],
+        "explanation": "If `BUILD_DIR` is empty and `-u` is not set, `$BUILD_DIR/*` expands to `/*`. Always use `set -u` and `\"${BUILD_DIR:?must be set}\"`.",
+        "objectiveIds": [
+          "lin07-obj-3"
+        ]
+      },
+      {
+        "id": "lin07-q4",
+        "kind": "predict-output",
+        "title": "Child Script Mutating Parent Environment",
+        "prompt": "In an interactive Bash shell where `API_URL` is unset, you run `./env.sh` (which executes `export API_URL=https://staging.example`) and then run `printf '<%s>\\n' \"${API_URL:-unset}\"`. What is printed and why?",
+        "options": [
+          "`<https://staging.example>` because `export` mutates the parent shell's environment",
+          "`<unset>` because `./env.sh` ran in a child process and `environ` changes cannot propagate upward unless sourced (`source ./env.sh`)",
+          "`<unset>` because `export` only persists if written inside `~/.bashrc`",
+          "`<https://staging.example>` only if `chmod +x` was set on `env.sh`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall the direction of `execve(2)` `environ` inheritance."
+        ],
+        "explanation": "Environment inheritance is strictly parent-to-child; `source` (`.`) runs the commands inside the current shell process.",
+        "objectiveIds": [
+          "lin07-obj-1"
+        ]
+      },
+      {
+        "id": "lin07-q5",
+        "kind": "mcq",
+        "title": "Why set -e Is Not a Complete Error Strategy",
+        "prompt": "In `set -euo pipefail`, which command returning non-zero does NOT cause Bash to exit immediately?",
+        "options": [
+          "A standalone `false` command on its own line",
+          "A failing command tested inside an `if cmd; then ...` condition or the left side of `cmd || fallback`",
+          "Reading an unset variable under `-u`",
+          "The first stage of a pipeline under `-o pipefail`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall where `errexit` (`-e`) is suppressed by specification."
+        ],
+        "explanation": "`set -e` is suppressed in `if`/`while`/`until` test clauses and `&&`/`||` lists; critical operations still require explicit checks.",
+        "objectiveIds": [
+          "lin07-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin07-mastery",
+      "kind": "code-challenge",
+      "title": "Bash Script Portability & Safety Auditor",
+      "prompt": "Implement `audit_script(lines)` returning a sorted list of issue codes found in a shell script: `'dash-pipefail'` if line 1 is `'#!/bin/sh'` and any line contains `'pipefail'`; `'dash-double-bracket'` if line 1 is `'#!/bin/sh'` and any line contains `'[['`; `'unquoted-rm'` if any line contains `'rm -rf $'` (without quotes around `$`); `'missing-set-eu'` if `#!/usr/bin/env bash` or `#!/bin/bash` is used without `'set -eu'` or `'set -euo pipefail'`.",
+      "starterCode": "def audit_script(lines: list[str]) -> list[str]:\n    pass\n",
+      "solutionCode": "def audit_script(lines: list[str]) -> list[str]:\n    issues: set[str] = set()\n    shebang = lines[0].strip() if lines else ''\n    body = '\\n'.join(lines)\n    if shebang == '#!/bin/sh':\n        if 'pipefail' in body:\n            issues.add('dash-pipefail')\n        if '[[' in body:\n            issues.add('dash-double-bracket')\n    elif shebang in ('#!/usr/bin/env bash', '#!/bin/bash'):\n        if 'set -eu' not in body:\n            issues.add('missing-set-eu')\n    if 'rm -rf $' in body:\n        issues.add('unquoted-rm')\n    return sorted(issues)\n",
+      "pythonTestHarness": "assert audit_script(['#!/bin/sh', 'set -euo pipefail', '[[ -f \"$1\" ]]']) == ['dash-double-bracket', 'dash-pipefail']\nassert audit_script(['#!/usr/bin/env bash', 'rm -rf $tmp']) == ['missing-set-eu', 'unquoted-rm']\nassert audit_script(['#!/bin/bash', 'echo ok']) == ['missing-set-eu']\nassert audit_script(['#!/bin/sh', 'rm -rf $tmp']) == ['unquoted-rm']\nassert audit_script(['#!/usr/bin/env bash', 'set -euo pipefail', 'rm -rf \"$tmp\"']) == []\n",
+      "hints": [
+        "Inspect `lines[0].strip()` to distinguish `#!/bin/sh` from Bash shebangs.",
+        "Check `'pipefail'` and `'[['` when `shebang == '#!/bin/sh'`.",
+        "Check `'set -eu' not in body` for Bash shebangs and `'rm -rf $'` across all scripts."
+      ],
+      "explanation": "Auditing shebang-to-feature compatibility (`dash` vs. `bash`) and unquoted destructive expansions catches the most common real-world Linux script failures.",
+      "objectiveIds": [
+        "lin07-obj-2",
+        "lin07-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

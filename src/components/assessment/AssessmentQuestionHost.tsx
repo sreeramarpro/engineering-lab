@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
   Clock,
   HelpCircle,
+  History,
   Lightbulb,
   XCircle,
 } from 'lucide-react';
@@ -28,11 +29,16 @@ import {
 } from '@/components/assessment/OrderingMatchingRenderer';
 import { ShortAnswerRubricRenderer } from '@/components/assessment/ShortAnswerRubricRenderer';
 import { OperationStatusPill } from '@/components/ui/LoadingFeedback';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
+import { buildExerciseDraftId, buildExerciseTargetKey } from '@/lib/workspace/workspaceStore';
 import type { ExerciseAttemptRecord, PracticeExercise } from '@/types/curriculum';
+import type { DraftScope } from '@/types/workspace';
 
 export interface AssessmentQuestionHostProps {
   exercise: PracticeExercise;
   record?: ExerciseAttemptRecord;
+  lessonId?: string;
+  draftScope?: DraftScope;
   onResult: (
     exerciseId: string,
     solved: boolean,
@@ -67,13 +73,31 @@ const GRADING_BADGES: Record<string, string> = {
 export function AssessmentQuestionHost({
   exercise,
   record,
+  lessonId,
+  draftScope = 'exercise',
   onResult,
   onDraftChange,
   badgeLabel,
 }: AssessmentQuestionHostProps) {
+  const workspace = useOptionalWorkspace();
   const canonicalType = normalizeAssessmentType(exercise.kind);
   const gradingMode = getEffectiveGradingMode(exercise);
   const questionVersion = getQuestionVersion(exercise);
+
+  const draftId = lessonId ? buildExerciseDraftId(draftScope, lessonId, exercise.id) : undefined;
+  const targetKey = lessonId ? buildExerciseTargetKey(lessonId, exercise.id) : undefined;
+  const idbDraft = draftId ? workspace?.getDraft(draftId) : undefined;
+  const conflict = draftId
+    ? workspace?.conflicts.find((c) => c.entityKind === 'draft' && c.entityId === draftId)
+    : undefined;
+  const submissions = targetKey ? (workspace?.getCachedSubmissions(targetKey) ?? []) : [];
+  const latestSubmission = submissions[0];
+
+  useEffect(() => {
+    if (!targetKey || !workspace?.workspaceHydrated) return;
+    void workspace.loadSubmissions(targetKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey, workspace?.workspaceHydrated]);
 
   const versionMatches = isAttemptCurrentForVersion(record, exercise);
   const staleVersionNotice =
@@ -84,6 +108,7 @@ export function AssessmentQuestionHost({
 
   const [revealedHints, setRevealedHints] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; pending?: boolean; msg: string } | null>(
     solved
@@ -124,10 +149,40 @@ export function AssessmentQuestionHost({
       pending: outcome.pendingHumanReview,
       msg: outcome.feedback,
     });
+    if (targetKey && workspace) {
+      void workspace.recordSubmission({
+        targetKey,
+        answer: outcome.serializedAnswer ?? idbDraft?.content ?? record?.lastAnswer ?? '',
+        passed: outcome.passed,
+        feedback: outcome.feedback,
+        hintsUsed: revealedHints,
+        questionVersion,
+        gradingMode,
+        pendingHumanReview: outcome.pendingHumanReview,
+      });
+    }
     onResult(exercise.id, outcome.passed, revealedHints, outcome.serializedAnswer, {
       pendingHumanReview: outcome.pendingHumanReview,
     });
   };
+
+  const handleDraftUpdate = (content: string, scopeOverride?: DraftScope) => {
+    if (draftId && workspace) {
+      workspace.saveDraft({
+        draftId,
+        scope: scopeOverride ?? draftScope,
+        content,
+        lessonId,
+        exerciseId: exercise.id,
+      });
+    }
+    onDraftChange?.(exercise.id, content);
+  };
+
+  const draftDiffersFromSubmission =
+    Boolean(latestSubmission) &&
+    idbDraft !== undefined &&
+    idbDraft.content !== latestSubmission!.answer;
 
   const revealNextHint = () => {
     if (revealedHints < exercise.hints.length) {
@@ -181,8 +236,10 @@ export function AssessmentQuestionHost({
         <CodeQuestionRenderer
           exercise={exercise}
           record={record}
+          draftContent={idbDraft?.content}
+          executionTargetKey={targetKey}
           disabled={disabled}
-          onDraftChange={(code) => onDraftChange?.(exercise.id, code)}
+          onDraftChange={(code) => handleDraftUpdate(code)}
           onExecutionStart={() => {
             setIsEvaluating(true);
             setFeedback(null);
@@ -197,8 +254,10 @@ export function AssessmentQuestionHost({
         <CodeQuestionRenderer
           exercise={exercise}
           record={record}
+          draftContent={idbDraft?.content}
+          executionTargetKey={targetKey}
           disabled={disabled}
-          onDraftChange={(code) => onDraftChange?.(exercise.id, code)}
+          onDraftChange={(code) => handleDraftUpdate(code)}
           onExecutionStart={() => {
             setIsEvaluating(true);
             setFeedback(null);
@@ -247,8 +306,10 @@ export function AssessmentQuestionHost({
           <CodeQuestionRenderer
             exercise={exercise}
             record={record}
+            draftContent={idbDraft?.content}
+            executionTargetKey={targetKey}
             disabled={disabled}
-            onDraftChange={(code) => onDraftChange?.(exercise.id, code)}
+            onDraftChange={(code) => handleDraftUpdate(code)}
             onExecutionStart={() => {
               setIsEvaluating(true);
               setFeedback(null);
@@ -261,7 +322,9 @@ export function AssessmentQuestionHost({
         <ShortAnswerRubricRenderer
           exercise={exercise}
           record={record}
+          draftContent={idbDraft?.content}
           disabled={disabled}
+          onDraftChange={(val) => handleDraftUpdate(val, 'short-answer')}
           onSubmitOutcome={handleSubmitOutcome}
         />
       );
@@ -271,7 +334,9 @@ export function AssessmentQuestionHost({
       <ShortAnswerRubricRenderer
         exercise={exercise}
         record={record}
+        draftContent={idbDraft?.content}
         disabled={disabled}
+        onDraftChange={(val) => handleDraftUpdate(val, 'short-answer')}
         onSubmitOutcome={handleSubmitOutcome}
       />
     );
@@ -312,7 +377,19 @@ export function AssessmentQuestionHost({
           <h4 className="text-base font-semibold">{exercise.title}</h4>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+          {draftDiffersFromSubmission && (
+            <span
+              className="rounded border px-1.5 py-0.5 text-[10px]"
+              style={{
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-secondary)',
+              }}
+              title="Your current editor draft differs from your last submitted attempt"
+            >
+              Edited since last submit
+            </span>
+          )}
           {questionVersion !== '1.0.0' && (
             <span style={{ color: 'var(--text-secondary)' }}>v{questionVersion}</span>
           )}
@@ -465,7 +542,91 @@ export function AssessmentQuestionHost({
               <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
+
+        {submissions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowHistory((h) => !h)}
+            className="inline-flex items-center gap-1.5 rounded border px-3 py-1 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            {showHistory ? 'Hide Submissions' : `Submissions (${submissions.length})`}
+          </button>
+        )}
       </div>
+
+      {conflict && workspace && (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs"
+          style={{
+            borderColor: 'var(--status-error)',
+            backgroundColor: 'var(--status-error-bg)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span>
+            Another tab modified this exercise (rev {conflict.remoteRevision}). Choose which version to keep:
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void workspace.resolveConflict(conflict.entityId, 'keep-local')}
+              className="rounded border px-2 py-1 text-[11px] font-semibold"
+              style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              Keep My Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => void workspace.resolveConflict(conflict.entityId, 'accept-remote')}
+              className="rounded border px-2 py-1 text-[11px]"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              Use Other Tab
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showHistory && submissions.length > 0 && (
+        <div
+          className="mt-3 space-y-2 rounded-md border p-3 text-xs"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-elevated)',
+          }}
+        >
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            Submission History (Preserved Independently of Draft)
+          </div>
+          {submissions.slice(0, 5).map((sub) => (
+            <div
+              key={sub.submissionId}
+              className="space-y-1 rounded border p-2.5"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+            >
+              <div className="flex items-center justify-between font-mono text-[11px]">
+                <span style={{ color: sub.passed ? 'var(--status-success)' : 'var(--status-error)' }}>
+                  Attempt #{sub.attemptNumber} · {sub.passed ? 'Passed' : 'Not Passed'}
+                </span>
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {new Date(sub.submittedAt).toLocaleString()}
+                </span>
+              </div>
+              <pre
+                className="max-h-32 overflow-auto rounded p-2 font-mono text-[11px]"
+                style={{ backgroundColor: 'var(--bg-code)', color: 'var(--code-text)' }}
+              >
+                {sub.answer}
+              </pre>
+            </div>
+          ))}
+        </div>
+      )}
 
       {revealedHints > 0 && (
         <div className="mt-3 space-y-2">

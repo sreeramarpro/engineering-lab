@@ -300,6 +300,10 @@ export function extractAndValidateCurriculumZip(
           message: `Book reference path "${ref.path}" escapes archive root.`,
         };
       }
+      const bookJsonInZip = bookPrefix ? `${bookPrefix}/book.json` : 'book.json';
+      if (ref.lifecycleHint === 'proposed' && !files.has(bookJsonInZip)) {
+        continue;
+      }
       const rawBookRes = readRawBookFromArchive(files, bookPrefix, limits);
       if (!rawBookRes.ok) {
         return rawBookRes;

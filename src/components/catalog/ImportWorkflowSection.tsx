@@ -19,8 +19,7 @@ export function ImportWorkflowSection() {
     <section
       id="how-to-import"
       aria-labelledby="import-guide-heading"
-      className="space-y-6 border-t pt-10"
-      style={{ borderColor: 'var(--border-subtle)' }}
+      className="space-y-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">

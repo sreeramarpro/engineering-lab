@@ -1,0 +1,617 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-02-shell-execution-quoting",
+  "slug": "shell-execution-and-quoting",
+  "bookId": "linux",
+  "moduleId": "lin-m1-foundations",
+  "moduleTitle": "System Architecture, Shell Execution & Filesystem Model",
+  "order": 2,
+  "week": 1,
+  "title": "Shells, Terminals, Quoting, and Command Execution",
+  "shortDescription": "Master how Bash 5.2 tokenizes, quotes, expands, and resolves commands—including arrays, arithmetic/command substitution, PATH lookup, and why /bin/sh (dash) and POSIX mode differ from default Bash.",
+  "estimatedMinutes": 155,
+  "prerequisites": [
+    "lin-01-kernel-userspace-wsl2"
+  ],
+  "prerequisiteConcepts": [
+    "Kernel vs. userspace boundary",
+    "Syscall invocation"
+  ],
+  "relatedChapters": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "keywords": [
+    "bash",
+    "dash",
+    "POSIX",
+    "quoting",
+    "expansion order",
+    "word splitting",
+    "globbing",
+    "arrays",
+    "PATH",
+    "special builtin"
+  ],
+  "commands": [
+    "readlink -f /bin/sh",
+    "bash --version",
+    "type -a eval",
+    "command -v"
+  ],
+  "objectives": [
+    "Distinguish terminal emulator, kernel PTY, and shell process (bash vs. dash).",
+    "Predict quoting ('...', \"...\", \\), arrays, and Bash 5.2's 5-stage expansion order, including the simultaneous left-to-right pass.",
+    "Contrast POSIX.1-2024 2.9.1.4 command search order with Bash default mode."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin02-obj-1",
+      "statement": "Distinguish terminal emulator, kernel PTY, and shell process (bash vs. dash).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin02-p3",
+        "lin02-q1"
+      ]
+    },
+    {
+      "id": "lin02-obj-2",
+      "statement": "Predict quoting ('...', \"...\", \\), arrays, and Bash 5.2's 5-stage expansion order (brace; simultaneous left-to-right pass; word splitting; globbing; quote removal).",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin02-p1",
+        "lin02-p2",
+        "lin02-p4",
+        "lin02-p5",
+        "lin02-q2",
+        "lin02-q4",
+        "lin02-mastery"
+      ]
+    },
+    {
+      "id": "lin02-obj-3",
+      "statement": "Contrast POSIX.1-2024 2.9.1.4 command search order (special built-in -> unspecified table -> function -> intrinsic -> PATH) with Bash default mode (function -> built-in -> PATH).",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin02-p3",
+        "lin02-q3",
+        "lin02-q5",
+        "lin02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-02-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-02-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-02-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-02-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "When you type a command, three distinct layers cooperate: your **terminal emulator** (such as Windows Terminal or VS Code's integrated terminal) is a GUI application that renders glyphs; the Linux kernel's **pseudo-terminal (PTY)** transports keystrokes and line-discipline signals; and the **shell** (GNU Bash 5.2.21 interactively, or `dash` 0.5.12 as `/bin/sh` on Ubuntu 24.04.5) is a userspace command-language interpreter that parses your text into an argument vector (`argv`) and launches programs.",
+      "Before running anything, Bash tokenizes the line—recognizing metacharacters (`|`, `&`, `;`, `(`, `)`, `<`, `>`, whitespace) and quoting boundaries—and then transforms words through **5 expansion stages** (`Bash Reference Manual 3.5`): (1) **brace expansion** (`{a,b}`, `{1..3}`); (2) a **simultaneous left-to-right pass** covering tilde expansion (`~`), parameter/variable expansion (`$var`, `${var:-default}`), arithmetic expansion (`$((1 + 2))`), command substitution (`$(date)`), and (where supported) process substitution; (3) **word splitting** on *unquoted* stage-2 results using `$IFS` (space, tab, newline by default); (4) **filename expansion (globbing)** on unquoted `*`, `?`, `[...]` patterns; and (5) **quote removal**.",
+      "Quoting controls which stages apply. **Single quotes (`'...'`)** preserve every character literally (even `\\` and `$`); you cannot escape a single quote inside `'...'`. **Double quotes (`\"...\"`)** allow stage-2 parameter, command, and arithmetic expansions while disabling stage-3 word splitting and stage-4 globbing on the result. Because unquoted `$var` feeds into word splitting and globbing, storing multiple arguments in a plain string fails on spaces or `*`. In Bash, use **arrays** (`args=(\"my file.txt\" \"--flag\")`) and expand them with `\"${args[@]}\"`, which preserves each element as an exact, separate argument.",
+      "Process substitution (`< <(...)`) executes in stage 2 alongside parameter and command substitution; its file-descriptor mechanics are covered in Chapter 4 once you understand pipes and FDs.",
+      "Once expansion produces `argv[0]`, the shell resolves the command name. If it contains `/`, the shell invokes that path directly. Otherwise, **Bash default mode** checks **functions -> built-ins -> `$PATH`**, whereas **POSIX.1-2024 (`2.9.1.4`)** and `bash --posix` / `dash` check **special built-ins** (`eval`, `exec`, `set`, `export`, `exit`, `trap`) -> an unspecified-results table (`local`, `declare`, `source`) -> **functions** -> **intrinsic utilities** (`cd`, `pwd`) -> **`$PATH`**. That is why a function named `eval` works in Bash default mode but fails in `dash` or `bash --posix`."
+    ],
+    "whyItExists": "Shell tokenization, quoting, and expansion rules let interactive users write concise globs and substitutions while giving script authors deterministic control over spaces, wildcards, and command resolution.",
+    "problemItSolves": "Prevents filenames containing spaces from splitting into broken paths, stops unquoted globs from expanding unexpectedly, and explains why Bashisms (`[[`, arrays, overriding `eval`) fail under `/bin/sh` (`dash`).",
+    "definitions": [
+      {
+        "term": "Single Quotes ('...') vs. Double Quotes (\"...\")",
+        "definition": "Single quotes preserve every character literally (no escapes); double quotes permit $, `...`, and $((...)) expansion while suppressing $IFS word splitting and globbing."
+      },
+      {
+        "term": "Word Splitting ($IFS) & Globbing",
+        "definition": "Stage 3 splits unquoted stage-2 results on $IFS (space, tab, newline); stage 4 expands unquoted *, ?, [...] against matching filenames."
+      },
+      {
+        "term": "Bash Arrays (\"${arr[@]}\")",
+        "definition": "Indexed list variables whose elements stay intact across spaces and globs when expanded as \"${arr[@]}\" (Bash-specific, not POSIX sh)."
+      },
+      {
+        "term": "Special Built-in Utility",
+        "definition": "A POSIX-mandated shell built-in (e.g., eval, exec, set, export, exit, trap) that precedes shell functions in POSIX.1-2024 lookup and cannot be shadowed by a function in POSIX mode or dash."
+      }
+    ],
+    "realWorldExamples": [
+      "On Ubuntu 24.04.5 LTS, `/bin/sh` is a symlink to `/usr/bin/dash` (`0.5.12-6ubuntu5`), not Bash. Scripts starting with `#!/bin/sh` that use `[[ ... ]]`, arrays, or `{1..5}` fail under `dash`.",
+      "In Bash default mode, defining `eval() { echo func_eval; }` overrides the special built-in `eval`; running `bash --posix` or `dash` rejects that override—whereas functions still outrank intrinsic utilities like `cd` even in POSIX mode."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Quoting, word splitting, and empty variables in Bash",
+        "language": "bash",
+        "code": "name=\"my report.txt\"\nempty=\"\"\nprintf '<%s>\\n' $name $empty       # 2 args: <my> <report.txt> (empty vanishes!)\nprintf '<%s>\\n' \"$name\" \"$empty\"   # 2 args: <my report.txt> <>",
+        "caption": "Double quotes preserve spaces and empty strings as distinct arguments."
+      },
+      {
+        "title": "2. Safe command wrapper using Bash arrays",
+        "language": "bash",
+        "code": "args=(\"--label\" \"prod run 1\" \"/tmp/app log.txt\")\n# Inspect exact argv boundaries safely:\nprintf 'arg: [%s]\\n' \"${args[@]}\"\n# Output: 3 arguments, spaces preserved inside element 2 and element 3",
+        "caption": "Never store command flags/paths in a flat string; use \"${args[@]}\" in Bash."
+      },
+      {
+        "title": "3. Command substitution, arithmetic, and PATH vs. function lookup",
+        "language": "bash",
+        "code": "count=$((2 + 3))\nprintf 'count=%d host=%s\\n' \"$count\" \"$(uname -s)\"\ntype -a echo   # shows shell builtin before /usr/bin/echo",
+        "caption": "Stage 2 evaluates $((...)) and $(...) left-to-right; type -a reveals command resolution order."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "bash --posix -c 'eval() { echo func_eval; }; eval echo hi'",
+        "summary": "Verify that POSIX mode forbids shell functions from overriding special built-ins (unlike Bash default mode, and unlike intrinsic/regular built-ins such as cd).",
+        "parts": [
+          {
+            "token": "bash --posix",
+            "meaning": "Start Bash in POSIX conformance mode"
+          },
+          {
+            "token": "-c '...'",
+            "meaning": "Execute the single-quoted command string"
+          }
+        ],
+        "sampleOutput": "bash: line 1: `eval': is a special builtin"
+      },
+      {
+        "command": "type -a printf eval cd ls",
+        "summary": "Inspect all resolution candidates (function, builtin, PATH binary) for command names.",
+        "parts": [
+          {
+            "token": "type -a",
+            "meaning": "Print every matching definition in lookup order"
+          }
+        ],
+        "sampleOutput": "printf is a shell builtin\nprintf is /usr/bin/printf\neval is a shell builtin\ncd is a shell builtin\nls is /usr/bin/ls"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`echo $var` passes the value of `var` as a single argument.",
+        "reality": "Unquoted `$var` undergoes word splitting (`$IFS`) and filename globbing (`*`, `?`), splitting on spaces and expanding wildcards."
+      },
+      {
+        "myth": "POSIX and Bash always resolve functions before built-ins, or POSIX lets every built-in outrank functions.",
+        "reality": "Bash default mode checks functions before all built-ins, whereas POSIX.1-2024 (2.9.1.4) and `bash --posix` place special built-ins (and an unspecified-results table) ahead of functions, while functions still outrank intrinsic utilities like `cd`."
+      },
+      {
+        "myth": "You can escape a single quote inside single quotes with `\\'`.",
+        "reality": "Inside `'...'`, `\\` is literal. End the single-quoted string, add `\\'`, and reopen `'...'` (or use `$'...'`)."
+      },
+      {
+        "myth": "If a glob like `*.missing` matches no files, Bash always raises an error.",
+        "reality": "By default (`nullglob` off), Bash passes the literal string `*.missing` as an argument."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Bash parses tokens before expanding them, runs stage-2 expansions left-to-right, and only splits/globs unquoted expansion results.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Line continuation and token recognition",
+        "detail": "Unquoted backslash-newline pairs are removed, and operators/quotes delimit tokens."
+      },
+      {
+        "step": 2,
+        "title": "Brace expansion",
+        "detail": "Unquoted `{a,b}` or `{1..3}` expands into multiple words before parameter expansion."
+      },
+      {
+        "step": 3,
+        "title": "Simultaneous left-to-right pass",
+        "detail": "Tilde, parameter/variable, arithmetic, command substitution, and (where supported) process substitution execute left-to-right in a single pass.",
+        "memoryOrStateNote": "Because they share one left-to-right pass, order depends on position within the word rather than a fixed hierarchy among those five."
+      },
+      {
+        "step": 4,
+        "title": "Word splitting and filename globbing",
+        "detail": "Only unquoted results from stage 3 are split on $IFS and matched against filesystem filenames (*, ?, [...])."
+      },
+      {
+        "step": 5,
+        "title": "Quote removal and command search",
+        "detail": "Original unescaped quote characters are stripped; commands without '/' are looked up via Bash's function -> built-in -> PATH order (or POSIX 2.9.1.4 in --posix mode)."
+      }
+    ],
+    "deepDiveNote": "POSIX.1-2024 (2.9.1.4) places an unspecified-results table (including `local`, `declare`, `source`, `shopt`) between special built-ins (1a) and shell functions (1c), followed by intrinsic utilities (1d) and `PATH` search (1e). In `bash --posix` and `dash`, special built-ins cannot be shadowed by functions."
+  },
+  "assets": [
+    {
+      "id": "asset-lin02-expansion",
+      "type": "diagram",
+      "title": "Bash 5.2 Expansion Pipeline",
+      "relativePath": "assets/diagrams/bash-expansion-pipeline.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of Bash 5.2 five-stage expansion pipeline showing stage 2 simultaneous left-to-right pass and POSIX vs Bash command search order.",
+      "caption": "Bash 5.2 5-stage expansion order and POSIX vs. Bash command lookup."
+    }
+  ],
+  "visualization": {
+    "id": "lin02-expansion-tracer",
+    "title": "Bash Expansion & Lookup Tracer",
+    "description": "Demonstrates how quoting controls word splitting and how POSIX.1-2024 vs. Bash default mode resolve command names.",
+    "whatYouAreSeeing": "Stage 2 runs left-to-right; double quotes shield expanded values from stage 3 ($IFS) and stage 4 (globbing); quote removal always runs last."
+  },
+  "experiment": {
+    "title": "Quoting, Array Argument Preservation, Globbing, and POSIX vs. Bash Lookup",
+    "instructions": "[browser] Run the simplified Python quoting/splitting tracer (NOT a full Bash 5.2 $IFS or globbing emulator). Then [local-wsl2] execute the 6-step real Bash/dash investigation in Ubuntu 24.04 WSL2 inside a disposable `/tmp` directory.",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Simplified illustration (NOT a full Bash 5.2 $IFS or 5-stage expansion emulator)\nenv = {'var': 'alpha   beta', 'empty': ''}\n\ndef trace_quotes_and_split(tokens: list[tuple[str, str]]) -> list[str]:\n    \"\"\"Model ('single'|'double'|'unquoted', text) -> quote removal + $IFS splitting.\"\"\"\n    argv = []\n    for mode, raw in tokens:\n        expanded = raw if mode == 'single' else raw.replace('$var', env['var']).replace('$empty', env['empty'])\n        if mode == 'unquoted':\n            argv.extend(expanded.split())  # empty unquoted value vanishes; whitespace splits\n        else:\n            argv.append(expanded)          # quoted value stays one argument (quote removal)\n    return argv\n\nprint('unquoted:', trace_quotes_and_split([('unquoted', '$var'), ('unquoted', '$empty')]))\nprint('double:  ', trace_quotes_and_split([('double', '$var'), ('double', '$empty')]))\nprint('single:  ', trace_quotes_and_split([('single', '$var')]))\n",
+    "suggestedTweaks": [
+      "Change `tokens` to include `('unquoted', '*.py')` and note that this simplified Python tracer does not perform Bash stage-4 filename globbing.",
+      "Compare `trace_quotes_and_split([('unquoted', '$empty')])` vs. `trace_quotes_and_split([('double', '$empty')])` and verify real Bash behavior in your WSL2 terminal."
+    ],
+    "whyItHappens": "In real Bash, unquoted `$var` feeds into stage 3 ($IFS splitting) and stage 4 (globbing), so empty strings vanish and spaces split into multiple arguments.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (disposable /tmp directory)",
+      "filename": "verify_shell_lookup.sh",
+      "terminalCommands": [
+        "readlink -f /bin/sh   # follows /bin/sh symlink to /usr/bin/dash",
+        "name='my report.txt'; printf '<%s>\\n' $name; printf '<%s>\\n' \"$name\"",
+        "d=$(mktemp -d /tmp/englab-glob.XXXXXX); touch \"$d/a.log\" \"$d/b.log\"; pat='*.log'; printf 'unquoted: <%s>\\n' $d/$pat; printf 'quoted: <%s>\\n' \"$d/$pat\"; rm -rf \"$d\"",
+        "args=(\"--msg\" \"hello world\" \"x*y\"); printf 'arr_elem=<%s>\\n' \"${args[@]}\"",
+        "bash -c 'eval() { echo func_eval; }; eval echo hi'",
+        "bash --posix -c 'eval() { echo func_eval; }; eval echo hi'; dash -c 'type eval'"
+      ],
+      "comparisonNote": "The browser Python tracer is a simplified illustration; the WSL2 commands demonstrate authentic Bash 5.2.21 `$IFS` splitting, globbing, arrays, and POSIX vs. Bash command lookup."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin02-p1",
+      "kind": "predict-output",
+      "title": "Single vs. Double Quotes",
+      "prompt": "If `x=world`, what does `printf '%s\\n' '$x' \"$x\"` print?",
+      "options": [
+        "world on line 1, world on line 2",
+        "$x on line 1, world on line 2",
+        "$x on line 1, $x on line 2",
+        "Syntax error"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Single quotes suppress parameter expansion; double quotes allow `$` expansion."
+      ],
+      "explanation": "'$x' remains literal `$x`, whereas \"$x\" undergoes parameter expansion to `world`.",
+      "objectiveIds": [
+        "lin02-obj-2"
+      ]
+    },
+    {
+      "id": "lin02-p2",
+      "kind": "ordering",
+      "title": "Order the Five Bash Expansion Stages",
+      "prompt": "Arrange the 5 Bash expansion stages from first to last.",
+      "orderingItems": [
+        {
+          "id": "s1",
+          "text": "Brace expansion"
+        },
+        {
+          "id": "s2",
+          "text": "Simultaneous left-to-right pass (tilde, parameter, arithmetic, command/process sub)"
+        },
+        {
+          "id": "s3",
+          "text": "Word splitting ($IFS)"
+        },
+        {
+          "id": "s4",
+          "text": "Filename expansion (globbing)"
+        },
+        {
+          "id": "s5",
+          "text": "Quote removal"
+        }
+      ],
+      "correctOrder": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "hints": [
+        "Brace expansion runs first; quote removal is always last."
+      ],
+      "explanation": "Bash 3.5 defines: brace -> left-to-right (tilde/param/arith/cmdsub/procsub) -> word splitting -> globbing -> quote removal.",
+      "objectiveIds": [
+        "lin02-obj-2"
+      ]
+    },
+    {
+      "id": "lin02-p3",
+      "kind": "debugging",
+      "title": "Script Fails Under #!/bin/sh",
+      "prompt": "A script begins with `#!/bin/sh` and runs `if [[ -f \"$1\" ]]; then echo ok; fi`, failing on Ubuntu 24.04 with `[[`: not found. Why?",
+      "options": [
+        "Ubuntu 24.04 uses `dash` for `/bin/sh` only when interactive",
+        "/bin/sh points to dash, which does not implement the Bash [[ compound command",
+        "Double quotes are illegal inside [[ ]]",
+        "POSIX mode requires `[ [` with a space between brackets"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check what /bin/sh resolves to on Ubuntu 24.04."
+      ],
+      "explanation": "On Ubuntu, `/bin/sh` is `dash`. Use `#!/usr/bin/env bash` for `[[ ... ]]` or rewrite with POSIX `[ -f \"$1\" ]`.",
+      "objectiveIds": [
+        "lin02-obj-1",
+        "lin02-obj-3"
+      ]
+    },
+    {
+      "id": "lin02-p4",
+      "kind": "predict-output",
+      "title": "Counting Arguments: Unquoted String vs. Quoted Array",
+      "prompt": "In Bash, given `opts=\"-n 'a b'\"` and `arr=(\"-n\" \"a b\")`, how many arguments does `printf` receive for `printf '<%s>' $opts` vs. `printf '<%s>' \"${arr[@]}\"` (excluding the format string)?",
+      "options": [
+        "2 arguments for `$opts` and 2 arguments for `\"${arr[@]}\"`",
+        "3 arguments for `$opts` (`-n`, `'a`, `b'`) and 2 arguments for `\"${arr[@]}\"` (`-n`, `a b`)",
+        "1 argument for `$opts` and 3 arguments for `\"${arr[@]}\"`",
+        "Syntax error because single quotes inside `$opts` are unbalanced"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Quotes inside a variable's *value* are literal characters, not syntax quotes evaluated after expansion."
+      ],
+      "explanation": "Quote removal does not re-parse quotes inside expanded `$opts`, so `$IFS` splits `'a b'` into `'a` and `b'` (3 args). `\"${arr[@]}\"` preserves each array element intact (2 args).",
+      "objectiveIds": [
+        "lin02-obj-2"
+      ]
+    },
+    {
+      "id": "lin02-p5",
+      "kind": "fill-code",
+      "title": "Safe Command Wrapper Using Bash Arrays",
+      "prompt": "Complete the Bash wrapper function so it builds an array of flags and forwards all caller arguments (`\"$@\"`) without word splitting.",
+      "codeTemplate": "run_grep() {\n  local -a cmd=(grep -n)\n  \"__BLANK_1__\" \"__BLANK_2__\"\n}",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "All elements of cmd array",
+          "acceptedAnswers": [
+            "${cmd[@]}"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "All positional arguments",
+          "acceptedAnswers": [
+            "$@"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use `${cmd[@]}` inside quotes for the array, and `$@` inside quotes for caller arguments."
+      ],
+      "explanation": "`\"${cmd[@]}\" \"$@\"` preserves every array element and every positional argument intact across spaces and globs.",
+      "objectiveIds": [
+        "lin02-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`cp $file /tmp` fails with `cp: target '/tmp' is not a directory` or `cannot stat 'my'`: `No such file or directory`.",
+      "cause": "Unquoted `$file` underwent `$IFS` word splitting on spaces.",
+      "fix": "Always quote variable expansions: `cp \"$file\" /tmp`."
+    },
+    {
+      "symptom": "Function named `eval` works interactively in Bash but fails with `Syntax error: Bad function name` under `/bin/sh`.",
+      "cause": "`dash` enforces POSIX.1-2024 `2.9.1.4`, where special built-ins precede functions and cannot be overridden.",
+      "fix": "Avoid shadowing special built-in names (`eval`, `exec`, `set`, `export`, `trap`) with function names."
+    },
+    {
+      "symptom": "Single-quoted string `'can\\'t'` produces an unexpected continuation prompt `>`.",
+      "cause": "Single quotes do not treat `\\` as an escape character; the second `'` closes the quote and the third opens a new unclosed string.",
+      "fix": "Write `'can'\\''t'` or `$'can\\'t'`."
+    },
+    {
+      "symptom": "`msg=\"error: *\"; echo $msg` prints every filename in the current directory after `error:`.",
+      "cause": "Unquoted `$msg` underwent stage-4 filename globbing on `*`.",
+      "fix": "Quote variable expansions (`printf '%s\\n' \"$msg\"`)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding quoting, array expansion, and command resolution prevents space/glob injection bugs in automation and avoids subtle `dash` vs. `bash` CI failures.",
+    "useCases": [
+      {
+        "role": "Platform Engineer",
+        "scenario": "Diagnosing why a CI step using `#!/bin/sh` rejects Bashisms that worked in a developer's interactive Bash session."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Safely invoking subprocesses and shell wrappers on user-supplied filenames containing spaces or glob characters."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `resolve_command` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin02-q1",
+        "kind": "mcq",
+        "title": "Terminal vs. Shell",
+        "prompt": "Which layer is responsible for expanding `*.log` into matching filenames?",
+        "options": [
+          "The Windows Terminal GUI",
+          "The shell process (e.g., bash)",
+          "The Linux kernel ext4 driver",
+          "The ls binary itself"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall stage 4 of the shell expansion pipeline."
+        ],
+        "explanation": "The shell performs filename expansion (globbing) before passing the resulting argument list to `execve(2)`.",
+        "objectiveIds": [
+          "lin02-obj-1"
+        ]
+      },
+      {
+        "id": "lin02-q2",
+        "kind": "mcq",
+        "title": "Why Double Quotes Matter",
+        "prompt": "Why does `\"$var\"` prevent `$IFS` word splitting while still expanding `$var`?",
+        "options": [
+          "Double quotes disable stage 3 (word splitting) and stage 4 (globbing) on the expansion result while allowing stage 2 parameter expansion",
+          "Double quotes run before brace expansion",
+          "Double quotes disable parameter expansion completely",
+          "Double quotes evaluate stage 3 word splitting before stage 2 parameter expansion"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Contrast single quotes vs. double quotes in Bash 3.1.2."
+        ],
+        "explanation": "Inside double quotes, `$` expansion still runs, but its output is shielded from word splitting and filename globbing.",
+        "objectiveIds": [
+          "lin02-obj-2"
+        ]
+      },
+      {
+        "id": "lin02-q3",
+        "kind": "mcq",
+        "title": "POSIX.1-2024 vs. Bash Lookup",
+        "prompt": "Under `bash --posix` (and POSIX.1-2024 2.9.1.4), what takes highest precedence when a command without `/` is invoked?",
+        "options": [
+          "A command found in $PATH",
+          "A shell function",
+          "A special built-in utility (e.g., eval, export, set)",
+          "An intrinsic utility (e.g., cd)"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Remember what failed in `bash --posix -c 'eval() ...'`."
+        ],
+        "explanation": "POSIX.1-2024 2.9.1.4 step 1a checks special built-in utilities before shell functions (1c).",
+        "objectiveIds": [
+          "lin02-obj-3"
+        ]
+      },
+      {
+        "id": "lin02-q4",
+        "kind": "predict-output",
+        "title": "Left-to-Right Stage-2 Pass & Arithmetic",
+        "prompt": "In Bash, given `n=3`, what does `printf '%s\\n' \"val=$((n + 2)) '$n'\"` print?",
+        "options": [
+          "`val=5 '$n'`",
+          "`val=5 '3'`",
+          "`val=$((n + 2)) '3'`",
+          "`val=5` followed by `3` on a second line"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "The outer quotes are double quotes—single quotes *inside* double quotes are literal characters, not active quoting."
+        ],
+        "explanation": "Inside outer `\"...\"`, both `$((n + 2))` and `$n` expand (to `5` and `3`), while the inner `'` characters remain literal.",
+        "objectiveIds": [
+          "lin02-obj-2"
+        ]
+      },
+      {
+        "id": "lin02-q5",
+        "kind": "debugging",
+        "title": "PATH vs. Function Override in Bash",
+        "prompt": "You install a new `/usr/local/bin/deploy` binary and confirm it is first in `$PATH`, yet typing `deploy` runs an old script in `/opt/old/deploy.sh`. Running `type -a deploy` shows `deploy is a function`. Why did `$PATH` appear ignored?",
+        "options": [
+          "Bash caches `$PATH` permanently until reboot",
+          "In Bash, shell functions are resolved before `$PATH` binaries when no `/` is present; run `unset -f deploy` or `/usr/local/bin/deploy`",
+          "`/usr/local/bin` requires `sudo` to be searched by `$PATH`",
+          "Double quotes are required around `deploy`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check Bash's lookup order: function -> built-in -> `$PATH`."
+        ],
+        "explanation": "Commands without `/` check functions before `$PATH`. `type -a` exposes shadowing functions immediately.",
+        "objectiveIds": [
+          "lin02-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin02-mastery",
+      "kind": "code-challenge",
+      "title": "POSIX.1-2024 vs. Bash Command Lookup Model",
+      "prompt": "Implement `resolve_command(name, functions, special_builtins, unspecified_table, intrinsic_builtins, path_bins, posix_mode)`. If `'/' in name`, return `'path'` if in `path_bins` else `'not-found'`. When `posix_mode=True`, follow POSIX.1-2024 `2.9.1.4`: `'special-builtin'` (1a) -> `'unspecified'` (1b) -> `'function'` (1c) -> `'intrinsic'` (1d) -> `'path'` (1e) -> `'not-found'`. When `posix_mode=False` (Bash default), return `'function'` -> `'builtin'` (if in `special_builtins`, `unspecified_table`, or `intrinsic_builtins`) -> `'path'` -> `'not-found'`.",
+      "starterCode": "def resolve_command(\n    name: str,\n    functions: set[str],\n    special_builtins: set[str],\n    unspecified_table: set[str],\n    intrinsic_builtins: set[str],\n    path_bins: set[str],\n    posix_mode: bool,\n) -> str:\n    pass\n",
+      "solutionCode": "def resolve_command(\n    name: str,\n    functions: set[str],\n    special_builtins: set[str],\n    unspecified_table: set[str],\n    intrinsic_builtins: set[str],\n    path_bins: set[str],\n    posix_mode: bool,\n) -> str:\n    if '/' in name:\n        return 'path' if name in path_bins else 'not-found'\n    if posix_mode:\n        if name in special_builtins:\n            return 'special-builtin'\n        if name in unspecified_table:\n            return 'unspecified'\n        if name in functions:\n            return 'function'\n        if name in intrinsic_builtins:\n            return 'intrinsic'\n        return 'path' if name in path_bins else 'not-found'\n    if name in functions:\n        return 'function'\n    if name in special_builtins or name in unspecified_table or name in intrinsic_builtins:\n        return 'builtin'\n    return 'path' if name in path_bins else 'not-found'\n",
+      "pythonTestHarness": "assert resolve_command('eval', {'eval'}, {'eval'}, {'local'}, {'cd'}, {'ls'}, True) == 'special-builtin'\nassert resolve_command('local', {'local'}, {'eval'}, {'local'}, {'cd'}, {'ls'}, True) == 'unspecified'\nassert resolve_command('cd', {'cd'}, {'eval'}, {'local'}, {'cd'}, {'ls'}, True) == 'function'\nassert resolve_command('cd', set(), {'eval'}, {'local'}, {'cd'}, {'ls'}, True) == 'intrinsic'\nassert resolve_command('eval', {'eval'}, {'eval'}, {'local'}, {'cd'}, {'ls'}, False) == 'function'\nassert resolve_command('local', set(), {'eval'}, {'local'}, {'cd'}, {'ls'}, False) == 'builtin'\nassert resolve_command('/bin/ls', {'ls'}, {'eval'}, {'local'}, {'cd'}, {'/bin/ls'}, False) == 'path'\nassert resolve_command('missing', set(), {'eval'}, {'local'}, {'cd'}, {'ls'}, False) == 'not-found'\n",
+      "hints": [
+        "Handle `'/' in name` first so slash-containing commands bypass function/builtin lookup.",
+        "When `posix_mode=True`, check `special_builtins` (1a), then `unspecified_table` (1b), then `functions` (1c), then `intrinsic_builtins` (1d), then `path_bins` (1e).",
+        "When `posix_mode=False`, check `functions` before all built-in sets (`'builtin'`)."
+      ],
+      "explanation": "This lookup model faithfully captures POSIX.1-2024 2.9.1.4 (including the unspecified-results table and intrinsic utilities) alongside Bash default mode.",
+      "objectiveIds": [
+        "lin02-obj-2",
+        "lin02-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

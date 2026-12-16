@@ -178,5 +178,6 @@
   "qualityReportPath": "quality-report.json",
   "projectsPath": "projects/capstone-personal-data-collector.json",
   "assetsDir": "assets",
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

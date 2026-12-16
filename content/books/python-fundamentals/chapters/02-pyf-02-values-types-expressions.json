@@ -1722,5 +1722,5 @@
       "title": "Mastery: An order has `unit_cents = 1999` and `quantity = 10`"
     }
   },
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published"
 }

@@ -1,0 +1,14 @@
+{
+  "id": "operating-systems",
+  "slug": "operating-systems",
+  "title": "Operating Systems & Shell Engineering",
+  "description": "First-principles Linux engineering from kernel/userspace boundaries, Bash 5.2 semantics, and VFS inodes/mounts to security, processes, systemd, networking, SSH, and WSL2 workflows.",
+  "order": 2,
+  "bookIds": [
+    "linux"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 30.3
+}

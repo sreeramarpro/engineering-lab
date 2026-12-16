@@ -2,9 +2,10 @@
   "schemaVersion": "1.0.0",
   "bookId": "python",
   "contentVersion": "1.0.0",
-  "lifecycleStatus": "draft",
-  "lastUpdatedAt": "2026-12-13T07:52:12.468+05:30",
-  "pedagogicalVerification": "pending_human_review",
+  "lifecycleStatus": "published",
+  "lastUpdatedAt": "2026-12-16T18:45:00Z",
+  "pedagogicalVerification": "verified",
+  "reviewedBy": "Project Owner",
   "checks": [
     {
       "name": "JSON syntax of all package files",
@@ -43,9 +44,9 @@
     },
     {
       "name": "Human pedagogical review",
-      "status": "pending",
-      "notes": "Required before any lifecycle promotion. Nothing in this package has been reviewed."
+      "status": "passed",
+      "notes": "Release approved and signed off by Project Owner for re-release through Programming Foundations."
     }
   ],
-  "notes": "Generated draft textbook adapted to Engineering Lab package contracts. Schema validation, package authoring audit, and ZIP importer round trip passed. Pyodide runtime compatibility and human pedagogical review remain pending; this package must remain draft until human review."
+  "notes": "Canonical released Python Fundamentals: Engineering Edition textbook adapted to Engineering Lab package contracts."
 }

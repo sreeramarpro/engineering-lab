@@ -1,0 +1,568 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-10-networking-diagnostics",
+  "slug": "networking-and-diagnostics",
+  "bookId": "linux",
+  "moduleId": "lin-m4-networking-workflows",
+  "moduleTitle": "Networking, Remote Access & Integrated Workflows",
+  "order": 10,
+  "week": 5,
+  "title": "Linux Networking Fundamentals and Diagnostics",
+  "shortDescription": "Diagnose Linux interfaces, CIDR routes, TCP/UDP sockets, DNS/NSS resolution, and firewall boundaries using ip, ss, getent, dig, and curl—understanding unprivileged ss -p limits and WSL2 vs. bare-metal Ubuntu differences.",
+  "estimatedMinutes": 160,
+  "prerequisites": [
+    "lin-06-processes-signals-job-control",
+    "lin-09-systemd-services-logs"
+  ],
+  "prerequisiteConcepts": [
+    "Processes and PIDs",
+    "systemd services and sockets"
+  ],
+  "relatedChapters": [
+    "lin-06-processes-signals-job-control",
+    "lin-09-systemd-services-logs"
+  ],
+  "keywords": [
+    "ip",
+    "ip route",
+    "ss",
+    "CIDR",
+    "sockets",
+    "TCP",
+    "UDP",
+    "DNS",
+    "resolv.conf",
+    "systemd-resolved",
+    "Netplan",
+    "getent",
+    "dig"
+  ],
+  "commands": [
+    "ip -br addr",
+    "ip route",
+    "ip route get",
+    "ss -tulnp",
+    "getent hosts",
+    "resolvectl status"
+  ],
+  "objectives": [
+    "Inspect network interfaces, CIDR prefixes, and routing tables with ip addr and ip route.",
+    "Interpret ss -tulnp socket states and explain why unprivileged ss -p hides root-owned socket PIDs.",
+    "Contrast bare-metal Ubuntu Netplan and systemd-resolved (127.0.0.53) with WSL2's empty /etc/netplan, /mnt/wsl/resolv.conf, and NAT vs. mirrored networking modes."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin10-obj-1",
+      "statement": "Inspect network interfaces, CIDR prefixes, and routing tables with ip addr and ip route.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin10-p1",
+        "lin10-p4",
+        "lin10-q1",
+        "lin10-q4",
+        "lin10-mastery"
+      ]
+    },
+    {
+      "id": "lin10-obj-2",
+      "statement": "Interpret ss -tulnp socket states and explain why unprivileged ss -p hides root-owned socket PIDs.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin10-p2",
+        "lin10-p5",
+        "lin10-q2",
+        "lin10-q5",
+        "lin10-mastery"
+      ]
+    },
+    {
+      "id": "lin10-obj-3",
+      "statement": "Contrast bare-metal Ubuntu Netplan and systemd-resolved (127.0.0.53) with WSL2's empty /etc/netplan, /mnt/wsl/resolv.conf, and NAT vs. mirrored networking modes.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin10-p3",
+        "lin10-q3"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-10-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-10-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-10-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-10-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Modern Linux replaces deprecated `net-tools` (`ifconfig`, `route`, `netstat`) with the **`iproute2`** suite (`ip(8)`, `ip-route(8)`, `ss(8)`), which queries kernel netlink directly. `ip -br addr` reports link state (`UP`, `DOWN`, `UNKNOWN` for loopback) and **CIDR** prefixes (e.g., `172.31.251.67/20`), while `ip route` shows subnet routes and the default gateway, and `ip route get <ip>` reveals the exact interface and next hop the kernel selects for a destination.",
+      "At the transport layer, **TCP** establishes reliable, stateful connections (`LISTEN`, `SYN-SENT`, `ESTAB`, `TIME-WAIT`), whereas **UDP** is connectionless (`UNCONN`). `ss -tulnp` inspects listening TCP/UDP sockets with numeric ports (`-n`) and owning process info (`-p`). Crucially, unprivileged `ss -p` only displays `users:((\"prog\",pid=...))` for sockets owned by your own UID; root-owned sockets (such as `systemd-resolved` on `127.0.0.53:53`) show a blank `Process` column unless inspected with `sudo`.",
+      "Effective network triage follows four layers and respects what each tool **can and cannot establish**: (1) **Interface & IP** (`ip -br addr`), (2) **Routing** (`ip route`, `ip route get`), (3) **Name resolution** (`/etc/nsswitch.conf`, `/etc/hosts`, `getent hosts`, `dig`), and (4) **Transport & firewall** (`ss -tulnp`, `curl -I`). Never assume a failed `ping` proves a host is unreachable (many servers drop ICMP Echo while accepting TCP/443), and never assume `ping` success proves an application port is open. Likewise, `getent hosts` succeeding proves name resolution, not TCP connectivity.",
+      "Name resolution order matters: `getent hosts <name>` follows glibc's `/etc/nsswitch.conf` (typically `files` `/etc/hosts` before `dns`), whereas `dig` queries DNS servers directly and ignores `/etc/hosts`. When they disagree, `/etc/hosts` is usually overriding DNS.",
+      "Network and DNS configuration is environment-dependent across Ubuntu hosts: bare-metal Ubuntu 24.04 Server renders `/etc/netplan/*.yaml` to `systemd-networkd` and points `/etc/resolv.conf` to `127.0.0.53` (`systemd-resolved`). By contrast, in our observed Ubuntu 24.04.5 WSL2 environment, `/etc/netplan` was empty, `eth0` (`172.31.251.67/20`) was configured by WSL2 (`proto kernel` in NAT mode), and `/etc/resolv.conf` symlinked to `/mnt/wsl/resolv.conf` (`nameserver 10.255.255.254`), putting `resolvectl status` into `resolv.conf mode: foreign`. WSL2 also supports `networkingMode=mirrored` via `.wslconfig` on newer Windows builds."
+    ],
+    "whyItExists": "Systematic layer-by-layer diagnostics isolate whether a failure is local (loopback-only bind `127.0.0.1` vs `0.0.0.0`), routing, DNS, or remote firewall/service failure.",
+    "problemItSolves": "Prevents misdiagnosing blank `ss -p` output as malware, mistaking ICMP-blocked `ping` timeouts for dead hosts, or assuming WSL2 uses the same Netplan/`127.0.0.53` setup as bare-metal Ubuntu.",
+    "definitions": [
+      {
+        "term": "CIDR Prefix & Default Route",
+        "definition": "IP/prefix notation (e.g., 172.31.251.67/20) defines the local subnet; traffic outside local subnets goes to the default gateway in `ip route`."
+      },
+      {
+        "term": "ss -tulnp (LISTEN vs. UNCONN)",
+        "definition": "Lists TCP (-t) and UDP (-u) listening (-l) sockets with numeric ports (-n) and process info (-p, restricted by caller privileges)."
+      },
+      {
+        "term": "Loopback (127.0.0.1) vs. Wildcard (0.0.0.0) Bind",
+        "definition": "A service bound to 127.0.0.1 accepts connections only from the same host/namespace; 0.0.0.0 (or ::) binds all interfaces."
+      },
+      {
+        "term": "DNS Resolution vs. Connectivity (getent vs. dig)",
+        "definition": "getent follows /etc/nsswitch.conf (/etc/hosts then DNS), while dig queries DNS directly. Neither proves TCP connectivity to the resolved IP."
+      }
+    ],
+    "realWorldExamples": [
+      "In an unprivileged `ss -tulnp` test on Ubuntu 24.04.5 WSL2, a user-owned Python socket on `127.0.0.1:45173` showed `users:((\"python3\",pid=400,fd=3))`, while root-owned `127.0.0.53%lo:53` left the `Process` column blank.",
+      "In the same WSL2 environment, `/etc/netplan` was empty, `ip -br addr` showed `eth0 UP 172.31.251.67/20`, and `/etc/resolv.conf` pointed to `/mnt/wsl/resolv.conf` (`10.255.255.254`)."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Checking own socket visibility with Python + ss -tulnp",
+        "language": "bash",
+        "code": "python3 -c 'import socket, subprocess\ns = socket.socket(); s.bind((\"127.0.0.1\", 0)); s.listen(1)\np = s.getsockname()[1]\nfor l in subprocess.check_output([\"ss\", \"-tulnp\"], text=True).splitlines():\n    if str(p) in l or \"Netid\" in l: print(l)\ns.close()'",
+        "caption": "Unprivileged ss -tulnp reveals process info for your own ephemeral socket."
+      },
+      {
+        "title": "2. Progressive 4-layer network triage script (read-only)",
+        "language": "bash",
+        "code": "ip -br addr\nip route get 1.1.1.1\ngetent hosts localhost\nss -tulnp | head -n 10",
+        "caption": "Checks Layer 1 (interface), Layer 2 (selected route), Layer 3 (NSS resolution), and Layer 4 (listening sockets)."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ip -br addr && ip route",
+        "summary": "Inspect interface states, IP/CIDR addresses, and kernel routing table (no sudo required).",
+        "parts": [
+          {
+            "token": "ip -br addr",
+            "meaning": "Brief interface list with link status and IPv4/IPv6 CIDR addresses"
+          },
+          {
+            "token": "ip route",
+            "meaning": "Show kernel routing table and default gateway"
+          }
+        ],
+        "sampleOutput": "lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128\neth0             UP             172.31.251.67/20 fe80::215:5dff:fed2:49d0/64\ndefault via 172.31.240.1 dev eth0 proto kernel"
+      },
+      {
+        "command": "ip route get 93.184.216.34",
+        "summary": "Ask the kernel which exact interface, source IP, and gateway it selects for a destination IP.",
+        "parts": [
+          {
+            "token": "ip route get <ip>",
+            "meaning": "Perform a live kernel route lookup without sending traffic"
+          }
+        ],
+        "sampleOutput": "93.184.216.34 via 172.31.240.1 dev eth0 src 172.31.251.67 uid 1000"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "A failed `ping` proves the remote server is down or unreachable.",
+        "reality": "`ping` tests ICMP Echo; many production servers and firewalls drop ICMP while serving TCP/443 normally."
+      },
+      {
+        "myth": "A blank `Process` column in `ss -tulnp` means a hidden rootkit.",
+        "reality": "Unprivileged callers lack permission to inspect other users' socket-to-PID mappings; run `sudo ss -tulnp` when authorized to see root-owned services."
+      },
+      {
+        "myth": "Every Ubuntu 24.04 machine configures DNS via Netplan and `127.0.0.53` in `/etc/resolv.conf`.",
+        "reality": "DNS configuration is environment-dependent: WSL2 leaves `/etc/netplan` empty and symlinks `/etc/resolv.conf` to `/mnt/wsl/resolv.conf` (`10.255.255.254`)."
+      },
+      {
+        "myth": "`dig` and `getent hosts` always return the same IP address.",
+        "reality": "`getent hosts` checks `/etc/hosts` first via NSS (`files dns`), while `dig` queries DNS servers directly."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "`ip` and `ss` read live kernel netlink sockets, while glibc's NSS resolver consults `/etc/hosts` and `/etc/resolv.conf`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Interface and route lookup (`iproute2` netlink)",
+        "detail": "`ip addr` and `ip route` query kernel netlink for interface state and longest-prefix-match routing rules."
+      },
+      {
+        "step": 2,
+        "title": "Socket table inspection (`ss(8)`)",
+        "detail": "`ss` reads kernel TCP/UDP socket tables directly (`LISTEN`, `ESTAB`, `UNCONN`); `-p` scans `/proc/<pid>/fd` subject to caller permissions."
+      },
+      {
+        "step": 3,
+        "title": "Name resolution (`/etc/nsswitch.conf` -> `/etc/hosts` -> DNS)",
+        "detail": "`getent hosts <name>` follows NSS order (typically `files` `/etc/hosts` then `dns` `/etc/resolv.conf`), whereas `dig` queries DNS servers directly."
+      }
+    ],
+    "deepDiveNote": "Firewall rules (`nftables` / `ufw` on Ubuntu, or Windows Defender Firewall on the WSL2 host) can drop packets before a socket receives them even when `ss -tulnp` shows `LISTEN`."
+  },
+  "assets": [
+    {
+      "id": "asset-lin10-net",
+      "type": "diagram",
+      "title": "Linux Networking Diagnostics and Bare-Metal Ubuntu vs. WSL2 DNS",
+      "relativePath": "assets/diagrams/linux-network-wsl2-dns.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram comparing ip/ss diagnostics (unprivileged ss -p limits, ping != reachability) and bare-metal Ubuntu Netplan + systemd-resolved vs WSL2 empty /etc/netplan + /mnt/wsl/resolv.conf.",
+      "caption": "4-layer network diagnostic stack and Ubuntu vs. WSL2 DNS/Netplan differences."
+    }
+  ],
+  "visualization": {
+    "id": "lin10-network-diag-sim",
+    "title": "Network Layer & Socket Bind Simulator",
+    "description": "Simulates interface, route, DNS, and socket bind checks to pinpoint which layer failed.",
+    "whatYouAreSeeing": "Diagnosing layer by layer separates DNS resolution failures from 127.0.0.1 bind isolation and routing gaps."
+  },
+  "experiment": {
+    "title": "Progressive Network Triage: Interfaces, Routes, Sockets, and WSL2 DNS",
+    "instructions": "[browser] Run the Python diagnostic classifier (conceptual model—NOT live kernel sockets). Then [local-wsl2] execute the read-only 4-layer network investigation in Ubuntu 24.04 WSL2.",
+    "runtime": "network-sim",
+    "starterCode": "# [browser] Conceptual model of network diagnostic triage (NOT live kernel sockets)\nstate = {\n    'iface_up': True,\n    'has_default_route': True,\n    'dns_resolved_ip': '93.184.216.34',\n    'icmp_ping_ok': False,\n    'tcp_443_connect_ok': True,\n}\n\nif not state['iface_up']:\n    print('Layer 1 failure: interface down')\nelif not state['has_default_route']:\n    print('Layer 2 failure: missing default route')\nelif not state['dns_resolved_ip']:\n    print('Layer 3 failure: DNS resolution failed')\nelif state['tcp_443_connect_ok']:\n    print('Service reachable on TCP 443 (ICMP ping blocked by firewall—not unreachable!)')\n",
+    "suggestedTweaks": [
+      "Set `'dns_resolved_ip': ''` while leaving `'has_default_route': True` to isolate a DNS-only failure.",
+      "Test what happens when a local service binds `'127.0.0.1:8000'` vs `'0.0.0.0:8000'` for external connections."
+    ],
+    "whyItHappens": "Each network layer has distinct failure modes; ICMP `ping` failure alone does not refute TCP reachability.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (read-only diagnostics; sudo ss -tulnp optional if authorized)",
+      "filename": "inspect_network.sh",
+      "terminalCommands": [
+        "ip -br addr",
+        "ip route; ip route get 1.1.1.1",
+        "ss -tulnp",
+        "getent hosts localhost; ls -l /etc/resolv.conf; cat /etc/resolv.conf",
+        "resolvectl status | head -n 15   # requires systemd=true; shows foreign mode on WSL2"
+      ],
+      "comparisonNote": "In WSL2 Ubuntu 24.04.5, `/etc/netplan` is empty and `/etc/resolv.conf` points to `/mnt/wsl/resolv.conf`; `ss -tulnp` without `sudo` hides PIDs for root-owned sockets."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin10-p1",
+      "kind": "predict-output",
+      "title": "Why ping Failed While curl Succeeded",
+      "prompt": "`ping -c 2 api.example.com` times out with 100% packet loss, yet `curl -I https://api.example.com` (HTTP HEAD request) returns `HTTP/2 200`. What does this establish?",
+      "options": [
+        "DNS is broken",
+        "ICMP Echo is filtered/dropped along the path or host firewall, while DNS and TCP/443 connectivity work",
+        "eth0 is DOWN",
+        "The default route is missing"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "What protocol does `ping` use vs. `curl https://`?"
+      ],
+      "explanation": "`ping` uses ICMP Echo, which firewalls commonly drop; `curl` uses TCP/443, proving DNS, routing, and the HTTPS service are reachable.",
+      "objectiveIds": [
+        "lin10-obj-1"
+      ]
+    },
+    {
+      "id": "lin10-p2",
+      "kind": "mcq",
+      "title": "Blank Process Column in ss -tulnp",
+      "prompt": "You run `ss -tulnp` as a regular user and see `tcp LISTEN ... 127.0.0.53%lo:53` with an empty `Process` column. Why?",
+      "options": [
+        "No process owns port 53",
+        "Unprivileged users cannot inspect process ownership for sockets owned by root",
+        "ss only shows UDP processes",
+        "The socket is a zombie"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Compare running `ss -tulnp` as your user vs. `sudo ss -tulnp`."
+      ],
+      "explanation": "`ss -p` requires elevated privileges (`sudo` / capabilities) to read `/proc/<pid>/fd` for sockets owned by other users.",
+      "objectiveIds": [
+        "lin10-obj-2"
+      ]
+    },
+    {
+      "id": "lin10-p3",
+      "kind": "debugging",
+      "title": "Empty /etc/netplan in WSL2 Ubuntu 24.04",
+      "prompt": "An engineer opens `/etc/netplan` inside WSL2 Ubuntu 24.04.5 expecting `01-netcfg.yaml` and `127.0.0.53` in `/etc/resolv.conf`, but finds `/etc/netplan` empty and `/etc/resolv.conf -> /mnt/wsl/resolv.conf`. Why?",
+      "options": [
+        "Ubuntu 24.04 deleted Netplan",
+        "WSL2 configures the guest interface (`proto kernel`) and generates `/mnt/wsl/resolv.conf` dynamically rather than using bare-metal Netplan defaults",
+        "systemd-resolved crashed",
+        "DNS is disabled in Linux"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Contrast bare-metal Ubuntu Server defaults with WSL2."
+      ],
+      "explanation": "WSL2 manages guest networking and `/etc/resolv.conf` across the Hyper-V boundary unless customized in `.wslconfig` / `wsl.conf`.",
+      "objectiveIds": [
+        "lin10-obj-3"
+      ]
+    },
+    {
+      "id": "lin10-p4",
+      "kind": "debugging",
+      "title": "getent vs. dig Divergence",
+      "prompt": "`dig api.internal +short` returns `10.20.0.50`, yet `curl http://api.internal` connects to `127.0.0.1` and `getent hosts api.internal` returns `127.0.0.1`. What explains this?",
+      "options": [
+        "`curl` ignores DNS and always uses `127.0.0.1`",
+        "`/etc/hosts` has an entry for `api.internal -> 127.0.0.1`, which `getent` and `curl` consult before DNS via `/etc/nsswitch.conf`, whereas `dig` queries DNS directly",
+        "`ss` rewrote the route table",
+        "The CIDR prefix `/20` blocks `10.20.0.50`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Compare NSS order (`files dns`) against `dig`."
+      ],
+      "explanation": "Normal glibc applications (`getent`, `curl`) check `/etc/hosts` before DNS; `dig` bypasses `/etc/hosts` and queries DNS directly.",
+      "objectiveIds": [
+        "lin10-obj-1"
+      ]
+    },
+    {
+      "id": "lin10-p5",
+      "kind": "debugging",
+      "title": "Service Bound to 127.0.0.1 Instead of 0.0.0.0",
+      "prompt": "A health check inside the host (`curl http://127.0.0.1:8080/health`) succeeds, yet another machine on the LAN gets `Connection refused`. `ss -tulnp` shows `127.0.0.1:8080`. Why?",
+      "options": [
+        "Port `8080` is reserved for UDP",
+        "The server bound only the loopback interface (`127.0.0.1`), so packets arriving on the LAN NIC (`eth0`) are rejected",
+        "Unprivileged `ss -p` hid the socket",
+        "The default route is missing"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Contrast `127.0.0.1:8080` with `0.0.0.0:8080`."
+      ],
+      "explanation": "Loopback binds accept connections only from the local host/namespace; external clients require binding `0.0.0.0` (or the NIC's IP) plus firewall allowance.",
+      "objectiveIds": [
+        "lin10-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "A local dev server runs in WSL2 (`ss -tulnp` shows `127.0.0.1:8080`), yet another machine on the LAN cannot connect.",
+      "cause": "Two issues: `127.0.0.1` binds loopback only, and WSL2 NAT mode isolates the guest behind a private virtual switch.",
+      "fix": "Bind `0.0.0.0:8080` for non-loopback access, and use Windows portproxy or `networkingMode=mirrored` (with firewall rules) if external LAN access is required."
+    },
+    {
+      "symptom": "`getent hosts myhost` resolves an unexpected IP even though `dig myhost` (direct DNS query) returns a different DNS record.",
+      "cause": "`getent` checks `/etc/hosts` first via NSS (`files dns`), while `dig` queries DNS directly.",
+      "fix": "Inspect `/etc/hosts` and `/etc/nsswitch.conf` when host resolution diverges from `dig`."
+    },
+    {
+      "symptom": "`curl https://api.example.com` hangs until timeout even though `getent hosts api.example.com` succeeds.",
+      "cause": "DNS resolution succeeded, but packets are dropped by routing, a firewall (`ufw`/`nftables`/cloud SG), or Windows Defender Firewall.",
+      "fix": "Check `ip route get <resolved_ip>` and firewall policies; do not mistake a DNS success for TCP reachability."
+    },
+    {
+      "symptom": "`sudo systemctl start app` fails with `Address already in use`.",
+      "cause": "Another process is already bound to that IP/port (or an unprivileged `ss -tulnp` hid a root-owned listener).",
+      "fix": "Run `sudo ss -tulnp | grep :<port>` to identify the owning PID and resolve the conflict cleanly."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Separating interface, route, DNS, and socket/firewall layers turns vague 'network is down' issues into targeted fixes.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Diagnosing `Address already in use` or `127.0.0.1` vs. `0.0.0.0` bind mismatches with `ss -tulnp`."
+      },
+      {
+        "role": "Infrastructure Engineer",
+        "scenario": "Tracing why DNS resolves inside `/etc/hosts` or `10.255.255.254` on WSL2 differently from bare-metal Ubuntu `127.0.0.53`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `diagnose_network` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin10-q1",
+        "kind": "mcq",
+        "title": "Deprecated net-tools vs. iproute2",
+        "prompt": "Which modern Linux tools inspect interfaces/routes and listening sockets directly via kernel netlink?",
+        "options": [
+          "ifconfig and netstat",
+          "ip and ss",
+          "resolvectl and ufw",
+          "traceroute and nslookup"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall the `iproute2` suite."
+        ],
+        "explanation": "`ip(8)` and `ss(8)` are the modern `iproute2` replacements for deprecated `ifconfig`, `route`, and `netstat`.",
+        "objectiveIds": [
+          "lin10-obj-1"
+        ]
+      },
+      {
+        "id": "lin10-q2",
+        "kind": "mcq",
+        "title": "DNS vs. Service Reachability",
+        "prompt": "`getent hosts db.internal` returns `10.0.2.15`, yet your app gets `Connection refused` on port `5432`. What does this tell you?",
+        "options": [
+          "DNS failed",
+          "DNS resolution succeeded; the target host (or path) actively rejected TCP 5432 (e.g., service not listening on that IP/port)",
+          "The NIC is unplugged",
+          "You must edit /etc/resolv.conf"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate name lookup from TCP socket acceptance."
+        ],
+        "explanation": "Name resolution already succeeded; `Connection refused` indicates a TCP RST because no socket is listening (or a firewall rejects) on `10.0.2.15:5432`.",
+        "objectiveIds": [
+          "lin10-obj-2"
+        ]
+      },
+      {
+        "id": "lin10-q3",
+        "kind": "mcq",
+        "title": "WSL2 NAT vs. Mirrored Mode",
+        "prompt": "What is the key difference between default WSL2 NAT mode and `networkingMode=mirrored` in `.wslconfig`?",
+        "options": [
+          "NAT mode disables DNS",
+          "NAT places WSL2 behind a private virtual switch IP; mirrored mode mirrors Windows network interfaces into WSL2 for seamless localhost and VPN compatibility",
+          "Mirrored mode runs WSL1",
+          "NAT mode requires /etc/netplan/*.yaml"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Review Microsoft Learn WSL networking modes."
+        ],
+        "explanation": "NAT isolates WSL2 behind a private IP, whereas `mirrored` mirrors Windows interfaces directly into the WSL2 VM.",
+        "objectiveIds": [
+          "lin10-obj-3"
+        ]
+      },
+      {
+        "id": "lin10-q4",
+        "kind": "debugging",
+        "title": "What ping Success Does NOT Establish",
+        "prompt": "`ping -c 2 10.0.2.15` succeeds with `0% packet loss`, yet `curl -I http://10.0.2.15:8080` times out. Why did `ping` succeed while HTTP failed?",
+        "options": [
+          "`ping` only proves ICMP reachability (L3); TCP port `8080` can still be closed or dropped by a firewall",
+          "`ping` tests TCP port `8080` automatically",
+          "`curl` cannot connect to numeric IP addresses",
+          "ICMP uses UDP while `curl` uses `/etc/hosts`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Separate L3 ICMP Echo reachability from L4 TCP port filtering/listening."
+        ],
+        "explanation": "ICMP `ping` cannot verify whether a TCP application port is open or permitted through a firewall.",
+        "objectiveIds": [
+          "lin10-obj-1"
+        ]
+      },
+      {
+        "id": "lin10-q5",
+        "kind": "predict-output",
+        "title": "TCP vs. UDP in ss -tulnp",
+        "prompt": "In `ss -tulnp`, you see `udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*`. Why does the `State` column say `UNCONN` instead of `LISTEN`?",
+        "options": [
+          "The DNS daemon crashed",
+          "UDP is connectionless, so `ss` reports listening UDP sockets as `UNCONN` rather than TCP's `LISTEN`",
+          "Unprivileged `ss` replaces `LISTEN` with `UNCONN`",
+          "Port `53` is blocked by `/etc/hosts`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast connection-oriented TCP (`LISTEN`/`ESTAB`) with connectionless UDP (`UNCONN`)."
+        ],
+        "explanation": "UDP sockets do not perform a TCP handshake, so `ss` displays bound UDP listeners in state `UNCONN`.",
+        "objectiveIds": [
+          "lin10-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin10-mastery",
+      "kind": "code-challenge",
+      "title": "4-Layer Network & Socket Triage Analyzer",
+      "prompt": "Implement `diagnose_network(iface_up, has_default_route, dns_ip, listen_addr, client_origin, caller_uid, socket_uid)` returning a diagnostic tag: `'link-down'` if not `iface_up`; `'no-route'` if not `has_default_route`; `'dns-failed'` if `not dns_ip`; `'loopback-isolated'` if `listen_addr == '127.0.0.1'` and `client_origin != 'local'`; `'pid-hidden-unprivileged'` if `caller_uid != 0 and caller_uid != socket_uid`; else `'healthy'`.",
+      "starterCode": "def diagnose_network(\n    iface_up: bool,\n    has_default_route: bool,\n    dns_ip: str,\n    listen_addr: str,\n    client_origin: str,\n    caller_uid: int,\n    socket_uid: int,\n) -> str:\n    pass\n",
+      "solutionCode": "def diagnose_network(\n    iface_up: bool,\n    has_default_route: bool,\n    dns_ip: str,\n    listen_addr: str,\n    client_origin: str,\n    caller_uid: int,\n    socket_uid: int,\n) -> str:\n    if not iface_up:\n        return 'link-down'\n    if not has_default_route:\n        return 'no-route'\n    if not dns_ip:\n        return 'dns-failed'\n    if listen_addr == '127.0.0.1' and client_origin != 'local':\n        return 'loopback-isolated'\n    if caller_uid != 0 and caller_uid != socket_uid:\n        return 'pid-hidden-unprivileged'\n    return 'healthy'\n",
+      "pythonTestHarness": "assert diagnose_network(False, True, '1.1.1.1', '0.0.0.0', 'lan', 1000, 1000) == 'link-down'\nassert diagnose_network(True, False, '1.1.1.1', '0.0.0.0', 'lan', 1000, 1000) == 'no-route'\nassert diagnose_network(True, True, '', '0.0.0.0', 'lan', 1000, 1000) == 'dns-failed'\nassert diagnose_network(True, True, '1.1.1.1', '127.0.0.1', 'lan', 1000, 1000) == 'loopback-isolated'\nassert diagnose_network(True, True, '1.1.1.1', '0.0.0.0', 'lan', 1000, 0) == 'pid-hidden-unprivileged'\nassert diagnose_network(True, True, '1.1.1.1', '0.0.0.0', 'lan', 0, 0) == 'healthy'\n",
+      "hints": [
+        "Check layers in order: interface -> route -> DNS -> socket bind -> `ss -p` privilege visibility.",
+        "`caller_uid != 0 and caller_uid != socket_uid` models unprivileged `ss -p` hiding other users' PIDs."
+      ],
+      "explanation": "Ordering checks from L2/L3 interface and route through DNS, bind address, and `ss -p` privilege visibility mirrors real-world Linux network triage.",
+      "objectiveIds": [
+        "lin10-obj-1",
+        "lin10-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

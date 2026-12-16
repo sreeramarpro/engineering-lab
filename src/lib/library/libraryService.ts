@@ -11,6 +11,7 @@ import {
 } from '@/lib/library/idbStore';
 import { buildImportPreviewPlan } from '@/lib/library/importPlanner';
 import { validateSafeAssetEntry } from '@/lib/packages/assetSecurity';
+import { parseSemver } from '@/lib/packages/schemas';
 import { LoadedBookPackage, validateBookPackage } from '@/lib/packages/validator';
 import {
   extractAndValidateCurriculumZip,
@@ -139,11 +140,23 @@ export interface LocalLibraryService {
     installedBooks: InstalledLibraryBook[],
     installedPacks?: InstalledPackRecord[]
   ) => CurriculumEngine;
+  reconcileInstalledMetadata: (
+    installedBooks: InstalledLibraryBook[]
+  ) => Promise<LibraryActionResult<{ reconciledBookIds: string[]; books: InstalledLibraryBook[] }>>;
   clearLibrary: () => Promise<LibraryActionResult<void>>;
 }
 
 function makeServiceError(code: LibraryErrorInfo['code'], message: string): LibraryErrorInfo {
   return { code, message, at: new Date().toISOString() };
+}
+
+function compareSemverStrings(a: string, b: string): number {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return 0;
+  if (pa.major !== pb.major) return pa.major - pb.major;
+  if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+  return pa.patch - pb.patch;
 }
 
 export function createLocalLibraryService(deps?: {
@@ -155,8 +168,99 @@ export function createLocalLibraryService(deps?: {
 
   const isStorageAvailable = () => idb.isAvailable();
 
+  const reconcileInstalledMetadata = async (
+    installedBooks: InstalledLibraryBook[]
+  ): Promise<LibraryActionResult<{ reconciledBookIds: string[]; books: InstalledLibraryBook[] }>> => {
+    const canonicalById = new Map(catalog.listAvailableBooks().map((b) => [b.bookId, b]));
+    const reconciledBookIds: string[] = [];
+    const nextBooks: InstalledLibraryBook[] = [];
+    const now = new Date().toISOString();
+
+    for (const item of installedBooks) {
+      const canonical = canonicalById.get(item.record.bookId);
+      if (!canonical) {
+        nextBooks.push(item);
+        continue;
+      }
+
+      const cmp = compareSemverStrings(
+        item.record.contentVersion,
+        canonical.manifest.contentVersion
+      );
+      // Never downgrade a newer installed version, and never overwrite custom zip-import versions
+      if (
+        cmp > 0 ||
+        (item.record.sourceKind === 'zip-import' &&
+          item.record.contentVersion !== canonical.manifest.contentVersion)
+      ) {
+        nextBooks.push(item);
+        continue;
+      }
+
+      const canonicalStatus = canonical.qualityReport.lifecycleStatus;
+      const needsLifecyclePromo =
+        canonicalStatus === 'published' &&
+        (item.record.lifecycleStatus !== 'published' ||
+          item.packageData.manifest.lifecycleStatus !== 'published' ||
+          item.packageData.qualityReport.lifecycleStatus !== 'published' ||
+          (canonical.qualityReport.pedagogicalVerification === 'verified' &&
+            item.packageData.qualityReport.pedagogicalVerification !== 'verified'));
+
+      if (!needsLifecyclePromo) {
+        nextBooks.push(item);
+        continue;
+      }
+
+      const updatedRecord: InstalledBookRecord = {
+        ...item.record,
+        lifecycleStatus: canonicalStatus,
+        updatedAt: now,
+      };
+      const updatedPkg: LoadedBookPackage = {
+        ...item.packageData,
+        manifest: {
+          ...item.packageData.manifest,
+          lifecycleStatus: canonicalStatus,
+        },
+        qualityReport: {
+          ...item.packageData.qualityReport,
+          lifecycleStatus: canonicalStatus,
+          pedagogicalVerification: canonical.qualityReport.pedagogicalVerification,
+          reviewedBy:
+            item.packageData.qualityReport.reviewedBy ?? canonical.qualityReport.reviewedBy,
+        },
+      };
+
+      try {
+        const writeRes = await idb.putBookAtomic(updatedRecord, updatedPkg, {
+          preserveExistingAssets: true,
+        });
+        if (writeRes.ok) {
+          reconciledBookIds.push(item.record.bookId);
+          nextBooks.push(writeRes.data);
+        } else {
+          nextBooks.push(item);
+        }
+      } catch {
+        nextBooks.push(item);
+      }
+    }
+
+    return { ok: true, data: { reconciledBookIds, books: nextBooks } };
+  };
+
   const loadInstalledState = async (): Promise<LibraryActionResult<LibrarySnapshotState>> => {
-    return idb.readSnapshot();
+    const res = await idb.readSnapshot();
+    if (!res.ok) return res;
+    const recRes = await reconcileInstalledMetadata(res.data.installedBooks);
+    if (!recRes.ok) return res;
+    return {
+      ok: true,
+      data: {
+        ...res.data,
+        installedBooks: recRes.data.books,
+      },
+    };
   };
 
   const loadPriorityState = async (
@@ -195,6 +299,14 @@ export function createLocalLibraryService(deps?: {
       const activeMap = installedPkg?.curriculumMap ?? item.curriculumMap;
       const activeQuality = installedPkg?.qualityReport ?? item.qualityReport;
 
+      const isCanonicalNewerOrSame =
+        !installedPkg ||
+        compareSemverStrings(installedPkg.manifest.contentVersion, item.manifest.contentVersion) <= 0;
+      const effectiveLifecycle =
+        isCanonicalNewerOrSame && item.qualityReport.lifecycleStatus === 'published'
+          ? 'published'
+          : activeQuality.lifecycleStatus;
+
       return {
         ...item,
         title: activeManifest.title,
@@ -207,7 +319,7 @@ export function createLocalLibraryService(deps?: {
         learningOutcomes: activeManifest.learningOutcomes,
         contentVersion: activeManifest.contentVersion,
         packageSchemaVersion: activeManifest.schemaVersion,
-        lifecycleStatus: activeQuality.lifecycleStatus,
+        lifecycleStatus: effectiveLifecycle,
         manifest: activeManifest,
         curriculumMap: activeMap,
         qualityReport: activeQuality,
@@ -445,7 +557,11 @@ export function createLocalLibraryService(deps?: {
     const replaceAssetBookIds: string[] = [];
     const now = new Date().toISOString();
 
-    const sortedRefs = [...pack.books].sort((a, b) => a.order - b.order);
+    const sortedRefs = [...pack.books]
+      .filter(
+        (ref) => ref.lifecycleHint !== 'proposed' || Boolean(catalog.getBookPackage(ref.bookId))
+      )
+      .sort((a, b) => a.order - b.order);
     for (let idx = 0; idx < sortedRefs.length; idx++) {
       const ref = sortedRefs[idx];
       const bookSrc = catalog.getBookPackage(ref.bookId);
@@ -882,6 +998,7 @@ export function createLocalLibraryService(deps?: {
     uninstallBook,
     removePack,
     buildInstalledEngine,
+    reconcileInstalledMetadata,
     clearLibrary,
   };
 }

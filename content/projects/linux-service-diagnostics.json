@@ -1,0 +1,350 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "linux-service-diagnostics",
+  "slug": "linux-service-diagnostics",
+  "title": "Linux Service Diagnostics",
+  "version": "1.0.0",
+  "description": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
+  "scope": "pack",
+  "executionMode": "hybrid",
+  "lifecycleStatus": "published",
+  "estimatedHours": 6,
+  "learningObjectives": [
+    "Verify ext4, systemd PID 1, cgroups v2, and OS package ownership on Linux.",
+    "Deploy a least-privilege systemd unit with hardened filesystem permissions (0750/0640).",
+    "Diagnose service failures using systemctl, journalctl, and ss/curl."
+  ],
+  "competencyIds": [
+    "comp-linux-userspace-fs",
+    "comp-linux-services-diagnostics"
+  ],
+  "prerequisites": {
+    "bookIds": [
+      "linux"
+    ],
+    "competencyIds": [
+      "comp-linux-userspace-fs"
+    ],
+    "recommendedOrderNote": "Recommended after completing Linux Engineering Fundamentals."
+  },
+  "referencedByBooks": [
+    "linux"
+  ],
+  "referencedByPacks": [
+    "programming-foundations"
+  ],
+  "requiredTools": [
+    "Ubuntu 24.04 on WSL2 (or Linux)",
+    "systemd",
+    "Python 3.12+"
+  ],
+  "starterFiles": [
+    {
+      "path": "README.md",
+      "description": "Diagnostics workbook and submission checklist",
+      "content": "# Linux Service Diagnostics\n\nProvision and diagnose a local status service with least-privilege permissions and systemd unit verification.\n"
+    },
+    {
+      "path": "bin/status_worker.py",
+      "description": "Starter HTTP status worker",
+      "content": "#!/usr/bin/env python3\nprint(\"status_worker placeholder\")\n"
+    },
+    {
+      "path": "config/service.env",
+      "description": "Service environment configuration",
+      "content": "PORT=8099\n"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "Milestone 1: Host Preflight & Provision ext4 Service Workspace",
+      "summary": "Audit Ubuntu 24.04 kernel/userspace readiness (ext4, systemd PID 1, cgroups v2, dpkg-owned python3) and provision ~/services/status-svc with 0750 permissions.",
+      "instructions": [
+        "[local-wsl2] Verify your workspace filesystem is `ext4` (not `/mnt/c` `9p`), confirm `systemd` is PID 1 and `cgroup2fs` is mounted, and verify `python3` package ownership with `dpkg -S` (`[windows]` if PID 1 is not `systemd`, add `[boot]\\nsystemd=true` to `/etc/wsl.conf` and run `wsl --shutdown` in PowerShell).",
+        "[local-wsl2] Create `~/services/status-svc/{bin,config,logs}` (`mkdir -p`) and set least-privilege directory permissions (`chmod 0750 ~/services/status-svc ~/services/status-svc/{bin,config,logs}`).",
+        "[browser] Implement `validate_workspace_preflight(fs_type, pid1_comm, cgroup_fs, python_pkg_owned, mount_path)` to model preflight checks (does not execute real Linux commands)."
+      ],
+      "acceptanceCriteria": [
+        "`$HOME` is confirmed on `ext4` (never `/mnt/c` `9p`).",
+        "`ps -p 1 -o comm=` outputs `systemd` and `stat -fc %T /sys/fs/cgroup` outputs `cgroup2fs`.",
+        "`dpkg -S \"$(readlink -f \"$(command -v python3)\")\"` confirms OS-managed `python3`.",
+        "`~/services/status-svc/{bin,config,logs}` exist with mode `0750`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual preflight model (does not run real Linux commands): implement `validate_workspace_preflight(fs_type, pid1_comm, cgroup_fs, python_pkg_owned, mount_path)` returning `(True, 'OK')` only when `fs_type == 'ext4'`, `pid1_comm == 'systemd'`, `cgroup_fs == 'cgroup2fs'`, `python_pkg_owned is True`, and `not mount_path.startswith('/mnt/')`; otherwise return `(False, reason)`.",
+        "runtime": "pyodide",
+        "filename": "m1_preflight.py",
+        "starterCode": "# [browser] Conceptual preflight model (run real findmnt/ps/stat/dpkg in [local-wsl2])\ndef validate_workspace_preflight(\n    fs_type: str,\n    pid1_comm: str,\n    cgroup_fs: str,\n    python_pkg_owned: bool,\n    mount_path: str,\n) -> tuple[bool, str]:\n    # Hint 1 (Subsystem): Check filesystem type & /mnt/ boundary before init/cgroup/package state.\n    # Hint 2 (Investigation): Mirror findmnt, ps -p 1, stat -fc %T /sys/fs/cgroup, and dpkg -S.\n    # Hint 3 (Mechanism): 9p lacks POSIX mode/performance guarantees; non-systemd PID 1 blocks systemctl.\n    pass\n\nprint(validate_workspace_preflight('ext4', 'systemd', 'cgroup2fs', True, '/home/user/services/status-svc'))\n",
+        "testHarness": "assert validate_workspace_preflight('ext4', 'systemd', 'cgroup2fs', True, '/home/dev/services/status-svc') == (True, 'OK')\nok9p, msg9p = validate_workspace_preflight('9p', 'systemd', 'cgroup2fs', True, '/mnt/c/services')\nassert ok9p is False and ('9p' in msg9p.lower() or 'mnt' in msg9p.lower() or 'ext4' in msg9p.lower())\nokmnt, _ = validate_workspace_preflight('ext4', 'systemd', 'cgroup2fs', True, '/mnt/c/services')\nassert okmnt is False\nokinit, msginit = validate_workspace_preflight('ext4', 'init', 'cgroup2fs', True, '/home/dev/services')\nassert okinit is False and 'systemd' in msginit.lower()\nokcg, _ = validate_workspace_preflight('ext4', 'systemd', 'tmpfs', True, '/home/dev/services')\nassert okcg is False\nokpkg, _ = validate_workspace_preflight('ext4', 'systemd', 'cgroup2fs', False, '/home/dev/services')\nassert okpkg is False\nprint('MILESTONE_1_PASSED')",
+        "localCommands": [
+          "findmnt -T \"$HOME\" -no FSTYPE,SOURCE",
+          "ps -p 1 -o pid,comm=; stat -fc %T /sys/fs/cgroup",
+          "dpkg -S \"$(readlink -f \"$(command -v python3)\")\"; apt-cache policy python3 | head -n 5",
+          "mkdir -p ~/services/status-svc/{bin,config,logs} && chmod 0750 ~/services/status-svc ~/services/status-svc/{bin,config,logs}"
+        ]
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "Milestone 2: Deploy Python Status Worker & Least-Privilege Config",
+      "summary": "Write status_worker.py (reading config/service.env directly, logging to LOG_FILE, serving GET /health on 127.0.0.1:8099) and enforce 0750/0640 modes.",
+      "instructions": [
+        "[local-wsl2] Create `~/services/status-svc/bin/status_worker.py` starting with `#!/usr/bin/env python3` using stdlib `http.server` that opens and parses `~/services/status-svc/config/service.env` directly at startup, opens `LOG_FILE` in append mode (`'a'`), and serves `GET /health` -> HTTP `200` `{\"status\":\"ok\"}` on `127.0.0.1:8099` (`404` for other paths).",
+        "[local-wsl2] Create `~/services/status-svc/config/service.env` containing `PORT=8099` and `LOG_FILE=/home/<your-user>/services/status-svc/logs/worker.log`.",
+        "[local-wsl2] Apply least-privilege modes (`chmod 0750` on `status_worker.py`, `chmod 0640` on `service.env`) and verify with `stat -c '%a %U:%G'` — never use `chmod 777`.",
+        "[browser] Implement `audit_service_modes(dir_mode, script_mode, config_mode)` to verify least-privilege octal modes."
+      ],
+      "acceptanceCriteria": [
+        "`status_worker.py` reads `service.env` directly, opens `LOG_FILE` in append mode, and returns `200` `{\"status\":\"ok\"}` on `GET http://127.0.0.1:8099/health`.",
+        "`status_worker.py` is `0750` and `service.env` is `0640`.",
+        "No world-writable (`o+w`) or `0777` permissions exist anywhere in `~/services/status-svc`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual permission auditor: implement `audit_service_modes(dir_mode, script_mode, config_mode)` accepting octal strings (e.g. `'750'`, `'640'`), rejecting any mode with world-write (`o+w`) or `777`/`666`, requiring dir in `('750','700')`, script in `('750','700')`, and config in `('640','600')`.",
+        "runtime": "pyodide",
+        "filename": "m2_modes_audit.py",
+        "starterCode": "# [browser] Conceptual model for least-privilege file modes\ndef audit_service_modes(dir_mode: str, script_mode: str, config_mode: str) -> tuple[bool, list[str]]:\n    # Hint 1 (Subsystem): DAC mode bits for directories (traversal x), scripts (exec x), and secrets (no x/o).\n    # Hint 2 (Investigation): Compare each mode against allowed sets and check (int(m, 8) & 0o002) for o+w.\n    # Hint 3 (Mechanism): Least privilege keeps config unreadable to 'other' and non-executable.\n    pass\n\nprint(audit_service_modes('750', '750', '640'))\n",
+        "testHarness": "ok, errs = audit_service_modes('750', '750', '640')\nassert ok is True and errs == []\nok2, errs2 = audit_service_modes('777', '750', '644')\nassert ok2 is False and len(errs2) >= 2\nok3, errs3 = audit_service_modes('750', '640', '600')\nassert ok3 is False and len(errs3) >= 1\nprint('MILESTONE_2_PASSED')",
+        "localCommands": [
+          "chmod 0750 ~/services/status-svc/bin/status_worker.py",
+          "chmod 0640 ~/services/status-svc/config/service.env",
+          "stat -c '%a %U:%G %n' ~/services/status-svc ~/services/status-svc/bin/status_worker.py ~/services/status-svc/config/service.env"
+        ]
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "Milestone 3: Author systemd Unit, cgroups v2 & journald Logging",
+      "summary": "Configure /etc/systemd/system/status-svc.service with an explicit unprivileged User=, EnvironmentFile, Restart=on-failure, and journald output, then verify unit syntax and cgroup placement.",
+      "instructions": [
+        "[local-wsl2] Create `/etc/systemd/system/status-svc.service` (requires `sudo`) with `[Unit]` (`Description`, `After=network.target`), `[Service]` (`Type=simple`, `User=<your-ubuntu-user>`, `WorkingDirectory=/home/<user>/services/status-svc`, `EnvironmentFile=/home/<user>/services/status-svc/config/service.env`, `ExecStart=/home/<user>/services/status-svc/bin/status_worker.py`, `Restart=on-failure`, `StandardOutput=journal`, `StandardError=journal`), and `[Install]` (`WantedBy=multi-user.target`).",
+        "[local-wsl2] Run `systemd-analyze verify /etc/systemd/system/status-svc.service` (`systemd-analyze verify` checks unit syntax, section headers, and `ExecStart` paths before starting). Note: full bare-metal boot-target validation requires `[local-vm]`.",
+        "[local-wsl2] Run `sudo systemctl daemon-reload && sudo systemctl enable --now status-svc.service`, then inspect `systemctl status status-svc`, `systemctl show -p ControlGroup,ActiveState status-svc`, and `journalctl -u status-svc -n 20 --no-pager`.",
+        "[browser] Implement `validate_unit_spec(unit)` to validate `[Unit]`, `[Service]`, and `[Install]` invariants."
+      ],
+      "acceptanceCriteria": [
+        "`systemd-analyze verify` reports no unit syntax errors.",
+        "`systemctl is-active status-svc` returns `active` and `systemctl show -p ControlGroup status-svc` shows its cgroup v2 slice.",
+        "`journalctl -u status-svc` shows startup logs."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual unit validator: implement `validate_unit_spec(unit)` verifying `'Unit'`, `'Service'`, and `'Install'` sections exist, `'ExecStart'` starts with `'/'`, `'User'` is non-empty and not `'root'`, `'Restart'` is `'on-failure'` or `'always'`, and `'WantedBy'` is `'multi-user.target'`.",
+        "runtime": "pyodide",
+        "filename": "m3_unit_check.py",
+        "starterCode": "# [browser] Conceptual model for systemd unit structure (NOT live systemd)\ndef validate_unit_spec(unit: dict[str, dict[str, str]]) -> tuple[bool, list[str]]:\n    # Hint 1 (Subsystem): Check [Unit], [Service], and [Install] sections.\n    # Hint 2 (Investigation): Inspect ExecStart absolute path, non-root User, Restart policy, and WantedBy.\n    # Hint 3 (Mechanism): systemd rejects relative ExecStart and defaults to root if User= is omitted.\n    pass\n\nsample = {\n    'Unit': {'Description': 'Status Worker', 'After': 'network.target'},\n    'Service': {'User': 'ubuntu', 'ExecStart': '/home/ubuntu/services/status-svc/bin/status_worker.py', 'Restart': 'on-failure'},\n    'Install': {'WantedBy': 'multi-user.target'},\n}\nprint(validate_unit_spec(sample))\n",
+        "testHarness": "good = {'Unit': {'After': 'network.target'}, 'Service': {'User': 'ubuntu', 'ExecStart': '/home/ubuntu/bin/w.py', 'Restart': 'on-failure'}, 'Install': {'WantedBy': 'multi-user.target'}}\nassert validate_unit_spec(good)[0] is True\nbad = {'Unit': {}, 'Service': {'User': 'root', 'ExecStart': 'w.py', 'Restart': 'no'}, 'Install': {}}\nok, errs = validate_unit_spec(bad)\nassert ok is False and len(errs) >= 3\nprint('MILESTONE_3_PASSED')",
+        "localCommands": [
+          "systemd-analyze verify /etc/systemd/system/status-svc.service",
+          "sudo systemctl daemon-reload",
+          "sudo systemctl enable --now status-svc.service",
+          "systemctl status status-svc --no-pager; systemctl show -p ControlGroup,ActiveState status-svc",
+          "journalctl -u status-svc -n 20 --no-pager"
+        ]
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "Milestone 4: Build Defensive Bash Health-Check Script",
+      "summary": "Write bin/healthcheck.sh using #!/usr/bin/env bash, set -euo pipefail, trap EXIT cleanup, guarded checks (if ! ...), PIPESTATUS, ss -tln, and df.",
+      "instructions": [
+        "[local-wsl2] Create `~/services/status-svc/bin/healthcheck.sh` (`chmod 0750`) starting with `#!/usr/bin/env bash` (never `#!/bin/sh` because `dash` rejects `pipefail`) and `set -euo pipefail`.",
+        "[local-wsl2] Register `trap 'rm -f \"$tmpfile\"' EXIT` for a `mktemp` scratch file so temporary resources are always cleaned up on normal exit or error.",
+        "[local-wsl2] Guard each check with `if ! ...; then ... fi` (so `set -e` does not exit before printing stderr diagnostics) across an array of checks: `systemctl is-active --quiet status-svc`, `ss -tln | grep -q '127.0.0.1:8099'` (verifying `PIPESTATUS` / pipeline safety), and `df -P \"$HOME\"` (< 90% used), exiting `0` only when all checks pass.",
+        "[browser] Implement `evaluate_healthcheck(service_active, port_listening, disk_pct_used, pipeline_rc)` returning `(0, ['OK: all health checks passed'])` or `(1, diagnostics)`."
+      ],
+      "acceptanceCriteria": [
+        "`healthcheck.sh` uses `#!/usr/bin/env bash`, `set -euo pipefail`, `trap ... EXIT`, and guarded `if ! ...` checks.",
+        "Exits `0` when `status-svc` is active, listening on `127.0.0.1:8099`, and disk usage < 90%.",
+        "Exits non-zero with clear `>&2` stderr diagnostics when any check fails."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual health-check evaluator: implement `evaluate_healthcheck(service_active, port_listening, disk_pct_used, pipeline_rc=0)` returning `(0, ['OK: all health checks passed'])` only if `service_active and port_listening and disk_pct_used < 90 and pipeline_rc == 0`, or `(1, diagnostics)` listing every failed check.",
+        "runtime": "pyodide",
+        "filename": "m4_healthcheck_model.py",
+        "starterCode": "# [browser] Conceptual model for healthcheck.sh exit code and diagnostics (NOT real Bash)\ndef evaluate_healthcheck(\n    service_active: bool,\n    port_listening: bool,\n    disk_pct_used: int,\n    pipeline_rc: int = 0,\n) -> tuple[int, list[str]]:\n    # Hint 1 (Subsystem): Evaluate all four conditions without returning early on the first failure.\n    # Hint 2 (Investigation): Append a clear diagnostic string for each failed condition.\n    # Hint 3 (Mechanism): Matches guarding each check with `if ! ...` under `set -euo pipefail`.\n    pass\n\nprint(evaluate_healthcheck(True, True, 42, 0))\n",
+        "testHarness": "code, msgs = evaluate_healthcheck(True, True, 42, 0)\nassert code == 0 and len(msgs) == 1\nc2, m2 = evaluate_healthcheck(False, False, 95, 2)\nassert c2 != 0 and len(m2) == 4\nc3, m3 = evaluate_healthcheck(True, True, 90, 0)\nassert c3 != 0 and len(m3) == 1\nprint('MILESTONE_4_PASSED')",
+        "localCommands": [
+          "chmod 0750 ~/services/status-svc/bin/healthcheck.sh",
+          "~/services/status-svc/bin/healthcheck.sh; echo \"exit=$?\""
+        ]
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "Milestone 5: Investigate Startup Failure (status=203/EXEC)",
+      "summary": "Symptom: after a simulated deployment change, status-svc fails to start with status=203/EXEC. Gather journald and filesystem evidence to diagnose and fix it.",
+      "instructions": [
+        "[local-wsl2] Inject Fault 1 safely: temporarily edit line 1 of `~/services/status-svc/bin/status_worker.py` to `#!/usr/bin/python` and run `sudo systemctl restart status-svc`.",
+        "[local-wsl2] Symptom & Evidence: `healthcheck.sh` fails. Run `systemctl status status-svc --no-pager`, `journalctl -u status-svc -n 20 --no-pager`, `head -n 1 ~/services/status-svc/bin/status_worker.py`, and `ls -l /usr/bin/python /usr/bin/python3` to form and verify your hypothesis before editing anything.",
+        "[local-wsl2] Apply a safe, reversible fix (without creating global `/usr/bin` symlinks), restart `status-svc`, and verify `healthcheck.sh` exits `0`.",
+        "[browser] Implement `diagnose_exec_failure(exit_status, shebang, exec_start, is_executable)` to classify `203/EXEC` root causes from gathered evidence."
+      ],
+      "acceptanceCriteria": [
+        "Root cause (`203/EXEC` interpreter/path/permission failure) is verified from `journalctl` and `head -n 1` evidence rather than guessed.",
+        "Resolved cleanly inside `status_worker.py` / unit file without modifying global `/usr/bin` symlinks, and `healthcheck.sh` exits `0`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Diagnostic evidence classifier: implement `diagnose_exec_failure(exit_status, shebang, exec_start, is_executable=True)` returning `'not_executable'` if `exit_status == '203/EXEC'` and not `is_executable`; `'relative_execstart'` if `exit_status == '203/EXEC'` and not `exec_start.startswith('/')`; `'shebang'` if `exit_status == '203/EXEC'` and `shebang == '#!/usr/bin/python'`; or `'ok'`.",
+        "runtime": "pyodide",
+        "filename": "m5_triage_exec.py",
+        "starterCode": "# [browser] Diagnostic classifier for 203/EXEC evidence\ndef diagnose_exec_failure(\n    exit_status: str,\n    shebang: str,\n    exec_start: str,\n    is_executable: bool = True,\n) -> str:\n    # Hint 1 (Subsystem): 203/EXEC occurs when systemd's execve(2) call fails before Python runs.\n    # Hint 2 (Investigation): Check executable bit (+x), absolute ExecStart path, and #! interpreter path.\n    # Hint 3 (Mechanism): Ubuntu 24.04 ships /usr/bin/python3 by default, not /usr/bin/python.\n    pass\n\nprint(diagnose_exec_failure('203/EXEC', '#!/usr/bin/python', '/home/ubuntu/services/status-svc/bin/status_worker.py', True))\n",
+        "testHarness": "assert diagnose_exec_failure('203/EXEC', '#!/usr/bin/python', '/home/u/w.py', True) == 'shebang'\nassert diagnose_exec_failure('203/EXEC', '#!/usr/bin/env python3', 'bin/w.py', True) == 'relative_execstart'\nassert diagnose_exec_failure('203/EXEC', '#!/usr/bin/env python3', '/home/u/w.py', False) == 'not_executable'\nassert diagnose_exec_failure('0/SUCCESS', '#!/usr/bin/env python3', '/home/u/w.py', True) == 'ok'\nprint('MILESTONE_5_PASSED')",
+        "localCommands": [
+          "systemctl status status-svc --no-pager; journalctl -u status-svc -n 20 --no-pager",
+          "head -n 1 ~/services/status-svc/bin/status_worker.py; ls -l /usr/bin/python /usr/bin/python3 2>&1 || true",
+          "sudo systemctl restart status-svc && ~/services/status-svc/bin/healthcheck.sh"
+        ]
+      }
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "title": "Milestone 6: Investigate Runtime Exit (status=1/FAILURE)",
+      "summary": "Symptom: status-svc starts execve but immediately crashes with status=1/FAILURE. Gather journald, stat, and id evidence to diagnose the access-control failure.",
+      "instructions": [
+        "[local-wsl2] Inject Fault 2 safely: run `sudo chown root:root ~/services/status-svc/config/service.env && sudo chmod 0600 ~/services/status-svc/config/service.env`, then `sudo systemctl restart status-svc`.",
+        "[local-wsl2] Symptom & Evidence: `healthcheck.sh` fails. Run `journalctl -u status-svc -n 20 --no-pager`, `stat -c '%a %U:%G %n' ~/services/status-svc/config ~/services/status-svc/config/service.env`, and `id` to compare process credentials against file ownership and mode bits.",
+        "[local-wsl2] Restore least-privilege access (never `chmod 777`!), restart `status-svc`, and verify `healthcheck.sh` exits `0`.",
+        "[browser] Implement `diagnose_config_permission(dir_mode, file_mode, file_owner, service_user)` to classify directory traversal vs. file-read failures."
+      ],
+      "acceptanceCriteria": [
+        "Root cause verified from `journalctl`, `stat`, and `id` evidence.",
+        "Resolved with least-privilege `0640` and proper ownership (zero `chmod 777`), and `healthcheck.sh` exits `0`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Diagnostic evidence classifier: implement `diagnose_config_permission(dir_mode, file_mode, file_owner, service_user)` returning `'dir_traversal'` if `dir_mode` lacks owner/group execute (`not in ('750','700','755')`), `'file_unreadable'` if `file_owner != service_user` and `file_mode in ('600','640')`, or `'ok'`.",
+        "runtime": "pyodide",
+        "filename": "m6_triage_perm.py",
+        "starterCode": "# [browser] Diagnostic classifier for config permission evidence\ndef diagnose_config_permission(dir_mode: str, file_mode: str, file_owner: str, service_user: str) -> str:\n    # Hint 1 (Subsystem): Compare process effective UID (User=) against parent dir traversal and file DAC bits.\n    # Hint 2 (Investigation): Inspect `stat -c '%a %U:%G'` on both config/ dir and config/service.env.\n    # Hint 3 (Mechanism): systemd reads EnvironmentFile= as root, but status_worker.py opens service.env as User=.\n    pass\n\nprint(diagnose_config_permission('750', '600', 'root', 'ubuntu'))\n",
+        "testHarness": "assert diagnose_config_permission('640', '640', 'ubuntu', 'ubuntu') == 'dir_traversal'\nassert diagnose_config_permission('750', '600', 'root', 'ubuntu') == 'file_unreadable'\nassert diagnose_config_permission('750', '640', 'ubuntu', 'ubuntu') == 'ok'\nprint('MILESTONE_6_PASSED')",
+        "localCommands": [
+          "journalctl -u status-svc -n 20 --no-pager",
+          "stat -c '%a %U:%G %n' ~/services/status-svc/config ~/services/status-svc/config/service.env; id",
+          "sudo chown \"$USER:$USER\" ~/services/status-svc/config/service.env && chmod 0640 ~/services/status-svc/config/service.env",
+          "sudo systemctl restart status-svc && ~/services/status-svc/bin/healthcheck.sh"
+        ]
+      }
+    },
+    {
+      "id": "m7",
+      "number": 7,
+      "title": "Milestone 7: Investigate Bind Failure & Disk Usage Discrepancy",
+      "summary": "Symptom: status-svc fails to bind port 8099 while df -h and du -sh disagree on disk usage. Gather socket and /proc/<pid>/fd evidence and recover without kill -9.",
+      "instructions": [
+        "[local-wsl2] Inject Fault 3 safely: stop `status-svc` (`sudo systemctl stop status-svc`), start a disposable listener (`python3 -m http.server 8099 --bind 127.0.0.1 &`), then run `sudo systemctl start status-svc`.",
+        "[local-wsl2] Symptom & Evidence: `journalctl -u status-svc` shows `Address already in use`. Inspect `ss -tulnp | grep 8099` vs. `sudo ss -tulnp | grep 8099` (observing unprivileged PID visibility), and also inspect `/proc/<pid>/fd` or `sudo lsof +L1` to understand how `(deleted)` open log descriptors cause `df -h` vs. `du -sh` discrepancies.",
+        "[local-wsl2] Terminate the rogue listener gracefully with `kill -TERM <pid>` (never `kill -9` first), restart `status-svc`, and verify `healthcheck.sh` exits `0`.",
+        "[browser] Implement `triage_port_and_fd(port_in_use, caller_uid, df_pct, du_pct, has_deleted_fd)` to classify socket/FD findings and PID visibility."
+      ],
+      "acceptanceCriteria": [
+        "Rogue listener identified via `ss -tulnp` (with `sudo` if owned by another user) and stopped cleanly with `SIGTERM`.",
+        "Deleted-open FD mechanism verified via `/proc/<pid>/fd` or `lsof +L1` without `kill -9` shortcuts.",
+        "`status-svc` binds `127.0.0.1:8099` and `healthcheck.sh` exits `0`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Diagnostic evidence classifier: implement `triage_port_and_fd(port_in_use, caller_uid, df_pct, du_pct, has_deleted_fd)` returning a list containing `'port_conflict'` if `port_in_use`, `'need_sudo_for_ss_pid'` if `port_in_use and caller_uid != 0`, `'deleted_open_fd'` if `has_deleted_fd` (when `df_pct > du_pct`), or `['healthy']` when none apply.",
+        "runtime": "pyodide",
+        "filename": "m7_triage_port_fd.py",
+        "starterCode": "# [browser] Diagnostic classifier for port conflict and deleted-open FD evidence\ndef triage_port_and_fd(\n    port_in_use: bool,\n    caller_uid: int,\n    df_pct: int,\n    du_pct: int,\n    has_deleted_fd: bool,\n) -> list[str]:\n    # Hint 1 (Subsystem): Check socket bind table (ss -tulnp) and open-FD vs dentry retention (/proc/PID/fd).\n    # Hint 2 (Investigation): Remember unprivileged ss -p hides other users' socket PIDs.\n    # Hint 3 (Mechanism): An unlinked open log stays allocated until the holding process closes it via SIGTERM/restart.\n    pass\n\nprint(triage_port_and_fd(True, 1000, 95, 30, True))\n",
+        "testHarness": "assert triage_port_and_fd(False, 1000, 40, 39, False) == ['healthy']\nassert triage_port_and_fd(True, 0, 40, 39, False) == ['port_conflict']\nout = triage_port_and_fd(True, 1000, 96, 25, True)\nassert 'port_conflict' in out and 'need_sudo_for_ss_pid' in out and 'deleted_open_fd' in out\nprint('MILESTONE_7_PASSED')",
+        "localCommands": [
+          "ss -tulnp | grep 8099; sudo ss -tulnp | grep 8099",
+          "sudo lsof +L1 2>/dev/null || ls -la /proc/$(pgrep -f status_worker.py)/fd",
+          "sudo systemctl restart status-svc && ~/services/status-svc/bin/healthcheck.sh"
+        ]
+      }
+    },
+    {
+      "id": "m8",
+      "number": 8,
+      "title": "Milestone 8: End-to-End Verification, Optional SSH Tunnel & Runbook + Incident Report",
+      "summary": "Verify GET /health and journalctl logs, optionally test local ssh -L forwarding, and deliver RUNBOOK.md with a structured Incident Report.",
+      "instructions": [
+        "[local-wsl2] Run `~/services/status-svc/bin/healthcheck.sh`, `curl -fsS http://127.0.0.1:8099/health`, and `journalctl -u status-svc -n 20 --no-pager` to confirm clean service health.",
+        "[local-wsl2] Optional (only if `openssh-server` is installed locally; otherwise note as skipped): test `ssh -N -L 18099:127.0.0.1:8099 localhost` and `curl -fsS http://127.0.0.1:18099/health` without disabling `StrictHostKeyChecking`.",
+        "[local-wsl2] Complete `~/services/status-svc/RUNBOOK.md` covering architecture, lifecycle, config paths, log inspection, recovery procedures, forbidden shortcuts, and a 3-fault Incident Report (`Symptom -> Hypothesis -> Evidence -> Root Cause -> Verified Fix`)."
+      ],
+      "acceptanceCriteria": [
+        "`healthcheck.sh` exits `0` and `curl -fsS http://127.0.0.1:8099/health` returns `{\"status\":\"ok\"}`.",
+        "[Human Review] `RUNBOOK.md` documents architecture, `systemd` lifecycle, config paths, `journalctl` usage, recovery procedures, and safety guardrails (no `chmod 777`, `kill -9` first, `StrictHostKeyChecking=no`, or `wsl --unregister`).",
+        "[Human Review] Incident Report section records Symptom, Hypothesis, Evidence, Root Cause, and Verified Fix for all three faults.",
+        "All temporary test processes are stopped cleanly."
+      ],
+      "practicalTask": {
+        "prompt": "[local-wsl2] (`local-cli`) Run the final verification commands in Ubuntu 24.04 WSL2 and complete `~/services/status-svc/RUNBOOK.md` including the Incident Report section.",
+        "runtime": "local-cli",
+        "filename": "RUNBOOK.md",
+        "starterCode": "# status-svc Operational Runbook & Incident Report\n\n## 1. Architecture & Boundaries\n- Workspace: `~/services/status-svc` (`ext4`, never `/mnt/c`)\n- Permissions: dirs `0750`, scripts `0750`, `config/service.env` `0640` (never `chmod 777`)\n- Unit: `/etc/systemd/system/status-svc.service` (`User=<user>`, `Restart=on-failure`, `StandardOutput=journal`)\n\n## 2. Lifecycle & Health Verification\n```bash\nsystemctl status status-svc --no-pager\n~/services/status-svc/bin/healthcheck.sh\ncurl -fsS http://127.0.0.1:8099/health\njournalctl -u status-svc -n 30 --no-pager\n```\n\n## 3. Incident Report (Symptom -> Hypothesis -> Evidence -> Root Cause -> Verified Fix)\n- **Incident 1 (Startup `203/EXEC`):** _fill observed journalctl/head evidence and fix_\n- **Incident 2 (Runtime `1/FAILURE`):** _fill observed stat/id/journalctl evidence and fix_\n- **Incident 3 (Bind / Deleted-Open FD):** _fill observed ss/lsof/fd evidence and graceful SIGTERM fix_\n\n## 4. Safety Guardrails\n- Never use `chmod 777`, `kill -9` first, `StrictHostKeyChecking=no`, or `wsl --unregister` as routine triage.\n",
+        "localCommands": [
+          "~/services/status-svc/bin/healthcheck.sh",
+          "curl -fsS http://127.0.0.1:8099/health",
+          "journalctl -u status-svc -n 20 --no-pager"
+        ]
+      }
+    }
+  ],
+  "deliverables": [
+    "Hardened status_worker.py and service.env configuration",
+    "Diagnostics report summarizing systemd, permissions, and socket checks"
+  ],
+  "acceptanceCriteria": [
+    "Service workspace uses least-privilege permissions (0750 dirs, 0640 config).",
+    "Preflight and diagnostics checks verify systemd, cgroups v2, and health endpoint."
+  ],
+  "rubric": [
+    {
+      "id": "r-perms",
+      "title": "Least-Privilege Permissions",
+      "description": "Directories 0750 and config 0640 verified.",
+      "required": true,
+      "competencyIds": [
+        "comp-linux-userspace-fs"
+      ]
+    },
+    {
+      "id": "r-diag",
+      "title": "Service & Socket Diagnostics",
+      "description": "systemd status, logs, and localhost health check verified.",
+      "required": true,
+      "competencyIds": [
+        "comp-linux-services-diagnostics"
+      ]
+    }
+  ],
+  "submissionRequirements": {
+    "allowedExtensions": [
+      ".py",
+      ".sh",
+      ".service",
+      ".env",
+      ".conf",
+      ".md",
+      ".txt",
+      ".json",
+      ".log"
+    ],
+    "requiredFiles": [
+      "README.md",
+      "bin/status_worker.py",
+      "config/service.env"
+    ],
+    "forbiddenGlobs": [
+      ".venv/**",
+      "node_modules/**",
+      "__pycache__/**"
+    ],
+    "maxArchiveBytes": 2097152,
+    "maxFileCount": 64,
+    "requiresManifestFile": false
+  },
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "legacyCapstoneBookId": "linux"
+  }
+}

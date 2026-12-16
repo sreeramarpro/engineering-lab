@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock, Download, Layers, Package, Search } from 'lucide-react';
+import { ArrowRight, Download, Layers, Package, Search } from 'lucide-react';
 import { defaultPublicCatalog, formatBytes } from '@/lib/catalog';
 import type { CatalogSortOption, DurationBucket } from '@/lib/catalog/catalogService';
 
@@ -16,7 +16,7 @@ export function PackCatalogBrowser() {
 
   const packs = useMemo(
     () =>
-      defaultPublicCatalog.getPublishedPacks({
+      defaultPublicCatalog.getDiscoverablePacks({
         search,
         subjectId,
         difficulty,
@@ -25,9 +25,6 @@ export function PackCatalogBrowser() {
       }),
     [search, subjectId, difficulty, duration, sort]
   );
-
-  const books = useMemo(() => defaultPublicCatalog.getPublishedBooks(), []);
-  const booksById = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
 
   return (
     <div className="space-y-6">
@@ -151,7 +148,10 @@ export function PackCatalogBrowser() {
         </div>
       ) : (
         <div className="space-y-4">
-          {packs.map((pack) => (
+          {packs.map((pack) => {
+            const membership = defaultPublicCatalog.getPackMembershipByLifecycle(pack.id);
+            const isPublishedPack = pack.publicationStatus === 'published';
+            return (
             <article
               key={pack.id}
               className="rounded-lg border p-6"
@@ -164,13 +164,13 @@ export function PackCatalogBrowser() {
                 <div className="min-w-0 flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                     <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="uppercase">{pack.publicationStatus} Pack</span>
+                    <span className="rounded border px-1.5 py-0.5 uppercase" style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>
+                      {isPublishedPack ? `${pack.publicationStatus} Pack` : 'Expanding Learning Path'}
+                    </span>
                     <span>·</span>
                     <span>v{pack.version}</span>
                     <span>·</span>
                     <span className="capitalize">{pack.difficulty}</span>
-                    <span>·</span>
-                    <span>{pack.subjectTitles.join(', ')}</span>
                   </div>
 
                   <div>
@@ -190,40 +190,22 @@ export function PackCatalogBrowser() {
                     {pack.shortDescription}
                   </p>
 
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Intended learner:</strong>{' '}
+                    {pack.intendedAudience}
+                  </p>
+
                   <div className="flex flex-wrap gap-4 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
                     <span className="inline-flex items-center gap-1">
                       <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                      {pack.totalBooks} books · {pack.totalChapters} chapters
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      ~{pack.estimatedTotalHours}h ({pack.estimatedWeeks} weeks)
+                      {membership.available.length} released · {membership.upcoming.length} upcoming
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       {pack.packageArtifact.downloadAvailable
                         ? `ZIP (${formatBytes(pack.packageArtifact.sizeBytes)})`
-                        : 'Archive unavailable'}
+                        : 'Install released books individually'}
                     </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {pack.bookIds.map((bid) => {
-                      const b = booksById.get(bid);
-                      return (
-                        <Link
-                          key={bid}
-                          href={`/catalog/books/${bid}`}
-                          className="rounded border px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-                          style={{
-                            borderColor: 'var(--border-subtle)',
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          {b?.shortTitle ?? bid}
-                        </Link>
-                      );
-                    })}
                   </div>
                 </div>
 
@@ -236,13 +218,14 @@ export function PackCatalogBrowser() {
                       color: 'var(--btn-primary-fg)',
                     }}
                   >
-                    Inspect Pack &amp; Download
+                    {pack.packageArtifact.downloadAvailable ? 'Inspect Pack & Download' : 'Explore Learning Path'}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

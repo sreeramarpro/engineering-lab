@@ -1,0 +1,510 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-03-filesystem-inodes-mounts",
+  "slug": "filesystem-inodes-and-mounts",
+  "bookId": "linux",
+  "moduleId": "lin-m1-foundations",
+  "moduleTitle": "System Architecture, Shell Execution & Filesystem Model",
+  "order": 3,
+  "week": 2,
+  "title": "Filesystem Hierarchy, Inodes, Links, and Mounts",
+  "shortDescription": "Understand the single-root VFS tree, FHS 3.0 vs. Ubuntu /usr-merge, directory entries vs. inodes vs. open file descriptions vs. file descriptors, and how ext4, tmpfs, and WSL2 DrvFs/9p mounts affect I/O.",
+  "estimatedMinutes": 145,
+  "prerequisites": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-02-shell-execution-quoting"
+  ],
+  "prerequisiteConcepts": [
+    "Kernel VFS syscall boundary",
+    "Shell quoting and path arguments"
+  ],
+  "relatedChapters": [
+    "lin-01-kernel-userspace-wsl2",
+    "lin-02-shell-execution-quoting"
+  ],
+  "keywords": [
+    "FHS 3.0",
+    "usrmerge",
+    "inode",
+    "directory entry",
+    "open file description",
+    "file descriptor",
+    "hard link",
+    "symlink",
+    "mount",
+    "ext4",
+    "DrvFs",
+    "9p"
+  ],
+  "commands": [
+    "ls -ld /bin /sbin /lib /lib64",
+    "findmnt",
+    "stat",
+    "ln",
+    "ln -s"
+  ],
+  "objectives": [
+    "Map FHS 3.0 directories (/, /etc, /var, /usr, /tmp, /run) and explain Ubuntu 24.04 /usr-merge symlinks.",
+    "Distinguish directory entries, inodes, open file descriptions, and file descriptors, and predict hard-link, symlink, and deleted-but-open FD behavior.",
+    "Inspect VFS mount points with findmnt and contrast ext4 with tmpfs and WSL2 /mnt/c (DrvFs / 9p) small-file I/O."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin03-obj-1",
+      "statement": "Map FHS 3.0 directories (/, /etc, /var, /usr, /tmp, /run) and explain Ubuntu 24.04 /usr-merge symlinks.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin03-p1",
+        "lin03-q1"
+      ]
+    },
+    {
+      "id": "lin03-obj-2",
+      "statement": "Distinguish directory entries, inodes, open file descriptions, and file descriptors, and predict hard-link vs. symlink and deleted-but-open FD behavior.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin03-p2",
+        "lin03-p4",
+        "lin03-q2",
+        "lin03-mastery"
+      ]
+    },
+    {
+      "id": "lin03-obj-3",
+      "statement": "Inspect VFS mount points (findmnt) and contrast ext4 (data=ordered, extents) with tmpfs and WSL2 /mnt/c (DrvFs/9p) small-file workloads.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin03-p3",
+        "lin03-q3",
+        "lin03-q4"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-03-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-03-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-03-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-03-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Unlike Windows drive letters (C:, D:), Linux mounts every disk, virtual filesystem, and network share into a single tree rooted at /. The Filesystem Hierarchy Standard (FHS 3.0) defines roles for /etc (host config), /var (variable logs/caches), /usr (shareable read-only binaries/libraries), /tmp, and /run; on Ubuntu 24.04.5, /usr-merge symlinks /bin -> usr/bin, /sbin -> usr/sbin, /lib -> usr/lib, and /lib64 -> usr/lib64.",
+      "Conceptually, Linux separates four distinct objects: on-disk directory records (storing name-to-inode relationships according to each filesystem's format) paired with in-memory Linux VFS dentries (used for pathname lookup and caching); the inode (storing per-file metadata and filesystem-specific data backing); a kernel open file description (tracking offset, status flags, and an inode reference); and a per-process file descriptor (FD) pointing to an open file description.",
+      "A hard link adds another directory entry pointing to the same inode (incrementing st_nlink), whereas a symbolic link is its own inode storing a target path string. Link count and open references are distinct: unlinking a file removes its directory link, yet an open file can remain accessible until its final open reference closes—though actual reclamation also depends on kernel references and filesystem implementation details (as observed on Linux /tmp ext4, not necessarily identically on every filesystem).",
+      "In WSL2, / is an ext4 filesystem (/dev/sdd with extents and data=ordered journaling), while /mnt/c is mounted via DrvFs/9p across the Hyper-V VM boundary. In a 1,000-file Ubuntu 24.04 WSL2 benchmark, creating, statting, and unlinking 64-byte files took 13.30–20.33 ms on ext4 ($HOME) versus 8,877.29–11,192.42 ms on /mnt/c (9p)—a dramatic difference for small-file metadata workloads, though not a universal ratio for all disk I/O."
+    ],
+    "whyItExists": "Separating names (directory entries), metadata/data (inodes), open-state (open file descriptions), and storage drivers (VFS mounts) lets Linux support atomic file replacement, safe log rotation, and uniform paths across heterogeneous storage.",
+    "problemItSolves": "Explains why deleting an open log file does not free disk space until the daemon closes its FD, why hard links cannot span filesystems, and why running git or package builds inside /mnt/c is far slower than ~/projects on ext4.",
+    "definitions": [
+      {
+        "term": "Directory Records vs. VFS Dentries",
+        "definition": "On-disk directory records store name-to-inode mappings in a filesystem's on-disk format; Linux VFS dentries are in-memory kernel objects used during pathname lookup and caching. They are related abstractions, not interchangeable."
+      },
+      {
+        "term": "Inode",
+        "definition": "The metadata record for a filesystem object (file type, permissions, UID/GID, timestamps, link count, size, and data backing). How data is stored (ext4 extents, tmpfs pages, 9p handles) is filesystem-specific."
+      },
+      {
+        "term": "Open File Description vs. File Descriptor",
+        "definition": "An open file description is a kernel-wide open file table entry holding current offset, flags, and an inode reference; a file descriptor (0, 1, 2, 3...) is a per-process integer handle pointing to an open file description."
+      },
+      {
+        "term": "Hard Link vs. Symbolic Link",
+        "definition": "A hard link is a second directory entry referencing the same inode within the same filesystem; a symlink is a separate inode containing a target path string that can dangle if the target is removed."
+      }
+    ],
+    "realWorldExamples": [
+      "In a local ext4 /tmp retention test, unlinking /tmp/englab-exp13.9kXnzQ/payload.txt removed it from ls -la, yet /proc/375/fd/3 showed '-> /tmp/englab-exp13.9kXnzQ/payload.txt (deleted)' and the holding process still read 'englab-exp13-retained-content\\n'.",
+      "In an Ubuntu 24.04 link test, orig and hard shared inode=46455 (links=2), while sym had inode=46456 (links=1); after rm orig, hard remained readable (links=1) while cat sym failed with No such file or directory."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting inode and link counts with stat",
+        "language": "bash",
+        "code": "d=$(mktemp -d /tmp/fsdemo.XXXXXX)\necho hello > \"$d/orig\"\nln \"$d/orig\" \"$d/hard\"\nln -s \"$d/orig\" \"$d/sym\"\nstat -c '%n inode=%i links=%h type=%F' \"$d/orig\" \"$d/hard\" \"$d/sym\"\nrm -rf \"$d\"",
+        "caption": "Hard links share an inode number; symlinks allocate a separate inode."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS",
+        "summary": "List mounted filesystems, their backing sources, filesystem types, and mount options.",
+        "parts": [
+          {
+            "token": "findmnt",
+            "meaning": "Query the Linux kernel mount table"
+          },
+          {
+            "token": "-rn",
+            "meaning": "Raw output without headings"
+          },
+          {
+            "token": "-o ...",
+            "meaning": "Select specific columns (mount target, source, fstype, options)"
+          }
+        ],
+        "sampleOutput": "/      /dev/sdd ext4   rw,relatime,discard,errors=remount-ro,data=ordered\n/mnt/c C:\\      9p     rw,noatime,aname=drvfs;path=C:\\;uid=1000;gid=1000..."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Every inode stores physical disk block pointers directly, and all filesystems work like ext4.",
+        "reality": "Inodes are a conceptual VFS abstraction; modern ext4 uses extent trees and data=ordered journaling, tmpfs stores data in memory pages, and 9p delegates over a protocol."
+      },
+      {
+        "myth": "Deleting a file with `rm` immediately frees its disk space.",
+        "reality": "`rm` unlinks a directory entry. If any process still holds an open file description to that inode, space is not reclaimed until the last open FD closes."
+      },
+      {
+        "myth": "`/mnt/c` in WSL2 has the same I/O performance as `~/projects`.",
+        "reality": "Small-file metadata operations on `/mnt/c` (`DrvFs`/`9p`) cross the VM protocol boundary; in a 1,000-file WSL2 benchmark, create/stat/unlink ops took 8.88–11.19 s on `/mnt/c` vs. 13.30–20.33 ms on `ext4`."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Linux decouples names, metadata, open state, and storage drivers so unlinking a name never yanks data out from under an open file description.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Pathname lookup via VFS dentries and directory records",
+        "detail": "The VFS walks in-memory dentries (populated from on-disk directory records) from `/` or the working directory to resolve each path component to an inode."
+      },
+      {
+        "step": 2,
+        "title": "open(2) allocates open file description and FD",
+        "detail": "The kernel creates an open file description (offset=0, flags, inode reference) and returns the lowest unused per-process file descriptor integer.",
+        "memoryOrStateNote": "Open references and directory link counts (st_nlink) are tracked independently."
+      },
+      {
+        "step": 3,
+        "title": "unlink(2) removes directory link only",
+        "detail": "Removing the filename decrements st_nlink. On Linux ext4 (/tmp), while an open reference remains, the file stays readable and /proc/<pid>/fd/<n> marks it '(deleted)'."
+      },
+      {
+        "step": 4,
+        "title": "Final close(2) and reclamation",
+        "detail": "Once link count is 0 and open references close, the kernel and filesystem driver can reclaim the inode and storage according to kernel reference tracking and filesystem implementation details."
+      }
+    ],
+    "deepDiveNote": "Extent-based allocation and `data=ordered` journaling are `ext4(5)` implementation details, not universal Linux guarantees. Similarly, `/tmp` `ext4` retention tests establish observed Linux behavior, not identical reclamation or `/proc/<pid>/fd` details across every filesystem."
+  },
+  "assets": [
+    {
+      "id": "asset-lin03-dentry-inode",
+      "type": "diagram",
+      "title": "Dentries, Inodes, Open File Descriptions, and FDs",
+      "relativePath": "assets/diagrams/dentry-inode-openfd.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram showing on-disk directory records and VFS dentry cache mapping names to inode 46455, and process file descriptor 3 pointing to a kernel open file description referencing inode 46455.",
+      "caption": "Separation of on-disk directory records, VFS dentries, inodes, open file descriptions, and process file descriptors."
+    }
+  ],
+  "visualization": {
+    "id": "lin03-inode-refcount-sim",
+    "title": "Inode, Dentry & Open FD Reference Counter",
+    "description": "Tracks link count (st_nlink) and open-FD reference count across hard links, symlinks, unlink, and close.",
+    "whatYouAreSeeing": "An inode is reclaimed only when both st_nlink and open_fd_count reach 0."
+  },
+  "experiment": {
+    "title": "Hard Links, Symlinks, and Deleted-but-Open FD Retention",
+    "instructions": "[browser] Run the Python simulation to track how `unlink` affects `st_nlink` vs. `open_fds` (NOT real kernel VFS). Then [local-wsl2] run the disposable `/tmp` filesystem and deleted-open-FD diagnostic commands in Ubuntu 24.04 WSL2.",
+    "runtime": "wsl-local",
+    "starterCode": "# Browser simulation of dentry link count vs. open file descriptions\ninodes = {46455: {'st_nlink': 1, 'open_fds': 1, 'data': 'retained-payload'}}\ndentries = {'payload.txt': 46455}\n\ndef unlink(name):\n    ino = dentries.pop(name)\n    inodes[ino]['st_nlink'] -= 1\n    print(f'unlinked {name}:', inodes[ino], 'reclaimed?', inodes[ino]['st_nlink'] == 0 and inodes[ino]['open_fds'] == 0)\n\ndef close_fd(ino):\n    inodes[ino]['open_fds'] -= 1\n    reclaimed = inodes[ino]['st_nlink'] == 0 and inodes[ino]['open_fds'] == 0\n    print(f'closed fd for {ino}:', inodes[ino], 'reclaimed?', reclaimed)\n\nunlink('payload.txt')\nclose_fd(46455)\n",
+    "suggestedTweaks": [
+      "Add a hard link `dentries['backup.txt'] = 46455; inodes[46455]['st_nlink'] += 1` before calling `unlink('payload.txt')` and `close_fd(46455)`.",
+      "Verify that when a hard link still exists, closing the FD does not reclaim the inode."
+    ],
+    "whyItHappens": "Directory entries govern visibility by name (`st_nlink`), while open file descriptions keep the inode alive in the kernel until closed.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (disposable /tmp directory)",
+      "filename": "verify_inodes_mounts.sh",
+      "terminalCommands": [
+        "ls -ld /bin /sbin /lib /lib64",
+        "findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS | head -n 10; findmnt -T \"$HOME\" -no TARGET,FSTYPE",
+        "d=$(mktemp -d /tmp/englab-fs.XXXXXX); echo hello > \"$d/orig\"; ln \"$d/orig\" \"$d/hard\"; ln -s \"$d/orig\" \"$d/sym\"; stat -c '%n inode=%i links=%h' \"$d/orig\" \"$d/hard\" \"$d/sym\"; rm \"$d/orig\"; cat \"$d/hard\"; rm -rf \"$d\"",
+        "d=$(mktemp -d /tmp/englab-fd.XXXXXX); echo retained > \"$d/log\"; exec 3<\"$d/log\"; rm \"$d/log\"; ls -la /proc/$$/fd/3; cat <&3; exec 3<&-; rm -rf \"$d\""
+      ],
+      "comparisonNote": "The browser model tracks reference counts in memory; the WSL2 commands create and clean up real dentries and inodes on ext4."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin03-p1",
+      "kind": "mcq",
+      "title": "Ubuntu 24.04 /usr-Merge",
+      "prompt": "What does `ls -ld /bin` show on Ubuntu 24.04.5 LTS?",
+      "options": [
+        "A separate ext4 partition",
+        "A symbolic link pointing to usr/bin",
+        "A Windows DrvFs mount",
+        "An empty directory"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall how modern Ubuntu reconciles FHS 3.0 with /usr-merge."
+      ],
+      "explanation": "Ubuntu 24.04 implements /usr-merge: `/bin -> usr/bin`, `/sbin -> usr/sbin`, `/lib -> usr/lib`, and `/lib64 -> usr/lib64`.",
+      "objectiveIds": [
+        "lin03-obj-1"
+      ]
+    },
+    {
+      "id": "lin03-p2",
+      "kind": "predict-output",
+      "title": "Hard Link vs. Symlink After rm",
+      "prompt": "You create `orig`, a hard link `hard`, and a symlink `sym` to `orig`, then run `rm orig`. What happens when you run `cat hard` and `cat sym`?",
+      "options": [
+        "Both fail with No such file or directory",
+        "`cat hard` succeeds (prints contents); `cat sym` fails with No such file or directory",
+        "`cat sym` succeeds; `cat hard` fails",
+        "Both succeed"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "A hard link points directly to the inode; a symlink stores the path string `orig`."
+      ],
+      "explanation": "Removing `orig` leaves `hard` pointing to the same inode (`st_nlink` drops from 2 to 1), while `sym` becomes a dangling symlink.",
+      "objectiveIds": [
+        "lin03-obj-2"
+      ]
+    },
+    {
+      "id": "lin03-p3",
+      "kind": "debugging",
+      "title": "Small-File Metadata Workload on /mnt/c in WSL2",
+      "prompt": "In a 1,000-file WSL2 benchmark, creating, statting, and unlinking 64-byte files took 8.88–11.19 s under `/mnt/c` vs. 13.30–20.33 ms under `$HOME`. Which mechanism directly explains this specific small-file workload difference?",
+      "options": [
+        "ext4 cannot index more than 1,000 files",
+        "/mnt/c is mounted via DrvFs/9p across the VM boundary, incurring per-file protocol RPC and host filesystem overhead for small-file metadata operations",
+        "Bash word splitting slows down stat(2)",
+        "cgroups v2 throttles /mnt/c"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Compare `/dev/sdd ext4` ($HOME) against `C:\\ 9p` (`/mnt/c`)."
+      ],
+      "explanation": "This benchmark isolates small-file metadata overhead across DrvFs/9p vs. ext4. Note that while moving repos to `~/projects` avoids 9p overhead, other factors (such as large packed objects or antivirus hooks) can also affect real-world Git performance.",
+      "objectiveIds": [
+        "lin03-obj-3"
+      ]
+    },
+    {
+      "id": "lin03-p4",
+      "kind": "debugging",
+      "title": "Diagnosing df -h vs. du -sh Discrepancy",
+      "prompt": "`df -h /` reports 98% disk usage even after you ran `rm /var/log/huge.log`, while `du -sh /var/log` shows only 120 MB. Which diagnostic check confirms the cause?",
+      "options": [
+        "Run `ls -ld /bin` to check `/usr-merge`",
+        "Inspect `/proc/<pid>/fd` (or `lsof +L1`) for a `(deleted)` open descriptor still holding `/var/log/huge.log`'s inode",
+        "Run `ln -s` to recreate `/var/log/huge.log`",
+        "Run `kill -9` on PID 1"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember which kernel structure keeps an unlinked inode allocated."
+      ],
+      "explanation": "`lsof +L1` or `/proc/<pid>/fd` reveals the process holding the `(deleted)` open file description; restarting/reloading that service cleanly releases the blocks.",
+      "objectiveIds": [
+        "lin03-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`df -h` (filesystem block usage) reports `/` is 100% full, even though `du -sh` (directory tree traversal) shows far less usage and you already ran `rm` on a huge log file.",
+      "cause": "A running process still holds an open file description to the unlinked log inode (visible as `(deleted)` under `/proc/<pid>/fd`).",
+      "fix": "Identify the holding process via `/proc/<pid>/fd` (or `lsof +L1`, which lists open files with link count < 1) and reload/restart that service cleanly (never `kill -9` first) so it closes the FD."
+    },
+    {
+      "symptom": "`ln /tmp/file /mnt/c/file` fails with `Invalid cross-device link`.",
+      "cause": "Hard links cannot span different mounted filesystems (`ext4` vs. `9p`).",
+      "fix": "Use a symbolic link (`ln -s`) or copy the file across filesystems."
+    },
+    {
+      "symptom": "Small-file builds (`npm install`, `git status`) are noticeably slow on WSL2.",
+      "cause": "Project resides under `/mnt/c` (`DrvFs`/`9p`) rather than Linux `ext4` (`$HOME`).",
+      "fix": "Clone and work on Linux projects inside `~/projects` on `ext4`."
+    },
+    {
+      "symptom": "`ls -l` shows a symlink entry, yet `cat <link>` fails with `No such file or directory`.",
+      "cause": "The symbolic link is dangling because its target file was moved or deleted, or `ln -s` stored a relative path from the wrong directory.",
+      "fix": "Inspect the stored target with `ls -l` or `readlink -f <link>` and recreate the symlink using the correct target path."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding dentries, inodes, open file descriptions, and mount boundaries is essential for diagnosing disk-full incidents, safe atomic file updates, and WSL2 developer performance.",
+    "useCases": [
+      {
+        "role": "SRE",
+        "scenario": "Resolving a production disk-full alert caused by a web server holding an unlinked 40 GB log file open."
+      },
+      {
+        "role": "Software Engineer on WSL2",
+        "scenario": "Keeping source repositories in `~/projects` (`ext4`) while editing from Windows VS Code Remote-WSL."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `simulate_fs` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin03-q1",
+        "kind": "mcq",
+        "title": "FHS Directory Purpose",
+        "prompt": "Which FHS 3.0 directory is intended for host-specific system configuration files?",
+        "options": [
+          "/usr/bin",
+          "/etc",
+          "/tmp",
+          "/var/cache"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think of where `wsl.conf` and `apt` sources live."
+        ],
+        "explanation": "`/etc` stores host-specific configuration files.",
+        "objectiveIds": [
+          "lin03-obj-1"
+        ]
+      },
+      {
+        "id": "lin03-q2",
+        "kind": "mcq",
+        "title": "Deleted-but-Open File Retention",
+        "prompt": "After `os.unlink('payload.txt')` while a process still holds FD 3 open on Linux ext4 (`/tmp`), why can the process still read `'englab-exp13-retained-content\\n'`?",
+        "options": [
+          "The kernel restored the directory entry automatically",
+          "Unlinking removed only the directory entry; the open file description kept the inode alive until closed",
+          "Python cached the entire disk partition in RAM",
+          "ext4 never deletes files under /tmp"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate directory entries from open file descriptions and inodes."
+        ],
+        "explanation": "The inode is reclaimed only when both `st_nlink == 0` and all open file descriptions referencing it are closed.",
+        "objectiveIds": [
+          "lin03-obj-2"
+        ]
+      },
+      {
+        "id": "lin03-q3",
+        "kind": "mcq",
+        "title": "ext4 vs. Universal Guarantees",
+        "prompt": "Which statement about `ext4` extents and `data=ordered` journaling is accurate?",
+        "options": [
+          "Every Linux filesystem (including tmpfs and 9p) uses ext4 extent trees",
+          "Extent trees and `data=ordered` are `ext4`-specific implementation details, not universal guarantees across all Linux filesystems",
+          "ext4 does not support hard links",
+          "ext4 runs only inside Windows"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate conceptual VFS models from ext4-specific implementation."
+        ],
+        "explanation": "Extents and `data=ordered` belong to `ext4(5)`, whereas `tmpfs` uses RAM pages and `9p` uses cross-VM RPCs.",
+        "objectiveIds": [
+          "lin03-obj-3"
+        ]
+      },
+      {
+        "id": "lin03-q4",
+        "kind": "predict-output",
+        "title": "Hard Link Across Mount Boundaries",
+        "prompt": "In WSL2 Ubuntu 24.04, you run `ln ~/notes.txt /mnt/c/Users/dev/notes.txt`. What happens and why?",
+        "options": [
+          "`ln` fails with `Invalid cross-device link` (`EXDEV`) because `~` (`ext4`) and `/mnt/c` (`9p`) are different mounted filesystems with separate inode tables",
+          "It creates a hard link sharing the same inode across Windows and Linux",
+          "It automatically converts the hard link into a symbolic link",
+          "It moves `notes.txt` onto `tmpfs`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Hard links bind a directory entry to an inode number within one filesystem."
+        ],
+        "explanation": "Inode numbers are scoped per mounted filesystem (`findmnt`); use `ln -s` or `cp` across mount boundaries.",
+        "objectiveIds": [
+          "lin03-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin03-mastery",
+      "kind": "code-challenge",
+      "title": "Inode, Dentry & Open-FD Lifecycle Model",
+      "prompt": "Implement `simulate_fs(ops)` processing a list of tuple operations `('create', name, inode)`, `('hardlink', new_name, existing_name)`, `('open', fd_id, name)`, `('unlink', name)`, `('close', fd_id)` and returning the sorted list of live (non-reclaimed) inode numbers at the end.",
+      "starterCode": "def simulate_fs(ops: list[tuple]) -> list[int]:\n    pass\n",
+      "solutionCode": "def simulate_fs(ops: list[tuple]) -> list[int]:\n    dentries: dict[str, int] = {}\n    nlink: dict[int, int] = {}\n    open_count: dict[int, int] = {}\n    fds: dict[int, int] = {}\n    for op in ops:\n        kind = op[0]\n        if kind == 'create':\n            _, name, ino = op\n            dentries[name] = ino\n            nlink[ino] = nlink.get(ino, 0) + 1\n            open_count.setdefault(ino, 0)\n        elif kind == 'hardlink':\n            _, new_name, existing = op\n            ino = dentries[existing]\n            dentries[new_name] = ino\n            nlink[ino] += 1\n        elif kind == 'open':\n            _, fd_id, name = op\n            ino = dentries[name]\n            fds[fd_id] = ino\n            open_count[ino] += 1\n        elif kind == 'unlink':\n            _, name = op\n            ino = dentries.pop(name)\n            nlink[ino] -= 1\n        elif kind == 'close':\n            _, fd_id = op\n            ino = fds.pop(fd_id)\n            open_count[ino] -= 1\n    return sorted(ino for ino in nlink if nlink[ino] > 0 or open_count[ino] > 0)\n",
+      "pythonTestHarness": "assert simulate_fs([('create', 'a', 1), ('open', 3, 'a'), ('unlink', 'a')]) == [1]\nassert simulate_fs([('create', 'a', 1), ('open', 3, 'a'), ('unlink', 'a'), ('close', 3)]) == []\nassert simulate_fs([('create', 'a', 1), ('hardlink', 'b', 'a'), ('open', 3, 'a'), ('unlink', 'a'), ('close', 3)]) == [1]\nassert simulate_fs([('create', 'a', 1), ('hardlink', 'b', 'a'), ('unlink', 'a'), ('unlink', 'b')]) == []\n",
+      "hints": [
+        "Track `dentries` (name -> inode), `nlink` (inode -> count), `open_count` (inode -> count), and `fds` (fd_id -> inode).",
+        "An `unlink` decrements `nlink[ino]` and removes the dentry; `close` decrements `open_count[ino]`.",
+        "An inode stays live if `nlink[ino] > 0 or open_count[ino] > 0`."
+      ],
+      "explanation": "Modeling `nlink` and `open_count` independently illustrates why an unlinked open file remains alive on Linux ext4 until its final open file description is closed.",
+      "objectiveIds": [
+        "lin03-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

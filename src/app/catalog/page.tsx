@@ -22,34 +22,10 @@ export const metadata: Metadata = {
   },
 };
 
-const PHILOSOPHY_PILLARS = [
-  {
-    title: 'Text-First Deep Explanations',
-    detail:
-      'No passive video lectures. Every chapter builds intuition step-by-step from what a concept is, why it exists, and how it works internally.',
-  },
-  {
-    title: 'Interactive Visuals & Experiments',
-    detail:
-      'Inspect memory bindings, call stacks, TCP handshakes, Git DAGs, and execute Python 3.14 code inside an in-browser Pyodide sandbox.',
-  },
-  {
-    title: 'Mastery Over Passive Reading',
-    detail:
-      'Topics advance only through hands-on practice, debugging tasks, and implementation challenges—paired with real local VS Code / WSL2 workflows.',
-  },
-  {
-    title: 'Portable, Zero-Account Packages',
-    detail:
-      'Download standalone books or full curriculum packs as verifiable ZIP files and keep all progress strictly local inside your browser.',
-  },
-];
-
 export default function PublicCatalogHomePage() {
-  const packs = defaultPublicCatalog.getPublishedPacks();
+  const packs = defaultPublicCatalog.getDiscoverablePacks();
   const books = defaultPublicCatalog.getPublishedBooks();
-  const subjects = defaultPublicCatalog.getPublishedSubjects();
-  const booksById = new Map(books.map((b) => [b.id, b]));
+  const upcomingBooks = defaultPublicCatalog.getUpcomingBooks();
   const totalHours = Math.round(books.reduce((s, b) => s + b.estimatedHours, 0) * 10) / 10;
   const totalChapters = books.reduce((s, b) => s + b.chapterCount, 0);
 
@@ -145,36 +121,6 @@ export default function PublicCatalogHomePage() {
         {/* Global Catalog Search */}
         <CatalogSearchBar />
 
-        {/* 2. Educational Philosophy */}
-        <section aria-labelledby="philosophy-heading" className="space-y-4">
-          <div className="space-y-1">
-            <h2 id="philosophy-heading" className="text-xl font-semibold tracking-tight">
-              Built Like a Technical Laboratory, Not a Video Feed
-            </h2>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Every published chapter follows a rigorous engineering teaching sequence from concept to internal mechanism to verified code.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PHILOSOPHY_PILLARS.map((item) => (
-              <div
-                key={item.title}
-                className="space-y-1.5 rounded-lg border p-4"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                }}
-              >
-                <h3 className="text-sm font-semibold">{item.title}</h3>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  {item.detail}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* 3. Featured Curriculum Packs */}
         <section aria-labelledby="featured-packs-heading" className="space-y-4">
           <div className="flex items-baseline justify-between">
@@ -206,7 +152,10 @@ export default function PublicCatalogHomePage() {
                 </Link>{' '}
                 to install bundled study drafts or import local `.zip` packages.
               </div>
-            ) : packs.map((pack) => (
+            ) : packs.map((pack) => {
+              const membership = defaultPublicCatalog.getPackMembershipByLifecycle(pack.id);
+              const isPublishedPack = pack.publicationStatus === 'published';
+              return (
               <article
                 key={pack.id}
                 className="rounded-lg border p-6"
@@ -219,11 +168,23 @@ export default function PublicCatalogHomePage() {
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                       <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="uppercase">{pack.publicationStatus} · v{pack.version}</span>
+                      <span className="rounded border px-1.5 py-0.5 uppercase" style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>
+                        {isPublishedPack ? `${pack.publicationStatus} · v${pack.version}` : 'Expanding Learning Path'}
+                      </span>
                       <span>·</span>
-                      <span>{pack.totalBooks} books · {pack.totalChapters} chapters</span>
-                      <span>·</span>
-                      <span>~{pack.estimatedTotalHours}h ({pack.estimatedWeeks} weeks)</span>
+                      <span>{membership.available.length} released</span>
+                      {membership.inDevelopment.length > 0 && (
+                        <>
+                          <span>·</span>
+                          <span>{membership.inDevelopment.length} local study draft</span>
+                        </>
+                      )}
+                      {membership.upcoming.length > 0 && (
+                        <>
+                          <span>·</span>
+                          <span>{membership.upcoming.length} upcoming</span>
+                        </>
+                      )}
                     </div>
 
                     <h3 className="text-2xl font-semibold tracking-tight">
@@ -232,24 +193,49 @@ export default function PublicCatalogHomePage() {
                       </Link>
                     </h3>
                     <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                      {pack.detailedDescription}
+                      {pack.shortDescription}
                     </p>
-
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {pack.bookIds.map((bid) => {
-                        const b = booksById.get(bid);
-                        return (
+                    <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>Intended learner:</strong>{' '}
+                      {pack.intendedAudience}
+                    </p>
+                    <ul className="flex flex-wrap gap-1.5 pt-1" aria-label={`Books in ${pack.title}`}>
+                      {membership.available.map((b) => (
+                        <li key={b.id}>
                           <Link
-                            key={bid}
-                            href={`/catalog/books/${bid}`}
-                            className="rounded border px-2.5 py-1 font-mono text-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                            href={`/catalog/books/${b.id}`}
+                            className="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors hover:bg-[var(--bg-elevated)]"
+                            style={{ borderColor: 'var(--status-success)', color: 'var(--text-primary)' }}
                           >
-                            {b?.title ?? bid}
+                            <span>{b.shortTitle}</span>
+                            <span style={{ color: 'var(--status-success)' }}>· Released</span>
                           </Link>
-                        );
-                      })}
-                    </div>
+                        </li>
+                      ))}
+                      {membership.inDevelopment.map((b) => (
+                        <li key={b.id}>
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px]"
+                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                          >
+                            <span>{b.shortTitle}</span>
+                            <span>· Re-releasing</span>
+                          </span>
+                        </li>
+                      ))}
+                      {membership.upcoming.map((b) => (
+                        <li key={b.id}>
+                          <Link
+                            href={`/catalog/books/${b.id}`}
+                            className="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors hover:bg-[var(--bg-elevated)]"
+                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                          >
+                            <span>{b.shortTitle}</span>
+                            <span>· Upcoming</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
                   <div className="flex shrink-0 flex-col gap-2">
@@ -261,24 +247,14 @@ export default function PublicCatalogHomePage() {
                         color: 'var(--btn-primary-fg)',
                       }}
                     >
-                      Inspect Pack
+                      Explore Learning Path
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
-                    {pack.packageArtifact.downloadAvailable && (
-                      <a
-                        href={pack.packageArtifact.downloadPath}
-                        download={pack.packageArtifact.fileName}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md border px-3.5 py-1.5 font-mono text-xs transition-colors hover:bg-[var(--bg-elevated)]"
-                        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download ZIP ({formatBytes(pack.packageArtifact.sizeBytes)})
-                      </a>
-                    )}
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -333,6 +309,24 @@ export default function PublicCatalogHomePage() {
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     {book.shortDescription}
                   </p>
+                  {book.includedInPackIds.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {book.includedInPackIds.map((pid) => {
+                        const parentPack = defaultPublicCatalog.getDiscoverablePackById(pid);
+                        return (
+                          <Link
+                            key={pid}
+                            href={`/catalog/packs/${pid}`}
+                            className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] transition-colors hover:bg-[var(--bg-elevated)]"
+                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                          >
+                            <Package className="h-3 w-3" aria-hidden="true" />
+                            <span>{parentPack?.title ?? pid}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-3 border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -372,44 +366,70 @@ export default function PublicCatalogHomePage() {
           </div>
         </section>
 
-        {/* 5. Subject Discovery */}
-        <section id="subjects" aria-labelledby="subjects-heading" className="space-y-4">
-          <div className="space-y-1">
-            <h2 id="subjects-heading" className="text-xl font-semibold tracking-tight">
-              Browse by Subject
-            </h2>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Only subjects with published curriculum packages appear below.
-            </p>
-          </div>
+        {/* 5. Upcoming Books */}
+        {upcomingBooks.length > 0 && (
+          <section aria-labelledby="upcoming-books-heading" className="space-y-4">
+            <div className="space-y-1">
+              <h2 id="upcoming-books-heading" className="text-xl font-semibold tracking-tight">
+                Upcoming Books
+              </h2>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                Planned roadmap subjects. Not yet available for download or installation.
+              </p>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {subjects.map((subj) => (
-              <Link
-                key={subj.id}
-                href={`/catalog/subjects/${subj.id}`}
-                className="flex flex-col justify-between space-y-2 rounded-lg border p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                }}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold">{subj.title}</h3>
-                    <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                      {subj.bookIds.length} book(s) · ~{subj.estimatedHours}h
-                    </span>
+            <div className="grid gap-4 md:grid-cols-3">
+              {upcomingBooks.map((book) => (
+                <article
+                  key={book.id}
+                  className="flex flex-col justify-between space-y-3 rounded-lg border p-5"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface)',
+                  }}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="uppercase" style={{ color: 'var(--text-secondary)' }}>
+                        {book.subjectTitle}
+                      </span>
+                      <span
+                        className="rounded border px-1.5 py-0.5 uppercase"
+                        style={{
+                          borderColor: 'var(--border-strong)',
+                          backgroundColor: 'var(--bg-elevated)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        Upcoming
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold">
+                      <Link href={`/catalog/books/${book.id}`} className="underline-offset-4 hover:underline">
+                        {book.title}
+                      </Link>
+                    </h3>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {book.shortDescription}
+                    </p>
                   </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    {subj.description}
-                  </p>
-                </div>
-                <span className="font-mono text-[11px] font-medium">Explore {subj.title} →</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+                  <div className="border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <Link
+                      href={`/catalog/books/${book.id}`}
+                      className="font-mono text-xs underline-offset-4 hover:underline"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Planned details →
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 6. Engineering Lab Import Guide (Installation Steps) */}
+        <ImportWorkflowSection />
 
         {/* 6. How the Platform Works */}
         <section aria-labelledby="architecture-heading" className="grid gap-4 rounded-lg border p-6 md:grid-cols-3" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
@@ -444,9 +464,6 @@ export default function PublicCatalogHomePage() {
             </p>
           </div>
         </section>
-
-        {/* 7 & 8. Engineering Lab Import Guide */}
-        <ImportWorkflowSection />
 
         {/* 9. Bottom Call To Action */}
         <section

@@ -24,6 +24,10 @@ import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
 import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
 import { deriveStartupReadiness } from '@/lib/loading/loadingState';
 import { registerEngineeringLabSW } from '@/lib/pyodide/runtimeCache';
+import {
+  readOnboardingAcknowledged,
+  writeOnboardingAcknowledged,
+} from '@/lib/onboarding/acknowledgement';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -33,21 +37,41 @@ interface AppShellProps {
 
 export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellProps) {
   const pathname = usePathname();
-  const { hydrated: learnerHydrated, getLessonStatus, recoveryNotice, dismissRecoveryNotice } =
-    useLearner();
+  const {
+    state,
+    hydrated: learnerHydrated,
+    getLessonStatus,
+    recoveryNotice,
+    dismissRecoveryNotice,
+  } = useLearner();
   const {
     libraryHydrated,
     storageAvailable,
     libraryError,
     refreshLibrary,
     installedBooks,
-    catalogBooks,
     installedEngine,
   } = useLibrary();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
   const [bypassStartupError, setBypassStartupError] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [onboardingAck, setOnboardingAck] = useState(true);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate client-only onboarding acknowledgement flag.
+    setOnboardingAck(readOnboardingAcknowledged());
+  }, []);
+
+  const showFirstRunNotice =
+    learnerHydrated &&
+    libraryHydrated &&
+    !onboardingAck &&
+    installedBooks.length === 0 &&
+    Object.keys(state.lessonProgress).length === 0 &&
+    !pathname.startsWith('/catalog') &&
+    !pathname.startsWith('/settings');
   const mobileNavOpen = mobileNavPath === pathname;
   const mobileNavButtonRef = useRef<HTMLButtonElement | null>(null);
   const mobileNavDrawerRef = useRef<HTMLDivElement | null>(null);
@@ -124,7 +148,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   const installedLessons = installedEngine.lessons;
   const activeWindow =
     currentCourseLabel ??
-    (pathname === '/'
+    (pathname === '/dashboard'
       ? 'DASHBOARD'
       : pathname.startsWith('/catalog')
         ? 'PUBLIC CATALOG'
@@ -167,8 +191,8 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
       <div className="space-y-5">
         <nav aria-label="Primary workspace navigation" className="space-y-0.5">
           <SidebarLink
-            href="/"
-            active={pathname === '/'}
+            href="/dashboard"
+            active={pathname.startsWith('/dashboard')}
             icon={<LayoutDashboard className="h-4 w-4" aria-hidden="true" />}
             label="Dashboard"
           />
@@ -177,7 +201,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             active={pathname.startsWith('/library')}
             icon={<Library className="h-4 w-4" aria-hidden="true" />}
             label="Bookshelf"
-            badge={libraryHydrated ? `${installedBooks.length}/${catalogBooks.length}` : undefined}
+            badge={libraryHydrated ? String(installedBooks.length) : undefined}
           />
           <SidebarLink
             href="/catalog"
@@ -435,6 +459,69 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
                 Dismiss
               </button>
             </div>
+          )}
+          {showFirstRunNotice && (
+            <section
+              aria-labelledby="first-run-storage-heading"
+              className="mx-auto mb-6 max-w-5xl rounded-lg border p-4 sm:p-5"
+              style={{
+                borderColor: 'var(--status-warning)',
+                backgroundColor: 'var(--status-warning-bg)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-2">
+                  <div
+                    className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--status-warning)' }}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>First-Time Local Workspace Notice</span>
+                  </div>
+                  <h2 id="first-run-storage-heading" className="text-sm font-semibold">
+                    Your progress and code are stored locally in this browser
+                  </h2>
+                  <p className="max-w-2xl text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    Engineering Lab has no cloud account or automatic sync. Clearing site data or
+                    using incognito mode can erase local progress, notes, and workspace files, and
+                    other browsers/devices start with a separate workspace.{' '}
+                    <Link href="/#data-protection" className="underline" style={{ color: 'var(--text-primary)' }}>
+                      Read the full data-protection guide
+                    </Link>
+                    .
+                  </p>
+                  <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={onboardingChecked}
+                      onChange={(e) => setOnboardingChecked(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-current"
+                    />
+                    <span>
+                      I understand my progress lives locally in this browser profile and is not
+                      cloud-synced.
+                    </span>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={!onboardingChecked}
+                  onClick={() => {
+                    if (!onboardingChecked) return;
+                    writeOnboardingAcknowledged();
+                    setOnboardingAck(true);
+                  }}
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md px-3.5 py-2 text-xs font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{
+                    backgroundColor: 'var(--btn-primary-bg)',
+                    color: 'var(--btn-primary-fg)',
+                  }}
+                >
+                  Acknowledge &amp; continue
+                </button>
+              </div>
+            </section>
           )}
           {children}
         </main>

@@ -1,8 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { BookOpen, Compass, Layers, Package } from 'lucide-react';
+import { BookOpen, Compass, Package } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
-import { defaultPublicCatalog } from '@/lib/catalog';
 
 interface PublicCatalogShellProps {
   children: React.ReactNode;
@@ -35,17 +34,6 @@ export function PublicCatalogShell({
       href: '/catalog/books',
       icon: BookOpen,
     },
-    ...(defaultPublicCatalog.getPublishedSubjects().length > 0
-      ? [
-          {
-            id: 'subjects' as const,
-            label: 'Subjects',
-            description: 'Explore by subject',
-            href: '/catalog#subjects',
-            icon: Layers,
-          },
-        ]
-      : []),
   ] as const;
 
   return (
@@ -57,9 +45,7 @@ export function PublicCatalogShell({
       >
         <nav
           aria-label="Public catalog sections"
-          className={`grid grid-cols-2 overflow-hidden rounded-xl border ${
-            navItems.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-          }`}
+          className="grid grid-cols-2 overflow-hidden rounded-xl border lg:grid-cols-3"
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--border-subtle)',

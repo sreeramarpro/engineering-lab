@@ -1,0 +1,586 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-11-ssh-remote-workflows",
+  "slug": "ssh-and-remote-workflows",
+  "bookId": "linux",
+  "moduleId": "lin-m4-networking-workflows",
+  "moduleTitle": "Networking, Remote Access & Integrated Workflows",
+  "order": 11,
+  "week": 6,
+  "title": "SSH, Key Authentication, and Secure Remote Workflows",
+  "shortDescription": "Separate server host-key verification from user public-key authentication, enforce strict ~/.ssh permissions, configure ~/.ssh/config aliases, transfer files with scp/sftp/rsync, and forward ports safely.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "lin-05-permissions-ownership-security",
+    "lin-10-networking-diagnostics"
+  ],
+  "prerequisiteConcepts": [
+    "File permissions (700/600) and DrvFs/ext4 differences",
+    "TCP ports, loopback binds, and DNS/hosts"
+  ],
+  "relatedChapters": [
+    "lin-05-permissions-ownership-security",
+    "lin-10-networking-diagnostics"
+  ],
+  "keywords": [
+    "SSH",
+    "ed25519",
+    "known_hosts",
+    "authorized_keys",
+    "ssh-keygen",
+    "ssh-agent",
+    "ssh_config",
+    "port forwarding",
+    "scp",
+    "sftp",
+    "rsync"
+  ],
+  "commands": [
+    "ssh-keygen -t ed25519",
+    "ssh -G",
+    "ssh -L",
+    "scp",
+    "sftp"
+  ],
+  "objectives": [
+    "Explain public-key user authentication (ed25519) vs. server host-key verification (known_hosts) and why StrictHostKeyChecking prevents MITM attacks.",
+    "Diagnose SSH permission failures (~/.ssh 700, private key 600, authorized_keys 600) and configure ~/.ssh/config host aliases.",
+    "Use local port forwarding (ssh -L), ssh-agent, and scp/sftp/rsync safely for remote debugging and file transfer."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin11-obj-1",
+      "statement": "Explain public-key user authentication (ed25519) vs. server host-key verification (known_hosts) and why StrictHostKeyChecking prevents MITM attacks.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin11-p1",
+        "lin11-p4",
+        "lin11-q1",
+        "lin11-q4",
+        "lin11-mastery"
+      ]
+    },
+    {
+      "id": "lin11-obj-2",
+      "statement": "Diagnose SSH permission failures (~/.ssh 700, private key 600, authorized_keys 600) and configure ~/.ssh/config host aliases.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin11-p2",
+        "lin11-p5",
+        "lin11-q2",
+        "lin11-mastery"
+      ]
+    },
+    {
+      "id": "lin11-obj-3",
+      "statement": "Use local port forwarding (ssh -L), ssh-agent, and scp/sftp/rsync safely for remote debugging and file transfer.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin11-p3",
+        "lin11-q3",
+        "lin11-q5"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-11-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-11-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-11-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-11-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "OpenSSH (`ssh(1)`, `sshd(8)`) provides encrypted remote command execution, file transfer (`scp`, `sftp`, `rsync` over SSH), and port forwarding over untrusted networks. Every SSH session performs **two independent identity checks** in opposite directions: first, the **client verifies the server** against its host key fingerprint (recorded on first verified connection in `~/.ssh/known_hosts`); second, the **server verifies the user** using an asymmetric key pair (such as `ed25519` created with `ssh-keygen -t ed25519`), where your `.pub` public key lives in the remote `~/.ssh/authorized_keys` and your private key stays secret on the client.",
+      "On first connection to a new host, `StrictHostKeyChecking` (`ask` by default) displays the server's key fingerprint so you can verify it out-of-band before trusting it. If an existing server's host key changes unexpectedly (`WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`), SSH aborts to prevent man-in-the-middle (MITM) interception. Never set `StrictHostKeyChecking=no` or delete `known_hosts` entries blindly as a routine workaround—verify out-of-band (cloud console or host admin) before running `ssh-keygen -R <host>`.",
+      "OpenSSH enforces strict permissions (`StrictModes`): `~/.ssh` must be `0700`, private keys `0600` (or `0400`), and remote `authorized_keys` `0600` (not group- or world-writable). On WSL2, storing private keys under `/mnt/c` without `metadata` leaves mode `0777`, triggering `UNPROTECTED PRIVATE KEY FILE`—so keep keys on Linux `ext4` (`~/.ssh`). Using `ssh-agent` (`ssh-add`) caches decrypted passphrases in memory for convenience, but does **not** protect keys against a compromise of your local user account (`$SSH_AUTH_SOCK`) or `root`.",
+      "Maintain clean host definitions in `~/.ssh/config` (`ssh_config(5)`) with `IdentitiesOnly yes` so `ssh` does not offer unrelated keys and hit `Too many authentication failures`. For remote services bound only to `127.0.0.1` (like a staging database on `5432`), use local port forwarding (`ssh -N -L 15432:127.0.0.1:5432 deploy@bastion.example`) rather than exposing the database port publicly."
+    ],
+    "whyItExists": "Mutual cryptographic verification (host keys + user keys), strict permission checks, and encrypted port forwarding let engineers operate remote infrastructure without exposing passwords or internal database ports.",
+    "problemItSolves": "Eliminates password brute-forcing, catches MITM server spoofing via `known_hosts`, prevents `UNPROTECTED PRIVATE KEY FILE` errors on WSL2, and replaces public DB exposure with `ssh -L` tunnels.",
+    "definitions": [
+      {
+        "term": "Server Host Key (known_hosts)",
+        "definition": "The server's public identity key cached in ~/.ssh/known_hosts so the client detects unexpected server key changes (MITM risk)."
+      },
+      {
+        "term": "User Key Pair (id_ed25519 / authorized_keys)",
+        "definition": "Asymmetric key pair authenticating the user: private key stays secret (0600) on client; public key (.pub) is appended to remote ~/.ssh/authorized_keys (0600)."
+      },
+      {
+        "term": "ssh-agent / ssh-add",
+        "definition": "A local per-session agent holding decrypted private keys in memory so passphrases aren't retyped; does not defend against local root or same-user compromise."
+      },
+      {
+        "term": "Local Port Forwarding (ssh -L)",
+        "definition": "Binds local_port on the client and tunnels connections through the SSH server to target_host:target_port."
+      }
+    ],
+    "realWorldExamples": [
+      "Testing SSH config resolution safely without connecting to any server: `ssh -G` prints the effective configuration (`hostname`, `user`, `identityfile`, `stricthostkeychecking`) that `ssh` would apply.",
+      "Generating a disposable `ed25519` keypair into `/tmp` (`ssh-keygen -t ed25519 -f /tmp/demo_key -N ''`) lets you inspect public vs. private key formats and `0600` permissions without touching your real `~/.ssh`.",
+      "Transferring files over SSH with `scp`, `sftp`, or incremental `rsync -avz` (`-e ssh` is default in modern OpenSSH) inherits SSH host-key verification and key authentication."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Clean ~/.ssh/config alias (ssh_config(5))",
+        "language": "text",
+        "code": "Host app-staging\n    HostName 192.0.2.10\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519_staging\n    IdentitiesOnly yes",
+        "caption": "IdentitiesOnly yes prevents ssh from trying unrelated keys and hitting MaxAuthTries."
+      },
+      {
+        "title": "2. Safe file transfer and remote command patterns (documentation IP 192.0.2.10)",
+        "language": "bash",
+        "code": "# Copy a release artifact with scp:\nscp ./build.tar.gz app-staging:/tmp/\n# Incremental directory sync over SSH with rsync:\nrsync -avz ./dist/ app-staging:/srv/app/dist/\n# Execute a single read-only remote command:\nssh app-staging 'systemctl is-active nginx'",
+        "caption": "All three inherit ~/.ssh/config, host-key verification, and key authentication."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ssh -F /tmp/demo_ssh_cfg -G app-staging | grep -E '^(hostname|user|identityfile|stricthostkeychecking) '",
+        "summary": "Inspect resolved ssh_config(5) parameters locally without opening any network connection.",
+        "parts": [
+          {
+            "token": "-F /tmp/demo_ssh_cfg",
+            "meaning": "Read an isolated config file instead of ~/.ssh/config"
+          },
+          {
+            "token": "-G app-staging",
+            "meaning": "Print effective configuration for host alias and exit"
+          }
+        ],
+        "sampleOutput": "user deploy\nhostname 192.0.2.10\nstricthostkeychecking ask\nidentityfile ~/.ssh/id_ed25519_staging"
+      },
+      {
+        "command": "ssh-keygen -lf /tmp/demo_ed25519.pub",
+        "summary": "Display the SHA-256 fingerprint of a public key for out-of-band verification.",
+        "parts": [
+          {
+            "token": "-l",
+            "meaning": "Show fingerprint of specified public key file"
+          },
+          {
+            "token": "-f ...",
+            "meaning": "Path to public key file"
+          }
+        ],
+        "sampleOutput": "256 SHA256:... demo@localhost (ED25519)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`~/.ssh/known_hosts` authenticates *you* to the remote server.",
+        "reality": "`known_hosts` authenticates the *remote server* to you. `authorized_keys` on the server authenticates *you*."
+      },
+      {
+        "myth": "When `REMOTE HOST IDENTIFICATION HAS CHANGED` appears, setting `StrictHostKeyChecking=no` is the standard fix.",
+        "reality": "Disabling host-key checking defeats MITM protection. Always verify out-of-band why the host key changed before updating `known_hosts`."
+      },
+      {
+        "myth": "`ssh-agent` makes your private key immune to local compromise.",
+        "reality": "`ssh-agent` only avoids retyping passphrases; any process running as your user (or root) with access to `$SSH_AUTH_SOCK` can request signatures."
+      },
+      {
+        "myth": "`ssh -L 15432:127.0.0.1:5432 deploy@bastion` means `127.0.0.1` is your local laptop's Postgres.",
+        "reality": "The target `127.0.0.1:5432` is resolved from the *remote SSH server's* perspective (`bastion`), letting you reach services bound to loopback on the remote host."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "SSH verifies server identity via `known_hosts`, enforces `StrictModes` permissions, proves user key possession via signature challenge, and multiplexes channels.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "TCP connection and host-key verification",
+        "detail": "Client connects to TCP/22 (default) and verifies the server's host key signature against `~/.ssh/known_hosts`."
+      },
+      {
+        "step": 2,
+        "title": "User public-key signature challenge",
+        "detail": "Client (or `ssh-agent`) signs a session challenge with the private key; `sshd` verifies it against `~/.ssh/authorized_keys`."
+      },
+      {
+        "step": 3,
+        "title": "StrictModes permission enforcement",
+        "detail": "Both `ssh` client (for private keys) and `sshd` (for `~/.ssh` `700` and `authorized_keys` `600`) refuse world/group-writable permissions."
+      }
+    ],
+    "deepDiveNote": "RFC 5737 reserves `192.0.2.0/24`, `198.51.100.0/24`, and `203.0.113.0/24` for documentation examples—never use real production hosts or real credentials in training configs."
+  },
+  "assets": [
+    {
+      "id": "asset-lin11-ssh",
+      "type": "diagram",
+      "title": "SSH Host Key Verification, User Key Auth, and Local Port Forwarding",
+      "relativePath": "assets/diagrams/ssh-handshake-tunnel.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram separating SSH server host-key verification (known_hosts) from user key auth (ed25519 0600 on ext4, authorized_keys), plus ssh -L local port forwarding.",
+      "caption": "SSH mutual trust model, permission invariants, and local port forwarding."
+    }
+  ],
+  "visualization": {
+    "id": "lin11-ssh-auditor-sim",
+    "title": "SSH Permission & Host-Key Auditor",
+    "description": "Audits ~/.ssh file permissions and simulates known_hosts mismatch vs. ssh -L tunnel routing.",
+    "whatYouAreSeeing": "ssh rejects 0644 private keys; known_hosts protects against server impersonation."
+  },
+  "experiment": {
+    "title": "Disposable SSH Key Generation, Fingerprint Inspection, and ssh -G Config Resolution",
+    "instructions": "[browser] Run the Python `~/.ssh` auditor (conceptual model—NOT real ssh). Then [local-wsl2] run the disposable `/tmp` `localGuide` commands in Ubuntu 24.04 WSL2 (never touch your real `~/.ssh` keys or embed real credentials).",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual model of OpenSSH permission & host-key checks (NOT real ssh)\ndef check_ssh_client(key_mode: str, known_hosts_match: str) -> str:\n    m = int(key_mode, 8)\n    if (m & 0o077) != 0:\n        return 'REJECT: UNPROTECTED PRIVATE KEY FILE (group/other bits set)'\n    if known_hosts_match == 'mismatch':\n        return 'ABORT: REMOTE HOST IDENTIFICATION HAS CHANGED (verify out-of-band!)'\n    return 'ALLOW: host verified and key mode safe'\n\nprint(check_ssh_client('0644', 'ok'))\nprint(check_ssh_client('0600', 'mismatch'))\nprint(check_ssh_client('0600', 'ok'))\n",
+    "suggestedTweaks": [
+      "Test `key_mode='0400'` vs `'0600'` vs `'0660'` to see which bits `(m & 0o077)` rejects.",
+      "Consider why storing a key on `/mnt/c` without `metadata` (synthesized `0777`) triggers the first rejection."
+    ],
+    "whyItHappens": "OpenSSH refuses private keys readable by group or other (`mode & 0o077 != 0`) and aborts on `known_hosts` mismatches to block MITM attacks.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (disposable /tmp directory only; no real ~/.ssh or remote server)",
+      "filename": "verify_ssh_disposable.sh",
+      "terminalCommands": [
+        "d=$(mktemp -d /tmp/englab-ssh.XXXXXX)",
+        "ssh-keygen -t ed25519 -f \"$d/demo_ed25519\" -N '' -C 'demo@localhost'",
+        "stat -c '%n mode=%a' \"$d/demo_ed25519\" \"$d/demo_ed25519.pub\"; ssh-keygen -lf \"$d/demo_ed25519.pub\"",
+        "printf 'Host demo\\n  HostName 192.0.2.10\\n  User deploy\\n  IdentityFile %s/demo_ed25519\\n  IdentitiesOnly yes\\n' \"$d\" > \"$d/cfg\"",
+        "ssh -F \"$d/cfg\" -G demo | grep -E '^(hostname|user|identityfile|identitiesonly|stricthostkeychecking) '",
+        "rm -rf \"$d\""
+      ],
+      "comparisonNote": "Creates a disposable ed25519 keypair and config in `/tmp`, inspects permissions, key fingerprint, and `ssh -G` output without any network connection, then removes `/tmp/englab-ssh.*`."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin11-p1",
+      "kind": "mcq",
+      "title": "Host Keys vs. User Keys",
+      "prompt": "Which file on your client machine stores the *remote server's* public key to detect impersonation?",
+      "options": [
+        "~/.ssh/id_ed25519",
+        "~/.ssh/known_hosts",
+        "~/.ssh/authorized_keys",
+        "~/.ssh/config"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Distinguish authenticating the server from authenticating yourself."
+      ],
+      "explanation": "`~/.ssh/known_hosts` stores server host keys; `id_ed25519` is your private user key and `authorized_keys` holds allowed user public keys on the server.",
+      "objectiveIds": [
+        "lin11-obj-1"
+      ]
+    },
+    {
+      "id": "lin11-p2",
+      "kind": "debugging",
+      "title": "UNPROTECTED PRIVATE KEY FILE on WSL2",
+      "prompt": "An engineer copies `id_ed25519` to `/mnt/c/Users/dev/id_ed25519`, runs `chmod 600` (on default DrvFs without `metadata`), and `ssh` fails with `UNPROTECTED PRIVATE KEY FILE`. Why?",
+      "options": [
+        "ed25519 keys require mode 777",
+        "Without `metadata`, `/mnt/c` ignores `chmod 600` and stays `0777`, so OpenSSH rejects the group/world-readable private key",
+        "ssh-agent deleted the key",
+        "known_hosts is missing"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Connect Chapter 5's DrvFs `/mnt/c` behavior to OpenSSH's `0o077` check."
+      ],
+      "explanation": "Keep private keys in `~/.ssh` on Linux `ext4` with mode `0600` (and `~/.ssh` at `0700`).",
+      "objectiveIds": [
+        "lin11-obj-2"
+      ]
+    },
+    {
+      "id": "lin11-p3",
+      "kind": "fill-code",
+      "title": "Local Port Forwarding Syntax",
+      "prompt": "Forward local port `15432` to `127.0.0.1:5432` on `bastion.example` as user `deploy` (without opening a remote shell, `-N`).",
+      "codeTemplate": "ssh -N __BLANK_1__ 15432:127.0.0.1:5432 __BLANK_2__@bastion.example",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Local forward flag",
+          "acceptedAnswers": [
+            "-L"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Remote username",
+          "acceptedAnswers": [
+            "deploy"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use `-L local_port:target_host:target_port` and remote user `deploy`."
+      ],
+      "explanation": "`ssh -N -L 15432:127.0.0.1:5432 deploy@bastion.example` tunnels local connections on `15432` to the server's loopback `5432`.",
+      "objectiveIds": [
+        "lin11-obj-3"
+      ]
+    },
+    {
+      "id": "lin11-p4",
+      "kind": "debugging",
+      "title": "Handling a Changed Host Key Safely",
+      "prompt": "You run `ssh app-staging` and see `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`. What is the safe engineering response?",
+      "options": [
+        "Add `StrictHostKeyChecking no` to `~/.ssh/config` permanently",
+        "Verify out-of-band (e.g., cloud console or host admin) that the server was rebuilt and compare its host-key fingerprint before running `ssh-keygen -R`",
+        "Delete `~/.ssh/authorized_keys` on the client",
+        "Run `chmod 0777 ~/.ssh/known_hosts`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Never suppress MITM warnings without out-of-band confirmation."
+      ],
+      "explanation": "Only remove the old `known_hosts` entry (`ssh-keygen -R`) after confirming out-of-band that the host key legitimately changed.",
+      "objectiveIds": [
+        "lin11-obj-1"
+      ]
+    },
+    {
+      "id": "lin11-p5",
+      "kind": "fill-code",
+      "title": "Preventing Too Many Authentication Failures",
+      "prompt": "Complete the `~/.ssh/config` block so `ssh` uses only the specified key rather than cycling through every key in `ssh-agent`.",
+      "codeTemplate": "Host prod-bastion\n  HostName 198.51.100.12\n  User ops\n  IdentityFile ~/.ssh/id_ed25519_prod\n  __BLANK_1__ yes",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Restrict to specified IdentityFile",
+          "acceptedAnswers": [
+            "IdentitiesOnly"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use the `ssh_config(5)` directive that prevents trying unrelated agent keys."
+      ],
+      "explanation": "`IdentitiesOnly yes` instructs `ssh` to offer only the configured `IdentityFile`.",
+      "objectiveIds": [
+        "lin11-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`ssh` aborts with `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`.",
+      "cause": "The server's host key no longer matches `~/.ssh/known_hosts` (either a legitimate rebuild/reinstall or a MITM attack).",
+      "fix": "Verify out-of-band with the server owner/cloud console before running `ssh-keygen -R <host>` to remove the old entry."
+    },
+    {
+      "symptom": "`Too many authentication failures` before reaching password/key prompt.",
+      "cause": "`ssh` offered too many unrelated keys from `ssh-agent` or `~/.ssh`.",
+      "fix": "Set `IdentitiesOnly yes` and an explicit `IdentityFile` in `~/.ssh/config`."
+    },
+    {
+      "symptom": "`ssh` fails with `UNPROTECTED PRIVATE KEY FILE`.",
+      "cause": "Private key is readable by group/others (`mode & 0o077 != 0`), often because it was saved on WSL2 `/mnt/c` without `metadata`.",
+      "fix": "Move the private key to `~/.ssh` on Linux `ext4` and run `chmod 0600` (with `~/.ssh` at `0700`)."
+    },
+    {
+      "symptom": "`Permission denied (publickey)` even though your public key is in remote `~/.ssh/authorized_keys`.",
+      "cause": "Remote `sshd` `StrictModes` rejected group/world-writable `~`, `~/.ssh`, or `~/.ssh/authorized_keys`.",
+      "fix": "Ensure remote `~/.ssh` is `0700`, `authorized_keys` is `0600`, and `~` is not group/world-writable (`0750`/`0755`)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Proper SSH key hygiene, `known_hosts` discipline, and `-L` tunneling enable secure remote administration and debugging without exposing internal ports.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Opening an encrypted `ssh -L` tunnel to inspect an internal PostgreSQL or metrics endpoint bound to `127.0.0.1` on a remote host."
+      },
+      {
+        "role": "Cloud / SRE Engineer",
+        "scenario": "Managing dozens of hosts cleanly via `~/.ssh/config` aliases and `IdentitiesOnly yes`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `audit_ssh_setup` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin11-q1",
+        "kind": "mcq",
+        "title": "MITM Protection",
+        "prompt": "Why should you NOT put `StrictHostKeyChecking no` in your default `~/.ssh/config`?",
+        "options": [
+          "It slows down scp",
+          "It disables verification of the server's host key against known_hosts, allowing undetected man-in-the-middle interception",
+          "It deletes your private key",
+          "It requires sudo"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Remember what `known_hosts` verifies."
+        ],
+        "explanation": "`StrictHostKeyChecking` ensures you notice if a server's identity key changes unexpectedly.",
+        "objectiveIds": [
+          "lin11-obj-1"
+        ]
+      },
+      {
+        "id": "lin11-q2",
+        "kind": "mcq",
+        "title": "Required ~/.ssh Permissions",
+        "prompt": "Which permission modes satisfy OpenSSH `StrictModes` for `~/.ssh` and `~/.ssh/id_ed25519`?",
+        "options": [
+          "~/.ssh 0777, id_ed25519 0644",
+          "~/.ssh 0700, id_ed25519 0600",
+          "~/.ssh 0755, id_ed25519 0644",
+          "Any mode works if a passphrase is set"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Neither directory nor private key may be writable by group/others, and private key must not be readable by group/others."
+        ],
+        "explanation": "`~/.ssh` at `0700` and private keys at `0600` (or `0400`) keep keys private.",
+        "objectiveIds": [
+          "lin11-obj-2"
+        ]
+      },
+      {
+        "id": "lin11-q3",
+        "kind": "mcq",
+        "title": "ssh-agent Security Boundary",
+        "prompt": "Which statement about `ssh-agent` is accurate?",
+        "options": [
+          "ssh-agent stores keys encrypted on disk forever",
+          "ssh-agent caches decrypted keys in memory for convenience, but does not protect them from a compromise of your local user session or root",
+          "ssh-agent replaces authorized_keys on the server",
+          "ssh-agent disables port forwarding"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Consider `$SSH_AUTH_SOCK` access."
+        ],
+        "explanation": "Any process with access to your `$SSH_AUTH_SOCK` (same UID or root) can use the loaded keys.",
+        "objectiveIds": [
+          "lin11-obj-3"
+        ]
+      },
+      {
+        "id": "lin11-q4",
+        "kind": "debugging",
+        "title": "Which Key Goes Where",
+        "prompt": "A teammate appends their *private* key (`~/.ssh/id_ed25519`) to the server's `~/.ssh/authorized_keys` instead of `id_ed25519.pub`. Why is this both broken and a security mistake?",
+        "options": [
+          "`authorized_keys` expects public keys (`.pub`), and copying a private key onto a remote host exposes your secret credential",
+          "`authorized_keys` only accepts host keys from `known_hosts`",
+          "Private keys must be stored in `/tmp` on the server",
+          "`sshd` requires `.pub` files to have mode `0777`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Private keys stay on the client; only `.pub` public keys are copied to `authorized_keys`."
+        ],
+        "explanation": "Never copy private keys to remote servers; append only the `.pub` public key to `~/.ssh/authorized_keys`.",
+        "objectiveIds": [
+          "lin11-obj-1"
+        ]
+      },
+      {
+        "id": "lin11-q5",
+        "kind": "predict-output",
+        "title": "Where ssh -L Connects",
+        "prompt": "You run `ssh -N -L 15432:127.0.0.1:5432 deploy@bastion.example` on your laptop, then run `psql -h 127.0.0.1 -p 15432` on your laptop. Which service receives the connection?",
+        "options": [
+          "A PostgreSQL server listening on `127.0.0.1:5432` on `bastion.example`, tunneled through SSH",
+          "A PostgreSQL server running on your laptop's port `5432`",
+          "A local `ssh-agent` listener bound to port `5432` on your laptop",
+          "It fails unless port `5432` is open on `bastion.example`'s public firewall"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "The target `127.0.0.1:5432` in `-L` is evaluated from the SSH server (`bastion.example`)."
+        ],
+        "explanation": "`ssh -L` binds `15432` locally and forwards traffic through the encrypted SSH session to `127.0.0.1:5432` on `bastion.example`.",
+        "objectiveIds": [
+          "lin11-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin11-mastery",
+      "kind": "code-challenge",
+      "title": "SSH Client Security & Config Auditor",
+      "prompt": "Implement `audit_ssh_setup(ssh_dir_mode, key_mode, known_hosts_status, strict_host_check)` returning a sorted list of issue codes: `'ssh-dir-too-open'` if `int(ssh_dir_mode, 8) & 0o077 != 0`; `'private-key-unprotected'` if `int(key_mode, 8) & 0o077 != 0`; `'host-key-mismatch'` if `known_hosts_status == 'mismatch'`; `'strict-check-disabled'` if `strict_host_check == 'no'`.",
+      "starterCode": "def audit_ssh_setup(\n    ssh_dir_mode: str,\n    key_mode: str,\n    known_hosts_status: str,\n    strict_host_check: str,\n) -> list[str]:\n    pass\n",
+      "solutionCode": "def audit_ssh_setup(\n    ssh_dir_mode: str,\n    key_mode: str,\n    known_hosts_status: str,\n    strict_host_check: str,\n) -> list[str]:\n    issues: list[str] = []\n    if (int(ssh_dir_mode, 8) & 0o077) != 0:\n        issues.append('ssh-dir-too-open')\n    if (int(key_mode, 8) & 0o077) != 0:\n        issues.append('private-key-unprotected')\n    if known_hosts_status == 'mismatch':\n        issues.append('host-key-mismatch')\n    if strict_host_check == 'no':\n        issues.append('strict-check-disabled')\n    return sorted(issues)\n",
+      "pythonTestHarness": "assert audit_ssh_setup('0700', '0600', 'ok', 'ask') == []\nassert audit_ssh_setup('0755', '0644', 'mismatch', 'no') == ['host-key-mismatch', 'private-key-unprotected', 'ssh-dir-too-open', 'strict-check-disabled']\nassert audit_ssh_setup('0700', '0400', 'ok', 'yes') == []\nassert audit_ssh_setup('0777', '0777', 'ok', 'ask') == ['private-key-unprotected', 'ssh-dir-too-open']\n",
+      "hints": [
+        "Mask both `ssh_dir_mode` and `key_mode` with `0o077` to detect group/other bits.",
+        "Return issues sorted alphabetically."
+      ],
+      "explanation": "Auditing `~/.ssh` permissions, private key confidentiality, `known_hosts` integrity, and `StrictHostKeyChecking` enforces safe SSH operations.",
+      "objectiveIds": [
+        "lin11-obj-1",
+        "lin11-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

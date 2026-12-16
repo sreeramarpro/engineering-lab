@@ -1,0 +1,14 @@
+{
+  "id": "networking",
+  "slug": "networking",
+  "title": "Computer Networks & Web Protocols",
+  "description": "IPv4/CIDR subnetting, TCP/UDP, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+  "order": 4,
+  "bookIds": [
+    "networking"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 0
+}

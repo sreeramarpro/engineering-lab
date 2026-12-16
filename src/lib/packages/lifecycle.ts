@@ -1,13 +1,16 @@
 import type {
   BookManifest,
   Chapter,
+  CompetencyDefinition,
   ContentLifecycleStatus,
   PackManifest,
+  ProjectManifest,
   QualityReport,
 } from '@/types/package';
 import type { LoadedBookPackage, LoadedPackBundle, ValidationIssue } from '@/lib/packages/validator';
 
 export const LIFECYCLE_ORDER: readonly ContentLifecycleStatus[] = [
+  'proposed',
   'draft',
   'reviewed',
   'verified',
@@ -29,6 +32,7 @@ export interface LifecycleTransitionResult {
 }
 
 const ALLOWED_TRANSITIONS: Record<ContentLifecycleStatus, readonly ContentLifecycleStatus[]> = {
+  proposed: ['proposed', 'draft'],
   draft: ['draft', 'reviewed'],
   reviewed: ['draft', 'reviewed', 'verified'],
   verified: ['draft', 'reviewed', 'verified', 'published'],
@@ -127,6 +131,7 @@ export function auditBookLifecycle(
   const blockingReasons: string[] = [];
 
   const chapterSummary: Record<ContentLifecycleStatus, number> = {
+    proposed: 0,
     draft: 0,
     reviewed: 0,
     verified: 0,
@@ -268,6 +273,42 @@ export function evaluatePackPublishingEligibility(
     eligibleForPublishing: reasons.length === 0,
     blockingReasons: reasons,
     bookAudits,
+  };
+}
+
+export function auditProjectLifecycle(project: ProjectManifest): {
+  eligibleForPublishing: boolean;
+  blockingReasons: string[];
+} {
+  const blockingReasons: string[] = [];
+  if (project.lifecycleStatus !== 'verified' && project.lifecycleStatus !== 'published') {
+    blockingReasons.push(
+      `Project "${project.id}" has lifecycleStatus "${project.lifecycleStatus}" (requires "verified" or "published").`
+    );
+  }
+  if (project.milestones.length === 0) {
+    blockingReasons.push(`Project "${project.id}" must declare at least one milestone.`);
+  }
+  return {
+    eligibleForPublishing: blockingReasons.length === 0,
+    blockingReasons,
+  };
+}
+
+export function auditCompetencyLifecycle(competency: CompetencyDefinition): {
+  valid: boolean;
+  reasons: string[];
+} {
+  const reasons: string[] = [];
+  if (competency.observableOutcomes.length === 0) {
+    reasons.push(`Competency "${competency.id}" has no observableOutcomes.`);
+  }
+  if (competency.evidenceExpectations.length === 0) {
+    reasons.push(`Competency "${competency.id}" has no evidenceExpectations.`);
+  }
+  return {
+    valid: reasons.length === 0,
+    reasons,
   };
 }
 

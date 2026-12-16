@@ -100,10 +100,15 @@ export function BookshelfView() {
     [catalogBooks, query]
   );
 
+  const publishedCatalogBooks = useMemo(
+    () => catalogBooks.filter((b) => b.lifecycleStatus === 'published'),
+    [catalogBooks]
+  );
+
   const availableCatalogEntries = useMemo(
-    () => catalogBooks.filter((b) => !b.installed && matchesQuery(b)),
+    () => publishedCatalogBooks.filter((b) => matchesQuery(b)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalogBooks, query]
+    [publishedCatalogBooks, query]
   );
 
   const bookshelfPackGroups = useMemo(
@@ -120,7 +125,9 @@ export function BookshelfView() {
   );
   const groupedBookIds = new Set(bookshelfPackGroups.flatMap((group) => group.books.map((book) => book.bookId)));
   const standaloneBooks = myBookshelfEntries.filter((book) => !groupedBookIds.has(book.bookId));
-  const availablePackEntries = catalogPacks.filter((entry) => entry.installedBookIds.length === 0);
+  const availablePackEntries = catalogPacks.filter(
+    (entry) => entry.installedBookIds.length === 0 && entry.pack.lifecycleStatus === 'published'
+  );
 
   const getSavedChaptersForBook = (book: CatalogBookEntry) => {
     const allBookChapterIds = new Set(
@@ -130,12 +137,16 @@ export function BookshelfView() {
   };
 
   const activeCatalogBookIds = useMemo(
-    () => new Set(catalogPacks.flatMap((entry) => entry.pack.books.map((b) => b.bookId))),
-    [catalogPacks]
+    () =>
+      new Set([
+        ...catalogPacks.flatMap((entry) => entry.pack.books.map((b) => b.bookId)),
+        ...catalogBooks.filter((b) => b.lifecycleStatus === 'published').map((b) => b.bookId),
+      ]),
+    [catalogPacks, catalogBooks]
   );
 
   const ARCHIVED_OFFLINE_BOOK_IDS = useMemo(
-    () => new Set(['cs', 'linux', 'git', 'networking']),
+    () => new Set(['cs', 'git', 'networking']),
     []
   );
 
@@ -199,11 +210,11 @@ export function BookshelfView() {
       >
         {(
           [
-            { id: 'all', label: `All (${catalogBooks.length})` },
+            { id: 'all', label: `All (${publishedCatalogBooks.length})` },
             { id: 'installed', label: `My Bookshelf (${installedBooks.length})` },
             {
               id: 'available',
-              label: `Available (${Math.max(0, catalogBooks.length - installedBooks.length)})`,
+              label: `Available (${publishedCatalogBooks.length})`,
             },
           ] as const
         ).map((tab) => {
@@ -353,7 +364,7 @@ export function BookshelfView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
                 {libraryHydrated
-                  ? `${installedBooks.length} installed · ${catalogBooks.length} in local catalog`
+                  ? `${installedBooks.length} installed · ${publishedCatalogBooks.length} available in catalog`
                   : 'Reading IndexedDB…'}
               </span>
               <Link
@@ -576,7 +587,7 @@ export function BookshelfView() {
                 Available Books
               </h2>
               <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {libraryHydrated ? `${availableCatalogEntries.length} book(s) available to install` : 'Loading catalog…'}
+                {libraryHydrated ? `${availableCatalogEntries.length} available book(s)` : 'Loading catalog…'}
               </span>
             </div>
 

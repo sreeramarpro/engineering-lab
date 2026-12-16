@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "lin-term-syscall",
+      "term": "System Call (Syscall)",
+      "courseId": "linux",
+      "shortDef": "The privileged ABI entry point through which unprivileged userspace processes request kernel services such as file I/O, process creation, or networking.",
+      "engineeringContext": "Separates unprivileged application code from privileged kernel operations via glibc wrappers or direct syscall interfaces.",
+      "relatedLessonId": "lin-01-kernel-userspace-wsl2"
+    },
+    {
+      "id": "lin-term-procfs",
+      "term": "/proc (procfs)",
+      "courseId": "linux",
+      "shortDef": "A Linux virtual filesystem exposing live process and kernel data structures and runtime sysctl tunables dynamically via kernel callbacks.",
+      "engineeringContext": "Not ordinary disk-backed files and distinct from conventional RAM filesystems like tmpfs; used to inspect live credentials, FDs, and cgroups.",
+      "relatedLessonId": "lin-01-kernel-userspace-wsl2"
+    },
+    {
+      "id": "lin-term-cgroups-v2",
+      "term": "cgroups v2",
+      "courseId": "linux",
+      "shortDef": "Linux's unified hierarchical control group interface (/sys/fs/cgroup) for metering, limiting, and organizing process resource usage.",
+      "engineeringContext": "Underpins systemd service resource slices and container CPU/memory limits.",
+      "relatedLessonId": "lin-01-kernel-userspace-wsl2"
+    },
+    {
+      "id": "lin-term-word-splitting",
+      "term": "Word Splitting ($IFS)",
+      "courseId": "linux",
+      "shortDef": "The shell expansion step that splits unquoted expansion results into separate arguments using characters in IFS (Internal Field Separator).",
+      "engineeringContext": "Unquoted $var breaks filenames with spaces; double quotes shield expanded values from word splitting.",
+      "relatedLessonId": "lin-02-shell-execution-quoting"
+    },
+    {
+      "id": "lin-term-special-builtin",
+      "term": "Special Built-in Utility",
+      "courseId": "linux",
+      "shortDef": "A POSIX-designated built-in command (such as eval, exec, set, export, or trap) that precedes shell functions in POSIX.1-2024 command search.",
+      "engineeringContext": "Cannot be overridden by shell functions in dash or bash --posix, unlike Bash default mode.",
+      "relatedLessonId": "lin-02-shell-execution-quoting"
+    },
+    {
+      "id": "lin-term-inode",
+      "term": "Inode",
+      "courseId": "linux",
+      "shortDef": "A filesystem metadata object storing file type, permissions, ownership, timestamps, link count, and data backing, separate from the filename in a directory entry.",
+      "engineeringContext": "Explains hard links, cross-filesystem link limits, and why deleted open files persist until closed.",
+      "relatedLessonId": "lin-03-filesystem-inodes-mounts"
+    },
+    {
+      "id": "lin-term-open-file-description",
+      "term": "Open File Description",
+      "courseId": "linux",
+      "shortDef": "A kernel-wide open file table entry tracking file offset, status flags, and an inode reference, pointed to by one or more per-process file descriptors.",
+      "engineeringContext": "Keeps unlinked log files readable and occupying space until the final process closes its FD.",
+      "relatedLessonId": "lin-03-filesystem-inodes-mounts"
+    },
+    {
+      "id": "lin-term-pipeline-subshell",
+      "term": "Pipeline Subshell",
+      "courseId": "linux",
+      "shortDef": "A child shell environment created by Bash for each stage of a pipeline in default mode, isolating variable assignments from the parent shell.",
+      "engineeringContext": "Explains why `echo after | read x` leaves `x` unchanged in the parent shell unless process substitution or non-interactive `lastpipe` is used.",
+      "relatedLessonId": "lin-04-streams-redirection-pipelines"
+    },
+    {
+      "id": "lin-term-capabilities",
+      "term": "Linux Capabilities",
+      "courseId": "linux",
+      "shortDef": "Granular per-thread privilege units (such as CAP_NET_BIND_SERVICE or CAP_FOWNER) that decompose traditional superuser (UID 0) powers.",
+      "engineeringContext": "Allows services or binaries to hold narrow kernel privileges without full root access.",
+      "relatedLessonId": "lin-05-permissions-ownership-security"
+    },
+    {
+      "id": "lin-term-sticky-bit",
+      "term": "Restricted Deletion Flag (Sticky Bit)",
+      "courseId": "linux",
+      "shortDef": "Mode bit 1000 on a directory (e.g., /tmp) that prevents unprivileged users from removing or renaming files they or the directory do not own.",
+      "engineeringContext": "Protects shared temporary directories while exempting privileged users/processes (root / CAP_FOWNER).",
+      "relatedLessonId": "lin-05-permissions-ownership-security"
+    },
+    {
+      "id": "lin-term-zombie",
+      "term": "Zombie Process (Z)",
+      "courseId": "linux",
+      "shortDef": "A process that has exited but retains an entry in the kernel process table until its parent calls wait(2) to collect its exit status.",
+      "engineeringContext": "Cannot be killed with SIGKILL because it is already dead; resolved by reaping in the parent or parent exit.",
+      "relatedLessonId": "lin-06-processes-signals-job-control"
+    },
+    {
+      "id": "lin-term-pgid",
+      "term": "Process Group ID (PGID)",
+      "courseId": "linux",
+      "shortDef": "An identifier grouping related processes (such as all stages of a shell pipeline) so signals and terminal foreground control target the group together.",
+      "engineeringContext": "Underpins Ctrl+C (SIGINT), Ctrl+Z (SIGTSTP), bg, fg, and SIGTTIN terminal job control.",
+      "relatedLessonId": "lin-06-processes-signals-job-control"
+    },
+    {
+      "id": "lin-term-environ",
+      "term": "Environment Variable (environ)",
+      "courseId": "linux",
+      "shortDef": "A key=value string exported into a process's environ array and inherited across fork/execve by child processes.",
+      "engineeringContext": "Unexported shell variables stay local to the shell process; child scripts cannot export variables back to their parent.",
+      "relatedLessonId": "lin-07-environment-bash-scripting"
+    },
+    {
+      "id": "lin-term-deb822",
+      "term": "DEB822 (.sources)",
+      "courseId": "linux",
+      "shortDef": "Multi-line stanza format for APT repository configuration (e.g., /etc/apt/sources.list.d/ubuntu.sources), supporting scoped Signed-By keys.",
+      "engineeringContext": "Default on Ubuntu 24.04 alongside continued support for legacy one-line .list files.",
+      "relatedLessonId": "lin-08-packages-apt-dpkg"
+    },
+    {
+      "id": "lin-term-signed-by",
+      "term": "Signed-By",
+      "courseId": "linux",
+      "shortDef": "An APT repository option binding a specific keyring file to a single repository stanza so third-party keys cannot sign core OS packages.",
+      "engineeringContext": "Replaces deprecated global apt-key trust.",
+      "relatedLessonId": "lin-08-packages-apt-dpkg"
+    },
+    {
+      "id": "lin-term-systemd-unit",
+      "term": "systemd Unit",
+      "courseId": "linux",
+      "shortDef": "A declarative INI-style configuration file (.service, .target, .socket, .timer) managed by systemd PID 1.",
+      "engineeringContext": "/etc/systemd/system/ drop-in overrides take precedence over vendor units in /usr/lib/systemd/system/.",
+      "relatedLessonId": "lin-09-systemd-services-logs"
+    },
+    {
+      "id": "lin-term-journald",
+      "term": "systemd-journald",
+      "courseId": "linux",
+      "shortDef": "The structured logging daemon in systemd that collects kernel and service stdout/stderr logs queried via journalctl.",
+      "engineeringContext": "Allows filtering logs by unit (-u), priority (-p), and boot (-b).",
+      "relatedLessonId": "lin-09-systemd-services-logs"
+    },
+    {
+      "id": "lin-term-socket-ss",
+      "term": "Socket Statistics (ss)",
+      "courseId": "linux",
+      "shortDef": "The iproute2 utility that dumps kernel TCP/UDP socket states directly; -p shows process info only for sockets the caller has permission to inspect.",
+      "engineeringContext": "Replaces deprecated netstat; unprivileged callers see blank Process columns for root-owned sockets.",
+      "relatedLessonId": "lin-10-networking-diagnostics"
+    },
+    {
+      "id": "lin-term-systemd-resolved",
+      "term": "systemd-resolved",
+      "courseId": "linux",
+      "shortDef": "A systemd DNS resolver service providing local stub listeners (127.0.0.53/54) on standard Ubuntu, whereas WSL2 often links /etc/resolv.conf to /mnt/wsl/resolv.conf.",
+      "engineeringContext": "Always check resolvectl status and ls -l /etc/resolv.conf before assuming where DNS queries go.",
+      "relatedLessonId": "lin-10-networking-diagnostics"
+    },
+    {
+      "id": "lin-term-known-hosts",
+      "term": "Host Key (known_hosts)",
+      "courseId": "linux",
+      "shortDef": "A server's cryptographic public key cached in ~/.ssh/known_hosts to authenticate the server and detect man-in-the-middle key changes.",
+      "engineeringContext": "Distinct from user authentication keys (id_ed25519 / authorized_keys).",
+      "relatedLessonId": "lin-11-ssh-remote-workflows"
+    },
+    {
+      "id": "lin-term-ssh-local-forward",
+      "term": "Local Port Forwarding (ssh -L)",
+      "courseId": "linux",
+      "shortDef": "An SSH tunnel binding a local port on the client and forwarding traffic over the encrypted SSH channel to a target host:port reachable from the SSH server.",
+      "engineeringContext": "Used to reach remote internal services bound to 127.0.0.1 without exposing them to the public internet.",
+      "relatedLessonId": "lin-11-ssh-remote-workflows"
+    },
+    {
+      "id": "lin-term-wslconfig",
+      "term": ".wslconfig vs. /etc/wsl.conf",
+      "courseId": "linux",
+      "shortDef": "%UserProfile%\\.wslconfig configures global WSL2 VM settings on Windows; /etc/wsl.conf configures per-distribution Linux settings inside the distro.",
+      "engineeringContext": "Edits to either file require restarting the WSL2 utility VM via wsl --shutdown.",
+      "relatedLessonId": "lin-12-wsl2-troubleshooting-workflows"
+    }
+  ]
+}

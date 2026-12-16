@@ -1,9 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildAllDistributionPackages } from './build-packages';
+import {
+  buildAllDistributionPackages,
+  loadCanonicalProjectsAndCompetencies,
+} from './build-packages';
 import { validateCatalogManifest } from '../src/lib/catalog/catalogService';
 import { computeSha256Hex, inspectDistributedArtifact } from '../src/lib/catalog/serverArtifacts';
-import { loadPackFromDirectory } from '../src/lib/packages/fsLoader';
+import { loadBookFromDirectory, loadPackFromDirectory } from '../src/lib/packages/fsLoader';
 import {
   auditBookLifecycle,
   evaluatePackPublishingEligibility,
@@ -16,9 +19,14 @@ import {
   CatalogSubjectEntry,
   PublicCatalogManifest,
 } from '../src/types/catalog';
+import type { LoadedBookPackage } from '../src/lib/packages/validator';
+import type { PackManifest, ProjectManifest } from '../src/types/package';
 
 const ROOT = path.resolve(__dirname, '..');
-const PACK_DIR = path.join(ROOT, 'content/packs/programming-foundations');
+const PACKS_DIR = path.join(ROOT, 'content/packs');
+const BOOKS_DIR = path.join(ROOT, 'content/books');
+const PROPOSED_BOOKS_FILE = path.join(ROOT, 'content/proposed/books.json');
+const PROPOSED_SUBJECTS_FILE = path.join(ROOT, 'content/proposed/subjects.json');
 const CATALOG_DIR = path.join(ROOT, 'content/catalog');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DOWNLOADS_DIR = path.join(PUBLIC_DIR, 'downloads');
@@ -27,22 +35,24 @@ interface SubjectConfig {
   id: string;
   slug: string;
   title: string;
+  aliases?: string[];
   description: string;
   order: number;
-  bookIds: string[];
 }
 
-const SUBJECT_DEFS: SubjectConfig[] = [
-  {
-    id: 'programming',
-    slug: 'programming',
-    title: 'Programming',
-    description:
-      'Learn how data, memory references, control structures, modules, OOP, file I/O, REST APIs, exceptions, logging, and testing work from first principles in Python.',
-    order: 1,
-    bookIds: ['python'],
-  },
-];
+interface ProposedBookStub {
+  id: string;
+  slug: string;
+  title: string;
+  shortTitle: string;
+  shortDescription: string;
+  subjectId: string;
+  subjectTitle: string;
+  difficulty: 'foundational' | 'intermediate' | 'advanced';
+  prerequisites: string[];
+  keywords: string[];
+  includedInPackIds?: string[];
+}
 
 function ensureDir(dir: string) {
   fs.mkdirSync(dir, { recursive: true });
@@ -71,27 +81,86 @@ function publishAndHashZip(srcDistPath: string, fileName: string) {
 
 function main() {
   const strictLifecycleGate = process.argv.includes('--strict');
-  // Step 1: Build and validate all distributable ZIPs in dist/packages/
   const artifacts = buildAllDistributionPackages(false);
   const artifactByKey = new Map(artifacts.map((a) => [`${a.kind}:${a.id}`, a]));
 
-  // Step 2: Load canonical pack & books directly from content/
-  const loaded = loadPackFromDirectory(PACK_DIR);
-  if (!loaded.ok) {
-    console.error('Canonical pack load failed:', loaded.issues);
-    process.exit(1);
+  // 1. Load canonical subjects and proposed book stubs from content/proposed/
+  const subjectConfigs: SubjectConfig[] = fs.existsSync(PROPOSED_SUBJECTS_FILE)
+    ? (JSON.parse(fs.readFileSync(PROPOSED_SUBJECTS_FILE, 'utf8')) as { subjects: SubjectConfig[] }).subjects
+    : [];
+  const subjectById = new Map<string, SubjectConfig>();
+  for (const s of subjectConfigs) {
+    subjectById.set(s.id, s);
+    subjectById.set(s.title, s);
+    for (const a of s.aliases ?? []) subjectById.set(a, s);
   }
-  const { pack, books } = loaded.bundle;
+
+  const proposedStubs: ProposedBookStub[] = fs.existsSync(PROPOSED_BOOKS_FILE)
+    ? (JSON.parse(fs.readFileSync(PROPOSED_BOOKS_FILE, 'utf8')) as { books: ProposedBookStub[] }).books
+    : [];
+
+  // 2. Load canonical packs from content/packs/
+  const loadedPacks: { pack: PackManifest; books: LoadedBookPackage[] }[] = [];
+  if (fs.existsSync(PACKS_DIR)) {
+    for (const entry of fs.readdirSync(PACKS_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const packDir = path.join(PACKS_DIR, entry.name);
+      if (!fs.existsSync(path.join(packDir, 'pack.json'))) continue;
+      const loaded = loadPackFromDirectory(packDir);
+      if (!loaded.ok) {
+        console.error(`Canonical pack "${entry.name}" load failed:`, loaded.issues);
+        process.exit(1);
+      }
+      loadedPacks.push(loaded.bundle);
+    }
+  }
+
+  // 3. Load all canonical materialized books from content/books/
+  const books: LoadedBookPackage[] = [];
+  if (fs.existsSync(BOOKS_DIR)) {
+    for (const d of fs.readdirSync(BOOKS_DIR, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const bookDir = path.join(BOOKS_DIR, d.name);
+      if (!fs.existsSync(path.join(bookDir, 'book.json'))) continue;
+      const res = loadBookFromDirectory(bookDir);
+      if (!res.ok) {
+        console.error(`Canonical book "${d.name}" failed validation:`, res.issues);
+        process.exit(1);
+      }
+      books.push(res.book);
+    }
+  }
+
+  // Derive pack membership strictly from canonical pack.json manifests
+  const packIdsByBookId = new Map<string, string[]>();
+  for (const bundle of loadedPacks) {
+    for (const ref of bundle.pack.books) {
+      const list = packIdsByBookId.get(ref.bookId) ?? [];
+      if (!list.includes(bundle.pack.id)) list.push(bundle.pack.id);
+      packIdsByBookId.set(ref.bookId, list);
+    }
+  }
+
+  const { projects: canonicalProjects } = loadCanonicalProjectsAndCompetencies();
+  const projectsById = new Map<string, ProjectManifest>(canonicalProjects.map((p) => [p.id, p]));
 
   const bookAudits = books.map((pkg) => auditBookLifecycle(pkg, true));
-  const packEligibility = evaluatePackPublishingEligibility(loaded.bundle, bookAudits);
+  const bookAuditById = new Map(bookAudits.map((a) => [a.bookId, a]));
 
-  if (strictLifecycleGate && !packEligibility.eligibleForPublishing) {
-    console.error('Strict public catalog gate failed: unverified/draft curriculum cannot be published.');
-    for (const reason of packEligibility.blockingReasons) {
-      console.error(`  - ${reason}`);
+  if (strictLifecycleGate) {
+    for (const bundle of loadedPacks) {
+      const bundleAudits = bundle.books
+        .map((b) => bookAuditById.get(b.manifest.id))
+        .filter((a): a is NonNullable<typeof a> => Boolean(a));
+      const packEligibility = evaluatePackPublishingEligibility(bundle, bundleAudits);
+      if (!packEligibility.eligibleForPublishing) {
+        console.error('Strict public catalog gate failed: unverified/draft curriculum cannot be published.');
+        for (const reason of packEligibility.blockingReasons) {
+          console.error(`  - ${reason}`);
+        }
+        process.exit(1);
+      }
     }
-    process.exit(1);
   }
 
   if (fs.existsSync(CATALOG_DIR)) {
@@ -99,21 +168,19 @@ function main() {
   }
   ensureDir(CATALOG_DIR);
 
-  const lastUpdated = pack.metadata.updatedAt;
-  const bookToSubject = new Map<string, SubjectConfig>();
-  for (const s of SUBJECT_DEFS) {
-    for (const bid of s.bookIds) {
-      bookToSubject.set(bid, s);
-    }
-  }
+  const lastUpdated =
+    loadedPacks[0]?.pack.metadata.updatedAt ?? new Date().toISOString();
 
-  // Step 3: Build published Book catalog entries with exact SHA-256 of public/downloads/*.zip
+  // 4. Build materialized Book catalog entries
   const bookEntries: CatalogBookEntry[] = books.map((pkg) => {
     const bm = pkg.manifest;
-    const subj = bookToSubject.get(bm.id);
-    if (!subj) {
-      throw new Error(`No subject mapping defined for canonical book "${bm.id}"`);
-    }
+    const subj = subjectById.get(bm.subject) ?? {
+      id: bm.subject,
+      slug: bm.subject,
+      title: bm.accentLabel || bm.subject,
+      description: bm.description,
+      order: 99,
+    };
 
     const distArt = artifactByKey.get(`book:${bm.id}`);
     if (!distArt) {
@@ -123,21 +190,42 @@ function main() {
     const publishedArtifact = publishAndHashZip(distArt.distPath, distArt.fileName);
 
     const projects: CatalogProjectSummary[] = [];
-    if (pkg.projects && pkg.projects.milestones.length > 0) {
-      projects.push({
-        id: `${bm.id}-capstone`,
-        title: 'Personal Data Collector Capstone Project',
-        summary:
-          '8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.',
-        milestoneCount: pkg.projects.milestones.length,
-      });
+    for (const pid of bm.projectRefs ?? []) {
+      const p = projectsById.get(pid);
+      if (p) {
+        projects.push({
+          id: p.id,
+          title: p.title,
+          summary: p.description,
+          milestoneCount: p.milestones.length,
+        });
+      }
+    }
+    if (projects.length === 0 && pkg.projects && pkg.projects.milestones.length > 0) {
+      const matchedCanonical = canonicalProjects.find(
+        (p) => p.compatibility?.legacyCapstoneBookId === bm.id || p.referencedByBooks?.includes(bm.id)
+      );
+      projects.push(
+        matchedCanonical
+          ? {
+              id: matchedCanonical.id,
+              title: matchedCanonical.title,
+              summary: matchedCanonical.description,
+              milestoneCount: pkg.projects.milestones.length,
+            }
+          : {
+              id: `${bm.id}-capstone`,
+              title: `${bm.shortTitle} Capstone Project`,
+              summary: bm.description,
+              milestoneCount: pkg.projects.milestones.length,
+            }
+      );
     }
     if (pkg.weeklyProblems && pkg.weeklyProblems.problems.length > 0) {
       projects.push({
         id: `${bm.id}-weekly-drills`,
         title: 'Weekly Algorithm & Systems Problem Set',
-        summary:
-          '16 progressive Python & computer science drills spanning Weeks 1–8 alongside systems and programming lessons.',
+        summary: `${pkg.weeklyProblems.problems.length} progressive drills alongside systems and programming lessons.`,
         problemCount: pkg.weeklyProblems.problems.length,
       });
     }
@@ -147,7 +235,7 @@ function main() {
       for (const kw of ch.keywords.slice(0, 6)) keywordsSet.add(kw);
     }
 
-    const lifecycleAudit = auditBookLifecycle(pkg, true);
+    const lifecycleAudit = bookAuditById.get(bm.id)!;
     if (!lifecycleAudit.eligibleForPublishing) {
       console.warn(
         `[PUBLISH GATE HELD] Book "${bm.id}" remains "${pkg.qualityReport.lifecycleStatus}" (${pkg.qualityReport.pedagogicalVerification}); not promoted to published.`
@@ -174,7 +262,7 @@ function main() {
       difficulty: bm.difficulty,
       estimatedHours: bm.estimatedHours,
       intendedAudience:
-        'Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.',
+        'Engineering students and developers transitioning from basic syntax to systems-level technical independence.',
       prerequisites: bm.prerequisites,
       learningOutcomes: bm.learningOutcomes,
       chapterCount: pkg.chapters.length,
@@ -203,7 +291,7 @@ function main() {
       keywords: Array.from(keywordsSet).slice(0, 24),
       version: bm.contentVersion,
       compatibility: {
-        minAppVersion: pack.metadata.minAppVersion ?? '1.0.0',
+        minAppVersion: '1.0.0',
         packageSchemaVersion: bm.schemaVersion,
         offlineSupported: true,
       },
@@ -211,91 +299,167 @@ function main() {
       curriculumLifecycleStatus: pkg.qualityReport.lifecycleStatus,
       technicalVerification: 'passed',
       pedagogicalVerification: pkg.qualityReport.pedagogicalVerification,
-      includedInPackIds: [pack.id],
+      includedInPackIds: packIdsByBookId.get(bm.id) ?? [],
       packageArtifact: gatedArtifact,
-      lastUpdated,
+      lastUpdated: pkg.qualityReport.lastUpdatedAt || lastUpdated,
     };
   });
 
-  // Step 4: Build Pack catalog entry with exact SHA-256 of public/downloads/programming-foundations-1.0.0.zip
-  const packDist = artifactByKey.get(`pack:${pack.id}`);
-  if (!packDist) {
-    throw new Error(`Missing built ZIP artifact for pack "${pack.id}"`);
-  }
-  const packArtifact = publishAndHashZip(packDist.distPath, packDist.fileName);
+  // 5. Build Proposed (Upcoming) Book catalog entries from content/proposed/books.json
+  const materializedBookIds = new Set(bookEntries.map((b) => b.id));
+  const upcomingBookEntries: CatalogBookEntry[] = proposedStubs
+    .filter((u) => !materializedBookIds.has(u.id))
+    .map((u) => ({
+      schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
+      id: u.id,
+      slug: u.slug,
+      title: u.title,
+      shortTitle: u.shortTitle,
+      shortDescription: u.shortDescription,
+      detailedDescription: `${u.shortDescription} Planned for future release; curriculum structure and chapters are not yet finalized.`,
+      subjectId: u.subjectId,
+      subjectTitle: u.subjectTitle,
+      difficulty: u.difficulty,
+      estimatedHours: 0,
+      intendedAudience: 'Engineering learners preparing for technical independence.',
+      prerequisites: u.prerequisites,
+      learningOutcomes: [],
+      chapterCount: 0,
+      chapters: [],
+      practicalExercisesCount: 0,
+      interactiveExperimentsCount: 0,
+      assessmentQuestionsCount: 0,
+      glossaryTermsCount: 0,
+      projects: [],
+      keywords: u.keywords,
+      version: '0.1.0-roadmap',
+      compatibility: {
+        minAppVersion: '1.0.0',
+        packageSchemaVersion: '1.0.0',
+        offlineSupported: false,
+      },
+      publicationStatus: 'proposed',
+      curriculumLifecycleStatus: 'proposed',
+      technicalVerification: 'passed',
+      pedagogicalVerification: 'pending_human_review',
+      includedInPackIds: packIdsByBookId.get(u.id) ?? u.includedInPackIds ?? [],
+      packageArtifact: {
+        fileName: `${u.slug}-upcoming.zip`,
+        downloadPath: `/downloads/${u.slug}-upcoming.zip`,
+        sizeBytes: 0,
+        sha256: '0'.repeat(64),
+        downloadAvailable: false,
+      },
+      lastUpdated,
+    }));
 
-  const packSubjectIds = Array.from(new Set(bookEntries.map((b) => b.subjectId)));
-  const packSubjectTitles = Array.from(new Set(bookEntries.map((b) => b.subjectTitle)));
-  const allPackProjects = bookEntries.flatMap((b) => b.projects);
-  const packKeywords = Array.from(new Set([...pack.tags, ...bookEntries.flatMap((b) => b.keywords)])).slice(
-    0,
-    30
-  );
+  const allCatalogBooks = [...bookEntries, ...upcomingBookEntries];
+  const catalogBookById = new Map(allCatalogBooks.map((b) => [b.id, b]));
 
-  const packPublicationStatus = packEligibility.eligibleForPublishing
-    ? 'published'
-    : pack.lifecycleStatus;
-  const gatedPackArtifact = {
-    ...packArtifact,
-    downloadAvailable: packEligibility.eligibleForPublishing && packArtifact.downloadAvailable,
-  };
+  // 6. Build Pack catalog entries dynamically from canonical pack.json manifests
+  const packEntries: CatalogPackEntry[] = loadedPacks.map((bundle) => {
+    const pack = bundle.pack;
+    const bundleAudits = bundle.books
+      .map((b) => bookAuditById.get(b.manifest.id))
+      .filter((a): a is NonNullable<typeof a> => Boolean(a));
+    const packEligibility = evaluatePackPublishingEligibility(bundle, bundleAudits);
 
-  const packEntry: CatalogPackEntry = {
-    schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
-    id: pack.id,
-    slug: pack.slug,
-    title: pack.title,
-    subtitle: pack.subtitle,
-    shortDescription: pack.description,
-    detailedDescription:
-      'A complete 8-week foundational engineering curriculum pack bundling Python 3.14 Programming, Linux Fundamentals on WSL2, Git & GitHub workflows, Computer Networking, and Computer Science into a coordinated portable archive.',
-    educationalPurpose:
-      'Prepare learners to build, debug, version-control, network, and ship real software independently rather than memorizing isolated syntax or CLI recipes.',
-    intendedAudience: pack.metadata.targetAudience,
-    subjectIds: packSubjectIds,
-    subjectTitles: packSubjectTitles,
-    difficulty: 'foundational',
-    bookIds: bookEntries.map((b) => b.id),
-    totalBooks: bookEntries.length,
-    totalChapters: bookEntries.reduce((s, b) => s + b.chapterCount, 0),
-    estimatedTotalHours:
-      Math.round(bookEntries.reduce((s, b) => s + b.estimatedHours, 0) * 10) / 10,
-    estimatedWeeks: pack.metadata.estimatedWeeks,
-    prerequisites: [
-      'Basic familiarity with variables, loops, and editing text files on Windows.',
-    ],
-    learningOutcomes: bookEntries.flatMap((b) =>
-      b.learningOutcomes.slice(0, 2).map((o) => `${b.shortTitle}: ${o.statement}`)
-    ),
-    learningSequence: pack.learningPath.map((wk) => ({
-      week: wk.week,
-      title: wk.title,
-      focus: wk.focus,
-      chapterCount: wk.lessonIds.length,
-    })),
-    practicalProjects: allPackProjects,
-    keywords: packKeywords,
-    version: pack.packageVersion,
-    compatibility: {
-      minAppVersion: pack.metadata.minAppVersion ?? '1.0.0',
-      packageSchemaVersion: pack.schemaVersion,
-      offlineSupported: true,
-    },
-    publicationStatus: packPublicationStatus,
-    curriculumLifecycleStatus: pack.lifecycleStatus,
-    technicalVerification: 'passed',
-    pedagogicalVerification: packEligibility.eligibleForPublishing
-      ? 'verified'
-      : 'pending_human_review',
-    packageArtifact: gatedPackArtifact,
-    lastUpdated,
-  };
+    const packBookEntries = pack.books
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .map((ref) => catalogBookById.get(ref.bookId))
+      .filter((b): b is CatalogBookEntry => Boolean(b));
 
-  // Step 5: Build Subjects metadata
-  const subjectEntries: CatalogSubjectEntry[] = SUBJECT_DEFS.map((s) => {
-    const subjBooks = bookEntries.filter((b) => b.subjectId === s.id);
+    const packDist = artifactByKey.get(`pack:${pack.id}`);
+    if (!packDist) {
+      throw new Error(`Missing built ZIP artifact for pack "${pack.id}"`);
+    }
+    const packArtifact = publishAndHashZip(packDist.distPath, packDist.fileName);
+
+    const packSubjectIds = Array.from(new Set(packBookEntries.map((b) => b.subjectId)));
+    const packSubjectTitles = Array.from(new Set(packBookEntries.map((b) => b.subjectTitle)));
+    const packProjects: CatalogProjectSummary[] =
+      (pack.projectRefs ?? []).length > 0
+        ? (pack.projectRefs ?? [])
+            .map((pref) => projectsById.get(pref.projectId))
+            .filter((p): p is ProjectManifest => Boolean(p))
+            .map((p) => ({
+              id: p.id,
+              title: p.title,
+              summary: p.description,
+              milestoneCount: p.milestones.length,
+            }))
+        : packBookEntries.flatMap((b) => b.projects);
+
+    const packKeywords = Array.from(
+      new Set([...pack.tags, ...packBookEntries.flatMap((b) => b.keywords)])
+    ).slice(0, 30);
+
+    const packPublicationStatus = packEligibility.eligibleForPublishing
+      ? 'published'
+      : pack.lifecycleStatus;
+    const gatedPackArtifact = {
+      ...packArtifact,
+      downloadAvailable: packEligibility.eligibleForPublishing && packArtifact.downloadAvailable,
+    };
+
+    return {
+      schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
+      id: pack.id,
+      slug: pack.slug,
+      title: pack.title,
+      subtitle: pack.subtitle,
+      shortDescription: pack.description,
+      detailedDescription: pack.description,
+      educationalPurpose:
+        pack.intendedRole
+          ? `Prepare learners for the ${pack.intendedRole} role by building, debugging, and shipping software independently.`
+          : 'Prepare learners to build, debug, and ship real software independently rather than memorizing isolated syntax.',
+      intendedAudience: pack.metadata.targetAudience,
+      subjectIds: packSubjectIds,
+      subjectTitles: packSubjectTitles,
+      difficulty: 'foundational',
+      bookIds: packBookEntries.map((b) => b.id),
+      totalBooks: packBookEntries.length,
+      totalChapters: packBookEntries.reduce((s, b) => s + b.chapterCount, 0),
+      estimatedTotalHours:
+        Math.round(packBookEntries.reduce((s, b) => s + b.estimatedHours, 0) * 10) / 10,
+      estimatedWeeks: pack.metadata.estimatedWeeks,
+      prerequisites: pack.prerequisites?.summary ?? [],
+      learningOutcomes: packBookEntries.flatMap((b) =>
+        b.learningOutcomes.slice(0, 2).map((o) => `${b.shortTitle}: ${o.statement}`)
+      ),
+      learningSequence: pack.learningPath.map((wk) => ({
+        week: wk.week,
+        title: wk.title,
+        focus: wk.focus,
+        chapterCount: wk.lessonIds.length,
+      })),
+      practicalProjects: packProjects,
+      keywords: packKeywords,
+      version: pack.packageVersion,
+      compatibility: {
+        minAppVersion: pack.metadata.minAppVersion ?? '1.0.0',
+        packageSchemaVersion: pack.schemaVersion,
+        offlineSupported: true,
+      },
+      publicationStatus: packPublicationStatus,
+      curriculumLifecycleStatus: pack.lifecycleStatus,
+      technicalVerification: 'passed',
+      pedagogicalVerification: packEligibility.eligibleForPublishing
+        ? 'verified'
+        : 'pending_human_review',
+      packageArtifact: gatedPackArtifact,
+      lastUpdated: pack.metadata.updatedAt || lastUpdated,
+    };
+  });
+
+  // 7. Build Subjects metadata dynamically
+  const subjectEntries: CatalogSubjectEntry[] = subjectConfigs.map((s) => {
+    const subjBooks = allCatalogBooks.filter((b) => b.subjectId === s.id);
     const estHours =
       Math.round(subjBooks.reduce((sum, b) => sum + b.estimatedHours, 0) * 10) / 10;
+    const subjPackIds = Array.from(new Set(subjBooks.flatMap((b) => b.includedInPackIds)));
     return {
       id: s.id,
       slug: s.slug,
@@ -303,7 +467,7 @@ function main() {
       description: s.description,
       order: s.order,
       bookIds: subjBooks.map((b) => b.id),
-      packIds: subjBooks.length > 0 ? [packEntry.id] : [],
+      packIds: subjPackIds,
       estimatedHours: estHours,
     };
   });
@@ -314,18 +478,25 @@ function main() {
     generatedAt: lastUpdated,
     downloadBaseUrl: '/downloads',
     subjects: subjectEntries,
-    packs: [packEntry],
-    books: bookEntries,
+    packs: packEntries,
+    books: allCatalogBooks,
   };
 
-  // Step 6: Validate generated catalog & distributed files on disk
+  // 8. Validate generated catalog & distributed files on disk
   const val = validateCatalogManifest(catalogManifest);
   if (!val.ok) {
     console.error('Generated catalog failed validation:', val.issues);
     process.exit(1);
   }
 
-  for (const entry of [packEntry, ...bookEntries]) {
+  for (const entry of [...packEntries, ...allCatalogBooks]) {
+    if ('publicationStatus' in entry && entry.publicationStatus === 'proposed') {
+      if (entry.packageArtifact.downloadAvailable || entry.packageArtifact.sizeBytes !== 0) {
+        console.error(`Proposed book ${entry.id} must not have a downloadable artifact.`);
+        process.exit(1);
+      }
+      continue;
+    }
     const check = inspectDistributedArtifact(PUBLIC_DIR, entry.packageArtifact);
     if (check.status !== 'AVAILABLE') {
       console.error(`Distributed artifact check failed for ${entry.id}:`, check);
@@ -333,10 +504,12 @@ function main() {
     }
   }
 
-  // Step 7: Write structured files under content/catalog/
+  // 9. Write structured files under content/catalog/
   writeJson(path.join(CATALOG_DIR, 'catalog.json'), catalogManifest);
-  writeJson(path.join(CATALOG_DIR, `packs/${packEntry.id}.json`), packEntry);
-  for (const b of bookEntries) {
+  for (const pe of packEntries) {
+    writeJson(path.join(CATALOG_DIR, `packs/${pe.id}.json`), pe);
+  }
+  for (const b of allCatalogBooks) {
     writeJson(path.join(CATALOG_DIR, `books/${b.id}.json`), b);
   }
   for (const s of subjectEntries) {
@@ -352,7 +525,7 @@ export const PUBLIC_CATALOG_RAW = catalogManifest;
   fs.writeFileSync(path.join(CATALOG_DIR, 'generated/catalogBundle.ts'), bundleTs, 'utf8');
 
   console.log(
-    `Published catalog with ${packEntry.totalBooks} books (${bookEntries.length} standalone ZIPs + 1 pack ZIP) verified with SHA-256 checksums in public/downloads/.`
+    `Published catalog with ${packEntries.length} pack(s), ${allCatalogBooks.length} books (${bookEntries.length} standalone ZIPs + ${packEntries.length} pack ZIP(s)) verified with SHA-256 checksums in public/downloads/.`
   );
 }
 

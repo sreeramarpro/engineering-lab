@@ -10,44 +10,63 @@ import {
 } from '@/lib/assessment/evaluator';
 import type { ExerciseAttemptRecord, PracticeExercise } from '@/types/curriculum';
 
-function parseSavedShortAnswer(record?: ExerciseAttemptRecord): {
+function parseSavedShortAnswer(
+  record?: ExerciseAttemptRecord,
+  draftContent?: string
+): {
   text: string;
   checks: string[];
 } {
-  if (!record?.lastAnswer) return { text: '', checks: [] };
+  const raw = draftContent !== undefined ? draftContent : record?.lastAnswer;
+  if (raw === undefined) return { text: '', checks: [] };
   try {
-    const parsed = JSON.parse(record.lastAnswer) as {
+    const parsed = JSON.parse(raw) as {
       response?: string;
       notes?: string;
       checkedRubricIds?: string[];
       checkedCriteriaIds?: string[];
     };
     return {
-      text: parsed.response ?? parsed.notes ?? record.lastAnswer,
+      text: parsed.response ?? parsed.notes ?? raw,
       checks: parsed.checkedRubricIds ?? parsed.checkedCriteriaIds ?? [],
     };
   } catch {
-    return { text: record.lastAnswer, checks: [] };
+    return { text: raw, checks: [] };
   }
 }
 
 export function ShortAnswerRubricRenderer({
   exercise,
   record,
+  draftContent,
   disabled,
+  onDraftChange,
   onSubmitOutcome,
 }: {
   exercise: PracticeExercise;
   record?: ExerciseAttemptRecord;
+  draftContent?: string;
   disabled?: boolean;
+  onDraftChange?: (draft: string) => void;
   onSubmitOutcome: (outcome: EvaluationOutcome) => void;
 }) {
   const canonical = normalizeAssessmentType(exercise.kind);
   const gradingMode = getEffectiveGradingMode(exercise);
-  const initial = parseSavedShortAnswer(record);
+  const initial = parseSavedShortAnswer(record, draftContent);
 
-  const [text, setText] = useState(initial.text);
-  const [checkedIds, setCheckedIds] = useState<string[]>(initial.checks);
+  const [localText, setLocalText] = useState(initial.text);
+  const [localCheckedIds, setLocalCheckedIds] = useState<string[]>(initial.checks);
+
+  const resolved =
+    draftContent !== undefined ? parseSavedShortAnswer(record, draftContent) : null;
+  const text = resolved ? resolved.text : localText;
+  const checkedIds = resolved ? resolved.checks : localCheckedIds;
+
+  const emitDraft = (nextText: string, nextChecks: string[]) => {
+    onDraftChange?.(
+      JSON.stringify({ response: nextText, checkedRubricIds: nextChecks })
+    );
+  };
 
   const criteriaList =
     canonical === 'practical-challenge'
@@ -60,9 +79,11 @@ export function ShortAnswerRubricRenderer({
 
   const toggleCheck = (id: string) => {
     if (disabled) return;
-    setCheckedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    const next = checkedIds.includes(id)
+      ? checkedIds.filter((x) => x !== id)
+      : [...checkedIds, id];
+    setLocalCheckedIds(next);
+    emitDraft(text, next);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -107,7 +128,11 @@ export function ShortAnswerRubricRenderer({
           rows={4}
           disabled={disabled}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setLocalText(next);
+            emitDraft(next, checkedIds);
+          }}
           placeholder="Explain clearly from first principles or record observed behavior…"
           className="w-full rounded-md border p-3 text-sm leading-relaxed focus:outline-none focus:ring-1"
           style={{

@@ -10,7 +10,7 @@
   "subjectTitle": "Programming",
   "difficulty": "foundational",
   "estimatedHours": 49,
-  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence on Windows/WSL2 and Python 3.14.",
+  "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
   "prerequisites": [],
   "learningOutcomes": [
     {
@@ -651,9 +651,9 @@
   "glossaryTermsCount": 144,
   "projects": [
     {
-      "id": "python-capstone",
-      "title": "Personal Data Collector Capstone Project",
-      "summary": "8-milestone end-to-end Python application: inspect HTTP REST API, clean & validate JSON, export CSV/JSON, handle failures & logs, test with pytest, and ship on GitHub.",
+      "id": "personal-data-collector",
+      "title": "Personal Data Collector",
+      "summary": "Build an end-to-end HTTP data collector CLI in Python with explicit timeouts, schema validation, structured logging, atomic persistence, and unit tests.",
       "milestoneCount": 8
     }
   ],
@@ -689,19 +689,19 @@
     "packageSchemaVersion": "1.0.0",
     "offlineSupported": true
   },
-  "publicationStatus": "draft",
-  "curriculumLifecycleStatus": "draft",
+  "publicationStatus": "published",
+  "curriculumLifecycleStatus": "published",
   "technicalVerification": "passed",
-  "pedagogicalVerification": "pending_human_review",
+  "pedagogicalVerification": "verified",
   "includedInPackIds": [
     "programming-foundations"
   ],
   "packageArtifact": {
     "fileName": "python-programming-1.0.0.zip",
     "downloadPath": "/downloads/python-programming-1.0.0.zip",
-    "sizeBytes": 322775,
-    "sha256": "f5cdf7e37f795333caddfb8a776c814e3a98d06bfa13161d9ee6660c850d5def",
-    "downloadAvailable": false
+    "sizeBytes": 322809,
+    "sha256": "75228c8667a2948c01f462084a6dc00a17331d6da611440fd29fb43321e0f274",
+    "downloadAvailable": true
   },
-  "lastUpdated": "2026-12-09T10:55:00.000Z"
+  "lastUpdated": "2026-12-16T18:45:00Z"
 }

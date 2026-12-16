@@ -29,8 +29,12 @@ import { RichContentRenderer } from '@/components/content/RichContentRenderer';
 import { getBlocksForSection } from '@/lib/content/legacyAdapter';
 import { isAttemptCurrentForVersion } from '@/lib/assessment/evaluator';
 import { useLearningTimeSession } from '@/lib/learning-time/useLearningTimeSession';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
+import { buildExerciseTargetKey, buildExperimentDraftId } from '@/lib/workspace/workspaceStore';
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
+  const workspace = useOptionalWorkspace();
+  const expDraft = workspace?.getDraft(buildExperimentDraftId(lesson.id));
   const {
     state,
     hydrated,
@@ -922,9 +926,16 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             title={lesson.experiment.title}
             instructions={lesson.experiment.instructions}
             starterCode={lesson.experiment.starterCode}
-            value={record?.experimentDraftCode ?? lesson.experiment.starterCode}
+            value={expDraft !== undefined ? expDraft.content : (record?.experimentDraftCode ?? lesson.experiment.starterCode)}
+            executionTargetKey={buildExerciseTargetKey(lesson.id, 'experiment')}
             onChange={(code) => {
               signalActivity('coding');
+              workspace?.saveDraft({
+                draftId: buildExperimentDraftId(lesson.id),
+                scope: 'experiment',
+                content: code,
+                lessonId: lesson.id,
+              });
               saveExperimentDraft(lesson.id, code);
             }}
             runtime={lesson.experiment.runtime}
@@ -978,6 +989,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               <ExerciseCard
                 key={ex.id}
                 exercise={ex}
+                lessonId={lesson.id}
+                draftScope="exercise"
                 record={record?.practiceResults[ex.id]}
                 onDraftChange={(exId, code) => {
                   signalActivity('coding');
@@ -1086,6 +1099,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
               <ExerciseCard
                 key={q.id}
                 exercise={q}
+                lessonId={lesson.id}
+                draftScope="assessment"
                 badgeLabel="Assessment Check"
                 record={record?.assessmentResults[q.id]}
                 onDraftChange={(qId, code) => {
@@ -1101,6 +1116,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
             <ExerciseCard
               exercise={lesson.assessment.masteryChallenge}
+              lessonId={lesson.id}
+              draftScope="mastery"
               badgeLabel="Mastery Implementation Challenge"
               record={record?.assessmentResults[lesson.assessment.masteryChallenge.id]}
               onDraftChange={(mId, code) => {

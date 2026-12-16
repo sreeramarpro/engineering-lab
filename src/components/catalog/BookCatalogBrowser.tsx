@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Clock, Download, Layers, Search } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, Download, Layers, Package, Search } from 'lucide-react';
 import { defaultPublicCatalog, formatBytes } from '@/lib/catalog';
 import type { CatalogSortOption, DurationBucket } from '@/lib/catalog/catalogService';
 
@@ -25,6 +25,19 @@ export function BookCatalogBrowser() {
       }),
     [search, subjectId, difficulty, duration, sort]
   );
+
+  const upcomingBooks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = defaultPublicCatalog.getUpcomingBooks();
+    if (!q) return list;
+    return list.filter(
+      (b) =>
+        b.title.toLowerCase().includes(q) ||
+        b.shortDescription.toLowerCase().includes(q) ||
+        b.subjectTitle.toLowerCase().includes(q) ||
+        b.keywords.some((k) => k.toLowerCase().includes(q))
+    );
+  }, [search]);
 
   return (
     <div className="space-y-6">
@@ -177,6 +190,25 @@ export function BookCatalogBrowser() {
                   {book.shortDescription}
                 </p>
 
+                {book.includedInPackIds.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {book.includedInPackIds.map((pid) => {
+                      const parentPack = defaultPublicCatalog.getDiscoverablePackById(pid);
+                      return (
+                        <Link
+                          key={pid}
+                          href={`/catalog/packs/${pid}`}
+                          className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] transition-colors hover:bg-[var(--bg-elevated)]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                        >
+                          <Package className="h-3 w-3" aria-hidden="true" />
+                          <span>{parentPack?.title ?? pid}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-4 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
                   <span className="inline-flex items-center gap-1">
                     <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -211,6 +243,64 @@ export function BookCatalogBrowser() {
             </article>
           ))}
         </div>
+      )}
+
+      {upcomingBooks.length > 0 && (
+        <section aria-labelledby="upcoming-roadmap-heading" className="space-y-3 border-t pt-6" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="space-y-1">
+            <h2 id="upcoming-roadmap-heading" className="text-lg font-semibold tracking-tight">
+              Upcoming Books
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Planned subjects on the Engineering Lab roadmap. Downloads and installations are not available yet.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {upcomingBooks.map((book) => (
+              <article
+                key={book.id}
+                className="flex flex-col justify-between space-y-3 rounded-lg border p-4"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                }}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="uppercase" style={{ color: 'var(--text-secondary)' }}>
+                      {book.subjectTitle}
+                    </span>
+                    <span
+                      className="rounded border px-1.5 py-0.5 uppercase"
+                      style={{
+                        borderColor: 'var(--border-strong)',
+                        backgroundColor: 'var(--bg-elevated)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      Upcoming
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-semibold">
+                    <Link href={`/catalog/books/${book.id}`} className="underline-offset-4 hover:underline">
+                      {book.title}
+                    </Link>
+                  </h3>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {book.shortDescription}
+                  </p>
+                </div>
+                <Link
+                  href={`/catalog/books/${book.id}`}
+                  className="font-mono text-xs underline-offset-4 hover:underline"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  Planned details →
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

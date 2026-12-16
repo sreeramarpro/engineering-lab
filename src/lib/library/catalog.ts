@@ -1,6 +1,14 @@
-import { BUILTIN_PACK_BUNDLES_RAW } from '../../../content/generated/bundle';
+import {
+  BUILTIN_PACK_BUNDLES_RAW,
+  BUILTIN_STANDALONE_BOOKS_RAW,
+} from '../../../content/generated/bundle';
 import { BUILTIN_BOOK_ASSETS_RAW } from '../../../content/generated/assets';
-import { LoadedBookPackage, LoadedPackBundle, validatePackBundle } from '@/lib/packages/validator';
+import {
+  LoadedBookPackage,
+  LoadedPackBundle,
+  validateBookPackage,
+  validatePackBundle,
+} from '@/lib/packages/validator';
 import type { ExtractedAssetFile } from '@/lib/packages/zipPackageLoader';
 import type { CatalogBookEntry, LibrarySourceKind } from '@/types/library';
 import type { PackManifest } from '@/types/package';
@@ -72,6 +80,22 @@ function validateBuiltinCatalog(): {
         });
         orderedBookIds.push(bookPkg.manifest.id);
       }
+    }
+  }
+
+  for (const rawBook of BUILTIN_STANDALONE_BOOKS_RAW) {
+    const bookRes = validateBookPackage(rawBook);
+    if (!bookRes.ok) {
+      throw new Error(
+        `Built-in standalone book validation failed: ${bookRes.issues
+          .map((i) => `[${i.code}] ${i.scope}: ${i.message}`)
+          .join('; ')}`
+      );
+    }
+    const bookId = bookRes.book.manifest.id;
+    if (!booksById.has(bookId)) {
+      booksById.set(bookId, { pkg: bookRes.book, packIds: [] });
+      orderedBookIds.push(bookId);
     }
   }
 

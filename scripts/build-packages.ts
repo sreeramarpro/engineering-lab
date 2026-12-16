@@ -2,14 +2,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { zipSync, Zippable } from 'fflate';
 import { buildBundledAssetsFile } from './build-bundled-assets';
-import { loadBookFromDirectory, loadPackFromDirectory } from '../src/lib/packages/fsLoader';
+import { validateDependencyGraph } from '../src/lib/packages/dependencyGraph';
+import {
+  loadBookFromDirectory,
+  loadCompetenciesFromFile,
+  loadPackFromDirectory,
+  loadProjectFromFile,
+} from '../src/lib/packages/fsLoader';
 import { extractAndValidateCurriculumZip } from '../src/lib/packages/zipPackageLoader';
-import type { PackManifest } from '../src/types/package';
+import type {
+  BookManifest,
+  CompetencyDefinition,
+  PackManifest,
+  ProjectManifest,
+} from '../src/types/package';
 
 const ROOT = path.resolve(__dirname, '..');
-const PACK_DIR = path.join(ROOT, 'content/packs/programming-foundations');
+const PACKS_DIR = path.join(ROOT, 'content/packs');
 const BOOKS_DIR = path.join(ROOT, 'content/books');
+const PROJECTS_DIR = path.join(ROOT, 'content/projects');
+const COMPETENCIES_FILE = path.join(ROOT, 'content/competencies/competencies.json');
 const OUT_DIR = path.join(ROOT, 'dist/packages');
+const GENERATED_PROJECTS_FILE = path.join(ROOT, 'content/generated/projects.ts');
 
 export interface GeneratedArchiveArtifact {
   kind: 'pack' | 'book';
@@ -43,81 +57,155 @@ function writeAndVerifyZip(fileName: string, zipEntries: Zippable): { dest: stri
   return { dest, sizeBytes: bytes.byteLength };
 }
 
+export function loadCanonicalProjectsAndCompetencies(): {
+  projects: ProjectManifest[];
+  competencies: CompetencyDefinition[];
+} {
+  let competencies: CompetencyDefinition[] = [];
+  if (fs.existsSync(COMPETENCIES_FILE)) {
+    const compRes = loadCompetenciesFromFile(COMPETENCIES_FILE);
+    if (!compRes.ok) {
+      throw new Error(`Competencies registry failed validation: ${JSON.stringify(compRes.issues)}`);
+    }
+    competencies = compRes.registry.competencies;
+  }
+
+  const projects: ProjectManifest[] = [];
+  if (fs.existsSync(PROJECTS_DIR)) {
+    for (const file of fs.readdirSync(PROJECTS_DIR).sort()) {
+      if (!file.endsWith('.json')) continue;
+      const projRes = loadProjectFromFile(path.join(PROJECTS_DIR, file));
+      if (!projRes.ok) {
+        throw new Error(`Project "${file}" failed validation: ${JSON.stringify(projRes.issues)}`);
+      }
+      projects.push(projRes.project);
+    }
+  }
+
+  return { projects, competencies };
+}
+
 export function buildAllDistributionPackages(verbose = true): GeneratedArchiveArtifact[] {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-
-  const packRes = loadPackFromDirectory(PACK_DIR);
-  if (!packRes.ok) {
-    throw new Error(`Canonical pack failed validation: ${JSON.stringify(packRes.issues)}`);
-  }
-
   const encoder = new TextEncoder();
-  const canonicalPack = packRes.bundle.pack;
   const artifacts: GeneratedArchiveArtifact[] = [];
 
-  // 1. Build 5 Standalone Book ZIPs from canonical content/books/<dir>
-  const standaloneFiles: { dirName: string; bookId: string; outFile: string }[] = [];
-  for (const ref of canonicalPack.books) {
-    const bookDirAbs = path.resolve(PACK_DIR, ref.path);
-    const dirName = path.basename(bookDirAbs);
-    const bookRes = loadBookFromDirectory(bookDirAbs);
-    if (!bookRes.ok) {
-      throw new Error(`Canonical book "${dirName}" failed validation: ${JSON.stringify(bookRes.issues)}`);
-    }
+  // 1. Discover and validate all canonical materialized books under content/books/
+  const loadedBooksById = new Map<
+    string,
+    { dirAbs: string; dirName: string; manifest: BookManifest }
+  >();
+  if (fs.existsSync(BOOKS_DIR)) {
+    for (const entry of fs.readdirSync(BOOKS_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const bookDirAbs = path.join(BOOKS_DIR, entry.name);
+      if (!fs.existsSync(path.join(bookDirAbs, 'book.json'))) continue;
+      const bookRes = loadBookFromDirectory(bookDirAbs);
+      if (!bookRes.ok) {
+        throw new Error(`Canonical book "${entry.name}" failed validation: ${JSON.stringify(bookRes.issues)}`);
+      }
+      const bm = bookRes.book.manifest;
+      loadedBooksById.set(bm.id, { dirAbs: bookDirAbs, dirName: entry.name, manifest: bm });
 
-    const entries: Zippable = {};
-    collectDirectoryZipEntries(bookDirAbs, '', entries);
-    const fileName = `${bookRes.book.manifest.slug}-${bookRes.book.manifest.contentVersion}.zip`;
-    const { dest, sizeBytes } = writeAndVerifyZip(fileName, entries);
-    standaloneFiles.push({ dirName, bookId: bookRes.book.manifest.id, outFile: fileName });
-    artifacts.push({
-      kind: 'book',
-      id: bookRes.book.manifest.id,
-      fileName,
-      distPath: dest,
-      sizeBytes,
-    });
-    if (verbose) {
-      console.log(`Built standalone book archive: dist/packages/${fileName} (${(sizeBytes / 1024).toFixed(1)} KB)`);
+      const entries: Zippable = {};
+      collectDirectoryZipEntries(bookDirAbs, '', entries);
+      const fileName = `${bm.slug}-${bm.contentVersion}.zip`;
+      const { dest, sizeBytes } = writeAndVerifyZip(fileName, entries);
+      artifacts.push({
+        kind: 'book',
+        id: bm.id,
+        fileName,
+        distPath: dest,
+        sizeBytes,
+      });
+      if (verbose) {
+        console.log(`Built standalone book archive: dist/packages/${fileName} (${(sizeBytes / 1024).toFixed(1)} KB)`);
+      }
     }
   }
 
-  // 2. Build Self-Contained Programming Foundations Pack ZIP (pack.json + books/<dirName>/...)
-  const packEntries: Zippable = {};
-  const portablePackManifest: PackManifest = {
-    ...canonicalPack,
-    books: canonicalPack.books.map((ref) => {
-      const dirName = path.basename(path.resolve(PACK_DIR, ref.path));
-      return {
-        ...ref,
-        path: `books/${dirName}`,
+  // 2. Discover and validate all canonical packs under content/packs/
+  const loadedPacks: PackManifest[] = [];
+  if (fs.existsSync(PACKS_DIR)) {
+    for (const entry of fs.readdirSync(PACKS_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const packDirAbs = path.join(PACKS_DIR, entry.name);
+      if (!fs.existsSync(path.join(packDirAbs, 'pack.json'))) continue;
+
+      const packRes = loadPackFromDirectory(packDirAbs);
+      if (!packRes.ok) {
+        throw new Error(`Canonical pack "${entry.name}" failed validation: ${JSON.stringify(packRes.issues)}`);
+      }
+
+      const canonicalPack = packRes.bundle.pack;
+      loadedPacks.push(canonicalPack);
+
+      const packEntries: Zippable = {};
+      const materializedRefs = canonicalPack.books.filter((ref) => loadedBooksById.has(ref.bookId));
+
+      const portablePackManifest: PackManifest = {
+        ...canonicalPack,
+        books: canonicalPack.books.map((ref) => {
+          const bookInfo = loadedBooksById.get(ref.bookId);
+          const dirName = bookInfo
+            ? bookInfo.dirName
+            : path.basename(path.resolve(packDirAbs, ref.path));
+          return {
+            ...ref,
+            path: `books/${dirName}`,
+          };
+        }),
+        ...(canonicalPack.capstoneProjectPath
+          ? {
+              capstoneProjectPath:
+                'books/python-fundamentals/projects/capstone-personal-data-collector.json',
+            }
+          : {}),
       };
-    }),
-    ...(canonicalPack.capstoneProjectPath
-      ? {
-          capstoneProjectPath:
-            'books/python-fundamentals/projects/capstone-personal-data-collector.json',
-        }
-      : {}),
-  };
 
-  packEntries['pack.json'] = encoder.encode(`${JSON.stringify(portablePackManifest, null, 2)}\n`);
-  for (const item of standaloneFiles) {
-    collectDirectoryZipEntries(path.join(BOOKS_DIR, item.dirName), `books/${item.dirName}`, packEntries);
+      packEntries['pack.json'] = encoder.encode(`${JSON.stringify(portablePackManifest, null, 2)}\n`);
+      for (const ref of materializedRefs) {
+        const bookInfo = loadedBooksById.get(ref.bookId)!;
+        collectDirectoryZipEntries(bookInfo.dirAbs, `books/${bookInfo.dirName}`, packEntries);
+      }
+
+      const packFileName = `${canonicalPack.slug}-${canonicalPack.packageVersion}.zip`;
+      const { dest: packDest, sizeBytes: packSize } = writeAndVerifyZip(packFileName, packEntries);
+      artifacts.push({
+        kind: 'pack',
+        id: canonicalPack.id,
+        fileName: packFileName,
+        distPath: packDest,
+        sizeBytes: packSize,
+      });
+      if (verbose) {
+        console.log(`Built pack archive: dist/packages/${packFileName} (${(packSize / 1024).toFixed(1)} KB)`);
+      }
+    }
   }
 
-  const packFileName = `${canonicalPack.slug}-${canonicalPack.packageVersion}.zip`;
-  const { dest: packDest, sizeBytes: packSize } = writeAndVerifyZip(packFileName, packEntries);
-  artifacts.push({
-    kind: 'pack',
-    id: canonicalPack.id,
-    fileName: packFileName,
-    distPath: packDest,
-    sizeBytes: packSize,
+  // 3. Validate competencies, independent projects, and full dependency graph
+  const { projects, competencies } = loadCanonicalProjectsAndCompetencies();
+  const depRes = validateDependencyGraph({
+    packs: loadedPacks,
+    books: Array.from(loadedBooksById.values()).map((b) => b.manifest),
+    competencies,
+    projects,
   });
-  if (verbose) {
-    console.log(`Built pack archive: dist/packages/${packFileName} (${(packSize / 1024).toFixed(1)} KB)`);
+  if (!depRes.ok) {
+    throw new Error(`Dependency graph validation failed: ${JSON.stringify(depRes.issues)}`);
   }
+
+  // 4. Emit generated projects & competencies module for client components
+  fs.mkdirSync(path.dirname(GENERATED_PROJECTS_FILE), { recursive: true });
+  const projectsTs = `// Auto-generated by scripts/build-packages.ts — do not hand-edit.
+import type { CompetencyDefinition, ProjectManifest } from '../../src/types/package';
+
+export const BUILTIN_PROJECTS_RAW: ProjectManifest[] = ${JSON.stringify(projects, null, 2)};
+
+export const BUILTIN_COMPETENCIES_RAW: CompetencyDefinition[] = ${JSON.stringify(competencies, null, 2)};
+`;
+  fs.writeFileSync(GENERATED_PROJECTS_FILE, projectsTs, 'utf8');
 
   buildBundledAssetsFile();
   return artifacts;

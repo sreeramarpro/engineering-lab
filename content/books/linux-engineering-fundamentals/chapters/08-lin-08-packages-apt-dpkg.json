@@ -1,0 +1,588 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-08-packages-apt-dpkg",
+  "slug": "package-management-apt-dpkg",
+  "bookId": "linux",
+  "moduleId": "lin-m3-automation-admin",
+  "moduleTitle": "Automation, Packages & Service Management",
+  "order": 8,
+  "week": 4,
+  "title": "Software Installation and Package Management on Ubuntu/Debian",
+  "shortDescription": "Manage Ubuntu packages safely by understanding dpkg vs. apt-get vs. apt, package states and maintainer scripts, index updates vs. upgrades, DEB822 ubuntu.sources alongside .list support, and Signed-By trust boundaries.",
+  "estimatedMinutes": 145,
+  "prerequisites": [
+    "lin-03-filesystem-inodes-mounts",
+    "lin-05-permissions-ownership-security"
+  ],
+  "prerequisiteConcepts": [
+    "FHS directory layout (/etc, /usr, /var)",
+    "Root privileges and sudo"
+  ],
+  "relatedChapters": [
+    "lin-03-filesystem-inodes-mounts",
+    "lin-05-permissions-ownership-security",
+    "lin-09-systemd-services-logs"
+  ],
+  "keywords": [
+    "apt",
+    "apt-get",
+    "dpkg",
+    "DEB822",
+    "ubuntu.sources",
+    "sources.list",
+    "Signed-By",
+    "apt-key",
+    "keyrings",
+    "dependencies",
+    "Snap"
+  ],
+  "commands": [
+    "apt-get update",
+    "apt-cache policy",
+    "dpkg -L",
+    "dpkg -S",
+    "dpkg-query -W"
+  ],
+  "objectives": [
+    "Distinguish dpkg(1) (local .deb state and maintainer scripts) from apt-get(8) (script-stable resolver) and apt(8) (interactive CLI), and separate index updates from upgrades.",
+    "Read DEB822 .sources stanzas (/etc/apt/sources.list.d/ubuntu.sources), recognize that legacy .list files remain supported, and explain why Signed-By isolates repository trust vs. deprecated apt-key.",
+    "Distinguish system packages (apt/dpkg) from language-specific dependencies (pip/venv, npm) and compare .deb vs. Snap conceptually."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin08-obj-1",
+      "statement": "Distinguish dpkg(1) (local .deb state) from apt-get(8) (script-stable resolver) and apt(8) (interactive CLI), and separate apt-get update from upgrade.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin08-p1",
+        "lin08-p4",
+        "lin08-q1",
+        "lin08-q4"
+      ]
+    },
+    {
+      "id": "lin08-obj-2",
+      "statement": "Read DEB822 .sources stanzas (/etc/apt/sources.list.d/ubuntu.sources), recognize legacy .list support, and explain Signed-By repository trust boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin08-p2",
+        "lin08-p5",
+        "lin08-q2",
+        "lin08-q5",
+        "lin08-mastery"
+      ]
+    },
+    {
+      "id": "lin08-obj-3",
+      "statement": "Distinguish system packages (apt/dpkg) from language-specific dependencies (pip/venv, npm) and compare .deb vs. Snap conceptually.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "lin08-p3",
+        "lin08-q3"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-08-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-08-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-08-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-08-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Ubuntu and Debian manage `.deb` software in two layers. At the bottom, **`dpkg(1)`** unpacks local `.deb` archives into FHS directories, runs package **maintainer scripts** (`preinst`, `postinst`, `prerm`, `postrm`), tracks file ownership (`dpkg -S`, `dpkg -L`), and records lifecycle states (`installed`, `half-configured`, `config-files`) in `/var/lib/dpkg/status`—without fetching remote dependencies. Above `dpkg`, **APT** reads repository metadata, solves dependency graphs, verifies cryptographic signatures, and downloads `.deb` files.",
+      "Within APT, **`apt(8)`** is an interactive end-user tool whose formatting can change across releases (`man 8 apt` `SCRIPT USAGE` warns against using `apt` in scripts). Automation and Dockerfiles should use **`apt-get(8)`** and **`apt-cache(8)`**. Separate index refreshes from package mutations: `sudo apt-get update` downloads fresh repository indexes only—it does **not** upgrade any installed software; `sudo apt-get upgrade` or `install` modifies installed packages. Likewise, `remove` deletes binaries while retaining `/etc` configuration files (`config-files` state), whereas `purge` removes configs too.",
+      "Ubuntu 24.04 LTS defaults to the multi-line **DEB822** format in `/etc/apt/sources.list.d/ubuntu.sources` (leaving `/etc/apt/sources.list` as a pointer comment), while legacy one-line `.list` files remain supported by `sources.list(5)`. Every stanza in `ubuntu.sources` specifies `Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg`. Scoping keys per repository replaces deprecated global `apt-key`, where any trusted key could sign packages for *any* repository.",
+      "Know the boundary between OS packages and project dependencies: system packages (`apt-get`, requiring `sudo`) install OS libraries and CLI tools globally into `/usr` and `/etc`; language dependencies (`pip` inside `python3 -m venv`, `npm` per project) should stay isolated per project rather than mutating global OS packages. Ubuntu also ships confined **Snap** bundles managed by `snapd` (which requires `systemd`, covered in Chapter 9) alongside `.deb` packages."
+    ],
+    "whyItExists": "Cryptographically verified, dependency-resolved package management prevents broken shared libraries, untrusted third-party binaries, and conflicting system-vs-project dependencies.",
+    "problemItSolves": "Prevents `apt` script breakage, stale-index 404 errors, global `apt-key` trust leaks, and system Python corruption from `sudo pip install`.",
+    "definitions": [
+      {
+        "term": "dpkg(1) vs. apt-get(8) vs. apt(8)",
+        "definition": "dpkg handles local .deb installation, removal, and state; apt-get is the script-stable dependency resolver; apt is the interactive end-user CLI."
+      },
+      {
+        "term": "update vs. upgrade / remove vs. purge",
+        "definition": "apt-get update refreshes local repository metadata only; upgrade installs newer versions; remove deletes package files while keeping /etc config; purge deletes config files too."
+      },
+      {
+        "term": "DEB822 (.sources) & Signed-By",
+        "definition": "Multi-line stanza repository format (/etc/apt/sources.list.d/ubuntu.sources) binding each repository to a specific keyring via Signed-By, isolating trust unlike deprecated apt-key."
+      },
+      {
+        "term": "Maintainer Scripts & Package States",
+        "definition": "preinst/postinst/prerm/postrm scripts run around dpkg unpacking; interrupted installs leave packages in half-configured state in /var/lib/dpkg/status."
+      }
+    ],
+    "realWorldExamples": [
+      "On Ubuntu 24.04.5 LTS (`apt 2.8.3`, `dpkg 1.22.6ubuntu6.6`), `/etc/apt/sources.list.d/ubuntu.sources` defines `noble`, `noble-updates`, `noble-backports`, and `noble-security` stanzas, each scoped with `Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg`.",
+      "Read-only inspection commands (`apt-cache policy bash`, `apt-cache depends curl`, `dpkg -S /usr/bin/bash`, `dpkg -L bash`) require no `sudo`, whereas `apt-get update`, `install`, `remove`, and `dpkg --configure -a` require `sudo`."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Ubuntu 24.04 DEB822 stanza (ubuntu.sources)",
+        "language": "text",
+        "code": "Types: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: noble-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg",
+        "caption": "Each DEB822 stanza explicitly declares its Types, URIs, Suites, Components, and scoped Signed-By keyring."
+      },
+      {
+        "title": "2. Inspecting package ownership, version policy, and dependencies (read-only)",
+        "language": "bash",
+        "code": "dpkg -S /usr/bin/bash\napt-cache policy bash\napt-cache depends bash | head -n 10",
+        "caption": "Trace which package owns a binary, which repo/version APT prefers, and what runtime dependencies it requires."
+      },
+      {
+        "title": "3. Non-destructive dependency simulation (dry-run without root)",
+        "language": "bash",
+        "code": "apt-get -s install jq | head -n 15",
+        "caption": "The -s (--simulate) flag previews APT's dependency plan without modifying the package database."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "dpkg-query -W -f='${Package} ${Version} (${Status})\\n' apt dpkg",
+        "summary": "Query installed package versions and dpkg status without root privileges.",
+        "parts": [
+          {
+            "token": "dpkg-query -W",
+            "meaning": "Show installed package metadata"
+          },
+          {
+            "token": "-f='...'",
+            "meaning": "Format output as Package, Version, and Status"
+          }
+        ],
+        "sampleOutput": "apt 2.8.3 (install ok installed)\ndpkg 1.22.6ubuntu6.6 (install ok installed)"
+      },
+      {
+        "command": "dpkg -S /usr/bin/curl && dpkg -L curl | head -n 6",
+        "summary": "Map a file path to its owning .deb package and list files installed by that package.",
+        "parts": [
+          {
+            "token": "dpkg -S",
+            "meaning": "Search which installed package owns a file path"
+          },
+          {
+            "token": "dpkg -L",
+            "meaning": "List all filesystem paths owned by a package"
+          }
+        ],
+        "sampleOutput": "curl: /usr/bin/curl\n/.\n/usr\n/usr/bin\n/usr/bin/curl"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`sudo apt update` upgrades installed packages.",
+        "reality": "`update` only refreshes the local package index metadata from repositories; `upgrade` (or `install`) actually installs new package versions."
+      },
+      {
+        "myth": "Legacy `.list` repository files no longer work in Ubuntu 24.04.",
+        "reality": "Ubuntu 24.04 defaults to DEB822 `.sources` (`ubuntu.sources`), while `sources.list(5)` continues to support one-line `.list` files."
+      },
+      {
+        "myth": "`apt-key add` only trusts the key for the one third-party repository you added.",
+        "reality": "`apt-key` added keys to a global keyring trusted for *every* configured repository, breaking repository trust isolation—which is why `Signed-By` replaced it."
+      },
+      {
+        "myth": "`sudo pip install` is the cleanest way to install Python libraries on Ubuntu 24.04.",
+        "reality": "System Python is managed by `apt`/`dpkg`; use `python3 -m venv` + `pip` so project dependencies stay isolated from OS libraries."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "APT verifies signed repository indexes using scoped `Signed-By` keyrings, solves dependencies, and delegates unpacking and maintainer scripts to `dpkg`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Index refresh and signature verification (`apt-get update`)",
+        "detail": "APT downloads `InRelease` metadata from each enabled stanza in `/etc/apt/sources.list.d/` and verifies its signature strictly against that stanza's `Signed-By` keyring."
+      },
+      {
+        "step": 2,
+        "title": "Dependency resolution (`apt-get install` / `upgrade`)",
+        "detail": "APT computes a consistent dependency graph, downloads `.deb` archives into `/var/cache/apt/archives/`, and invokes `dpkg`."
+      },
+      {
+        "step": 3,
+        "title": "Unpacking and maintainer scripts (`dpkg`)",
+        "detail": "`dpkg` extracts files into FHS directories, runs `preinst`/`postinst` scripts, and records package state in `/var/lib/dpkg/status`."
+      }
+    ],
+    "deepDiveNote": "When an installation is interrupted mid-way, `dpkg` may leave a package in `half-configured` or broken-dependency state; `sudo dpkg --configure -a` completes pending maintainer scripts and `sudo apt-get -f install` repairs broken dependencies."
+  },
+  "assets": [
+    {
+      "id": "asset-lin08-apt",
+      "type": "diagram",
+      "title": "APT Repository Trust, DEB822 Signed-By, and dpkg Package State",
+      "relativePath": "assets/diagrams/apt-dpkg-trust.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of Ubuntu 24.04 APT pipeline: DEB822 ubuntu.sources with scoped Signed-By keyrings -> apt-get update/install solver -> dpkg unpacking and /var/lib/dpkg/status.",
+      "caption": "Repository trust boundaries (Signed-By), APT resolution, and dpkg state."
+    }
+  ],
+  "visualization": {
+    "id": "lin08-apt-trust-sim",
+    "title": "DEB822 & Package Trust Validator",
+    "description": "Validates DEB822 .sources stanzas and flags global keyring trust violations.",
+    "whatYouAreSeeing": "Each repository stanza isolates trust via its own Signed-By keyring rather than a shared global keyring."
+  },
+  "experiment": {
+    "title": "Inspecting Ubuntu 24.04 DEB822 Sources, Package Ownership, and Dry-Run Resolution",
+    "instructions": "[browser] Run the Python DEB822 parser to inspect trust boundaries (NOT live APT). Then [local-wsl2] run the non-privileged, read-only inspection and `-s` dry-run commands in Ubuntu 24.04 WSL2 without modifying your package database.",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual DEB822 stanza parser (NOT live APT)\nstanza = '''Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble noble-updates\nComponents: main universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg'''\n\nparsed = dict(line.split(':', 1) for line in stanza.splitlines() if ':' in line)\nparsed = {k.strip(): v.strip() for k, v in parsed.items()}\nprint('Parsed stanza:', parsed)\nprint('Has scoped Signed-By?', 'Signed-By' in parsed and 'trusted.gpg' not in parsed['Signed-By'])\n",
+    "suggestedTweaks": [
+      "Add `Enabled: no` to the stanza and check how DEB822 disables a repo cleanly without commenting every line.",
+      "Remove `Signed-By` and observe the trust-isolation check fail."
+    ],
+    "whyItHappens": "DEB822 stanzas make repository fields explicit and bind cryptographic trust per-repository via `Signed-By`.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (read-only + -s dry-run, no sudo required)",
+      "filename": "inspect_apt_dpkg.sh",
+      "terminalCommands": [
+        "cat /etc/apt/sources.list",
+        "sed -n '/^Types:/,$p' /etc/apt/sources.list.d/ubuntu.sources",
+        "apt-cache policy bash; apt-cache depends bash | head -n 10",
+        "dpkg -S /usr/bin/bash; dpkg -L bash | head -n 10",
+        "apt-get -s install jq | head -n 15   # dry-run simulation only"
+      ],
+      "comparisonNote": "All localGuide commands above are read-only or dry-run (`-s`); modifying packages (`apt-get update`, `install`, `remove`) requires `sudo`."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin08-p1",
+      "kind": "mcq",
+      "title": "apt-get update vs. upgrade",
+      "prompt": "You run `sudo apt-get update` on Ubuntu 24.04. What changed on your system?",
+      "options": [
+        "All installed packages were upgraded to the latest versions",
+        "Only the local APT package index metadata was refreshed; no installed packages were upgraded",
+        "Unused config files were purged",
+        "Snap packages were restarted"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Distinguish metadata refresh from package installation."
+      ],
+      "explanation": "`apt-get update` updates local repository indexes; `apt-get upgrade` installs newer package versions.",
+      "objectiveIds": [
+        "lin08-obj-1"
+      ]
+    },
+    {
+      "id": "lin08-p2",
+      "kind": "debugging",
+      "title": "Why apt-key Was Deprecated",
+      "prompt": "A legacy blog post tells you to run `curl ... | sudo apt-key add -` for a third-party repo. Why should you use a dedicated keyring in `/etc/apt/keyrings/` with `Signed-By` instead?",
+      "options": [
+        "apt-key only works with Snap packages",
+        "apt-key trusts the key globally for ALL repositories, whereas Signed-By scopes trust strictly to that single repository stanza",
+        "Signed-By skips cryptographic signature checks",
+        "Ubuntu 24.04 forbids .list files"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about what happens if a third-party key in `/etc/apt/trusted.gpg` is compromised."
+      ],
+      "explanation": "Global keys in `apt-key` could sign packages for core Ubuntu repos too; `Signed-By` restricts each key to its own repository.",
+      "objectiveIds": [
+        "lin08-obj-2"
+      ]
+    },
+    {
+      "id": "lin08-p3",
+      "kind": "matching",
+      "title": "System Packages vs. Language Dependencies",
+      "prompt": "Match each package management tool to its proper scope on Ubuntu 24.04.",
+      "matchingPairs": [
+        {
+          "id": "m1",
+          "left": "apt-get install",
+          "right": "System tools and OS C libraries (requires sudo)"
+        },
+        {
+          "id": "m2",
+          "left": "dpkg -S /usr/bin/bash",
+          "right": "Query which installed .deb owns a file (no sudo)"
+        },
+        {
+          "id": "m3",
+          "left": "python3 -m venv + pip",
+          "right": "Isolated per-project Python dependencies"
+        }
+      ],
+      "hints": [
+        "Separate global OS packages, local dpkg queries, and per-project language virtual environments."
+      ],
+      "explanation": "Use `apt-get` (`sudo`) for OS packages, `dpkg` queries for inspection, and `venv`/`pip` for project-isolated Python dependencies.",
+      "objectiveIds": [
+        "lin08-obj-3"
+      ]
+    },
+    {
+      "id": "lin08-p4",
+      "kind": "debugging",
+      "title": "Recovering an Interrupted dpkg Install",
+      "prompt": "A power drop interrupted `apt-get upgrade`, and now every `apt-get install` fails with `dpkg was interrupted, you must manually run 'sudo dpkg --configure -a'`. What happened internally and what does that command do?",
+      "options": [
+        "APT deleted `/var/lib/dpkg/status`; `--configure -a` re-downloads all `.deb` files",
+        "A package was left in `half-configured` state before its `postinst` maintainer script finished; `--configure -a` finishes pending configuration",
+        "The repository's `Signed-By` key expired",
+        "`apt-get update` was skipped before `upgrade`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall `dpkg` package states and maintainer scripts."
+      ],
+      "explanation": "`sudo dpkg --configure -a` completes pending `postinst` maintainer scripts for packages left `half-configured`.",
+      "objectiveIds": [
+        "lin08-obj-1"
+      ]
+    },
+    {
+      "id": "lin08-p5",
+      "kind": "fill-code",
+      "title": "Scoped DEB822 Repository Keyring",
+      "prompt": "Complete the DEB822 `.sources` stanza to bind trust strictly to `/etc/apt/keyrings/vendor.gpg`.",
+      "codeTemplate": "Types: deb\nURIs: https://pkg.vendor.example/ubuntu\nSuites: noble\nComponents: main\n__BLANK_1__: /etc/apt/keyrings/vendor.gpg",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "DEB822 keyring field",
+          "acceptedAnswers": [
+            "Signed-By"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "Use the DEB822 field that scopes trust to a specific keyring file."
+      ],
+      "explanation": "`Signed-By` isolates cryptographic trust to that single repository stanza.",
+      "objectiveIds": [
+        "lin08-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "`sudo apt-get install <pkg>` fails with `404 Not Found` on `archive.ubuntu.com`.",
+      "cause": "Local APT index metadata is stale and points to superseded `.deb` versions.",
+      "fix": "Run `sudo apt-get update` first, then retry `sudo apt-get install <pkg>`."
+    },
+    {
+      "symptom": "`dpkg` or `apt-get` aborts with `dpkg was interrupted, you must manually run 'sudo dpkg --configure -a'`.",
+      "cause": "A previous install/upgrade was killed mid-configuration, leaving packages in `half-configured` state.",
+      "fix": "Run `sudo dpkg --configure -a`, followed by `sudo apt-get -f install` if dependencies remain broken."
+    },
+    {
+      "symptom": "`sudo dpkg -i ./app.deb` fails with `dependency problems - leaving unconfigured`.",
+      "cause": "`dpkg` only unpacks local `.deb` files and does not fetch missing dependencies from repositories.",
+      "fix": "Run `sudo apt-get -f install` (or install directly via `sudo apt-get install ./app.deb`) so APT resolves dependencies."
+    },
+    {
+      "symptom": "`apt-get update` fails with `NO_PUBKEY` or `The repository is not signed`.",
+      "cause": "The `Signed-By` keyring path is missing, unreadable (`0644` needed), or does not match the repository's signing key.",
+      "fix": "Verify the `.sources` `Signed-By` path and keyring permissions (`0644`) against the vendor's official key fingerprint."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Safe package management keeps container images reproducible (`apt-get`), isolates third-party signing trust (`Signed-By`), and avoids polluting the OS Python environment.",
+    "useCases": [
+      {
+        "role": "Platform / Build Engineer",
+        "scenario": "Writing reproducible Dockerfiles using `apt-get update && apt-get install -y --no-install-recommends` instead of unstable `apt` CLI output."
+      },
+      {
+        "role": "Security Engineer",
+        "scenario": "Auditing `/etc/apt/sources.list.d/*.sources` to ensure every third-party repo scopes its key via `Signed-By`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `audit_sources` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin08-q1",
+        "kind": "mcq",
+        "title": "apt vs. apt-get in Automation",
+        "prompt": "Why does `man 8 apt` recommend `apt-get` and `apt-cache` in shell scripts instead of `apt`?",
+        "options": [
+          "apt cannot install .deb packages",
+          "apt is an end-user interactive tool whose output/behavior is not guaranteed backward-compatible for scripts",
+          "apt-get bypasses dependency checks",
+          "apt requires WSL1"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall the `SCRIPT USAGE` section of `man 8 apt`."
+        ],
+        "explanation": "`apt(8)` explicitly states its CLI may change between versions for interactive usability, whereas `apt-get(8)` preserves script stability.",
+        "objectiveIds": [
+          "lin08-obj-1"
+        ]
+      },
+      {
+        "id": "lin08-q2",
+        "kind": "mcq",
+        "title": "DEB822 & Legacy .list Support",
+        "prompt": "Which statement about APT repository configuration on Ubuntu 24.04 is accurate?",
+        "options": [
+          "Legacy one-line .list files are completely unusable in Ubuntu 24.04",
+          "Ubuntu 24.04 defaults to DEB822 .sources (ubuntu.sources), while one-line .list files remain supported",
+          "ubuntu.sources disables cryptographic verification",
+          "All packages must be installed via apt-key"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check `sources.list(5)` DEB822-STYLE FORMAT."
+        ],
+        "explanation": "DEB822 `.sources` is the Ubuntu 24.04 default, and legacy `.list` files remain supported.",
+        "objectiveIds": [
+          "lin08-obj-2"
+        ]
+      },
+      {
+        "id": "lin08-q3",
+        "kind": "mcq",
+        "title": "Snap vs. .deb Packaging",
+        "prompt": "What is a key operational difference between `.deb`/APT packages and Snap packages on Ubuntu?",
+        "options": [
+          "Snap packages are unpacked by dpkg into /usr/bin",
+          "Snap packages use confined self-contained bundles managed by snapd (which requires systemd), whereas .deb packages install shared files via dpkg/APT",
+          "APT packages never have dependencies",
+          "Snap works without systemd on WSL2"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast `.deb`/APT shared-system packaging with `snapd` confinement."
+        ],
+        "explanation": "`.deb` packages integrate into FHS via `dpkg`/APT; Snaps are confined bundles managed by `snapd` (requiring `systemd`).",
+        "objectiveIds": [
+          "lin08-obj-3"
+        ]
+      },
+      {
+        "id": "lin08-q4",
+        "kind": "predict-output",
+        "title": "remove vs. purge Configuration Retention",
+        "prompt": "You install `nginx`, customize `/etc/nginx/nginx.conf`, and later run `sudo apt-get remove nginx` (NOT `purge`). What does `dpkg -l nginx` report afterward?",
+        "options": [
+          "Status `rc` (removed, config-files kept): binaries are gone, `/etc/nginx/nginx.conf` remains on disk",
+          "Status `ii`: nothing was removed",
+          "Every file including `/etc/nginx/nginx.conf` is deleted",
+          "APT automatically purges `/etc/nginx` unless `--hold` is passed"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Separate `remove` (`rc`) from `purge`."
+        ],
+        "explanation": "`remove` deletes binaries while keeping `/etc` configs (`rc` state); `purge` removes config files as well.",
+        "objectiveIds": [
+          "lin08-obj-1"
+        ]
+      },
+      {
+        "id": "lin08-q5",
+        "kind": "debugging",
+        "title": "Why Repository-Scoped Signed-By Matters",
+        "prompt": "An audit flags `/etc/apt/trusted.gpg.d/thirdparty.gpg` even though `ubuntu.sources` uses `Signed-By`. Why is a key placed in `/etc/apt/trusted.gpg.d/` still a security risk?",
+        "options": [
+          "Keys in `trusted.gpg.d/` are trusted globally for *any* configured repository without `Signed-By`, weakening per-repo trust isolation",
+          "`trusted.gpg.d/` disables HTTPS on all repositories",
+          "`dpkg` refuses to run maintainer scripts when `trusted.gpg.d/` exists",
+          "Ubuntu 24.04 deletes `/etc/apt/trusted.gpg.d/` on `apt-get update`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Compare global `trusted.gpg.d/` with per-stanza `Signed-By`."
+        ],
+        "explanation": "Store third-party keys in `/etc/apt/keyrings/` (outside global `trusted.gpg.d/`) and bind each explicitly with `Signed-By:`.",
+        "objectiveIds": [
+          "lin08-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin08-mastery",
+      "kind": "code-challenge",
+      "title": "DEB822 Repository Trust Auditor",
+      "prompt": "Implement `audit_sources(stanzas)` where `stanzas` is a list of dicts representing parsed DEB822 stanzas. Return a list of error strings for each stanza index `i`: `f'{i}:missing-signed-by'` if `'Signed-By'` is missing/empty (unless `Enabled == 'no'`); `f'{i}:global-trusted-gpg'` if `'Signed-By'` contains `'trusted.gpg'`; `f'{i}:insecure-http-thirdparty'` if `URIs` uses `http://` and its parsed hostname (`urllib.parse.urlparse`) is neither `'ubuntu.com'` nor a `.ubuntu.com` subdomain (unless `Enabled == 'no'`).",
+      "starterCode": "from urllib.parse import urlparse\n\ndef audit_sources(stanzas: list[dict[str, str]]) -> list[str]:\n    pass\n",
+      "solutionCode": "from urllib.parse import urlparse\n\ndef audit_sources(stanzas: list[dict[str, str]]) -> list[str]:\n    errors: list[str] = []\n    for i, s in enumerate(stanzas):\n        if s.get('Enabled', 'yes').lower() == 'no':\n            continue\n        sb = s.get('Signed-By', '').strip()\n        uri = s.get('URIs', '').strip()\n        if not sb:\n            errors.append(f'{i}:missing-signed-by')\n        elif 'trusted.gpg' in sb:\n            errors.append(f'{i}:global-trusted-gpg')\n        parsed = urlparse(uri)\n        host = (parsed.hostname or '').lower()\n        if parsed.scheme == 'http' and host != 'ubuntu.com' and not host.endswith('.ubuntu.com'):\n            errors.append(f'{i}:insecure-http-thirdparty')\n    return errors\n",
+      "pythonTestHarness": "assert audit_sources([{'URIs': 'http://archive.ubuntu.com/ubuntu/', 'Signed-By': '/usr/share/keyrings/ubuntu-archive-keyring.gpg'}]) == []\nassert audit_sources([{'URIs': 'http://thirdparty.example/apt', 'Signed-By': ''}]) == ['0:missing-signed-by', '0:insecure-http-thirdparty']\nassert audit_sources([{'URIs': 'http://ubuntu.com.evil.example/apt', 'Signed-By': '/etc/apt/keyrings/k.gpg'}]) == ['0:insecure-http-thirdparty']\nassert audit_sources([{'URIs': 'https://pkg.example/apt', 'Signed-By': '/etc/apt/trusted.gpg'}]) == ['0:global-trusted-gpg']\nassert audit_sources([{'URIs': 'http://thirdparty.example/apt', 'Enabled': 'no'}]) == []\n",
+      "hints": [
+        "Skip disabled stanzas (`Enabled == 'no'`).",
+        "Check `'Signed-By'` for missing/empty or `'trusted.gpg'`.",
+        "Flag third-party `http://` URIs that are not `ubuntu.com`."
+      ],
+      "explanation": "Auditing DEB822 stanzas for scoped `Signed-By` keyrings and transport security enforces repository trust boundaries.",
+      "objectiveIds": [
+        "lin08-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

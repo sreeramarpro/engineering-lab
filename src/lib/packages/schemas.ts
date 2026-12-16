@@ -41,6 +41,7 @@ export const SemverStringSchema = z
   .regex(SEMVER_REGEX, 'Version must follow SemVer format (e.g. 1.0.0)');
 
 export const ContentLifecycleStatusSchema = z.enum([
+  'proposed',
   'draft',
   'reviewed',
   'verified',
@@ -61,6 +62,7 @@ export const LearningObjectiveSchema = z.object({
   statement: z.string().min(1),
   bloomLevel: BloomLevelSchema,
   assessedBy: z.array(z.string().min(1)),
+  competencyIds: z.array(z.string().min(1)).optional(),
 });
 
 export const SafeBookRelativePathSchema = z
@@ -224,6 +226,7 @@ export const ChapterSchema = z.object({
   assessment: AssessmentSchema,
   contentSchemaVersion: SchemaVersionSchema.optional(),
   contentBlocks: z.array(ContentBlockSchema).optional(),
+  competencyIds: z.array(z.string().min(1)).optional(),
   lifecycleStatus: ContentLifecycleStatusSchema,
 });
 
@@ -291,6 +294,12 @@ export const QualityReportSchema = z.object({
   notes: z.string().min(1),
 });
 
+export const BookPrerequisiteRefSchema = z.object({
+  bookId: z.string().min(1),
+  kind: z.enum(['hard', 'recommended']),
+  reason: z.string().optional(),
+});
+
 export const BookManifestSchema = z.object({
   schemaVersion: SchemaVersionSchema,
   id: z.string().min(1),
@@ -305,7 +314,10 @@ export const BookManifestSchema = z.object({
   difficulty: z.enum(['foundational', 'intermediate', 'advanced']),
   estimatedHours: z.number().positive(),
   prerequisites: z.array(z.string().min(1)),
+  bookPrerequisites: z.array(BookPrerequisiteRefSchema).optional(),
   learningOutcomes: z.array(LearningObjectiveSchema).min(1),
+  competencyIds: z.array(z.string().min(1)).optional(),
+  projectRefs: z.array(z.string().min(1)).optional(),
   modules: z
     .array(
       z.object({
@@ -334,6 +346,7 @@ export const PackManifestSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().optional(),
   description: z.string().min(1),
+  intendedRole: z.string().min(1).optional(),
   packageVersion: SemverStringSchema,
   lifecycleStatus: ContentLifecycleStatusSchema,
   authors: z
@@ -357,9 +370,59 @@ export const PackManifestSchema = z.object({
         versionConstraint: z.string().min(1),
         required: z.boolean(),
         order: z.number().int().positive(),
+        lifecycleHint: ContentLifecycleStatusSchema.optional(),
       })
     )
     .min(1),
+  competencyIds: z.array(z.string().min(1)).optional(),
+  projectRefs: z
+    .array(
+      z.object({
+        projectId: z.string().min(1),
+        slug: z.string().min(1).optional(),
+        path: z
+          .string()
+          .min(1)
+          .refine(isSafePackBookRefPath, {
+            message: 'Project path must be a safe relative POSIX path',
+          })
+          .optional(),
+        required: z.boolean(),
+        order: z.number().int().positive(),
+      })
+    )
+    .optional(),
+  prerequisites: z
+    .object({
+      packIds: z.array(z.string().min(1)).optional(),
+      competencies: z.array(z.string().min(1)).optional(),
+      summary: z.array(z.string().min(1)).optional(),
+    })
+    .optional(),
+  environmentRequirements: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        version: z.string().optional(),
+        purpose: z.string().min(1),
+        required: z.boolean(),
+      })
+    )
+    .optional(),
+  professionalPractices: z.array(z.string().min(1)).optional(),
+  assessmentExpectations: z.array(z.string().min(1)).optional(),
+  progressionStages: z
+    .array(
+      z.object({
+        stage: z.number().int().positive(),
+        title: z.string().min(1),
+        description: z.string().min(1),
+        bookIds: z.array(z.string().min(1)),
+        projectIds: z.array(z.string().min(1)).optional(),
+        competencyIds: z.array(z.string().min(1)).optional(),
+      })
+    )
+    .optional(),
   learningPath: z.array(
     z.object({
       week: z.number().int().positive(),
@@ -423,28 +486,129 @@ export const BookReferencesFileSchema = z.object({
   ),
 });
 
+export const CompetencyEvidenceExpectationSchema = z.object({
+  kind: z.enum(['chapter-assessment', 'exercise', 'project-milestone', 'project-submission']),
+  description: z.string().min(1),
+  minCount: z.number().int().positive().optional(),
+});
+
+export const CompetencyDefinitionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(1),
+  domain: z.string().min(1),
+  observableOutcomes: z.array(z.string().min(1)).min(1),
+  prerequisites: z.array(z.string().min(1)),
+  evidenceExpectations: z.array(CompetencyEvidenceExpectationSchema).min(1),
+  proficiencyLevels: z.array(z.enum(['foundational', 'practitioner', 'independent'])).optional(),
+  lifecycleStatus: ContentLifecycleStatusSchema.optional(),
+});
+
+export const CompetencyRegistryFileSchema = z.object({
+  schemaVersion: SchemaVersionSchema,
+  contentVersion: SemverStringSchema,
+  competencies: z.array(CompetencyDefinitionSchema).min(1),
+});
+
+export const ProjectMilestoneSchema = z.object({
+  id: z.string().min(1),
+  number: z.number().int().positive(),
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  instructions: z.array(z.string().min(1)).min(1),
+  acceptanceCriteria: z.array(z.string().min(1)).min(1),
+  practicalTask: z.object({
+    prompt: z.string().min(1),
+    runtime: z.enum(['pyodide', 'local-cli']),
+    starterCode: z.string(),
+    testHarness: z.string().optional(),
+    localCommands: z.array(z.string()),
+    filename: z.string().min(1),
+  }),
+});
+
+export const ProjectManifestSchema = z.object({
+  schemaVersion: SchemaVersionSchema,
+  id: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  version: SemverStringSchema,
+  description: z.string().min(1),
+  scope: z.enum(['book', 'pack', 'standalone']),
+  executionMode: z.enum(['in-browser-pyodide', 'local-ide-zip', 'hybrid']),
+  lifecycleStatus: ContentLifecycleStatusSchema,
+  estimatedHours: z.number().positive(),
+  learningObjectives: z.array(z.string().min(1)).min(1),
+  competencyIds: z.array(z.string().min(1)),
+  prerequisites: z.object({
+    bookIds: z.array(z.string().min(1)).optional(),
+    competencyIds: z.array(z.string().min(1)).optional(),
+    projectIds: z.array(z.string().min(1)).optional(),
+    recommendedOrderNote: z.string().optional(),
+  }),
+  referencedByBooks: z.array(z.string().min(1)).optional(),
+  referencedByPacks: z.array(z.string().min(1)).optional(),
+  requiredTools: z.array(z.string().min(1)),
+  starterFiles: z
+    .array(
+      z.object({
+        path: SafeBookRelativePathSchema,
+        content: z.string(),
+        description: z.string().optional(),
+      })
+    )
+    .min(1),
+  resources: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        path: SafeBookRelativePathSchema.optional(),
+        url: z
+          .string()
+          .url()
+          .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
+            message: 'Resource URLs must use http:// or https://',
+          })
+          .optional(),
+        description: z.string().min(1),
+      })
+    )
+    .optional(),
+  milestones: z.array(ProjectMilestoneSchema).min(1),
+  deliverables: z.array(z.string().min(1)).min(1),
+  acceptanceCriteria: z.array(z.string().min(1)).min(1),
+  rubric: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        description: z.string().min(1),
+        required: z.boolean(),
+        competencyIds: z.array(z.string().min(1)).optional(),
+      })
+    )
+    .min(1),
+  submissionRequirements: z.object({
+    allowedExtensions: z.array(z.string().min(1)).min(1),
+    requiredFiles: z.array(SafeBookRelativePathSchema).min(1),
+    forbiddenGlobs: z.array(z.string().min(1)).optional(),
+    maxArchiveBytes: z.number().int().positive(),
+    maxFileCount: z.number().int().positive(),
+    requiresManifestFile: z.boolean().optional(),
+  }),
+  compatibility: z
+    .object({
+      minAppVersion: SemverStringSchema.optional(),
+      legacyCapstoneBookId: z.string().min(1).optional(),
+    })
+    .optional(),
+});
+
 export const BookProjectsFileSchema = z.object({
   schemaVersion: SchemaVersionSchema,
   bookId: z.string().min(1),
   contentVersion: SemverStringSchema,
-  milestones: z.array(
-    z.object({
-      id: z.string().min(1),
-      number: z.number().int().positive(),
-      title: z.string().min(1),
-      summary: z.string().min(1),
-      instructions: z.array(z.string().min(1)).min(1),
-      acceptanceCriteria: z.array(z.string().min(1)).min(1),
-      practicalTask: z.object({
-        prompt: z.string().min(1),
-        runtime: z.enum(['pyodide', 'local-cli']),
-        starterCode: z.string(),
-        testHarness: z.string().optional(),
-        localCommands: z.array(z.string()),
-        filename: z.string().min(1),
-      }),
-    })
-  ),
+  milestones: z.array(ProjectMilestoneSchema),
 });
 
 export const BookWeeklyProblemsFileSchema = z.object({

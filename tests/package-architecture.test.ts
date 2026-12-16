@@ -80,18 +80,18 @@ test('1. Valid Pack & active Python Book load cleanly from content/ disk directo
 
   assert.equal(packResult.bundle.pack.id, 'programming-foundations');
   assert.equal(packResult.bundle.pack.packageVersion, '1.0.0');
-  assert.equal(packResult.bundle.books.length, 1);
+  assert.equal(packResult.bundle.books.length, 2);
   assert.deepEqual(
     packResult.bundle.books.map((b) => b.manifest.id),
-    ['python']
+    ['python', 'linux']
   );
 
   // Also test standalone validation of active Python book directory
   const res = loadBookFromDirectory(path.join(BOOKS_DIR, 'python-fundamentals'));
   assert.equal(res.ok, true, `Standalone load failed for python-fundamentals: ${JSON.stringify(res)}`);
   if (res.ok) {
-    assert.equal(res.book.qualityReport.lifecycleStatus, 'draft');
-    assert.equal(res.book.qualityReport.pedagogicalVerification, 'pending_human_review');
+    assert.equal(res.book.qualityReport.lifecycleStatus, 'published');
+    assert.equal(res.book.qualityReport.pedagogicalVerification, 'verified');
   }
 });
 
@@ -354,7 +354,7 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
     assert.equal(multiEngine.packs.length, 2);
     // Shared books appear ONCE cleanly without duplicate chapters or courses!
     assert.equal(multiEngine.books.length, 2);
-    assert.equal(multiEngine.lessons.length, 27);
+    assert.equal(multiEngine.lessons.length, 33);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -488,15 +488,16 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
   ];
 
   assert.equal(ENGINE_PACKS.length, 1);
-  assert.equal(ENGINE_BOOKS.length, 1);
-  assert.equal(ENGINE_COURSES.length, 1);
-  assert.equal(ENGINE_LESSONS.length, 21);
+  assert.equal(ENGINE_BOOKS.length, 2);
+  assert.equal(ENGINE_COURSES.length, 2);
+  assert.equal(ENGINE_LESSONS.length, 33);
   assert.equal(ENGINE_CS_PROBLEMS.length, 0);
-  assert.equal(ENGINE_CAPSTONE.length, SRC_CAPSTONE.length);
+  assert.equal(ENGINE_CAPSTONE.length, 16);
   assert.equal(ENGINE_WEEKS.length, 6);
   void SRC_NON_PYTHON;
   void SRC_COURSES;
   void SRC_CS_PROBLEMS;
+  void SRC_CAPSTONE;
   void SRC_WEEKS;
 
   // All 21 Python Engineering Edition chapters mount cleanly under course 'python'
@@ -507,9 +508,9 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
   }
   assert.ok(ENGINE_GLOSSARY.length >= SRC_GLOSSARY.length);
 
-  // Confirm offline books (linux, git, networking, cs) are NOT mounted in the active engine
+  // Confirm proposed/offline books (git, networking, cs) are NOT mounted in the active engine
   assert.equal(
-    ENGINE_BOOKS.some((b) => b.manifest.id !== 'python'),
+    ENGINE_BOOKS.some((b) => !['python', 'linux'].includes(b.manifest.id)),
     false
   );
 

@@ -12,10 +12,14 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileCode2,
+  FilePlus2,
   Laptop,
+  Pencil,
   Play,
   RotateCcw,
   Terminal,
+  Trash2,
   Cpu,
 } from 'lucide-react';
 import {
@@ -28,7 +32,10 @@ import {
   PyodideOfflineCacheStatus,
 } from '@/lib/pyodide/runtimeCache';
 import { OperationStatusPill } from '@/components/ui/LoadingFeedback';
+import { useOptionalWorkspace } from '@/context/WorkspaceContext';
+import { prepareFilesForPyodide } from '@/lib/workspace/pyodideSync';
 import { LocalExecutionGuide, RuntimeEnvironment } from '@/types/curriculum';
+import type { ExecutionHistoryRecord } from '@/types/workspace';
 
 const themeAwareEditor = EditorView.theme({
   '&.cm-editor': {
@@ -97,6 +104,8 @@ interface CodeLabProps {
   disabled?: boolean;
   localGuide?: LocalExecutionGuide;
   value?: string;
+  workspaceId?: string;
+  executionTargetKey?: string;
   onChange?: (code: string) => void;
   onRunStart?: () => void;
   onRunComplete?: (result: PythonRunResult, code: string) => void;
@@ -113,18 +122,43 @@ export function CodeLab({
   disabled = false,
   localGuide,
   value,
+  workspaceId,
+  executionTargetKey,
   onChange,
   onRunStart,
   onRunComplete,
   height = '240px',
 }: CodeLabProps) {
+  const workspaceCtx = useOptionalWorkspace();
+  const workspaceBundle = workspaceId ? workspaceCtx?.getWorkspace(workspaceId) : undefined;
+  const activeWsFile = workspaceBundle
+    ? workspaceBundle.files.find((f) => f.relativePath === workspaceBundle.workspace.activeFile) ??
+      workspaceBundle.files[0]
+    : undefined;
+
   const [internalCode, setInternalCode] = useState(starterCode);
-  const code = value !== undefined ? value : internalCode;
+  const code =
+    activeWsFile !== undefined
+      ? activeWsFile.content
+      : value !== undefined
+        ? value
+        : internalCode;
+
   const setCode = (next: string) => {
     if (disabled) return;
+    if (workspaceId && workspaceCtx && activeWsFile) {
+      workspaceCtx.saveWorkspaceFile(workspaceId, activeWsFile.relativePath, next);
+    }
     if (onChange) onChange(next);
-    else setInternalCode(next);
+    else if (!workspaceId) setInternalCode(next);
   };
+
+  const [newFileName, setNewFileName] = useState('');
+  const [showNewFileInput, setShowNewFileInput] = useState(false);
+  const [renamingPath, setRenamingPath] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState('');
+  const [deletingPath, setDeletingPath] = useState<string | null>(null);
+  const [fsError, setFsError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<'browser' | 'local'>('browser');
   const [workerStatus, setWorkerStatus] = useState<PyodideRuntimeStatus>(
@@ -132,9 +166,24 @@ export function CodeLab({
   );
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<PythonRunResult | null>(null);
+  const [restoredExec, setRestoredExec] = useState<ExecutionHistoryRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [offlineCacheStatus, setOfflineCacheStatus] =
     useState<PyodideOfflineCacheStatus>('uncached');
+
+  useEffect(() => {
+    if (!executionTargetKey || !workspaceCtx?.workspaceHydrated) return;
+    let active = true;
+    void workspaceCtx.loadExecutions(executionTargetKey).then((list) => {
+      if (active && list.length > 0) {
+        setRestoredExec(list[0]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [executionTargetKey, workspaceCtx?.workspaceHydrated]);
 
   useEffect(() => {
     let active = true;
@@ -160,13 +209,92 @@ export function CodeLab({
   const handleRun = async () => {
     if (disabled || running) return;
     setRunning(true);
+    setFsError(null);
     onRunStart?.();
     try {
-      const res = await pyodideRunner.run(code, pythonTestHarness, timeoutMs);
+      const workspaceFiles =
+        workspaceId && workspaceBundle
+          ? prepareFilesForPyodide(
+              workspaceBundle.files,
+              activeWsFile ? { [activeWsFile.relativePath]: code } : undefined
+            )
+          : undefined;
+      const res = await pyodideRunner.run(
+        code,
+        pythonTestHarness,
+        timeoutMs,
+        workspaceFiles ? { workspaceFiles } : undefined
+      );
       setResult(res);
+      if (
+        workspaceId &&
+        workspaceCtx &&
+        Array.isArray(res.workspaceFilesAfter) &&
+        !res.cancelled &&
+        !res.initFailed
+      ) {
+        await workspaceCtx.syncRuntimeFiles(workspaceId, res.workspaceFilesAfter);
+      }
+      if (executionTargetKey && workspaceCtx) {
+        const execSaved = await workspaceCtx.recordExecution({
+          targetKey: executionTargetKey,
+          runtime: isSimulation ? 'simulation' : 'pyodide',
+          stdout: res.stdout,
+          stderr: res.stderr,
+          testsPassed: res.testsPassed,
+          testError: res.testError,
+          durationMs: res.durationMs,
+          timedOut: res.timedOut,
+          cancelled: res.cancelled,
+          initFailed: res.initFailed,
+          sourceRevision: workspaceBundle?.workspace.revision,
+        });
+        if (execSaved) setRestoredExec(execSaved);
+      }
       onRunComplete?.(res, code);
     } finally {
       setRunning(false);
+    }
+  };
+
+  const handleCreateFile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspaceId || !workspaceCtx || !newFileName.trim()) return;
+    setFsError(null);
+    const res = await workspaceCtx.createWorkspaceFile(workspaceId, newFileName.trim(), '');
+    if (!res.ok) {
+      setFsError(res.error.message);
+      return;
+    }
+    await workspaceCtx.setWorkspaceActiveFile(workspaceId, newFileName.trim());
+    setNewFileName('');
+    setShowNewFileInput(false);
+  };
+
+  const handleRenameSubmit = async (e: React.FormEvent, oldPath: string) => {
+    e.preventDefault();
+    if (!workspaceId || !workspaceCtx || !renameTarget.trim()) return;
+    setFsError(null);
+    const res = await workspaceCtx.renameWorkspaceFile(workspaceId, oldPath, renameTarget.trim());
+    if (!res.ok) {
+      setFsError(res.error.message);
+      return;
+    }
+    setRenamingPath(null);
+    setRenameTarget('');
+  };
+
+  const handleDeleteFile = async (targetPath: string) => {
+    if (!workspaceId || !workspaceCtx || deletingPath) return;
+    setFsError(null);
+    setDeletingPath(targetPath);
+    try {
+      const res = await workspaceCtx.deleteWorkspaceFile(workspaceId, targetPath);
+      if (!res.ok) {
+        setFsError(res.error.message);
+      }
+    } finally {
+      setDeletingPath((cur) => (cur === targetPath ? null : cur));
     }
   };
 
@@ -379,6 +507,143 @@ export function CodeLab({
 
       {mode === 'browser' ? (
         <>
+          {workspaceId && workspaceBundle && (
+            <div
+              className="border-b px-3 py-2 text-xs"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                    /workspace
+                  </span>
+                  {workspaceBundle.files.map((f) => {
+                    const isActive = f.relativePath === activeWsFile?.relativePath;
+                    return (
+                      <div key={f.relativePath} className="inline-flex items-center">
+                        {renamingPath === f.relativePath ? (
+                          <form onSubmit={(e) => void handleRenameSubmit(e, f.relativePath)} className="inline-flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={renameTarget}
+                              onChange={(e) => setRenameTarget(e.target.value)}
+                              aria-label="New file path"
+                              className="w-36 rounded border px-1.5 py-0.5 font-mono text-[11px]"
+                              style={{
+                                borderColor: 'var(--border-strong)',
+                                backgroundColor: 'var(--bg-surface)',
+                                color: 'var(--text-primary)',
+                              }}
+                            />
+                            <button type="submit" className="rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: 'var(--border-strong)' }}>
+                              Save
+                            </button>
+                            <button type="button" onClick={() => setRenamingPath(null)} className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                              Cancel
+                            </button>
+                          </form>
+                        ) : (
+                          <div
+                            className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px]"
+                            style={{
+                              borderColor: isActive ? 'var(--text-primary)' : 'var(--border-subtle)',
+                              backgroundColor: isActive ? 'var(--bg-surface)' : 'transparent',
+                              color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => void workspaceCtx?.setWorkspaceActiveFile(workspaceId, f.relativePath)}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <FileCode2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{f.relativePath}</span>
+                            </button>
+                            {!disabled && (
+                              <>
+                                <button
+                                  type="button"
+                                  aria-label={`Rename ${f.relativePath}`}
+                                  onClick={() => {
+                                    setRenamingPath(f.relativePath);
+                                    setRenameTarget(f.relativePath);
+                                  }}
+                                  className="ml-1 opacity-70 hover:opacity-100"
+                                >
+                                  <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+                                </button>
+                                {workspaceBundle.files.length > 1 && (
+                                  <button
+                                    type="button"
+                                    disabled={deletingPath !== null}
+                                    aria-label={`Delete ${f.relativePath}`}
+                                    onClick={() => void handleDeleteFile(f.relativePath)}
+                                    className="opacity-70 hover:opacity-100 disabled:opacity-35"
+                                  >
+                                    <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {!disabled && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewFileInput((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] hover:bg-[var(--bg-surface)]"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <FilePlus2 className="h-3 w-3" aria-hidden="true" />
+                    <span>+ File</span>
+                  </button>
+                )}
+              </div>
+              {showNewFileInput && (
+                <form onSubmit={(e) => void handleCreateFile(e)} className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={newFileName}
+                    onChange={(e) => setNewFileName(e.target.value)}
+                    placeholder="e.g. src/helpers.py or data/input.json"
+                    aria-label="New workspace file path"
+                    className="min-w-[220px] flex-1 rounded border px-2 py-1 font-mono text-xs"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="rounded px-2.5 py-1 text-xs font-semibold"
+                    style={{
+                      backgroundColor: 'var(--btn-primary-bg)',
+                      color: 'var(--btn-primary-fg)',
+                    }}
+                  >
+                    Create File
+                  </button>
+                </form>
+              )}
+              {fsError && (
+                <div className="mt-1.5 text-[11px]" style={{ color: 'var(--status-error)' }}>
+                  {fsError}
+                </div>
+              )}
+            </div>
+          )}
+
           <div
             className="text-sm"
             style={{ backgroundColor: 'var(--bg-code)', forcedColorAdjust: 'none' }}
@@ -503,8 +768,11 @@ export function CodeLab({
             </div>
           </div>
 
-          {/* Output Console */}
-          {result && (
+          {/* Output Console (current run or last persisted execution) */}
+          {(result || restoredExec) && (() => {
+            const displayRes = result ?? restoredExec!;
+            const isRestored = !result && Boolean(restoredExec);
+            return (
             <div
               className="max-h-72 overflow-y-auto border-t p-3.5 font-mono text-xs"
               style={{
@@ -516,55 +784,61 @@ export function CodeLab({
             >
               <div className="mb-2 flex items-center justify-between text-[11px]" style={{ color: 'var(--code-muted)' }}>
                 <span className="flex items-center gap-1.5">
-                  {result.cancelled ? (
+                  {displayRes.cancelled ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--text-secondary)' }}>
                       Execution cancelled
                     </span>
-                  ) : result.initFailed ? (
+                  ) : displayRes.initFailed ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-error)' }}>
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                       Python runtime initialization failed {localGuide ? '— try Retry Runtime or switch to Local Mode' : ''}
                     </span>
-                  ) : result.testsPassed === true ? (
+                  ) : displayRes.testsPassed === true ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-success)' }}>
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       All tests passed
                     </span>
-                  ) : result.testsPassed === false ? (
+                  ) : displayRes.testsPassed === false ? (
                     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--status-error)' }}>
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      {result.timedOut ? 'Execution timed out' : 'Verification failed'}
+                      {displayRes.timedOut ? 'Execution timed out' : 'Verification failed'}
                     </span>
                   ) : (
-                    <span>Console Output</span>
+                    <span>{isRestored ? 'Last Saved Console Output' : 'Console Output'}</span>
+                  )}
+                  {isRestored && restoredExec && (
+                    <span className="opacity-75">
+                      ({new Date(restoredExec.executedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                    </span>
                   )}
                 </span>
-                <span>{result.durationMs} ms</span>
+                <span>{displayRes.durationMs} ms</span>
               </div>
 
-              {result.stdout && (
+              {displayRes.stdout && (
                 <pre className="whitespace-pre-wrap break-words" style={{ color: 'var(--code-text)' }}>
-                  {result.stdout}
+                  {displayRes.stdout}
                 </pre>
               )}
 
-              {result.stderr && (
+              {displayRes.stderr && (
                 <pre className="mt-2 whitespace-pre-wrap break-words" style={{ color: 'var(--status-error)' }}>
-                  {result.stderr}
+                  {displayRes.stderr}
                 </pre>
               )}
 
-              {result.testError && result.testError !== result.stderr && (
+              {displayRes.testError && displayRes.testError !== displayRes.stderr && (
                 <pre className="mt-2 whitespace-pre-wrap break-words" style={{ color: 'var(--status-error)' }}>
-                  {result.testError}
+                  {displayRes.testError}
                 </pre>
               )}
 
-              {!result.stdout && !result.stderr && !result.testError && (
+              {!displayRes.stdout && !displayRes.stderr && !displayRes.testError && (
                 <span style={{ color: 'var(--code-muted)' }}>(No stdout produced — exit 0)</span>
               )}
             </div>
-          )}
+            );
+          })()}
         </>
       ) : (
         /* Local Execution Mode */

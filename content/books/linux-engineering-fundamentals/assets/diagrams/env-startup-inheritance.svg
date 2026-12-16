@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 295" role="img" aria-labelledby="etitle">
+  <title id="etitle">Environment Inheritance, Startup Files, and Defensive Bash Scripting</title>
+  <rect width="760" height="295" fill="#0f172a" rx="12"/>
+  <text x="380" y="28" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="bold" text-anchor="middle">Shell Variables vs. Environment Inheritance (environ) &amp; Startup Files</text>
+  <rect x="28" y="50" width="335" height="120" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <text x="195" y="74" fill="#38bdf8" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Parent Shell (bash)</text>
+  <text x="195" y="98" fill="#cbd5e1" font-family="monospace" font-size="11" text-anchor="middle">LOCAL_VAR=1  (shell-only, NOT inherited)</text>
+  <text x="195" y="120" fill="#4ade80" font-family="monospace" font-size="11" text-anchor="middle">export APP_ENV=prod (in environ)</text>
+  <text x="195" y="144" fill="#94a3b8" font-family="sans-serif" font-size="11" text-anchor="middle">Child cannot mutate parent environ</text>
+  <rect x="397" y="50" width="335" height="120" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="564" y="74" fill="#4ade80" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Child Process (fork + execve)</text>
+  <text x="564" y="98" fill="#cbd5e1" font-family="monospace" font-size="11" text-anchor="middle">Receives copy of parent environ</text>
+  <text x="564" y="120" fill="#fbbf24" font-family="monospace" font-size="11" text-anchor="middle">APP_ENV=prod visible; LOCAL_VAR unset</text>
+  <text x="564" y="144" fill="#94a3b8" font-family="sans-serif" font-size="11" text-anchor="middle">PATH searched for non-slash commands</text>
+  <line x1="363" y1="110" x2="397" y2="110" stroke="#f59e0b" stroke-width="2.5"/>
+  <polygon points="392,104 392,116 402,110" fill="#f59e0b"/>
+  <rect x="28" y="188" width="704" height="84" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/>
+  <text x="380" y="212" fill="#c4b5fd" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Bash Startup &amp; Defensive Script Boundaries</text>
+  <text x="380" y="234" fill="#cbd5e1" font-family="monospace" font-size="11" text-anchor="middle">Login: /etc/profile -&gt; ~/.bash_profile / ~/.profile | Non-login interactive: ~/.bashrc</text>
+  <text x="380" y="256" fill="#fb7185" font-family="monospace" font-size="11" text-anchor="middle">#!/usr/bin/env bash + set -euo pipefail (dash /bin/sh rejects pipefail!) + trap cleanup EXIT</text>
+</svg>

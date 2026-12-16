@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { BookManifestSchema, PackManifestSchema, migratePackageSchema } from '@/lib/packages/schemas';
+import {
+  BookManifestSchema,
+  CompetencyRegistryFileSchema,
+  PackManifestSchema,
+  ProjectManifestSchema,
+  migratePackageSchema,
+} from '@/lib/packages/schemas';
+import type { CompetencyRegistryFile, ProjectManifest } from '@/types/package';
 import {
   LoadedBookPackage,
   LoadedPackBundle,
@@ -153,6 +160,9 @@ export function loadPackFromDirectory(
 
   for (const ref of parsedPack.data.books) {
     const bookDir = path.resolve(packDir, ref.path);
+    if (ref.lifecycleHint === 'proposed' && !fs.existsSync(path.join(bookDir, 'book.json'))) {
+      continue;
+    }
     const manifestRes = readJsonFile(path.join(bookDir, 'book.json'));
     if (!manifestRes.ok) {
       issues.push(manifestRes.issue);
@@ -229,4 +239,44 @@ export function loadPackFromDirectory(
   }
 
   return validatePackBundle(packRes.data, rawBooks);
+}
+
+export function loadProjectFromFile(
+  filePath: string
+): { ok: true; project: ProjectManifest } | { ok: false; issues: ValidationIssue[] } {
+  const res = readJsonFile(filePath);
+  if (!res.ok) return { ok: false, issues: [res.issue] };
+  const parsed = ProjectManifestSchema.safeParse(migratePackageSchema(res.data).data);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map((i) => ({
+        level: 'error',
+        code: 'SCHEMA_INVALID',
+        scope: `${filePath}:${i.path.map(String).join('.')}`,
+        message: i.message,
+      })),
+    };
+  }
+  return { ok: true, project: parsed.data };
+}
+
+export function loadCompetenciesFromFile(
+  filePath: string
+): { ok: true; registry: CompetencyRegistryFile } | { ok: false; issues: ValidationIssue[] } {
+  const res = readJsonFile(filePath);
+  if (!res.ok) return { ok: false, issues: [res.issue] };
+  const parsed = CompetencyRegistryFileSchema.safeParse(res.data);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map((i) => ({
+        level: 'error',
+        code: 'SCHEMA_INVALID',
+        scope: `${filePath}:${i.path.map(String).join('.')}`,
+        message: i.message,
+      })),
+    };
+  }
+  return { ok: true, registry: parsed.data };
 }

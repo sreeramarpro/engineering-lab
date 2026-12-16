@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git",
+  "slug": "git-and-github",
+  "title": "Git & GitHub",
+  "shortTitle": "Git & GitHub",
+  "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
+  "detailedDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows. Planned for future release; curriculum structure and chapters are not yet finalized.",
+  "subjectId": "version-control",
+  "subjectTitle": "Version Control & Collaboration",
+  "difficulty": "foundational",
+  "estimatedHours": 0,
+  "intendedAudience": "Engineering learners preparing for technical independence.",
+  "prerequisites": [
+    "linux"
+  ],
+  "learningOutcomes": [],
+  "chapterCount": 0,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [],
+  "keywords": [
+    "git",
+    "github",
+    "branching",
+    "rebase",
+    "merge",
+    "ci"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "git-and-github-upcoming.zip",
+    "downloadPath": "/downloads/git-and-github-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z"
+}

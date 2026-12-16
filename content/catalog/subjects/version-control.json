@@ -1,0 +1,14 @@
+{
+  "id": "version-control",
+  "slug": "version-control",
+  "title": "Version Control & Collaboration",
+  "description": "Snapshot DAGs, branching, merge vs rebase, conflict resolution, PR reviews, and CI workflows.",
+  "order": 3,
+  "bookIds": [
+    "git"
+  ],
+  "packIds": [
+    "programming-foundations"
+  ],
+  "estimatedHours": 0
+}

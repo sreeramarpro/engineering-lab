@@ -1,0 +1,641 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lin-09-systemd-services-logs",
+  "slug": "systemd-services-and-logs",
+  "bookId": "linux",
+  "moduleId": "lin-m3-automation-admin",
+  "moduleTitle": "Automation, Packages & Service Management",
+  "order": 9,
+  "week": 5,
+  "title": "systemd, Service Lifecycle, cgroups v2, and Journald",
+  "shortDescription": "Build, supervise, and troubleshoot Linux services with systemd: PID 1 architecture, unit precedence, incremental service directives, Wants/Requires vs. After/Before, systemctl, journalctl, cgroups v2, and WSL2 boundaries.",
+  "estimatedMinutes": 160,
+  "prerequisites": [
+    "lin-05-permissions-ownership-security",
+    "lin-06-processes-signals-job-control",
+    "lin-08-packages-apt-dpkg"
+  ],
+  "prerequisiteConcepts": [
+    "Permissions and sudo",
+    "Processes, signals, and PID 1 orphan reaping",
+    "Package-installed system files"
+  ],
+  "relatedChapters": [
+    "lin-06-processes-signals-job-control",
+    "lin-07-environment-bash-scripting",
+    "lin-08-packages-apt-dpkg"
+  ],
+  "keywords": [
+    "systemd",
+    "PID 1",
+    "systemctl",
+    "journalctl",
+    "journald",
+    "unit file",
+    "Requires",
+    "After",
+    "cgroups v2",
+    "wsl.conf"
+  ],
+  "commands": [
+    "ps -p 1 -o pid,ppid,comm=",
+    "systemctl is-system-running",
+    "systemctl status",
+    "systemctl cat",
+    "systemctl show",
+    "journalctl"
+  ],
+  "objectives": [
+    "Explain PID 1's role, unit precedence (/etc/systemd/system overrides /usr/lib/systemd/system), and why systemd is not universal across all Linux environments.",
+    "Distinguish systemctl enable from start, construct unit directives (Wants/Requires vs. After/Before, ExecStart, User, Restart), and query logs with journalctl.",
+    "Connect systemd slices/scopes to cgroups v2 and contrast normal Ubuntu systemd behavior with WSL2 ([boot] systemd=true)."
+  ],
+  "learningObjectives": [
+    {
+      "id": "lin09-obj-1",
+      "statement": "Explain PID 1's role, unit precedence (/etc/systemd/system overrides /usr/lib/systemd/system), and why systemd is not universal across all Linux environments.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "lin09-p1",
+        "lin09-q1",
+        "lin09-q4",
+        "lin09-mastery"
+      ]
+    },
+    {
+      "id": "lin09-obj-2",
+      "statement": "Distinguish systemctl enable from start, construct unit directives (Wants/Requires vs. After/Before, ExecStart, User, Restart), and query logs with journalctl.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "lin09-p2",
+        "lin09-p4",
+        "lin09-p5",
+        "lin09-q2",
+        "lin09-q5",
+        "lin09-mastery"
+      ]
+    },
+    {
+      "id": "lin09-obj-3",
+      "statement": "Connect systemd slices/scopes to cgroups v2 and contrast normal Ubuntu systemd behavior with WSL2 ([boot] systemd=true).",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "lin09-p3",
+        "lin09-q3"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "lin-09-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-09-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "lin-09-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "lin-09-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "An init system runs as PID 1, boots userspace services, supervises daemons, and reaps orphaned child processes. On Ubuntu 24.04 (`systemd 255.4`), `systemd` serves as PID 1—yet `systemd` is **not** Linux itself and is not universal: Alpine Linux uses OpenRC, most Docker containers run an application directly as PID 1 without `systemd`, and WSL2 only runs `systemd` as PID 1 when `[boot] systemd=true` is active in `/etc/wsl.conf`.",
+      "`systemd` manages resources declaratively via unit files (`.service` daemons, `.target` synchronization points, `.socket` activation, `.timer` schedules) documented in `systemd.unit(5)` and `systemd.service(5)`. Vendor units installed by `apt` live in `/usr/lib/systemd/system/`, runtime units in `/run/systemd/system/`, and administrator units/overrides in `/etc/systemd/system/` (highest precedence). Never edit `/usr/lib/systemd/system/` directly—package upgrades overwrite vendor files; use `sudo systemctl edit <unit>` for drop-in `.conf` overrides followed by `sudo systemctl daemon-reload`.",
+      "A `.service` unit is structured into three sections: `[Unit]` (`Description=`, `Wants=`, `Requires=`, `After=`, `Before=`), `[Service]` (`Type=simple|exec|oneshot`, `User=`, `Group=`, `WorkingDirectory=`, `Environment=`, `EnvironmentFile=`, `ExecStart=`, `Restart=on-failure`), and `[Install]` (`WantedBy=multi-user.target`). Every directive prevents a specific failure mode: omitting an absolute `ExecStart=` causes `status=203/EXEC`; omitting `User=` runs the daemon as `root`; and note that `EnvironmentFile=` is read by PID 1 (`root`) *before* dropping privileges to `User=`, whereas files opened by the service binary itself are checked against `User=`.",
+      "Two distinctions trip up nearly every beginner. First, **activation dependencies (`Wants=`, `Requires=`) are separate from startup ordering (`After=`, `Before=`)**: writing `Requires=db.service` without `After=db.service` activates both units concurrently in parallel! Second, **do not confuse `enable` with `start`**: `sudo systemctl enable my.service` only creates `[Install]` target symlinks (e.g., `multi-user.target.wants/`) for future boots without starting the service now (unless `--now` is passed), whereas `sudo systemctl start` / `stop` / `restart` changes live runtime state. Inspect before mutating using `systemctl status`, `systemctl cat`, and `systemctl show`.",
+      "`systemd-journald` captures service `stdout`/`stderr` and structured metadata into binary journals queried with `journalctl`: filter by unit (`journalctl -u <unit>`), current boot (`-b`), priority (`-p err`), or time window (`--since '10 min ago'`). Correlating `systemctl status` (`Active: failed`, `status=203/EXEC` or `status=1/FAILURE`) with `journalctl -u <unit> -n 30` pinpoints whether a crash came from a missing binary, bad permissions, or application config.",
+      "Under the hood, `systemd` places every service inside a dedicated **cgroups v2** hierarchy (`/sys/fs/cgroup/system.slice/<unit>`), so even if a service forks worker children, all processes remain accounted for and cleanly stoppable together. Be aware of WSL2 boundaries: WSL2 does not manage bare-metal hardware targets, and if `[boot] systemd=true` is absent from `/etc/wsl.conf`, `systemctl` fails with `System has not been booted with systemd as init system (PID 1)`; full bare-metal boot/target troubleshooting requires an Ubuntu VM or physical Linux host."
+    ],
+    "whyItExists": "Declarative dependency ordering, cgroup v2 process supervision, and centralized `journald` logging prevent orphan daemon leaks, race conditions at boot, and scattered log files.",
+    "problemItSolves": "Replaces brittle SysV shell scripts with deterministic service states, clean restart/cleanup semantics, and unified `systemctl status` + `journalctl` failure triage.",
+    "definitions": [
+      {
+        "term": "Unit Precedence",
+        "definition": "/etc/systemd/system/ (admin config) overrides /run/systemd/system/ (runtime), which overrides /usr/lib/systemd/system/ (vendor packages)."
+      },
+      {
+        "term": "systemctl enable vs. start",
+        "definition": "enable wires target symlinks for future activation; start launches the service right now. Both system-unit mutations require sudo."
+      },
+      {
+        "term": "Wants= / Requires= vs. After= / Before=",
+        "definition": "Wants=/Requires= declare activation dependencies; After=/Before= declare startup ordering. A unit with Requires= but no After= starts concurrently!"
+      },
+      {
+        "term": "Service Directives (ExecStart, User, WorkingDirectory, EnvironmentFile, Restart)",
+        "definition": "ExecStart sets the absolute command; User/Group drop privileges; WorkingDirectory sets cwd; EnvironmentFile loads KEY=VAL as PID 1 before privilege drop; Restart=on-failure restarts non-zero exits."
+      },
+      {
+        "term": "journalctl & cgroups v2",
+        "definition": "journalctl queries structured logs by unit (-u), priority (-p), or boot (-b); cgroups v2 groups every process spawned by a unit under its slice."
+      }
+    ],
+    "realWorldExamples": [
+      "In our observed Ubuntu 24.04.5 WSL2 environment (`/etc/wsl.conf` containing `[boot] systemd=true`), `ps -p 1 -o pid,ppid,comm=` showed `1 0 systemd`, and `systemctl is-system-running` reported `running` (`357` loaded units, `0` failed).",
+      "On bare-metal Ubuntu 24.04, `systemd` manages hardware/network targets directly; on WSL2, Windows/WSL2 hypervisor init launches `/sbin/init` inside the distro namespace only when `systemd=true`."
+    ],
+    "codeExamples": [
+      {
+        "title": "1. Incremental .service unit with [Unit], [Service], and [Install]",
+        "language": "ini",
+        "code": "[Unit]\nDescription=Status Worker Service\nAfter=network.target\n\n[Service]\nType=simple\nUser=svcuser\nGroup=svcuser\nWorkingDirectory=/opt/status\nEnvironmentFile=/opt/status/service.env\nExecStart=/usr/bin/python3 /opt/status/app.py\nRestart=on-failure\nStandardOutput=journal\nStandardError=journal\n\n[Install]\nWantedBy=multi-user.target",
+        "caption": "Separates [Unit] metadata/ordering, [Service] least-privilege supervision, and [Install] target symlink wiring."
+      },
+      {
+        "title": "2. Dependency vs. ordering bug (Requires= without After=)",
+        "language": "ini",
+        "code": "# BUG: db.service and web.service start concurrently!\n[Unit]\nRequires=db.service\n\n# FIX: Requires= pulls db.service in, and After= waits until db.service is started\n[Unit]\nRequires=db.service\nAfter=db.service",
+        "caption": "Activation (Requires=/Wants=) and ordering (After=/Before=) are independent axes in systemd."
+      },
+      {
+        "title": "3. Safe drop-in override (never edit /usr/lib/systemd/system/)",
+        "language": "bash",
+        "code": "# Creates /etc/systemd/system/app.service.d/override.conf\nsudo systemctl edit app.service\n# Example drop-in content:\n# [Service]\n# Environment=\"PORT=9000\"\nsudo systemctl daemon-reload\nsudo systemctl restart app.service",
+        "caption": "Drop-ins survive apt-get upgrades and require daemon-reload so PID 1 reloads cached unit definitions."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "systemctl status cron.service --no-pager",
+        "summary": "Inspect a unit's loaded path, active state, main PID, cgroup tree, and recent journal lines (read-only).",
+        "parts": [
+          {
+            "token": "systemctl status",
+            "meaning": "Display runtime state and cgroup summary for a unit"
+          },
+          {
+            "token": "--no-pager",
+            "meaning": "Print directly to stdout without launching less"
+          }
+        ],
+        "sampleOutput": "● cron.service - Regular background program processing daemon\n     Loaded: loaded (/usr/lib/systemd/system/cron.service; enabled; preset: enabled)\n     Active: active (running)"
+      },
+      {
+        "command": "systemctl show -p ExecStart,User,ControlGroup,ActiveState cron.service",
+        "summary": "Query machine-readable properties of a loaded unit (read-only).",
+        "parts": [
+          {
+            "token": "show -p ...",
+            "meaning": "Print only the specified unit properties"
+          }
+        ],
+        "sampleOutput": "ActiveState=active\nControlGroup=/system.slice/cron.service"
+      },
+      {
+        "command": "journalctl -u cron.service -p err -b --no-pager",
+        "summary": "Filter journald logs for one unit at priority error or higher since current boot.",
+        "parts": [
+          {
+            "token": "-u cron.service",
+            "meaning": "Filter by systemd unit"
+          },
+          {
+            "token": "-p err",
+            "meaning": "Show error, critical, alert, and emergency messages"
+          },
+          {
+            "token": "-b",
+            "meaning": "Limit to the current boot"
+          }
+        ],
+        "sampleOutput": "-- No entries -- (or matching error lines with timestamps)"
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "`sudo systemctl enable my.service` starts the service immediately.",
+        "reality": "`enable` only creates `[Install]` target symlinks for future boots; pass `--now` or run `systemctl start` to activate it immediately."
+      },
+      {
+        "myth": "`Requires=db.service` guarantees `db.service` finishes starting before my service starts.",
+        "reality": "`Requires=` only triggers activation; you must *also* specify `After=db.service` for startup ordering."
+      },
+      {
+        "myth": "Every Linux environment runs `systemd` as PID 1.",
+        "reality": "Alpine uses OpenRC, most containers run without `systemd`, and WSL2 only runs `systemd` when `[boot] systemd=true` is enabled in `/etc/wsl.conf`."
+      },
+      {
+        "myth": "Editing `/etc/systemd/system/my.service` takes effect on the next `systemctl restart` automatically.",
+        "reality": "`systemd` caches parsed unit files in memory; you must run `sudo systemctl daemon-reload` before restarting."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "PID 1 merges unit files and drop-ins by precedence, isolates each service in a cgroup v2 unit slice, and streams stdout/stderr to `journald`.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Unit discovery and precedence merge",
+        "detail": "`systemd` reads `/etc/systemd/system/`, `/run/systemd/system/`, and `/usr/lib/systemd/system/`, applying `.d/*.conf` drop-ins on top."
+      },
+      {
+        "step": 2,
+        "title": "Dependency and ordering resolution",
+        "detail": "Activation (`Wants=`/`Requires=`) pulls units into the transaction; `After=`/`Before=` sequences their startup."
+      },
+      {
+        "step": 3,
+        "title": "cgroup v2 supervision and journald logging",
+        "detail": "`systemd` spawns `ExecStart` inside `/sys/fs/cgroup/system.slice/<unit>` and connects stdout/stderr to `systemd-journald`."
+      }
+    ],
+    "deepDiveNote": "After editing or creating any unit file in `/etc/systemd/system/`, you must run `sudo systemctl daemon-reload` so PID 1 re-reads unit definitions from disk before `start`/`restart`. Use `systemd-analyze verify <unit>` to catch syntax or missing-path errors before starting."
+  },
+  "assets": [
+    {
+      "id": "asset-lin09-systemd",
+      "type": "diagram",
+      "title": "systemd PID 1, Unit Precedence, cgroups v2, and journald",
+      "relativePath": "assets/diagrams/systemd-unit-cgroups.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of systemd architecture: unit precedence (/etc/systemd/system over /usr/lib/systemd/system), PID 1 cgroup v2 slices, journalctl diagnostics, and non-systemd/WSL2 scope.",
+      "caption": "systemd unit precedence, cgroup v2 supervision, journald logging, and environment scope."
+    }
+  ],
+  "visualization": {
+    "id": "lin09-systemd-precedence-sim",
+    "title": "systemd Unit Precedence & Dependency Simulator",
+    "description": "Resolves effective unit configuration across /etc, /run, and /usr/lib and checks After=/Requires= ordering.",
+    "whatYouAreSeeing": "/etc/systemd/system overrides /usr/lib/systemd/system; Requires= without After= starts units in parallel."
+  },
+  "experiment": {
+    "title": "Inspecting PID 1, systemd Units, cgroups v2, and Disposable Unit Verification",
+    "instructions": "[browser] Run the Python unit-precedence model below (conceptual simulation—NOT live systemd). Then [local-wsl2] run the read-only inspection and disposable unit-file syntax check (`systemd-analyze verify` on a `/tmp` unit, never modifying critical system services) in Ubuntu 24.04 WSL2. Full bare-metal boot-target labs require [local-vm].",
+    "runtime": "wsl-local",
+    "starterCode": "# [browser] Conceptual model of systemd unit precedence (NOT live systemd)\nunits = {\n    '/usr/lib/systemd/system/app.service': {'ExecStart': '/usr/bin/app', 'Restart': 'no'},\n    '/etc/systemd/system/app.service.d/override.conf': {'Restart': 'on-failure'},\n}\n\neffective = dict(units['/usr/lib/systemd/system/app.service'])\neffective.update(units['/etc/systemd/system/app.service.d/override.conf'])\nprint('Effective unit config:', effective)\n",
+    "suggestedTweaks": [
+      "Add an `/etc/systemd/system/app.service` full override and verify it shadows `/usr/lib/systemd/system/app.service`.",
+      "Check what happens if a vendor upgrade overwrites `/usr/lib/systemd/system/app.service` when drop-ins live in `/etc/systemd/system/`."
+    ],
+    "whyItHappens": "Drop-in overrides in `/etc/systemd/system/<unit>.d/` survive package upgrades while overriding specific vendor keys.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 on WSL2 (read-only + disposable /tmp unit check; requires [boot] systemd=true)",
+      "filename": "inspect_systemd.sh",
+      "terminalCommands": [
+        "# 1. Verify PID 1 and overall systemd state (read-only):",
+        "ps -p 1 -o pid,ppid,comm=",
+        "systemctl is-system-running",
+        "# 2. Inspect unit file, cgroups v2 path, and recent logs for an existing service:",
+        "systemctl status cron.service --no-pager",
+        "systemctl cat cron.service --no-pager",
+        "systemctl show -p ControlGroup,ActiveState,MainPID cron.service",
+        "journalctl -u cron.service -n 10 --no-pager",
+        "# 3. Validate a disposable unit in /tmp without touching /etc/systemd/system/:",
+        "cat <<'EOF' > /tmp/englab-demo.service\n[Unit]\nDescription=Disposable Demo\n[Service]\nExecStart=/usr/bin/sleep 5\n[Install]\nWantedBy=multi-user.target\nEOF",
+        "systemd-analyze verify /tmp/englab-demo.service; rm -f /tmp/englab-demo.service"
+      ],
+      "comparisonNote": "If `ps -p 1 -o comm=` does not show `systemd` in your WSL2 distro, check `/etc/wsl.conf` for `[boot] systemd=true`. Mutating system units in `/etc/systemd/system/` requires `sudo`; full bare-metal boot targets belong in `[local-vm]`."
+    }
+  },
+  "practice": [
+    {
+      "id": "lin09-p1",
+      "kind": "mcq",
+      "title": "Where to Customize a Vendor Service",
+      "prompt": "You need to add `Environment=PORT=9000` to a package-installed service `api.service` located in `/usr/lib/systemd/system/api.service`. What is the right way?",
+      "options": [
+        "Edit /usr/lib/systemd/system/api.service directly",
+        "Create a drop-in override via `sudo systemctl edit api.service` under /etc/systemd/system/api.service.d/ and run daemon-reload",
+        "Edit /proc/1/environ",
+        "Run systemctl enable api.service"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember what `apt-get upgrade` does to files in `/usr/lib/systemd/system/`."
+      ],
+      "explanation": "Drop-in overrides in `/etc/systemd/system/` take precedence over `/usr/lib/systemd/system/` and survive package upgrades.",
+      "objectiveIds": [
+        "lin09-obj-1"
+      ]
+    },
+    {
+      "id": "lin09-p2",
+      "kind": "predict-output",
+      "title": "enable Without start",
+      "prompt": "You install a new service unit and run `sudo systemctl enable worker.service` (without `--now`). What is its state right afterward before rebooting?",
+      "options": [
+        "active (running) and enabled",
+        "inactive (dead) and enabled (will start on next target boot)",
+        "failed",
+        "masked"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Separate boot symlink wiring (`enable`) from runtime activation (`start`)."
+      ],
+      "explanation": "`enable` creates target symlinks for future boots; it does not start the process immediately unless `--now` is passed.",
+      "objectiveIds": [
+        "lin09-obj-2"
+      ]
+    },
+    {
+      "id": "lin09-p3",
+      "kind": "debugging",
+      "title": "systemctl Fails Inside WSL2",
+      "prompt": "A learner runs `systemctl status` in a WSL2 distro and gets `System has not been booted with systemd as init system (PID 1)`. What is the cause?",
+      "options": [
+        "Ubuntu 24.04 on WSL2 disables `systemctl` for non-root users even when `systemd` is PID 1",
+        "/etc/wsl.conf does not have [boot] systemd=true (or wsl --shutdown has not been run after adding it)",
+        "systemctl requires `sudo` even for read-only `status` inspection",
+        "`systemd-journald` has not been enabled with `systemctl enable`"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall how WSL2 enables PID 1 systemd."
+      ],
+      "explanation": "WSL2 runs `systemd` as PID 1 only when `[boot] systemd=true` is active in `/etc/wsl.conf` and the VM has restarted.",
+      "objectiveIds": [
+        "lin09-obj-3"
+      ]
+    },
+    {
+      "id": "lin09-p4",
+      "kind": "ordering",
+      "title": "Order Safe Service Unit Deployment Steps",
+      "prompt": "Order the workflow for deploying a new unit `/etc/systemd/system/status.service` safely.",
+      "orderingItems": [
+        {
+          "id": "s1",
+          "text": "Write /etc/systemd/system/status.service with absolute ExecStart= and least-privilege User="
+        },
+        {
+          "id": "s2",
+          "text": "Run systemd-analyze verify /etc/systemd/system/status.service"
+        },
+        {
+          "id": "s3",
+          "text": "Run sudo systemctl daemon-reload"
+        },
+        {
+          "id": "s4",
+          "text": "Run sudo systemctl enable --now status.service and check journalctl -u status.service"
+        }
+      ],
+      "correctOrder": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "hints": [
+        "Verify syntax before reloading PID 1, then reload before starting."
+      ],
+      "explanation": "Validating syntax first, reloading `systemd`'s unit cache (`daemon-reload`), and then enabling/starting prevents stale unit definitions from running.",
+      "objectiveIds": [
+        "lin09-obj-2"
+      ]
+    },
+    {
+      "id": "lin09-p5",
+      "kind": "fill-code",
+      "title": "Fix Ordering & Inspect Service Logs",
+      "prompt": "Complete the unit `[Unit]` snippet so `api.service` both activates AND waits for `db.service`, then fill the `journalctl` flag to filter logs for `api.service`.",
+      "codeTemplate": "[Unit]\nRequires=db.service\n__BLANK_1__=db.service\n\n# Inspect error logs for api.service:\njournalctl __BLANK_2__ api.service -p err -b",
+      "blanks": [
+        {
+          "id": "BLANK_1",
+          "label": "Ordering directive",
+          "acceptedAnswers": [
+            "After"
+          ],
+          "caseSensitive": true
+        },
+        {
+          "id": "BLANK_2",
+          "label": "Unit filter flag",
+          "acceptedAnswers": [
+            "-u",
+            "--unit"
+          ],
+          "caseSensitive": true
+        }
+      ],
+      "hints": [
+        "`Requires=` triggers activation; which directive enforces startup order?",
+        "Use `-u` for unit filtering in `journalctl`."
+      ],
+      "explanation": "`After=db.service` prevents parallel startup with `Requires=db.service`, and `journalctl -u api.service` filters logs to that unit.",
+      "objectiveIds": [
+        "lin09-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "You edited `/etc/systemd/system/app.service` and ran `sudo systemctl restart app.service`, yet the old `ExecStart` still runs.",
+      "cause": "`systemd` caches parsed unit files in memory until `daemon-reload` is run.",
+      "fix": "Run `sudo systemctl daemon-reload` before `sudo systemctl restart app.service`."
+    },
+    {
+      "symptom": "`systemctl status app.service` shows `failed` (`status=203/EXEC`).",
+      "cause": "`ExecStart` binary path is relative or does not exist, lacks `+x` permission, or has a missing `#!` interpreter.",
+      "fix": "Inspect `journalctl -u app.service -n 30` and verify an absolute `ExecStart=` path, permissions, and shebang (`#!/usr/bin/env python3`)."
+    },
+    {
+      "symptom": "`web.service` has `Requires=db.service` yet fails immediately at boot with `Connection refused` to the database.",
+      "cause": "`Requires=` activates `db.service` without ordering; both started in parallel.",
+      "fix": "Add `After=db.service` under `[Unit]` and run `sudo systemctl daemon-reload`."
+    },
+    {
+      "symptom": "A service with `User=svcuser` starts fine even though `EnvironmentFile=/opt/app/.env` is `0600 root:root`, but crashes when Python tries to open `/opt/app/config.json` (`0600 root:root`).",
+      "cause": "PID 1 (`systemd` as `root`) reads `EnvironmentFile=` before dropping privileges to `User=svcuser`; files opened by the service process itself are checked against `svcuser`.",
+      "fix": "Set appropriate ownership/`0640` permissions on files opened by the service process."
+    },
+    {
+      "symptom": "`systemctl` returns `System has not been booted with systemd as init system (PID 1)` in WSL2.",
+      "cause": "`[boot] systemd=true` is missing from `/etc/wsl.conf` or WSL2 has not restarted since adding it.",
+      "fix": "Add `[boot]\\nsystemd=true` to `/etc/wsl.conf` and run `wsl --shutdown` from Windows PowerShell."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Engineers rely on `systemd` unit precedence, `systemctl` state inspection, and `journalctl` filtering to deploy and debug reliable background services.",
+    "useCases": [
+      {
+        "role": "SRE",
+        "scenario": "Triaging a crashed daemon with `systemctl status` and `journalctl -u api.service -p err -b`."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Overriding a vendor unit's memory limit or environment via `systemctl edit` without losing changes on `apt-get upgrade`."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all questions and implement `resolve_unit` in the mastery challenge.",
+    "questions": [
+      {
+        "id": "lin09-q1",
+        "kind": "mcq",
+        "title": "systemd Universality",
+        "prompt": "Which statement about `systemd` across Linux environments is accurate?",
+        "options": [
+          "systemd is part of the Linux kernel",
+          "Every Linux distribution and container runs systemd as PID 1",
+          "systemd is a common userspace init/service manager (default on Ubuntu), but Alpine, many containers, and WSL2 without systemd=true do not run it",
+          "systemd replaces the shell"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Distinguish Ubuntu defaults from Linux as a whole."
+        ],
+        "explanation": "`systemd` is a userspace init system—widely used on Ubuntu and major distros, but not universal.",
+        "objectiveIds": [
+          "lin09-obj-1"
+        ]
+      },
+      {
+        "id": "lin09-q2",
+        "kind": "mcq",
+        "title": "Unit Dependencies vs. Ordering",
+        "prompt": "If `web.service` specifies `Requires=db.service` without `After=db.service`, how does `systemd` start them?",
+        "options": [
+          "db.service always finishes before web.service starts",
+          "Both are activated concurrently (in parallel), because Requires= does not imply ordering",
+          "web.service fails to load",
+          "db.service is masked"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate activation dependencies from startup ordering."
+        ],
+        "explanation": "`Requires=` declares activation; `After=` is required to enforce startup ordering.",
+        "objectiveIds": [
+          "lin09-obj-2"
+        ]
+      },
+      {
+        "id": "lin09-q3",
+        "kind": "mcq",
+        "title": "cgroups v2 Process Tracking on Service Stop",
+        "prompt": "A Python worker service under `systemd` forks two child subprocesses. When you run `sudo systemctl stop worker.service`, why are the child subprocesses also tracked and cleaned up rather than silently orphaned?",
+        "options": [
+          "Because `systemd` polls `ps` every second and kills matching command names",
+          "Because `systemd` places the unit and all forked descendants inside one cgroup v2 slice (`/sys/fs/cgroup/system.slice/<unit>`), tracking every PID in the group",
+          "Because `systemd` automatically reparents every grandchild to `journald`",
+          "Because `Type=simple` forbids background processes from outliving the main PID unless `RemainAfterExit=yes` is set"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Review how `systemd` uses Linux control groups (`cgroups(7)`)."
+        ],
+        "explanation": "`systemd` assigns each unit to a dedicated cgroup v2 hierarchy so forked descendants remain grouped and cleanly stoppable.",
+        "objectiveIds": [
+          "lin09-obj-3"
+        ]
+      },
+      {
+        "id": "lin09-q4",
+        "kind": "mcq",
+        "title": "Why Editing /usr/lib/systemd/system/ Is an Anti-Pattern",
+        "prompt": "An engineer modifies `/usr/lib/systemd/system/nginx.service` directly instead of using `sudo systemctl edit nginx.service`. What is the operational risk?",
+        "options": [
+          "`systemd` refuses to read `/usr/lib/systemd/system/`",
+          "A future `apt` package upgrade can overwrite `/usr/lib/systemd/system/nginx.service`, silently wiping the customization",
+          "It breaks `cgroups v2`",
+          "It disables `journald`"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Compare vendor unit ownership vs. `/etc/systemd/system/` admin overrides."
+        ],
+        "explanation": "Vendor units belong to `dpkg`/`apt` packages; admin customizations belong in `/etc/systemd/system/` drop-ins so upgrades preserve them.",
+        "objectiveIds": [
+          "lin09-obj-1"
+        ]
+      },
+      {
+        "id": "lin09-q5",
+        "kind": "debugging",
+        "title": "Diagnosing status=203/EXEC",
+        "prompt": "After `sudo systemctl start worker.service`, `systemctl status` shows `Active: failed (Result: exit-code)` with `status=203/EXEC`. What should you check first?",
+        "options": [
+          "Whether `ExecStart=` points to an existing executable with `+x` permission and a valid `#!` interpreter",
+          "Whether `WantedBy=multi-user.target` is set under `[Install]`",
+          "Whether `After=network.target` is missing under `[Unit]`",
+          "Whether the application returned Python exit code `1` from `main()`"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "`203/EXEC` is returned when `systemd` cannot `execve()` the `ExecStart` command."
+        ],
+        "explanation": "`203/EXEC` indicates `execve` failure: missing binary, relative path, missing `+x` bit, or invalid shebang.",
+        "objectiveIds": [
+          "lin09-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "lin09-mastery",
+      "kind": "code-challenge",
+      "title": "systemd Unit Precedence & Ordering Resolver",
+      "prompt": "Implement `resolve_unit(etc_cfg, run_cfg, usr_cfg, dropin_cfg)` where each argument is a dict (or `None`) for a unit's keys (across `[Unit]` and `[Service]`). Precedence: pick the highest-priority base file (`etc_cfg` > `run_cfg` > `usr_cfg`), then merge `dropin_cfg` on top if present. Return the effective dict, and also return `'ordered'` if `'After'` includes every unit in `'Requires'` (when both exist), `'concurrent-warning'` if `'Requires'` has a unit not listed in `'After'`, as `(effective_dict, ordering_status)`.",
+      "starterCode": "def resolve_unit(\n    etc_cfg: dict[str, str] | None,\n    run_cfg: dict[str, str] | None,\n    usr_cfg: dict[str, str] | None,\n    dropin_cfg: dict[str, str] | None = None,\n) -> tuple[dict[str, str], str]:\n    pass\n",
+      "solutionCode": "def resolve_unit(\n    etc_cfg: dict[str, str] | None,\n    run_cfg: dict[str, str] | None,\n    usr_cfg: dict[str, str] | None,\n    dropin_cfg: dict[str, str] | None = None,\n) -> tuple[dict[str, str], str]:\n    base = etc_cfg if etc_cfg is not None else (run_cfg if run_cfg is not None else (usr_cfg or {}))\n    eff = dict(base)\n    if dropin_cfg:\n        eff.update(dropin_cfg)\n    reqs = set(eff.get('Requires', '').split())\n    afters = set(eff.get('After', '').split())\n    status = 'concurrent-warning' if (reqs - afters) else 'ordered'\n    return eff, status\n",
+      "pythonTestHarness": "eff1, st1 = resolve_unit(None, None, {'ExecStart': '/usr/bin/a', 'Requires': 'db.service'}, {'Restart': 'on-failure'})\nassert eff1 == {'ExecStart': '/usr/bin/a', 'Requires': 'db.service', 'Restart': 'on-failure'} and st1 == 'concurrent-warning'\neff2, st2 = resolve_unit({'ExecStart': '/opt/a', 'Requires': 'db.service', 'After': 'db.service'}, None, {'ExecStart': '/usr/bin/a'})\nassert eff2['ExecStart'] == '/opt/a' and st2 == 'ordered'\neff3, st3 = resolve_unit(None, {'ExecStart': '/run/a', 'Requires': 'db.service'}, {'ExecStart': '/usr/bin/a'}, {'After': 'db.service'})\nassert eff3['ExecStart'] == '/run/a' and st3 == 'ordered'\neff4, st4 = resolve_unit(None, None, {'Requires': 'a.service b.service', 'After': 'a.service'})\nassert st4 == 'concurrent-warning'\n",
+      "hints": [
+        "Choose the first non-None base dict in `/etc` -> `/run` -> `/usr/lib` order.",
+        "Overlay `dropin_cfg` onto a copy of the base dict.",
+        "Compare `set(eff.get('Requires', '').split())` against `set(eff.get('After', '').split())`."
+      ],
+      "explanation": "Modeling unit precedence (`/etc` > `/run` > `/usr/lib` + drop-ins) and `Requires=` vs. `After=` separation prevents common systemd configuration bugs.",
+      "objectiveIds": [
+        "lin09-obj-1",
+        "lin09-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

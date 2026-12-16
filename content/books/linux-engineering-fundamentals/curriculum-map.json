@@ -1,0 +1,372 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "linux",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "linux-outcome-1",
+      "statement": "Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
+      "bloomLevel": "understand",
+      "assessedBy": ["lin01-mastery", "lin03-mastery"]
+    },
+    {
+      "id": "linux-outcome-2",
+      "statement": "Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions.",
+      "bloomLevel": "analyze",
+      "assessedBy": ["lin02-mastery", "lin04-mastery", "lin07-mastery"]
+    },
+    {
+      "id": "linux-outcome-3",
+      "statement": "Diagnose filesystem, inode, hard-link vs. symlink, open-FD retention, permission, capability, and mount/I/O boundary behavior using stat, findmnt, chmod, and /proc/<pid>/fd.",
+      "bloomLevel": "apply",
+      "assessedBy": ["lin03-mastery", "lin05-mastery"]
+    },
+    {
+      "id": "linux-outcome-4",
+      "statement": "Inspect and control Linux processes, signals, process groups, interactive PTY job control, and systemd services/logs (ps, kill, jobs, systemctl, journalctl).",
+      "bloomLevel": "analyze",
+      "assessedBy": ["lin06-mastery", "lin09-mastery"]
+    },
+    {
+      "id": "linux-outcome-5",
+      "statement": "Manage Ubuntu packages safely using dpkg, apt-get, and DEB822 Signed-By repositories while preserving cryptographic trust boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": ["lin08-mastery"]
+    },
+    {
+      "id": "linux-outcome-6",
+      "statement": "Troubleshoot Linux networking, socket ownership, DNS resolution, SSH authentication, and WSL2 cross-OS workflow failures systematically.",
+      "bloomLevel": "analyze",
+      "assessedBy": ["lin10-mastery", "lin11-mastery", "lin12-mastery"]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": ["pyf-20-environments-project-layout"],
+  "conceptDependencies": [
+    {
+      "fromConcept": "lin-01-kernel-userspace-wsl2",
+      "toConcept": "lin-02-shell-execution-quoting",
+      "relation": "prerequisite",
+      "chapterId": "lin-02-shell-execution-quoting"
+    },
+    {
+      "fromConcept": "lin-01-kernel-userspace-wsl2",
+      "toConcept": "lin-03-filesystem-inodes-mounts",
+      "relation": "prerequisite",
+      "chapterId": "lin-03-filesystem-inodes-mounts"
+    },
+    {
+      "fromConcept": "lin-02-shell-execution-quoting",
+      "toConcept": "lin-04-streams-redirection-pipelines",
+      "relation": "prerequisite",
+      "chapterId": "lin-04-streams-redirection-pipelines"
+    },
+    {
+      "fromConcept": "lin-03-filesystem-inodes-mounts",
+      "toConcept": "lin-04-streams-redirection-pipelines",
+      "relation": "prerequisite",
+      "chapterId": "lin-04-streams-redirection-pipelines"
+    },
+    {
+      "fromConcept": "lin-03-filesystem-inodes-mounts",
+      "toConcept": "lin-05-permissions-ownership-security",
+      "relation": "prerequisite",
+      "chapterId": "lin-05-permissions-ownership-security"
+    },
+    {
+      "fromConcept": "lin-01-kernel-userspace-wsl2",
+      "toConcept": "lin-06-processes-signals-job-control",
+      "relation": "prerequisite",
+      "chapterId": "lin-06-processes-signals-job-control"
+    },
+    {
+      "fromConcept": "lin-04-streams-redirection-pipelines",
+      "toConcept": "lin-06-processes-signals-job-control",
+      "relation": "prerequisite",
+      "chapterId": "lin-06-processes-signals-job-control"
+    },
+    {
+      "fromConcept": "lin-02-shell-execution-quoting",
+      "toConcept": "lin-03-filesystem-inodes-mounts",
+      "relation": "prerequisite",
+      "chapterId": "lin-03-filesystem-inodes-mounts"
+    },
+    {
+      "fromConcept": "lin-02-shell-execution-quoting",
+      "toConcept": "lin-07-environment-bash-scripting",
+      "relation": "prerequisite",
+      "chapterId": "lin-07-environment-bash-scripting"
+    },
+    {
+      "fromConcept": "lin-04-streams-redirection-pipelines",
+      "toConcept": "lin-07-environment-bash-scripting",
+      "relation": "prerequisite",
+      "chapterId": "lin-07-environment-bash-scripting"
+    },
+    {
+      "fromConcept": "lin-06-processes-signals-job-control",
+      "toConcept": "lin-07-environment-bash-scripting",
+      "relation": "prerequisite",
+      "chapterId": "lin-07-environment-bash-scripting"
+    },
+    {
+      "fromConcept": "lin-03-filesystem-inodes-mounts",
+      "toConcept": "lin-08-packages-apt-dpkg",
+      "relation": "prerequisite",
+      "chapterId": "lin-08-packages-apt-dpkg"
+    },
+    {
+      "fromConcept": "lin-05-permissions-ownership-security",
+      "toConcept": "lin-08-packages-apt-dpkg",
+      "relation": "prerequisite",
+      "chapterId": "lin-08-packages-apt-dpkg"
+    },
+    {
+      "fromConcept": "lin-05-permissions-ownership-security",
+      "toConcept": "lin-09-systemd-services-logs",
+      "relation": "prerequisite",
+      "chapterId": "lin-09-systemd-services-logs"
+    },
+    {
+      "fromConcept": "lin-06-processes-signals-job-control",
+      "toConcept": "lin-09-systemd-services-logs",
+      "relation": "prerequisite",
+      "chapterId": "lin-09-systemd-services-logs"
+    },
+    {
+      "fromConcept": "lin-08-packages-apt-dpkg",
+      "toConcept": "lin-09-systemd-services-logs",
+      "relation": "prerequisite",
+      "chapterId": "lin-09-systemd-services-logs"
+    },
+    {
+      "fromConcept": "lin-06-processes-signals-job-control",
+      "toConcept": "lin-10-networking-diagnostics",
+      "relation": "prerequisite",
+      "chapterId": "lin-10-networking-diagnostics"
+    },
+    {
+      "fromConcept": "lin-09-systemd-services-logs",
+      "toConcept": "lin-10-networking-diagnostics",
+      "relation": "prerequisite",
+      "chapterId": "lin-10-networking-diagnostics"
+    },
+    {
+      "fromConcept": "lin-05-permissions-ownership-security",
+      "toConcept": "lin-11-ssh-remote-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-11-ssh-remote-workflows"
+    },
+    {
+      "fromConcept": "lin-10-networking-diagnostics",
+      "toConcept": "lin-11-ssh-remote-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-11-ssh-remote-workflows"
+    },
+    {
+      "fromConcept": "lin-07-environment-bash-scripting",
+      "toConcept": "lin-12-wsl2-troubleshooting-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows"
+    },
+    {
+      "fromConcept": "lin-09-systemd-services-logs",
+      "toConcept": "lin-12-wsl2-troubleshooting-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows"
+    },
+    {
+      "fromConcept": "lin-10-networking-diagnostics",
+      "toConcept": "lin-12-wsl2-troubleshooting-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows"
+    },
+    {
+      "fromConcept": "lin-11-ssh-remote-workflows",
+      "toConcept": "lin-12-wsl2-troubleshooting-workflows",
+      "relation": "prerequisite",
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "lin-01-kernel-userspace-wsl2",
+      "order": 1,
+      "objectiveIds": ["lin01-obj-1", "lin01-obj-2", "lin01-obj-3", "lin01-obj-4"],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "lin-02-shell-execution-quoting",
+      "order": 2,
+      "objectiveIds": ["lin02-obj-1", "lin02-obj-2", "lin02-obj-3"],
+      "prerequisites": ["lin-01-kernel-userspace-wsl2"]
+    },
+    {
+      "chapterId": "lin-03-filesystem-inodes-mounts",
+      "order": 3,
+      "objectiveIds": ["lin03-obj-1", "lin03-obj-2", "lin03-obj-3"],
+      "prerequisites": ["lin-01-kernel-userspace-wsl2", "lin-02-shell-execution-quoting"]
+    },
+    {
+      "chapterId": "lin-04-streams-redirection-pipelines",
+      "order": 4,
+      "objectiveIds": ["lin04-obj-1", "lin04-obj-2", "lin04-obj-3"],
+      "prerequisites": ["lin-02-shell-execution-quoting", "lin-03-filesystem-inodes-mounts"]
+    },
+    {
+      "chapterId": "lin-05-permissions-ownership-security",
+      "order": 5,
+      "objectiveIds": ["lin05-obj-1", "lin05-obj-2", "lin05-obj-3"],
+      "prerequisites": ["lin-03-filesystem-inodes-mounts"]
+    },
+    {
+      "chapterId": "lin-06-processes-signals-job-control",
+      "order": 6,
+      "objectiveIds": ["lin06-obj-1", "lin06-obj-2", "lin06-obj-3"],
+      "prerequisites": ["lin-01-kernel-userspace-wsl2", "lin-04-streams-redirection-pipelines"]
+    },
+    {
+      "chapterId": "lin-07-environment-bash-scripting",
+      "order": 7,
+      "objectiveIds": ["lin07-obj-1", "lin07-obj-2", "lin07-obj-3"],
+      "prerequisites": ["lin-02-shell-execution-quoting", "lin-04-streams-redirection-pipelines", "lin-06-processes-signals-job-control"]
+    },
+    {
+      "chapterId": "lin-08-packages-apt-dpkg",
+      "order": 8,
+      "objectiveIds": ["lin08-obj-1", "lin08-obj-2", "lin08-obj-3"],
+      "prerequisites": ["lin-03-filesystem-inodes-mounts", "lin-05-permissions-ownership-security"]
+    },
+    {
+      "chapterId": "lin-09-systemd-services-logs",
+      "order": 9,
+      "objectiveIds": ["lin09-obj-1", "lin09-obj-2", "lin09-obj-3"],
+      "prerequisites": ["lin-05-permissions-ownership-security", "lin-06-processes-signals-job-control", "lin-08-packages-apt-dpkg"]
+    },
+    {
+      "chapterId": "lin-10-networking-diagnostics",
+      "order": 10,
+      "objectiveIds": ["lin10-obj-1", "lin10-obj-2", "lin10-obj-3"],
+      "prerequisites": ["lin-06-processes-signals-job-control", "lin-09-systemd-services-logs"]
+    },
+    {
+      "chapterId": "lin-11-ssh-remote-workflows",
+      "order": 11,
+      "objectiveIds": ["lin11-obj-1", "lin11-obj-2", "lin11-obj-3"],
+      "prerequisites": ["lin-05-permissions-ownership-security", "lin-10-networking-diagnostics"]
+    },
+    {
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows",
+      "order": 12,
+      "objectiveIds": ["lin12-obj-1", "lin12-obj-2", "lin12-obj-3"],
+      "prerequisites": ["lin-07-environment-bash-scripting", "lin-09-systemd-services-logs", "lin-10-networking-diagnostics", "lin-11-ssh-remote-workflows"]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "lin-01-kernel-userspace-wsl2",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin01-obj-1", "lin01-obj-2", "lin01-obj-3", "lin01-obj-4"]
+    },
+    {
+      "chapterId": "lin-02-shell-execution-quoting",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin02-obj-1", "lin02-obj-2", "lin02-obj-3"]
+    },
+    {
+      "chapterId": "lin-03-filesystem-inodes-mounts",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin03-obj-1", "lin03-obj-2", "lin03-obj-3"]
+    },
+    {
+      "chapterId": "lin-04-streams-redirection-pipelines",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin04-obj-1", "lin04-obj-2", "lin04-obj-3"]
+    },
+    {
+      "chapterId": "lin-05-permissions-ownership-security",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin05-obj-1", "lin05-obj-2", "lin05-obj-3"]
+    },
+    {
+      "chapterId": "lin-06-processes-signals-job-control",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin06-obj-1", "lin06-obj-2", "lin06-obj-3"]
+    },
+    {
+      "chapterId": "lin-07-environment-bash-scripting",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin07-obj-1", "lin07-obj-2", "lin07-obj-3"]
+    },
+    {
+      "chapterId": "lin-08-packages-apt-dpkg",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin08-obj-1", "lin08-obj-2", "lin08-obj-3"]
+    },
+    {
+      "chapterId": "lin-09-systemd-services-logs",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin09-obj-1", "lin09-obj-2", "lin09-obj-3"]
+    },
+    {
+      "chapterId": "lin-10-networking-diagnostics",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin10-obj-1", "lin10-obj-2", "lin10-obj-3"]
+    },
+    {
+      "chapterId": "lin-11-ssh-remote-workflows",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin11-obj-1", "lin11-obj-2", "lin11-obj-3"]
+    },
+    {
+      "chapterId": "lin-12-wsl2-troubleshooting-workflows",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["lin12-obj-1", "lin12-obj-2", "lin12-obj-3"]
+    }
+  ],
+  "practicalCompetencies": [
+    "Inspect Linux kernel version, OS release metadata, and unified cgroups v2 state via /proc and /sys.",
+    "Predict Bash 5.2 quoting, 5-stage expansion, and POSIX vs. Bash command lookup without running code.",
+    "Diagnose hard links, symlinks, deleted-but-open file descriptors, and WSL2 ext4 vs. DrvFs/9p mounts.",
+    "Wire FD 0/1/2 redirections and composable text pipelines while avoiding subshell variable-loss bugs.",
+    "Evaluate DAC permissions, sticky-bit rules, capabilities, sudo, AppArmor scope, and DrvFs metadata boundaries.",
+    "Trace fork/execve/wait, signal delivery, zombies vs. orphans, and PTY job control (Ctrl+Z, jobs, bg, fg, SIGTTIN).",
+    "Write defensive Bash 5.2 scripts with proper quoting, startup/environment awareness, and trap cleanup.",
+    "Manage Ubuntu packages safely with dpkg, apt-get, and DEB822 Signed-By trust boundaries.",
+    "Operate and diagnose systemd units, cgroups v2 slices, and journald logs across Ubuntu and WSL2.",
+    "Diagnose Linux interfaces, routes, listening sockets, and DNS across bare-metal Ubuntu and WSL2.",
+    "Manage SSH host keys, user key permissions, ssh_config aliases, and local port forwarding.",
+    "Configure .wslconfig vs. /etc/wsl.conf and run 4-layer Linux incident triage playbooks."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1.0,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Complete all interactive experiments, solve all guided practice items, answer all assessment questions, and pass each chapter mastery challenge."
+  }
+}

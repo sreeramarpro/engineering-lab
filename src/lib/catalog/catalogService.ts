@@ -32,6 +32,15 @@ function isVerifiedPublishedEntry(entry: {
   );
 }
 
+function isProposedUpcomingEntry(entry: CatalogBookEntry): boolean {
+  return (
+    entry.publicationStatus === 'proposed' &&
+    entry.curriculumLifecycleStatus === 'proposed' &&
+    !entry.packageArtifact.downloadAvailable &&
+    entry.packageArtifact.sizeBytes === 0
+  );
+}
+
 export function validateCatalogManifest(
   raw: unknown
 ): { ok: true; catalog: PublicCatalogManifest } | { ok: false; issues: CatalogValidationIssue[] } {
@@ -88,6 +97,14 @@ export function validateCatalogManifest(
         code: 'INVALID_PUBLICATION_LIFECYCLE',
         scope: `book:${b.id}`,
         message: `Book "${b.id}" cannot claim publicationStatus "published" while curriculumLifecycleStatus="${b.curriculumLifecycleStatus}" and pedagogicalVerification="${b.pedagogicalVerification}".`,
+      });
+    }
+
+    if (b.publicationStatus === 'proposed' && !isProposedUpcomingEntry(b)) {
+      issues.push({
+        code: 'INVALID_PUBLICATION_LIFECYCLE',
+        scope: `book:${b.id}`,
+        message: `Proposed book "${b.id}" must have curriculumLifecycleStatus="proposed" and downloadAvailable=false.`,
       });
     }
   }
@@ -209,8 +226,17 @@ export interface PublicCatalogService {
   };
   getPublishedPacks: (filter?: CatalogFilterQuery) => CatalogPackEntry[];
   getPublishedPackById: (packId: string) => CatalogPackEntry | undefined;
+  getDiscoverablePacks: (filter?: CatalogFilterQuery) => CatalogPackEntry[];
+  getDiscoverablePackById: (packId: string) => CatalogPackEntry | undefined;
+  getPackMembershipByLifecycle: (packId: string) => {
+    available: CatalogBookEntry[];
+    inDevelopment: CatalogBookEntry[];
+    upcoming: CatalogBookEntry[];
+  };
   getPublishedBooks: (filter?: CatalogFilterQuery) => CatalogBookEntry[];
   getPublishedBookById: (bookId: string) => CatalogBookEntry | undefined;
+  getUpcomingBooks: () => CatalogBookEntry[];
+  getCatalogBookById: (bookId: string) => CatalogBookEntry | undefined;
   getPublishedSubjects: () => CatalogSubjectEntry[];
   getPublishedSubjectById: (subjectId: string) => CatalogSubjectEntry | undefined;
   getBooksForPack: (packId: string) => CatalogBookEntry[];
@@ -242,6 +268,19 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
   const publishedBooks = manifest.books.filter(isVerifiedPublishedEntry);
   const publishedBookIds = new Set(publishedBooks.map((b) => b.id));
   const publishedBooksById = new Map(publishedBooks.map((b) => [b.id, b]));
+
+  // Roadmap-only upcoming books (never installable or downloadable)
+  const upcomingBooks = manifest.books.filter(isProposedUpcomingEntry);
+  const upcomingBooksById = new Map(upcomingBooks.map((b) => [b.id, b]));
+  const allBooksById = new Map(manifest.books.map((b) => [b.id, b]));
+
+  // Discoverable packs: either fully published OR expanding paths containing >= 1 published/proposed book
+  const discoverablePacks = manifest.packs.filter(
+    (p) =>
+      isVerifiedPublishedEntry(p) ||
+      p.bookIds.some((bid) => publishedBookIds.has(bid) || upcomingBooksById.has(bid))
+  );
+  const discoverablePacksById = new Map(discoverablePacks.map((p) => [p.id, p]));
 
   const publishedPacks = manifest.packs
     .filter(isVerifiedPublishedEntry)
@@ -278,9 +317,12 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
 
   const publishedSubjectsById = new Map(publishedSubjects.map((s) => [s.id, s]));
 
-  const getPublishedPacks = (filter?: CatalogFilterQuery): CatalogPackEntry[] => {
+  const filterPackList = (
+    source: CatalogPackEntry[],
+    filter?: CatalogFilterQuery
+  ): CatalogPackEntry[] => {
     const q = filter?.search?.trim().toLowerCase() ?? '';
-    const list = publishedPacks.filter((p) => {
+    const list = source.filter((p) => {
       if (filter?.subjectId && filter.subjectId !== 'all' && !p.subjectIds.includes(filter.subjectId)) {
         return false;
       }
@@ -292,7 +334,7 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
       }
       if (!q) return true;
       const inBooks = p.bookIds.some((bid) => {
-        const b = publishedBooksById.get(bid);
+        const b = allBooksById.get(bid);
         return b
           ? b.title.toLowerCase().includes(q) ||
               b.chapters.some((c) => c.title.toLowerCase().includes(q))
@@ -318,6 +360,12 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
       return 0;
     });
   };
+
+  const getPublishedPacks = (filter?: CatalogFilterQuery): CatalogPackEntry[] =>
+    filterPackList(publishedPacks, filter);
+
+  const getDiscoverablePacks = (filter?: CatalogFilterQuery): CatalogPackEntry[] =>
+    filterPackList(discoverablePacks, filter);
 
   const getPublishedBooks = (filter?: CatalogFilterQuery): CatalogBookEntry[] => {
     const q = filter?.search?.trim().toLowerCase() ?? '';
@@ -363,7 +411,7 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
     if (!q) return [];
     const hits: CatalogSearchResultHit[] = [];
 
-    for (const p of publishedPacks) {
+    for (const p of discoverablePacks) {
       if (
         p.title.toLowerCase().includes(q) ||
         p.shortDescription.toLowerCase().includes(q) ||
@@ -374,7 +422,9 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
           kind: 'pack',
           id: p.id,
           title: p.title,
-          subtitle: `Pack · ${p.totalBooks} books · v${p.version}`,
+          subtitle: isVerifiedPublishedEntry(p)
+            ? `Pack · ${p.totalBooks} books · v${p.version}`
+            : `Expanding Learning Path · ${p.bookIds.length} subjects`,
           href: `/catalog/packs/${p.id}`,
           matchedIn: p.title.toLowerCase().includes(q) ? 'pack title' : 'pack curriculum',
         });
@@ -410,6 +460,24 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
       }
     }
 
+    for (const b of upcomingBooks) {
+      const matchedKeyword = b.keywords.find((k) => k.toLowerCase().includes(q));
+      const inBase =
+        b.title.toLowerCase().includes(q) ||
+        b.shortDescription.toLowerCase().includes(q) ||
+        b.subjectTitle.toLowerCase().includes(q);
+      if (inBase || matchedKeyword) {
+        hits.push({
+          kind: 'book',
+          id: b.id,
+          title: b.title,
+          subtitle: `Upcoming · ${b.subjectTitle}`,
+          href: `/catalog/books/${b.id}`,
+          matchedIn: matchedKeyword ? `keyword: ${matchedKeyword}` : 'upcoming roadmap',
+        });
+      }
+    }
+
     for (const s of publishedSubjects) {
       if (
         s.title.toLowerCase().includes(q) ||
@@ -438,8 +506,28 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
     }),
     getPublishedPacks,
     getPublishedPackById: (packId) => publishedPacksById.get(packId),
+    getDiscoverablePacks,
+    getDiscoverablePackById: (packId) => discoverablePacksById.get(packId),
+    getPackMembershipByLifecycle: (packId) => {
+      const pack = discoverablePacksById.get(packId) ?? publishedPacksById.get(packId);
+      if (!pack) {
+        return { available: [], inDevelopment: [], upcoming: [] };
+      }
+      const members = pack.bookIds
+        .map((bid) => allBooksById.get(bid))
+        .filter((b): b is CatalogBookEntry => Boolean(b));
+      return {
+        available: members.filter((b) => isVerifiedPublishedEntry(b)),
+        inDevelopment: members.filter(
+          (b) => b.publicationStatus === 'draft' || b.publicationStatus === 'reviewed'
+        ),
+        upcoming: members.filter((b) => isProposedUpcomingEntry(b)),
+      };
+    },
     getPublishedBooks,
     getPublishedBookById: (bookId) => publishedBooksById.get(bookId),
+    getUpcomingBooks: () => upcomingBooks,
+    getCatalogBookById: (bookId) => publishedBooksById.get(bookId) ?? upcomingBooksById.get(bookId),
     getPublishedSubjects: () => publishedSubjects,
     getPublishedSubjectById: (subjectId) => publishedSubjectsById.get(subjectId),
     getBooksForPack: (packId) => {

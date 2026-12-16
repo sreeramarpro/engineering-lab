@@ -14,6 +14,7 @@ export interface PythonRunResult {
   timedOut?: boolean;
   cancelled?: boolean;
   initFailed?: boolean;
+  workspaceFilesAfter?: { relativePath: string; content: string }[];
 }
 
 export interface WorkerLike {
@@ -195,6 +196,14 @@ export class PyodideRunner {
               testError: typeof data.testError === 'string' ? data.testError : null,
               durationMs: typeof data.durationMs === 'number' ? data.durationMs : 0,
               initFailed,
+              ...(Array.isArray(data.workspaceFilesAfter)
+                ? {
+                    workspaceFilesAfter: data.workspaceFilesAfter as {
+                      relativePath: string;
+                      content: string;
+                    }[],
+                  }
+                : {}),
             });
           }
           if (!initFailed) {
@@ -257,7 +266,10 @@ export class PyodideRunner {
   public async run(
     code: string,
     testHarness?: string,
-    timeoutMs = 10000
+    timeoutMs = 10000,
+    options?: {
+      workspaceFiles?: { relativePath: string; content: string }[];
+    }
   ): Promise<PythonRunResult> {
     this.clearIdleTimer();
     if (this.status === 'error') {
@@ -321,6 +333,7 @@ export class PyodideRunner {
         type: 'run',
         code,
         testHarness: testHarness ?? '',
+        ...(options?.workspaceFiles ? { workspaceFiles: options.workspaceFiles } : {}),
       });
     });
   }

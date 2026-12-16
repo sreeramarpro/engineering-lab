@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "1.0.0",
+  "contentVersion": "1.0.0",
+  "competencies": [
+    {
+      "id": "comp-py-memory-execution",
+      "name": "Python Execution & Memory Model",
+      "description": "Explain how Python parses, compiles to bytecode, binds names to objects, manages mutable vs immutable state, and structures call-stack frames.",
+      "domain": "programming",
+      "observableOutcomes": [
+        "Predict object identity, aliasing, and mutation side effects across function calls.",
+        "Trace LEGB name resolution and call-stack frame lifetimes."
+      ],
+      "prerequisites": [],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master foundational Python execution and memory chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["foundational", "practitioner"],
+      "lifecycleStatus": "published"
+    },
+    {
+      "id": "comp-py-data-io-testing",
+      "name": "Structured Data, File I/O & Automated Testing",
+      "description": "Build modular Python programs using pathlib, UTF-8 encoding boundaries, JSON/CSV serialization, structured logging, and pytest-style unit tests.",
+      "domain": "programming",
+      "observableOutcomes": [
+        "Read and write UTF-8, JSON, and CSV data safely without silent encoding bugs.",
+        "Write automated unit tests and structured logs to isolate and verify behavior."
+      ],
+      "prerequisites": ["comp-py-memory-execution"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Python I/O, testing, and debugging chapters.",
+          "minCount": 1
+        },
+        {
+          "kind": "project-milestone",
+          "description": "Complete practical milestones in Personal Data Collector.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["foundational", "practitioner", "independent"],
+      "lifecycleStatus": "published"
+    },
+    {
+      "id": "comp-py-http-cli-engineering",
+      "name": "HTTP Clients & CLI Engineering",
+      "description": "Design resilient command-line tools and HTTP clients with explicit timeouts, schema validation, error handling, and clean project packaging.",
+      "domain": "programming",
+      "observableOutcomes": [
+        "Implement timeout-bounded HTTP requests with status and content-type validation.",
+        "Package modular CLI utilities with reproducible environments."
+      ],
+      "prerequisites": ["comp-py-data-io-testing"],
+      "evidenceExpectations": [
+        {
+          "kind": "project-submission",
+          "description": "Submit a validated Personal Data Collector project.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "published"
+    },
+    {
+      "id": "comp-linux-userspace-fs",
+      "name": "Linux Userspace, VFS & Permissions",
+      "description": "Operate confidently in Ubuntu/WSL2 userspace, distinguishing kernel/userspace boundaries, ext4 vs 9p mounts, inodes, and least-privilege POSIX permissions.",
+      "domain": "operating-systems",
+      "observableOutcomes": [
+        "Audit filesystem mounts, permissions (0750/0640), and package ownership.",
+        "Navigate and script Bash 5.2 pipelines with predictable exit codes."
+      ],
+      "prerequisites": [],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Linux userspace and filesystem chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["foundational", "practitioner"],
+      "lifecycleStatus": "published"
+    },
+    {
+      "id": "comp-linux-services-diagnostics",
+      "name": "Linux Processes, systemd & Service Diagnostics",
+      "description": "Configure, inspect, and diagnose local services using systemd units, cgroups v2, journald logs, sockets, and SSH/network checks.",
+      "domain": "operating-systems",
+      "observableOutcomes": [
+        "Diagnose failing services from systemd unit state, logs, and listening ports.",
+        "Verify least-privilege service configuration and process isolation."
+      ],
+      "prerequisites": ["comp-linux-userspace-fs"],
+      "evidenceExpectations": [
+        {
+          "kind": "project-milestone",
+          "description": "Complete Linux Service Diagnostics milestones.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "published"
+    }
+  ]
+}

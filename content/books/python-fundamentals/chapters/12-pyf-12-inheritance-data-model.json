@@ -1407,5 +1407,5 @@
       "title": "Mastery: Implement a frozen, ordered dataclass `Entry` with fields `key: str` and `weight: int..."
     }
   },
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published"
 }

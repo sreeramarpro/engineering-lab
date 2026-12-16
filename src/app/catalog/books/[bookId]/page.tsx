@@ -20,7 +20,10 @@ import { defaultPublicCatalog } from '@/lib/catalog';
 import { inspectDistributedArtifact } from '@/lib/catalog/serverArtifacts';
 
 export function generateStaticParams() {
-  return defaultPublicCatalog.getPublishedBooks().map((b) => ({ bookId: b.id }));
+  return [
+    ...defaultPublicCatalog.getPublishedBooks(),
+    ...defaultPublicCatalog.getUpcomingBooks(),
+  ].map((b) => ({ bookId: b.id }));
 }
 
 export async function generateMetadata({
@@ -29,12 +32,15 @@ export async function generateMetadata({
   params: Promise<{ bookId: string }>;
 }): Promise<Metadata> {
   const { bookId } = await params;
-  const book = defaultPublicCatalog.getPublishedBookById(bookId);
+  const book = defaultPublicCatalog.getCatalogBookById(bookId);
   if (!book) {
     return { title: 'Book Not Found — Engineering Lab' };
   }
   return {
-    title: `${book.title} (v${book.version}) — Engineering Lab Catalog`,
+    title:
+      book.publicationStatus === 'proposed'
+        ? `${book.title} (Upcoming) — Engineering Lab Catalog`
+        : `${book.title} (v${book.version}) — Engineering Lab Catalog`,
     description: book.shortDescription,
     openGraph: {
       title: book.title,
@@ -53,9 +59,85 @@ export default async function BookDetailPage({
   params: Promise<{ bookId: string }>;
 }) {
   const { bookId } = await params;
-  const book = defaultPublicCatalog.getPublishedBookById(bookId);
+  const book = defaultPublicCatalog.getCatalogBookById(bookId);
   if (!book) {
     notFound();
+  }
+
+  if (book.publicationStatus === 'proposed') {
+    return (
+      <PublicCatalogShell activeNav="books">
+        <div className="space-y-8">
+          <div>
+            <Link
+              href="/catalog/books"
+              className="inline-flex items-center gap-1.5 font-mono text-xs underline-offset-4 hover:underline"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              All Catalog Books
+            </Link>
+          </div>
+
+          <header className="space-y-3 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span className="uppercase">{book.subjectTitle}</span>
+              <span>·</span>
+              <span
+                className="rounded border px-2 py-0.5 text-[11px] font-semibold uppercase"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-elevated)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                Upcoming
+              </span>
+              <span>·</span>
+              <span className="capitalize">{book.difficulty}</span>
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{book.title}</h1>
+            <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {book.shortDescription}
+            </p>
+          </header>
+
+          <section
+            aria-labelledby="upcoming-status-heading"
+            className="max-w-3xl space-y-3 rounded-lg border p-6"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <h2 id="upcoming-status-heading" className="text-base font-semibold">
+              Planned Roadmap Entry — Not Yet Available
+            </h2>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              This book is currently in <code className="font-mono text-xs">proposed</code> lifecycle
+              status on the Engineering Lab roadmap. Chapters, exercises, and downloadable `.zip`
+              packages are not available yet.
+            </p>
+            {book.prerequisites.length > 0 && (
+              <p className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                Planned prerequisites: {book.prerequisites.join(', ')}
+              </p>
+            )}
+            <div className="pt-2">
+              <Link
+                href="/catalog"
+                className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)]"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+              >
+                Browse Available Catalog
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        </div>
+      </PublicCatalogShell>
+    );
   }
 
   const allBooks = defaultPublicCatalog.getPublishedBooks();

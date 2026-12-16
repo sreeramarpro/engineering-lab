@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cs",
+  "slug": "computer-science-fundamentals",
+  "title": "Computer Science Fundamentals",
+  "shortTitle": "Computer Science",
+  "shortDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+  "detailedDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism. Planned for future release; curriculum structure and chapters are not yet finalized.",
+  "subjectId": "computer-science",
+  "subjectTitle": "Data Structures, Algorithms & Computer Systems",
+  "difficulty": "foundational",
+  "estimatedHours": 0,
+  "intendedAudience": "Engineering learners preparing for technical independence.",
+  "prerequisites": [],
+  "learningOutcomes": [],
+  "chapterCount": 0,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [],
+  "keywords": [
+    "data-structures",
+    "algorithms",
+    "big-o",
+    "memory",
+    "concurrency"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "programming-foundations"
+  ],
+  "packageArtifact": {
+    "fileName": "computer-science-fundamentals-upcoming.zip",
+    "downloadPath": "/downloads/computer-science-fundamentals-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z"
+}
