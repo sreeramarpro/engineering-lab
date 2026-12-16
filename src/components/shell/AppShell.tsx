@@ -25,7 +25,10 @@ import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
 import { deriveStartupReadiness } from '@/lib/loading/loadingState';
 import { registerEngineeringLabSW } from '@/lib/pyodide/runtimeCache';
 import {
+  dismissFiveDayStorageReminder,
   readOnboardingAcknowledged,
+  recordFirstBookStartedIfNeeded,
+  shouldShowFiveDayStorageReminder,
   writeOnboardingAcknowledged,
 } from '@/lib/onboarding/acknowledgement';
 
@@ -58,11 +61,24 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [onboardingAck, setOnboardingAck] = useState(true);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [fiveDayReminderOpen, setFiveDayReminderOpen] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate client-only onboarding acknowledgement flag.
     setOnboardingAck(readOnboardingAcknowledged());
   }, []);
+
+  const hasStartedBook =
+    installedBooks.length > 0 || Object.keys(state.lessonProgress).length > 0;
+
+  useEffect(() => {
+    if (!learnerHydrated || !libraryHydrated) return;
+    if (hasStartedBook) {
+      recordFirstBookStartedIfNeeded(true);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Evaluate client-only 5-day reminder schedule.
+    setFiveDayReminderOpen(shouldShowFiveDayStorageReminder());
+  }, [learnerHydrated, libraryHydrated, hasStartedBook]);
 
   const showFirstRunNotice =
     learnerHydrated &&
@@ -523,6 +539,50 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
               </div>
             </section>
           )}
+          {fiveDayReminderOpen &&
+            !showFirstRunNotice &&
+            !pathname.startsWith('/catalog') && (
+              <aside
+                aria-label="Local browser storage reminder"
+                className="mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <p className="min-w-0 flex-1 leading-relaxed">
+                  <strong className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    5-day local backup check-in:
+                  </strong>{' '}
+                  Your books, code, and progress are stored privately in this browser. Export a
+                  backup anytime to keep a copy safe across devices or browser resets.
+                </p>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href="/settings"
+                    className="rounded border px-2.5 py-1 font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    Export backup
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissFiveDayStorageReminder();
+                      setFiveDayReminderOpen(false);
+                    }}
+                    className="rounded px-2 py-1 text-xs underline underline-offset-4 hover:opacity-80"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    Remind in 5 days
+                  </button>
+                </div>
+              </aside>
+            )}
           {children}
         </main>
 

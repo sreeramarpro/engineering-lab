@@ -31,6 +31,12 @@ import {
 } from '../src/lib/projects/projectSubmissionService';
 import { defaultPublicCatalog } from '../src/lib/catalog';
 import { buildProjectTargetKey } from '../src/lib/projects/projectSubmissionService';
+import {
+  dismissFiveDayStorageReminder,
+  FIVE_DAYS_MS,
+  recordFirstBookStartedIfNeeded,
+  shouldShowFiveDayStorageReminder,
+} from '../src/lib/onboarding/acknowledgement';
 import { createIndexedDBLibraryStore } from '../src/lib/library/idbStore';
 import { createLocalLibraryService } from '../src/lib/library/libraryService';
 import type { LibraryIDBStore } from '../src/lib/library/idbStore';
@@ -904,6 +910,45 @@ test('10. Populated learner profile preservation across legacy Python metadata r
     assert.equal(snap2.ok, true);
     assert.equal(libraryPutCalls, putsAfterRun1, 'Second reconciliation must perform zero writes');
     assert.deepEqual(loadLearnerStateWithRecovery().state.lessonProgress, beforeLearner.lessonProgress);
+  } finally {
+    (globalThis as { window?: unknown }).window = origWindow;
+  }
+});
+
+test('11. 5-day local storage reminder triggers 5 days after first book start and snoozes for 5 days', () => {
+  const origWindow = (globalThis as { window?: unknown }).window;
+  const lsMap = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      get length() {
+        return lsMap.size;
+      },
+      clear: () => lsMap.clear(),
+      getItem: (k: string) => lsMap.get(k) ?? null,
+      key: (i: number) => Array.from(lsMap.keys())[i] ?? null,
+      removeItem: (k: string) => {
+        lsMap.delete(k);
+      },
+      setItem: (k: string, v: string) => {
+        lsMap.set(k, v);
+      },
+    },
+  };
+
+  try {
+    const t0 = 1_700_000_000_000;
+    assert.equal(shouldShowFiveDayStorageReminder(t0), false);
+
+    recordFirstBookStartedIfNeeded(true, t0);
+    // Calling again later never overwrites original start timestamp
+    recordFirstBookStartedIfNeeded(true, t0 + 2 * 24 * 60 * 60 * 1000);
+
+    assert.equal(shouldShowFiveDayStorageReminder(t0 + FIVE_DAYS_MS - 1000), false);
+    assert.equal(shouldShowFiveDayStorageReminder(t0 + FIVE_DAYS_MS), true);
+
+    dismissFiveDayStorageReminder(t0 + FIVE_DAYS_MS);
+    assert.equal(shouldShowFiveDayStorageReminder(t0 + FIVE_DAYS_MS + 1000), false);
+    assert.equal(shouldShowFiveDayStorageReminder(t0 + 2 * FIVE_DAYS_MS), true);
   } finally {
     (globalThis as { window?: unknown }).window = origWindow;
   }
