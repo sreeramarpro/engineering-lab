@@ -87,13 +87,29 @@ export function LandingPage() {
                 Engineering isn&apos;t learned by watching. It&apos;s learned by understanding and building.
               </h1>
 
-              <p
-                className="max-w-lg text-sm leading-relaxed sm:text-base"
-                style={{ color: 'var(--text-secondary)' }}
+              <div
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3.5 py-2.5 text-xs sm:text-sm"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                }}
               >
-                Text-first engineering books, in-browser Python labs, and persistent project
-                workspaces—stored locally in your browser with no account required.
-              </p>
+                <Check className="h-4 w-4 shrink-0" style={{ color: 'var(--status-success)' }} aria-hidden="true" />
+                <span>
+                  <strong className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Private &amp; browser-stored:
+                  </strong>{' '}
+                  Your books, code, and progress autosave locally on this device—no sign-up, cloud database, or tracking.
+                </span>
+                <a
+                  href="#data-protection"
+                  className="font-medium underline underline-offset-4 hover:opacity-80"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  How storage works
+                </a>
+              </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
@@ -125,30 +141,6 @@ export function LandingPage() {
                 >
                   Public Catalog
                 </Link>
-              </div>
-
-              <div
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-2 text-xs"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <Check className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--status-success)' }} aria-hidden="true" />
-                <span>
-                  <strong className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Private &amp; browser-stored:
-                  </strong>{' '}
-                  Your books, code, and progress autosave locally on this device—no sign-up, cloud database, or tracking.
-                </span>
-                <a
-                  href="#data-safety"
-                  className="font-medium underline underline-offset-4 hover:opacity-80"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  How storage works
-                </a>
               </div>
             </div>
 
