@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="#FFFFFF" stroke="#D4D4D4" stroke-width="1.5" />
+  <!-- Letter E -->
+  <path
+    d="M6.5 8H14.5V10.8H9.5V14.6H13.5V17.4H9.5V21.2H14.5V24H6.5V8Z"
+    fill="#0A0A0A"
+  />
+  <!-- Letter L -->
+  <path
+    d="M17.5 8H20.5V21.2H25.5V24H17.5V8Z"
+    fill="#0A0A0A"
+  />
+</svg>
