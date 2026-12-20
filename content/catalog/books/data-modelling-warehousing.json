@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "data-modelling-warehousing",
+  "slug": "data-modelling-warehousing",
+  "title": "Data Modelling & Analytical Warehousing",
+  "shortTitle": "Data Modelling",
+  "shortDescription": "Bridge transactional databases and analytical platforms—contrasting OLTP vs. OLAP, designing star and snowflake schemas, implementing SCD Types 1 and 2, comparing data warehouses and data lakes, and building batch vs. incremental loads.",
+  "detailedDescription": "Bridge transactional databases and analytical platforms—contrasting OLTP vs. OLAP, designing star and snowflake schemas, implementing SCD Types 1 and 2, comparing data warehouses and data lakes, and building batch vs. incremental loads.",
+  "subjectId": "data-warehousing",
+  "subjectTitle": "Data Modelling & Analytical Warehousing",
+  "difficulty": "intermediate",
+  "estimatedHours": 16,
+  "intendedAudience": "Learners who can write analytical SQL (CTEs, window functions) and design 3NF PostgreSQL schemas, ready to model analytical warehouses.",
+  "prerequisites": [
+    "comp-sql-analytical-composition",
+    "comp-db-relational-design"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "dmw-lo-1",
+      "statement": "Analyze architectural differences between OLTP and OLAP workloads (row vs. columnar orientation, query patterns, normalization vs. dimensional modeling).",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "dmw-lo-2",
+      "statement": "Create star and snowflake schemas by identifying business process grain, fact tables (transactional, periodic snapshot, accumulating), and conformed dimension tables.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "dmw-lo-3",
+      "statement": "Apply Slowly Changing Dimensions (SCD Type 1 overwrites and SCD Type 2 effective-dated history rows) in SQL and Python.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "dmw-lo-4",
+      "statement": "Evaluate data warehouses, data lakes, and lakehouse architectures, selecting appropriate storage layers for raw vs. curated data.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    },
+    {
+      "id": "dmw-lo-5",
+      "statement": "Design batch versus incremental loading strategies (watermarks, MERGE / upserts, idempotent partitions) for analytical tables.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "oltp",
+    "olap",
+    "star-schema",
+    "snowflake-schema",
+    "scd-type-2",
+    "data-warehouse",
+    "incremental-load"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "sql-database-engineering"
+  ],
+  "packageArtifact": {
+    "fileName": "data-modelling-warehousing-upcoming.zip",
+    "downloadPath": "/downloads/data-modelling-warehousing-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Normalization (3NF) optimizes transactional writes, not analytical reads or historical attribute tracking. This Book equips learners with dimensional modeling and warehouse architecture patterns essential for Data Engineers and sets up Pack 03's ingestion pipelines.",
+  "topicCoverage": [
+    "OLTP vs. OLAP and transactional vs. analytical database engines.",
+    "Fact tables (grain, additive/semi-additive/non-additive measures) and dimension tables (surrogate keys, attributes).",
+    "Star schemas vs. snowflake schemas (join depth, usability, maintenance trade-offs).",
+    "Slowly Changing Dimensions: SCD Type 0, Type 1, and Type 2 (valid_from, valid_to, is_current, surrogate vs. natural business keys).",
+    "Data warehouses (structured, schema-on-write, SQL analytics) vs. data lakes (object storage, schema-on-read, raw/unstructured retention) and modern convergence.",
+    "Batch vs. incremental loading (full refresh vs. watermark/timestamp/CDC-style incremental MERGE, late-arriving data considerations)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "dmw-01-oltp-vs-olap-workloads",
+      "title": "OLTP vs. OLAP Workloads",
+      "description": "Why 3NF transactional DBs struggle with wide analytical scans; row vs. columnar storage and workload isolation.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "dmw-02-fact-and-dimension-tables",
+      "title": "Fact & Dimension Tables",
+      "description": "Defining grain first, degenerate dimensions, fact types, and surrogate vs. natural keys.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dmw-03-star-and-snowflake-schemas",
+      "title": "Star & Snowflake Schemas",
+      "description": "Designing a star schema from an OLTP source; when snowflaking helps vs. hurts query simplicity.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dmw-04-slowly-changing-dimensions",
+      "title": "Slowly Changing Dimensions (SCD 1 & 2)",
+      "description": "Implementing SCD Type 1 and SCD Type 2 in PostgreSQL (MERGE / effective-date ranges) and querying point-in-time history.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "dmw-05-data-warehouses-and-data-lakes",
+      "title": "Data Warehouses & Data Lakes",
+      "description": "Warehouse vs. data lake trade-offs, medallion/layered storage (raw -> staging -> mart), and schema-on-write vs. schema-on-read.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "dmw-06-batch-vs-incremental-loading",
+      "title": "Batch vs. Incremental Loading",
+      "description": "Full reload vs. incremental watermark loading, idempotent upserts (INSERT ... ON CONFLICT / MERGE), and late-arriving facts.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dmw-07-dimensional-model-case-study",
+      "title": "Dimensional Model Case Study",
+      "description": "Translating an operational PostgreSQL schema into a verified analytical star mart with automated grain/referential tests.",
+      "estimatedHours": 1.5
+    }
+  ],
+  "practicalLearningApproach": [
+    "Schema transformation lab: convert a 3NF order/inventory schema into a star schema (fact_orders, dim_customer, dim_product, dim_date).",
+    "SCD Type 2 lab: process 3 daily customer-attribute snapshots into dim_customer with valid_from/valid_to/is_current and verify historical revenue attribution.",
+    "Incremental loader lab: implement an idempotent watermark-based Python + SQL loader that produces identical results when re-run twice."
+  ],
+  "assessmentApproach": [
+    "Grain-definition and schema-critique exercises (catching fan-out traps from mixed-grain facts).",
+    "SQL + Python implementation challenges for SCD Type 2 updates and idempotent incremental loads."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-data-modelling-warehousing",
+      "description": "Model dimensional star/snowflake schemas, implement SCD Type 1/2, and design batch/incremental warehouse loads."
+    }
+  ],
+  "projectRelationship": "Defines the analytical star-schema target tables and incremental transformation layer of the Relational Data Platform project (Milestone M5).",
+  "difficultyProgression": "OLTP/OLAP contrast -> grain & fact/dim fundamentals -> star/snowflake design -> temporal SCD Type 2 state -> lake/warehouse architecture & incremental loading."
+}

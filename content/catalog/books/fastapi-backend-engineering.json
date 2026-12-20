@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "fastapi-backend-engineering",
+  "slug": "fastapi-backend-engineering",
+  "title": "HTTP, REST & FastAPI Backend Engineering",
+  "shortTitle": "FastAPI Backend",
+  "shortDescription": "Build, validate, document, and test RESTful Python backends with FastAPI—covering client-server request lifecycles, HTTP semantics, Pydantic validation, pagination, filtering, OpenAPI contracts, and pytest integration testing.",
+  "detailedDescription": "Build, validate, document, and test RESTful Python backends with FastAPI—covering client-server request lifecycles, HTTP semantics, Pydantic validation, pagination, filtering, OpenAPI contracts, and pytest integration testing.",
+  "subjectId": "backend-engineering",
+  "subjectTitle": "Backend APIs & Reliability Engineering",
+  "difficulty": "intermediate",
+  "estimatedHours": 20,
+  "intendedAudience": "Learners with Pack 01 Python/HTTP client skills and Pack 02 SQL/PostgreSQL skills, with no prior backend framework mastery required.",
+  "prerequisites": [
+    "comp-py-http-cli-engineering",
+    "comp-py-data-io-testing",
+    "comp-db-relational-design"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "fapi-lo-1",
+      "statement": "Understand the end-to-end client-server request/response lifecycle across TCP, HTTP, ASGI (uvicorn), routing, dependency injection, and PostgreSQL persistence.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "fapi-lo-2",
+      "statement": "Apply REST resource modeling, HTTP methods (GET, POST, PUT, PATCH, DELETE), headers, and semantically accurate status codes (200, 201, 204, 400, 404, 409, 422, 500).",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "fapi-lo-3",
+      "statement": "Create strict request/response validation schemas using Pydantic v2, separating external API DTOs from internal database models.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "fapi-lo-4",
+      "statement": "Apply offset/limit and cursor-based pagination, query filtering, and sorting safely against PostgreSQL.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "fapi-lo-5",
+      "statement": "Create machine-readable OpenAPI specifications and automated unit + integration tests (pytest + FastAPI TestClient / httpx).",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 8,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "api-to-warehouse-pipeline",
+      "title": "API-to-Warehouse Pipeline",
+      "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "fastapi",
+    "rest",
+    "pydantic",
+    "openapi",
+    "asgi",
+    "pagination",
+    "pytest",
+    "http"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "backend-data-ingestion"
+  ],
+  "packageArtifact": {
+    "fileName": "fastapi-backend-engineering-upcoming.zip",
+    "downloadPath": "/downloads/fastapi-backend-engineering-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Establishes rigorous backend engineering fundamentals using FastAPI as the primary Python framework. Learners understand what happens inside a client-server application (sockets, ASGI server, routing, serialization, validation, database sessions) rather than blindly copying FastAPI decorators. Includes brief transferable comparisons to Java/Spring Boot (@RestController, DTOs) where helpful.",
+  "topicCoverage": [
+    "Client-server application internals (request parsing, ASGI event loop vs. sync worker threads, middleware, serialization).",
+    "REST API architecture (resources, URIs, statelessness, safe vs. unsafe methods).",
+    "HTTP methods, headers (Content-Type, Accept, Authorization, Cache-Control, X-Request-ID), status codes.",
+    "Request and response validation with Pydantic v2 (path/query/body models, field validators, 422 Unprocessable Entity vs. 400 Bad Request).",
+    "Pagination (offset vs. keyset/cursor trade-offs) and filtering/sorting (SQL-injection-safe allowlists).",
+    "API documentation using OpenAPI (schema generation, examples, response models, versioning /v1).",
+    "Unit and integration testing (testing pure business logic vs. FastAPI routes with TestClient and isolated PostgreSQL test transactions).",
+    "Transferable Sidebar: Mapping FastAPI + Pydantic + Depends concepts to Spring Boot @RestController + Bean Validation + DI."
+  ],
+  "proposedChapters": [
+    {
+      "id": "fapi-01-client-server-and-asgi-lifecycle",
+      "title": "Client-Server & ASGI Lifecycle",
+      "description": "What happens inside a client-server app from TCP accept to ASGI uvicorn dispatch and JSON response.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "fapi-02-rest-architecture-and-http-semantics",
+      "title": "REST Architecture & HTTP Semantics",
+      "description": "Resources, HTTP methods, headers, status code contracts, and REST vs. RPC trade-offs.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "fapi-03-fastapi-routing-and-pydantic-validation",
+      "title": "FastAPI Routing & Pydantic v2 Validation",
+      "description": "Path/query/body parsing, Pydantic v2 models, strict validation, and separating API schemas from DB rows.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "fapi-04-pagination-filtering-and-sorting",
+      "title": "Pagination, Filtering & Sorting",
+      "description": "Implementing offset vs. cursor pagination, safe filter allowlists, and 400/404/409 domain error responses.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "fapi-05-postgres-persistence-and-dependencies",
+      "title": "PostgreSQL Persistence & Dependencies",
+      "description": "FastAPI Depends() lifecycle, connection-pool injection, and clean service/repository boundaries.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "fapi-06-openapi-contracts-and-documentation",
+      "title": "OpenAPI Contracts & Documentation",
+      "description": "Customizing OpenAPI schemas, response examples, error schemas, and contract-first thinking.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "fapi-07-unit-and-integration-testing",
+      "title": "Unit & Integration Testing with pytest",
+      "description": "Structuring pytest unit tests (fakes/stubs) and integration tests (TestClient + rollback-isolated PostgreSQL).",
+      "estimatedHours": 3
+    },
+    {
+      "id": "fapi-08-service-observability-and-packaging",
+      "title": "Service Observability & Packaging",
+      "description": "Structured JSON request logging, /health vs. /ready probes, and clean app configuration via environment variables.",
+      "estimatedHours": 2
+    }
+  ],
+  "practicalLearningApproach": [
+    "Build a paginated, filterable, PostgreSQL-backed FastAPI dataset-catalog & ingestion-status API from scratch.",
+    "Pagination bug lab: demonstrate offset-pagination drift under concurrent inserts and replace it with keyset/cursor pagination.",
+    "Integration test lab: write a pytest suite covering 201 Created, 409 Conflict, 422 validation failure, and cursor pagination boundaries."
+  ],
+  "assessmentApproach": [
+    "HTTP status-code and request-lifecycle trace questions.",
+    "FastAPI + Pydantic + pytest coding challenges verified against live TestClient assertions."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-backend-fastapi-rest",
+      "description": "Design, implement, document (OpenAPI), and test RESTful FastAPI services backed by PostgreSQL."
+    }
+  ],
+  "projectRelationship": "Enables learners to build both a local mock/partner API service for testing and an ingestion/status API surface for the API-to-Warehouse Pipeline (Milestone M1).",
+  "difficultyProgression": "Client-server mental model -> HTTP/REST contracts -> Pydantic validation -> stateful pagination & PostgreSQL DI -> OpenAPI & pytest integration testing."
+}

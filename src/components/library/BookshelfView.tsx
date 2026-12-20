@@ -382,7 +382,11 @@ export function BookshelfView() {
 
         {/* SECTION 1: MY BOOKSHELF (Installed Books) */}
         {filterMode !== 'available' ? (
-          <section aria-labelledby="my-bookshelf-heading" className="space-y-4">
+          <section
+            data-tour-id="library-bookshelf-section"
+            aria-labelledby="my-bookshelf-heading"
+            className="space-y-4"
+          >
             <div className="flex items-baseline justify-between border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
               <h2 id="my-bookshelf-heading" className="text-lg font-semibold">
                 My Bookshelf

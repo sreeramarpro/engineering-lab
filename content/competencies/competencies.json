@@ -106,6 +106,186 @@
       ],
       "proficiencyLevels": ["practitioner", "independent"],
       "lifecycleStatus": "published"
+    },
+    {
+      "id": "comp-sql-core-querying",
+      "name": "Core SQL Querying & Relational Logic",
+      "description": "Write accurate single- and multi-table SQL queries with correct NULL three-valued logic, GROUP BY/HAVING, joins, duplicate detection, and date/time operations.",
+      "domain": "databases",
+      "observableOutcomes": [
+        "Predict row counts and NULL behavior across INNER, LEFT, RIGHT, and FULL OUTER joins.",
+        "Aggregate, deduplicate, and bucket UTC timestamps into accurate summary queries."
+      ],
+      "prerequisites": ["comp-py-data-io-testing", "comp-linux-userspace-fs"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master SQL Querying & Relational Foundations chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["foundational", "practitioner"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-sql-analytical-composition",
+      "name": "Analytical SQL & Query Composition",
+      "description": "Decompose and implement complex multi-stage analytical queries using subqueries, CTEs, recursive CTEs, and window functions with explicit frame specifications.",
+      "domain": "databases",
+      "observableOutcomes": [
+        "Implement deterministic deduplication, top-N-per-group, and LAG/LEAD state-transition queries.",
+        "Compute running totals and rolling window metrics using ROWS/RANGE frames and date spines."
+      ],
+      "prerequisites": ["comp-sql-core-querying"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Analytical SQL & Query Composition chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-db-relational-design",
+      "name": "Relational Database Design & PostgreSQL Foundations",
+      "description": "Design normalized 1NF-3NF PostgreSQL schemas with explicit constraints, appropriate types and JSONB, versioned migrations, parameterized psycopg access, and verified pg_dump/pg_restore backups.",
+      "domain": "databases",
+      "observableOutcomes": [
+        "Refactor unnormalized tables into 3NF schemas enforcing invariants via PK, FK, CHECK, and UNIQUE constraints.",
+        "Apply versioned migrations and verify logical backup/restore integrity."
+      ],
+      "prerequisites": ["comp-sql-core-querying", "comp-py-data-io-testing", "comp-linux-userspace-fs"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Relational Database Design & PostgreSQL Foundations chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-pg-performance-concurrency",
+      "name": "PostgreSQL Internals, Transactions & Performance",
+      "description": "Diagnose and optimize PostgreSQL query plans, index designs, MVCC tuple visibility, ACID isolation levels, locking/deadlocks, and connection pooling.",
+      "domain": "databases",
+      "observableOutcomes": [
+        "Interpret EXPLAIN (ANALYZE, BUFFERS) trees to resolve sequential scans and non-sargable predicates.",
+        "Diagnose transaction isolation anomalies, lock contention, deadlocks, and connection exhaustion."
+      ],
+      "prerequisites": ["comp-db-relational-design", "comp-sql-analytical-composition", "comp-linux-services-diagnostics"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master PostgreSQL Internals, Transactions & Performance chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-data-modelling-warehousing",
+      "name": "Data Modelling & Analytical Warehousing",
+      "description": "Contrast OLTP and OLAP workloads, design dimensional star/snowflake schemas, implement SCD Types 1 and 2, and build idempotent batch/incremental warehouse loads.",
+      "domain": "data-engineering",
+      "observableOutcomes": [
+        "Model fact and dimension tables at explicit business grain without fan-out traps.",
+        "Implement SCD Type 2 history tracking and idempotent watermark-based incremental loads."
+      ],
+      "prerequisites": ["comp-sql-analytical-composition", "comp-db-relational-design"],
+      "evidenceExpectations": [
+        {
+          "kind": "project-milestone",
+          "description": "Complete dimensional mart and SCD Type 2 milestones in Relational Data Platform.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-backend-fastapi-rest",
+      "name": "HTTP, REST & FastAPI Backend Engineering",
+      "description": "Design, implement, document (OpenAPI), validate (Pydantic v2), and test (pytest + TestClient) RESTful FastAPI services backed by PostgreSQL.",
+      "domain": "backend-engineering",
+      "observableOutcomes": [
+        "Build paginated, filterable FastAPI endpoints with accurate HTTP status codes and Pydantic v2 DTOs.",
+        "Write automated unit and PostgreSQL-backed integration tests using pytest and TestClient."
+      ],
+      "prerequisites": ["comp-py-http-cli-engineering", "comp-py-data-io-testing", "comp-db-relational-design"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master HTTP, REST & FastAPI Backend Engineering chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-api-auth-reliability",
+      "name": "Reliable & Secure API Engineering",
+      "description": "Implement and consume authenticated (API keys, bearer/JWT, OAuth 2.0 concepts), rate-limited, retry-safe (exponential backoff + jitter), and idempotent HTTP APIs.",
+      "domain": "backend-engineering",
+      "observableOutcomes": [
+        "Classify transient vs permanent HTTP failures and implement bounded exponential backoff with jitter.",
+        "Implement and verify Idempotency-Key write safety under simulated 429/503 and timeout faults."
+      ],
+      "prerequisites": ["comp-backend-fastapi-rest", "comp-py-http-cli-engineering"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Reliable & Secure API Engineering chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-data-ingestion-pipelines",
+      "name": "Multi-Source Data Ingestion Engineering",
+      "description": "Design and implement incremental, checkpointed data extraction pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams.",
+      "domain": "data-engineering",
+      "observableOutcomes": [
+        "Compare ETL vs ELT boundaries and preserve raw immutable payloads before transformation.",
+        "Build crash-recoverable incremental extractors using composite watermarks and checkpoints."
+      ],
+      "prerequisites": ["comp-api-auth-reliability", "comp-db-relational-design", "comp-data-modelling-warehousing"],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Multi-Source Data Ingestion Engineering chapters.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
+    },
+    {
+      "id": "comp-data-quality-formats",
+      "name": "Data Quality, Schema Contracts & Storage Formats",
+      "description": "Enforce strict schema contracts, quarantine malformed records, deduplicate datasets deterministically, engineer Apache Parquet columnar storage, and implement automated quality gates and lineage.",
+      "domain": "data-engineering",
+      "observableOutcomes": [
+        "Route malformed records to dead-letter quarantine with diagnostics and archive clean batches in Apache Parquet.",
+        "Implement deterministic deduplication, pre/post-load data quality assertions, and run-level lineage."
+      ],
+      "prerequisites": ["comp-py-data-io-testing", "comp-db-relational-design", "comp-data-ingestion-pipelines"],
+      "evidenceExpectations": [
+        {
+          "kind": "project-submission",
+          "description": "Deliver verified API-to-Warehouse Pipeline with quality gates and lineage.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["practitioner", "independent"],
+      "lifecycleStatus": "proposed"
     }
   ]
 }

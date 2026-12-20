@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
+  BookOpen,
+  Bug,
   CheckCircle2,
+  Compass,
   Download,
+  ExternalLink,
   HardDrive,
   RotateCcw,
   ShieldCheck,
@@ -14,6 +19,10 @@ import {
 import { AppShell } from '@/components/shell/AppShell';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
+import { DeveloperCorner } from '@/components/settings/DeveloperCorner';
+import { startQuickTour } from '@/lib/onboarding/tutorialStore';
+import { FaqAccordion } from '@/components/landing/LandingInteractive';
+import { LANDING_FAQ } from '@/components/landing/LandingData';
 import { useLearner } from '@/context/LearnerContext';
 import {
   BackupImportValidation,
@@ -130,23 +139,44 @@ export default function SettingsPage() {
     <AppShell currentCourseLabel="SETTINGS & DATA">
       <div className="mx-auto max-w-4xl space-y-10">
         <header
-          className="space-y-2 border-b pb-6"
+          className="flex flex-wrap items-end justify-between gap-4 border-b pb-6"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <div
-            className="font-mono text-xs uppercase tracking-wider"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Workspace Configuration
+          <div className="space-y-2">
+            <div
+              className="font-mono text-xs uppercase tracking-wider"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Workspace Configuration
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Settings &amp; Data Management
+            </h1>
+            <p className="max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Engineering Lab saves your progress automatically in this browser&apos;s local storage.
+              There is no cloud synchronization—use JSON backups below when switching devices or
+              clearing browser profiles.
+            </p>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Settings &amp; Data Management
-          </h1>
-          <p className="max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Engineering Lab saves your progress automatically in this browser&apos;s local storage.
-            There is no cloud synchronization—use JSON backups below when switching devices or
-            clearing browser profiles.
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => startQuickTour()}
+              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+              style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Start Quick Tour</span>
+            </button>
+            <Link
+              href="/guide"
+              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+              style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Getting Started Guide</span>
+            </Link>
+          </div>
         </header>
 
         {feedback && (
@@ -169,47 +199,18 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* Appearance */}
+        {/* 1. Data Management & Local Autosave Status */}
         <section
-          className="space-y-4 border-b pb-8"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div>
-            <h2 className="text-lg font-semibold">Appearance</h2>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Choose a color palette and switch independently between Dark, Light, or System
-              appearance.
-            </p>
-          </div>
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
-          >
-            <div>
-              <div className="text-sm font-medium">Appearance Mode</div>
-              <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Applied immediately and stored locally.
-              </div>
-            </div>
-            <ThemeToggle />
-          </div>
-          <div className="space-y-2">
-            <div className="text-sm font-medium">Color Theme</div>
-            <ThemeSelector />
-          </div>
-        </section>
-
-        {/* Local Persistence Diagnostics */}
-        <section
+          data-tour-id="settings-data-management"
           className="space-y-4 border-b pb-8"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold">Local Autosave Status</h2>
+              <h2 className="text-lg font-semibold">Data Management</h2>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Discrete actions persist immediately; code and note drafts debounce (~350ms) and
-                flush automatically when navigating away.
+                Export your complete Phase 1 progress as a portable JSON file, restore a verified
+                backup, and inspect local autosave status.
               </p>
             </div>
             {saveStatus === 'error' && (
@@ -225,72 +226,6 @@ export default function SettingsPage() {
                 Retry Save Now
               </button>
             )}
-          </div>
-
-          <div
-            className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
-          >
-            <div>
-              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
-                Current State
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold">
-                <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {saveStatus === 'saved'
-                    ? 'Saved locally'
-                    : saveStatus === 'saving'
-                      ? 'Saving…'
-                      : 'Save failed'}
-                </span>
-              </div>
-              {saveError && (
-                <p className="mt-1 text-xs" style={{ color: 'var(--status-error)' }}>
-                  {saveError.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
-                Schema &amp; Key
-              </div>
-              <div className="mt-1 font-mono text-sm font-semibold">
-                v{CURRENT_SCHEMA_VERSION}
-              </div>
-              <div className="mt-0.5 truncate font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                {STORAGE_KEY}
-              </div>
-            </div>
-
-            <div>
-              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
-                Local Footprint
-              </div>
-              <div className="mt-1 font-mono text-sm font-semibold">
-                {(diagnostics.primaryBytes / 1024).toFixed(1)} KB
-              </div>
-              <div className="mt-0.5 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                {lastSavedAt
-                  ? `Updated ${new Date(lastSavedAt).toLocaleString()}`
-                  : 'No local writes yet'}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Backup & Restore */}
-        <section
-          className="space-y-4 border-b pb-8"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div>
-            <h2 className="text-lg font-semibold">Data Management</h2>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Export your complete Phase 1 progress as a portable JSON file, or restore a verified
-              backup.
-            </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -357,9 +292,130 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+
+          {/* Integrated Local Autosave Diagnostics */}
+          <div
+            className="grid gap-4 rounded-lg border p-4 sm:grid-cols-3"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+          >
+            <div>
+              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                Local Autosave Status
+              </div>
+              <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold">
+                <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {saveStatus === 'saved'
+                    ? 'Saved locally'
+                    : saveStatus === 'saving'
+                      ? 'Saving…'
+                      : 'Save failed'}
+                </span>
+              </div>
+              {saveError && (
+                <p className="mt-1 text-xs" style={{ color: 'var(--status-error)' }}>
+                  {saveError.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                Schema &amp; Key
+              </div>
+              <div className="mt-1 font-mono text-sm font-semibold">
+                v{CURRENT_SCHEMA_VERSION}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                {STORAGE_KEY}
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                Local Footprint
+              </div>
+              <div className="mt-1 font-mono text-sm font-semibold">
+                {(diagnostics.primaryBytes / 1024).toFixed(1)} KB
+              </div>
+              <div className="mt-0.5 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                {lastSavedAt
+                  ? `Updated ${new Date(lastSavedAt).toLocaleString()}`
+                  : 'No local writes yet'}
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* Danger Zone / Reset */}
+        {/* 2. Themes (with integrated Light/Dark toggle in header) */}
+        <section
+          className="space-y-4 border-b pb-8"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">Themes</h2>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                Choose a color palette and switch between Dark, Light, or System appearance.
+              </p>
+            </div>
+            <ThemeToggle />
+          </div>
+          <ThemeSelector />
+        </section>
+
+        {/* 3. FAQs */}
+        <section
+          aria-labelledby="settings-faq-heading"
+          className="space-y-4 border-b pb-8"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div>
+            <h2 id="settings-faq-heading" className="text-lg font-semibold">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Quick answers on local browser storage, backups, and offline study.
+            </p>
+          </div>
+          <FaqAccordion items={LANDING_FAQ} />
+        </section>
+
+        {/* 4. Report a Bug (just above Developer Corner) */}
+        <section
+          className="border-b pb-8"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <a
+            id="report-issue"
+            href="https://github.com/sreeramarpro/engineering-lab/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Report a bug on GitHub Issues (opens in new tab)"
+            className="flex w-full scroll-mt-24 items-center justify-between gap-4 rounded-lg border p-4 transition-opacity hover:opacity-90"
+            style={{
+              borderColor: 'var(--status-error)',
+              backgroundColor: 'var(--status-error-bg)',
+              color: 'var(--status-error)',
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <Bug className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-semibold">Report a Bug</div>
+                <div className="text-xs opacity-90">
+                  Something broken or behaving weirdly? Open an issue directly on GitHub.
+                </div>
+              </div>
+            </div>
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        </section>
+
+        {/* 5. Developer Corner */}
+        <DeveloperCorner />
+
+        {/* 5. Reset Progress */}
         <section className="space-y-4">
           <div
             className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-5"

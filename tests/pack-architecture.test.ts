@@ -37,6 +37,15 @@ import {
   recordFirstBookStartedIfNeeded,
   shouldShowFiveDayStorageReminder,
 } from '../src/lib/onboarding/acknowledgement';
+import {
+  completeQuickTour,
+  dismissWelcomePrompt,
+  loadTutorialState,
+  setQuickTourStep,
+  skipQuickTour,
+  startQuickTour,
+} from '../src/lib/onboarding/tutorialStore';
+import { FULL_GUIDE_CHAPTERS, QUICK_TOUR_STEPS } from '../src/lib/onboarding/tutorialContent';
 import { createIndexedDBLibraryStore } from '../src/lib/library/idbStore';
 import { createLocalLibraryService } from '../src/lib/library/libraryService';
 import type { LibraryIDBStore } from '../src/lib/library/idbStore';
@@ -915,6 +924,61 @@ test('10. Populated learner profile preservation across legacy Python metadata r
   }
 });
 
+test('12. Interactive Getting Started tutorial persistence, step navigation, and non-interference', () => {
+  const origWindow = (globalThis as { window?: unknown }).window;
+  const lsMap = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    dispatchEvent: () => true,
+    localStorage: {
+      get length() {
+        return lsMap.size;
+      },
+      clear: () => lsMap.clear(),
+      getItem: (k: string) => lsMap.get(k) ?? null,
+      key: (i: number) => Array.from(lsMap.keys())[i] ?? null,
+      removeItem: (k: string) => {
+        lsMap.delete(k);
+      },
+      setItem: (k: string, v: string) => {
+        lsMap.set(k, v);
+      },
+    },
+  };
+
+  try {
+    assert.equal(QUICK_TOUR_STEPS.length, 6);
+    assert.equal(FULL_GUIDE_CHAPTERS.length, 7);
+
+    const init = loadTutorialState();
+    assert.equal(init.welcomeDismissed, false);
+    assert.equal(init.tourActive, false);
+    assert.equal(init.tourCompleted, false);
+
+    // Dismiss welcome prompt -> survives reload
+    dismissWelcomePrompt();
+    assert.equal(loadTutorialState().welcomeDismissed, true);
+
+    // Start tour & advance to step 3 -> survives reload
+    startQuickTour();
+    setQuickTourStep(2);
+    const reloaded = loadTutorialState();
+    assert.equal(reloaded.tourActive, true);
+    assert.equal(reloaded.currentStepIndex, 2);
+
+    // Skip & restart -> restarts cleanly without touching learnerStore
+    skipQuickTour();
+    assert.equal(loadTutorialState().tourActive, false);
+    startQuickTour();
+    setQuickTourStep(5);
+    completeQuickTour();
+    const done = loadTutorialState();
+    assert.equal(done.tourActive, false);
+    assert.equal(done.tourCompleted, true);
+  } finally {
+    (globalThis as { window?: unknown }).window = origWindow;
+  }
+});
+
 test('11. 5-day local storage reminder triggers 5 days after first book start and snoozes for 5 days', () => {
   const origWindow = (globalThis as { window?: unknown }).window;
   const lsMap = new Map<string, string>();
@@ -949,6 +1013,61 @@ test('11. 5-day local storage reminder triggers 5 days after first book start an
     dismissFiveDayStorageReminder(t0 + FIVE_DAYS_MS);
     assert.equal(shouldShowFiveDayStorageReminder(t0 + FIVE_DAYS_MS + 1000), false);
     assert.equal(shouldShowFiveDayStorageReminder(t0 + 2 * FIVE_DAYS_MS), true);
+  } finally {
+    (globalThis as { window?: unknown }).window = origWindow;
+  }
+});
+
+test('12. Interactive Getting Started tutorial persistence, step navigation, and non-interference', () => {
+  const origWindow = (globalThis as { window?: unknown }).window;
+  const lsMap = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = {
+    dispatchEvent: () => true,
+    localStorage: {
+      get length() {
+        return lsMap.size;
+      },
+      clear: () => lsMap.clear(),
+      getItem: (k: string) => lsMap.get(k) ?? null,
+      key: (i: number) => Array.from(lsMap.keys())[i] ?? null,
+      removeItem: (k: string) => {
+        lsMap.delete(k);
+      },
+      setItem: (k: string, v: string) => {
+        lsMap.set(k, v);
+      },
+    },
+  };
+
+  try {
+    assert.equal(QUICK_TOUR_STEPS.length, 6);
+    assert.equal(FULL_GUIDE_CHAPTERS.length, 7);
+
+    const init = loadTutorialState();
+    assert.equal(init.welcomeDismissed, false);
+    assert.equal(init.tourActive, false);
+    assert.equal(init.tourCompleted, false);
+
+    // Dismiss welcome prompt -> survives reload
+    dismissWelcomePrompt();
+    assert.equal(loadTutorialState().welcomeDismissed, true);
+
+    // Start tour & advance to step 3 -> survives reload
+    startQuickTour();
+    setQuickTourStep(2);
+    const reloaded = loadTutorialState();
+    assert.equal(reloaded.tourActive, true);
+    assert.equal(reloaded.currentStepIndex, 2);
+
+    // Skip & restart -> restarts cleanly without touching learnerStore
+    skipQuickTour();
+    assert.equal(loadTutorialState().tourActive, false);
+    startQuickTour();
+    setQuickTourStep(5);
+    completeQuickTour();
+    const done = loadTutorialState();
+    assert.equal(done.tourActive, false);
+    assert.equal(done.tourCompleted, true);
   } finally {
     (globalThis as { window?: unknown }).window = origWindow;
   }

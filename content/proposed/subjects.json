@@ -37,6 +37,34 @@
       "title": "Data Structures, Algorithms & Computer Systems",
       "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
       "order": 5
+    },
+    {
+      "id": "sql-and-databases",
+      "slug": "sql-and-databases",
+      "title": "SQL & Relational Database Engineering",
+      "description": "Set-based SQL querying, analytical CTEs and window functions, 1NF-3NF PostgreSQL schema design, MVCC internals, EXPLAIN ANALYZE, and concurrency.",
+      "order": 6
+    },
+    {
+      "id": "data-warehousing",
+      "slug": "data-warehousing",
+      "title": "Data Modelling & Analytical Warehousing",
+      "description": "OLTP vs OLAP workloads, star and snowflake dimensional schemas, Slowly Changing Dimensions, data lakes vs warehouses, and incremental loading.",
+      "order": 7
+    },
+    {
+      "id": "backend-engineering",
+      "slug": "backend-engineering",
+      "title": "Backend APIs & Reliability Engineering",
+      "description": "HTTP/REST semantics, ASGI/FastAPI services, Pydantic v2 validation, authentication, rate limiting, retries with backoff, and idempotency.",
+      "order": 8
+    },
+    {
+      "id": "data-ingestion",
+      "slug": "data-ingestion",
+      "title": "Data Ingestion, Contracts & Storage Formats",
+      "description": "Multi-source ETL/ELT extraction, incremental watermarks and checkpoints, schema contracts, dead-letter quarantine, Apache Parquet, and data lineage.",
+      "order": 9
     }
   ]
 }

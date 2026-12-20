@@ -89,6 +89,7 @@ export const THEME_IDS: readonly ColorThemeId[] = [
   'desert-mirage',
   'northern-forest',
   'black-and-white',
+  'abomination',
 ] as const;
 
 export function isValidColorTheme(value: unknown): value is ColorThemeId {
@@ -768,6 +769,20 @@ const NEW_THEME_SEEDS: readonly ThemeSeed[] = [
       ['Gray', '#777777'],
       ['Silver', '#BBBBBB'],
       ['White', '#F5F5F5'],
+    ],
+  },
+  {
+    id: 'abomination',
+    name: 'Abomination',
+    personality: 'Radioactive lime, hot magenta, swamp mustard, and pure regret',
+    lightCanvas: '#E6FF00',
+    darkCanvas: '#2B0033',
+    palette: [
+      ['Swamp Bruise', '#2B0033'],
+      ['Hot Magenta', '#D100D1'],
+      ['Radioactive Lime', '#39FF14'],
+      ['Electric Cyan', '#00FFFF'],
+      ['Mustard Vomit', '#C8B400'],
     ],
   },
 ];

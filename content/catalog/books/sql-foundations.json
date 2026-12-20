@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sql-foundations",
+  "slug": "sql-foundations",
+  "title": "SQL Querying & Relational Foundations",
+  "shortTitle": "SQL Foundations",
+  "shortDescription": "Master relational querying from first principles—filtering, aggregation, multi-table joins, three-valued NULL logic, duplicate detection, and date/time manipulation on real engineering datasets.",
+  "detailedDescription": "Master relational querying from first principles—filtering, aggregation, multi-table joins, three-valued NULL logic, duplicate detection, and date/time manipulation on real engineering datasets.",
+  "subjectId": "sql-and-databases",
+  "subjectTitle": "SQL & Relational Database Engineering",
+  "difficulty": "foundational",
+  "estimatedHours": 16,
+  "intendedAudience": "Learners who have completed Pack 01 (or equivalent Python, Linux CLI, and basic data-file familiarity) and can navigate JSON/CSV datasets, with zero prior SQL requirement.",
+  "prerequisites": [
+    "comp-py-data-io-testing",
+    "comp-linux-userspace-fs"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "sqlf-lo-1",
+      "statement": "Understand SQL's logical query execution order (FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and three-valued logic (TRUE, FALSE, UNKNOWN).",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "sqlf-lo-2",
+      "statement": "Apply SELECT, WHERE, ORDER BY, LIMIT, and DML (INSERT, UPDATE, DELETE) safely with explicit predicates and transaction awareness.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "sqlf-lo-3",
+      "statement": "Apply GROUP BY, aggregate functions, HAVING, and conditional CASE expressions to summarize transactional records.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "sqlf-lo-4",
+      "statement": "Analyze multi-table schemas using INNER, LEFT, RIGHT, and FULL OUTER JOIN while predicting row multiplication and unmatched-row preservation.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "sqlf-lo-5",
+      "statement": "Evaluate data quality defects—NULL edge cases (IS NULL, COALESCE, NULLIF), duplicate rows, and timezone-aware date/time calculations.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 8,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "sql",
+    "postgresql",
+    "joins",
+    "null-logic",
+    "aggregation",
+    "group-by",
+    "datetime"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "sql-database-engineering"
+  ],
+  "packageArtifact": {
+    "fileName": "sql-foundations-upcoming.zip",
+    "downloadPath": "/downloads/sql-foundations-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Builds accurate set-based and relational-algebra mental models before learners encounter window functions, ORMs, or query planners. Eliminates common SQL bugs caused by misunderstanding join cardinality, NULL propagation, and WHERE vs. HAVING evaluation order.",
+  "topicCoverage": [
+    "Relational tables, rows, columns, and declarative vs. imperative execution.",
+    "SELECT, WHERE, boolean operators, ORDER BY, LIMIT / OFFSET.",
+    "INSERT, UPDATE, DELETE (including WHERE-less safety hazards and RETURNING).",
+    "Aggregate functions (COUNT(*), COUNT(col), SUM, AVG, MIN, MAX), GROUP BY, HAVING.",
+    "CASE expressions (simple and searched) for conditional bucketing and pivoting.",
+    "INNER JOIN, LEFT JOIN, RIGHT JOIN, FULL JOIN, self-joins, and join cardinality traps.",
+    "Three-valued NULL handling (IS [NOT] NULL, COALESCE, NULLIF, NULL in aggregates and NOT IN).",
+    "Duplicate detection (GROUP BY ... HAVING COUNT(*) > 1, DISTINCT, DISTINCT ON in PostgreSQL).",
+    "Date and time operations (DATE, TIMESTAMP, TIMESTAMPTZ, INTERVAL, DATE_TRUNC, EXTRACT, date arithmetic)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "sqlf-01-relational-model-and-select",
+      "title": "Relational Model & SELECT Execution",
+      "description": "Tables as unordered sets/multisets, SELECT, WHERE, ORDER BY, LIMIT, and logical vs. lexical clause order.",
+      "estimatedHours": 1.5
+    },
+    {
+      "id": "sqlf-02-dml-insert-update-delete",
+      "title": "Safe DML: INSERT, UPDATE & DELETE",
+      "description": "Inserting single/multi-row batches, targeted UPDATE and DELETE, RETURNING, and preventing accidental full-table mutations.",
+      "estimatedHours": 1.5
+    },
+    {
+      "id": "sqlf-03-null-logic-and-data-cleaning",
+      "title": "Three-Valued NULL Logic & Data Cleaning",
+      "description": "Three-valued logic (UNKNOWN), IS NULL, COALESCE, NULLIF, string/type normalization, and NOT IN vs. NOT EXISTS NULL traps.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "sqlf-04-aggregation-groupby-having",
+      "title": "Aggregation, GROUP BY & HAVING",
+      "description": "How GROUP BY collapses rows, COUNT(*) vs. COUNT(col), WHERE pre-filtering vs. HAVING post-group filtering.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "sqlf-05-case-expressions-and-conditional-logic",
+      "title": "CASE Expressions & Conditional Aggregation",
+      "description": "Conditional classification, safe division guards, and conditional aggregation (SUM(CASE WHEN ... END) / FILTER).",
+      "estimatedHours": 1.5
+    },
+    {
+      "id": "sqlf-06-joins-and-cardinality",
+      "title": "Joins & Cardinality Reasoning",
+      "description": "INNER, LEFT, RIGHT, FULL joins, join keys vs. filter placement (ON vs. WHERE on outer joins), and 1:N fan-out debugging.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "sqlf-07-duplicate-detection-and-set-ops",
+      "title": "Duplicate Detection & Set Operations",
+      "description": "Identifying duplicate keys/records, DISTINCT pitfalls, and set operations (UNION, UNION ALL, INTERSECT, EXCEPT).",
+      "estimatedHours": 2
+    },
+    {
+      "id": "sqlf-08-date-time-operations",
+      "title": "Timezone-Aware Date & Time Operations",
+      "description": "TIMESTAMPTZ vs. TIMESTAMP, UTC storage discipline, INTERVAL, DATE_TRUNC, and time-bucketed aggregations.",
+      "estimatedHours": 2.5
+    }
+  ],
+  "practicalLearningApproach": [
+    "Predict-then-execute query drills on realistic multi-table e-commerce/telemetry datasets (10k-100k rows) in local PostgreSQL and browser SQLite.",
+    "Join-fan-out debugging lab: diagnose why a revenue SUM doubled after adding a LEFT JOIN to order notes.",
+    "Dirty-CSV import cleaning lab: detect duplicate events, normalize NULLs, and bucket UTC timestamps into local reporting days."
+  ],
+  "assessmentApproach": [
+    "Query-output prediction and three-valued-logic trace questions.",
+    "Executable SQL coding challenges verified against deterministic row/column assertions (empty tables, NULL join keys, ties).",
+    "Mastery challenge per chapter requiring writing unassisted queries for business/engineering questions."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-sql-core-querying",
+      "description": "Write accurate single- and multi-table SQL queries with correct NULL, grouping, join, and date/time semantics."
+    }
+  ],
+  "projectRelationship": "Enables the learner to write the initial data-cleaning, deduplication, and summary queries for the Relational Data Platform project (Milestones M1-M2).",
+  "difficultyProgression": "Single-table filtering -> safe DML & NULL edge cases -> grouped summaries -> multi-table outer-join cardinality reasoning -> temporal & duplicate-detection synthesis."
+}

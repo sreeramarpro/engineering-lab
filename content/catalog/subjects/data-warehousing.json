@@ -1,0 +1,14 @@
+{
+  "id": "data-warehousing",
+  "slug": "data-warehousing",
+  "title": "Data Modelling & Analytical Warehousing",
+  "description": "OLTP vs OLAP workloads, star and snowflake dimensional schemas, Slowly Changing Dimensions, data lakes vs warehouses, and incremental loading.",
+  "order": 7,
+  "bookIds": [
+    "data-modelling-warehousing"
+  ],
+  "packIds": [
+    "sql-database-engineering"
+  ],
+  "estimatedHours": 16
+}

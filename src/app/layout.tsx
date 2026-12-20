@@ -5,6 +5,7 @@ import './globals.css';
 import { LearnerProvider } from '@/context/LearnerContext';
 import { LibraryProvider } from '@/context/LibraryContext';
 import { WorkspaceProvider } from '@/context/WorkspaceContext';
+import { QuickTourOverlay } from '@/components/onboarding/QuickTourOverlay';
 import { DEFAULT_COLOR_THEME, generateThemeCss, THEME_IDS } from '@/lib/theme/themes';
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -70,7 +71,10 @@ export default function RootLayout({
       <body className="min-h-dvh antialiased">
         <LibraryProvider>
           <LearnerProvider>
-            <WorkspaceProvider>{children}</WorkspaceProvider>
+            <WorkspaceProvider>
+              {children}
+              <QuickTourOverlay />
+            </WorkspaceProvider>
           </LearnerProvider>
         </LibraryProvider>
       </body>

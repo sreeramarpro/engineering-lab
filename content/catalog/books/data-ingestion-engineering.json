@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "data-ingestion-engineering",
+  "slug": "data-ingestion-engineering",
+  "title": "Multi-Source Data Ingestion Engineering",
+  "shortTitle": "Data Ingestion",
+  "shortDescription": "Engineer reliable extraction and loading pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams—mastering ETL vs. ELT, incremental watermarks, checkpointing, and retry-safe orchestration.",
+  "detailedDescription": "Engineer reliable extraction and loading pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams—mastering ETL vs. ELT, incremental watermarks, checkpointing, and retry-safe orchestration.",
+  "subjectId": "data-ingestion",
+  "subjectTitle": "Data Ingestion, Contracts & Storage Formats",
+  "difficulty": "intermediate",
+  "estimatedHours": 22,
+  "intendedAudience": "Learners with resilient HTTP/API skills, Python I/O & testing, and PostgreSQL/data-modelling foundations.",
+  "prerequisites": [
+    "comp-api-auth-reliability",
+    "comp-db-relational-design",
+    "comp-data-modelling-warehousing"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "ing-lo-1",
+      "statement": "Evaluate ETL versus ELT architectures and choose appropriate raw-landing vs. pre-load transformation boundaries.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    },
+    {
+      "id": "ing-lo-2",
+      "statement": "Create resilient extractors for paginated REST APIs, messy CSV/JSON files (encoding, streaming/chunking), relational databases (cursor/watermark extraction), and cloud object storage (S3-compatible prefix listing & partitioning).",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "ing-lo-3",
+      "statement": "Understand streaming ingestion fundamentals (append-only event logs, partitions, consumer offsets, at-least-once delivery, micro-batch vs. continuous processing) at an introductory architectural level.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "ing-lo-4",
+      "statement": "Apply full vs. incremental extraction strategies using persisted high-watermarks, lookback windows, and failure-recoverable checkpoints.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "ing-lo-5",
+      "statement": "Create automated ingestion tests covering partial failures, pagination termination, and restartability.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 8,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "api-to-warehouse-pipeline",
+      "title": "API-to-Warehouse Pipeline",
+      "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "etl",
+    "elt",
+    "watermarks",
+    "checkpointing",
+    "s3-object-storage",
+    "ndjson",
+    "streaming-concepts"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "backend-data-ingestion"
+  ],
+  "packageArtifact": {
+    "fileName": "data-ingestion-engineering-upcoming.zip",
+    "downloadPath": "/downloads/data-ingestion-engineering-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Moves learners from one-off scripts to production-grade ingestion connectors. Teaches how real data engineering teams extract data incrementally from diverse sources, preserve raw immutable payloads, and recover cleanly from mid-run failures.",
+  "topicCoverage": [
+    "ETL vs. ELT (historical shift, compute pushdown to warehouse/PostgreSQL, raw immutable landing zones).",
+    "Ingesting from REST APIs (cursor/page iteration, rate-limit pacing, incremental updated_since parameters).",
+    "Ingesting from CSV and JSON/NDJSON files (streaming large files without OOM, encoding/delimiter hazards, nested JSON flattening).",
+    "Ingesting from Relational Databases (PostgreSQL-to-PostgreSQL incremental extraction via (updated_at, id) tie-breaker watermarks, avoiding OFFSET scans and missed same-timestamp rows).",
+    "Ingesting from Cloud Object Storage (S3/blob prefix conventions dt=YYYY-MM-DD/, manifest/processed-object tracking, local MinIO or filesystem-backed S3 adapter).",
+    "Streaming sources (introductory exposure only): event-log mental model, consumer offsets, at-least-once vs. exactly-once semantics, and bridging events into micro-batch warehouse loads.",
+    "Full vs. incremental loads, watermark persistence, checkpointing, and retry mechanisms at the pipeline-run level."
+  ],
+  "proposedChapters": [
+    {
+      "id": "ing-01-etl-vs-elt-and-ingestion-architecture",
+      "title": "ETL vs. ELT & Ingestion Architecture",
+      "description": "Comparing ETL vs. ELT, raw immutable landing zones, and separating extraction from transformation.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "ing-02-rest-api-extractors",
+      "title": "REST API Extractors",
+      "description": "Paginated API extraction, rate-limit-aware pacing, raw payload archiving, and handling mid-pagination failures.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "ing-03-csv-json-ndjson-file-ingestion",
+      "title": "CSV, JSON & NDJSON File Ingestion",
+      "description": "Chunked/streaming file reads, UTF-8/BOM/delimiter traps, NDJSON vs. giant JSON arrays, and atomic file staging.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "ing-04-relational-database-extraction",
+      "title": "Relational Database Extraction",
+      "description": "Incremental SQL extraction with composite (updated_at, id) watermarks, read consistency, and batching.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "ing-05-cloud-object-storage-ingestion",
+      "title": "Cloud Object Storage Ingestion",
+      "description": "Object-store mental model (buckets, keys, immutability, Hive-style dt= prefixes), listing/downloading new objects safely.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "ing-06-streaming-sources-introductory-model",
+      "title": "Streaming Sources (Introductory Model)",
+      "description": "Event logs, offsets, consumer groups, at-least-once delivery, and micro-batch sinks—contrasted with batch polling.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "ing-07-full-vs-incremental-loads-and-checkpoints",
+      "title": "Full vs. Incremental Loads & Checkpoints",
+      "description": "Watermark tables in PostgreSQL, lookback windows for late data, and idempotent restart after crash.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "ing-08-pipeline-retries-and-integration-testing",
+      "title": "Pipeline Retries & Integration Testing",
+      "description": "End-to-end connector testing with simulated source outages, checkpoint verification, and structured run summaries.",
+      "estimatedHours": 3
+    }
+  ],
+  "practicalLearningApproach": [
+    "Multi-source extractor lab: extract from a paginated REST API, a daily NDJSON/CSV drop in object storage (MinIO/local S3), and a source PostgreSQL table into raw landing storage.",
+    "Watermark edge-case lab: reproduce missed rows from a naive > timestamp filter and fix it with a >= + composite (updated_at, id) tie-breaker + idempotent upsert.",
+    "Crash-recovery lab: kill an ingestion run at page 3 of 5, restart it, and verify checkpoint resume without data loss."
+  ],
+  "assessmentApproach": [
+    "Architecture selection scenarios (ETL vs. ELT, full vs. incremental, watermark bug diagnosis).",
+    "Executable multi-source connector challenges verified with pytest against simulated crashes and boundary timestamps."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-data-ingestion-pipelines",
+      "description": "Design and implement incremental, checkpointed data extraction pipelines across APIs, files, databases, and object storage."
+    }
+  ],
+  "projectRelationship": "Supplies all source connectors, raw payload storage, and incremental/retry mechanics for the API-to-Warehouse Pipeline project (Milestone M3).",
+  "difficultyProgression": "ETL/ELT architecture -> single-source REST & file extractors -> RDBMS & object-storage incremental extraction -> streaming mental model -> checkpointed multi-source resilience."
+}

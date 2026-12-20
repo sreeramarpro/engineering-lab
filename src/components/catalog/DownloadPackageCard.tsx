@@ -2,12 +2,16 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Check, Copy, Download, HardDrive, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, Copy, HardDrive, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { DirectInstallButton } from '@/components/catalog/DirectInstallButton';
 import { formatBytes } from '@/lib/catalog';
 import type { CatalogCompatibility, PackageArtifactRef } from '@/types/catalog';
 import type { ContentLifecycleStatus } from '@/types/package';
 
 interface DownloadPackageCardProps {
+  kind?: 'book' | 'pack';
+  itemId?: string;
+  firstChapterId?: string;
   title: string;
   version: string;
   lastUpdated: string;
@@ -20,6 +24,9 @@ interface DownloadPackageCardProps {
 }
 
 export function DownloadPackageCard({
+  kind = 'book',
+  itemId,
+  firstChapterId,
   title,
   version,
   lastUpdated,
@@ -63,7 +70,7 @@ export function DownloadPackageCard({
 
   return (
     <aside
-      aria-label={`Download ${title}`}
+      aria-label={`Install ${title}`}
       className="space-y-4 rounded-lg border p-5"
       style={{
         borderColor: 'var(--border-strong)',
@@ -72,29 +79,23 @@ export function DownloadPackageCard({
     >
       <div className="space-y-1">
         <div className="font-mono text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-          Portable ZIP Distribution
+          Local Browser Installation
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">Download Package</h2>
+          <h2 className="text-base font-semibold">Install to Bookshelf</h2>
           <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
             v{version} · {formatBytes(artifact.sizeBytes)}
           </span>
         </div>
       </div>
 
-      {canDownload ? (
-        <a
-          href={artifact.downloadPath}
-          download={artifact.fileName}
-          className="flex w-full items-center justify-center gap-2 rounded-md px-4 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90"
-          style={{
-            backgroundColor: 'var(--btn-primary-bg)',
-            color: 'var(--btn-primary-fg)',
-          }}
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          <span>Download {artifact.fileName}</span>
-        </a>
+      {canDownload && itemId ? (
+        <DirectInstallButton
+          kind={kind}
+          itemId={itemId}
+          firstChapterId={firstChapterId}
+          variant="full"
+        />
       ) : (
         <div
           role="alert"
@@ -107,7 +108,7 @@ export function DownloadPackageCard({
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Download archive ({artifact.fileName}) is currently unavailable in the distribution directory. Run <code className="font-mono">npm run build:catalog</code> to regenerate artifacts.
+            Package ({artifact.fileName}) is currently unavailable in the distribution directory. Run <code className="font-mono">npm run build:catalog</code> to regenerate artifacts.
           </span>
         </div>
       )}
@@ -213,11 +214,11 @@ export function DownloadPackageCard({
         <div className="flex items-start gap-2">
           <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
-            After downloading, open{' '}
+            Installs directly into your local{' '}
             <Link href="/library" className="font-medium underline" style={{ color: 'var(--text-primary)' }}>
-              My Bookshelf (/library)
+              Bookshelf (/library)
             </Link>{' '}
-            and drop this ZIP file to install locally.
+            for offline study—zero accounts or cloud sync required.
           </span>
         </div>
       </div>

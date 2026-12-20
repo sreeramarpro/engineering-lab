@@ -297,7 +297,8 @@ export type ColorThemeId =
   | 'retro-future'
   | 'desert-mirage'
   | 'northern-forest'
-  | 'black-and-white';
+  | 'black-and-white'
+  | 'abomination';
 
 export interface LearnerPreferences {
   theme: ThemePreference;

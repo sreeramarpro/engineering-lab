@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "data-pipeline-quality-formats",
+  "slug": "data-pipeline-quality-formats",
+  "title": "Data Quality, Schema Contracts & Storage Formats",
+  "shortTitle": "Quality & Formats",
+  "shortDescription": "Protect analytical warehouses from silent corruption—enforcing schema contracts, quarantining malformed records, deduplicating idempotently, engineering columnar Apache Parquet storage, and tracking data quality and lineage.",
+  "detailedDescription": "Protect analytical warehouses from silent corruption—enforcing schema contracts, quarantining malformed records, deduplicating idempotently, engineering columnar Apache Parquet storage, and tracking data quality and lineage.",
+  "subjectId": "data-ingestion",
+  "subjectTitle": "Data Ingestion, Contracts & Storage Formats",
+  "difficulty": "intermediate",
+  "estimatedHours": 18,
+  "intendedAudience": "Learners who can extract data from APIs/files/databases and write to PostgreSQL, ready to harden pipelines against schema drift, corrupt records, duplicates, and storage inefficiencies.",
+  "prerequisites": [
+    "comp-py-data-io-testing",
+    "comp-db-relational-design",
+    "comp-data-ingestion-pipelines"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "dpqf-lo-1",
+      "statement": "Apply strict schema validation (Pydantic / Arrow schemas) and handle schema evolution (additive vs. breaking changes).",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "dpqf-lo-2",
+      "statement": "Create malformed-record quarantine (dead-letter) workflows that isolate bad rows with diagnostic context instead of crashing an entire batch or silently dropping data.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "dpqf-lo-3",
+      "statement": "Apply deterministic deduplication strategies across raw landing, staging, and PostgreSQL target tables.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "dpqf-lo-4",
+      "statement": "Analyze Apache Parquet's columnar internals (row groups, column chunks, dictionary/RLE encoding, Snappy/Zstd compression, min/max statistics, predicate pushdown) and benchmark Parquet vs. CSV/JSON.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "dpqf-lo-5",
+      "statement": "Create automated data quality checks (completeness, uniqueness, freshness, referential/range invariants) and run-level data lineage tracking.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "api-to-warehouse-pipeline",
+      "title": "API-to-Warehouse Pipeline",
+      "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "data-quality",
+    "schema-contracts",
+    "quarantine",
+    "deduplication",
+    "parquet",
+    "pyarrow",
+    "lineage"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "backend-data-ingestion"
+  ],
+  "packageArtifact": {
+    "fileName": "data-pipeline-quality-formats-upcoming.zip",
+    "downloadPath": "/downloads/data-pipeline-quality-formats-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Moving data fast without validation simply propagates corrupt data faster. This Book teaches the defensive data-engineering layer: schema contracts, dead-letter quarantine, deterministic deduplication, columnar Parquet storage internals, automated quality gates, and end-to-end lineage.",
+  "topicCoverage": [
+    "Schema validation & data contracts (field types, nullability, constraints, backward-compatible vs. breaking schema drift).",
+    "Handling malformed records (fail-fast vs. quarantine/dead-letter tables/files with raw payload + error reason + run_id).",
+    "Deduplication (event-ID vs. content-hash deduplication, window-based ROW_NUMBER() vs. INSERT ... ON CONFLICT, handling out-of-order duplicates).",
+    "Apache Parquet file format (row-oriented CSV/JSON vs. columnar Parquet; row groups, pages, compression, schema embedded in footer, predicate & projection pushdown via pyarrow/duckdb).",
+    "Data quality checks (row-count thresholds, null-rate assertions, uniqueness, domain-range checks, freshness SLA checks, blocking vs. warning gates).",
+    "Data lineage (run IDs, source-to-target metadata, ingestion timestamps, source_file/source_endpoint provenance columns, debugging downstream metrics back to raw inputs)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "dpqf-01-schema-validation-and-contracts",
+      "title": "Schema Validation & Data Contracts",
+      "description": "Enforcing typed contracts at ingestion boundaries, Pydantic/PyArrow validation, and classifying breaking vs. non-breaking schema drift.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dpqf-02-malformed-records-and-quarantine",
+      "title": "Malformed Records & Quarantine",
+      "description": "Dead-letter/quarantine design, preserving raw unparsed payloads with structured error reasons, and replay workflows.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dpqf-03-deterministic-deduplication",
+      "title": "Deterministic Deduplication",
+      "description": "Natural keys vs. deterministic content hashes, deduplicating within a batch and across historical PostgreSQL tables.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dpqf-04-parquet-format-and-columnar-storage",
+      "title": "Apache Parquet & Columnar Storage",
+      "description": "Row vs. columnar layouts, Parquet anatomy (row groups, column chunks, footer metadata, compression), and projection/predicate pushdown.",
+      "estimatedHours": 3.5
+    },
+    {
+      "id": "dpqf-05-data-quality-checks-and-gates",
+      "title": "Data Quality Checks & Gates",
+      "description": "Writing automated pre-load and post-load quality assertions (nulls, uniqueness, volume anomalies, freshness) in Python + SQL.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dpqf-06-data-lineage-and-pipeline-observability",
+      "title": "Data Lineage & Pipeline Observability",
+      "description": "Tracking ingestion_run_id, source provenance, transformation versions, and tracing a bad warehouse number back to raw source bytes.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "dpqf-07-end-to-end-quality-harness",
+      "title": "End-to-End Quality Harness",
+      "description": "Integrating schema validation, quarantine, Parquet archival, PostgreSQL loading, quality gates, and pytest verification.",
+      "estimatedHours": 2
+    }
+  ],
+  "practicalLearningApproach": [
+    "Quarantine & replay lab: feed a batch with 5% corrupt JSON/CSV rows into a validator, route bad rows to a quarantine table/Parquet file with error codes, fix the parser, and replay.",
+    "Parquet benchmark lab: convert a 500k-row CSV dataset into Parquet (pyarrow), inspect footer metadata, and compare file size and selective-column query speed against CSV/JSON.",
+    "Quality gate & lineage lab: implement pipeline_runs and dq_check_results tables in PostgreSQL so every loaded record carries run_id provenance and fails closed on duplicate primary keys."
+  ],
+  "assessmentApproach": [
+    "Parquet internal-mechanics and schema-evolution reasoning questions.",
+    "pytest + pyarrow + PostgreSQL challenges verifying quarantine routing, idempotent deduplication, Parquet schema/compression, and data-quality gate failures."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-data-quality-formats",
+      "description": "Enforce schema contracts, quarantine malformed records, deduplicate datasets, engineer Parquet storage, and implement data quality checks and lineage."
+    }
+  ],
+  "projectRelationship": "Supplies the validation, quarantine, Parquet raw/staged archival, deduplication, quality-gate, and lineage backbone of the API-to-Warehouse Pipeline project (Milestones M4-M5).",
+  "difficultyProgression": "Schema contracts -> quarantine routing -> cross-batch deduplication -> Parquet columnar internals -> automated quality gates & lineage synthesis."
+}

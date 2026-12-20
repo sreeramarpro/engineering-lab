@@ -1,0 +1,15 @@
+{
+  "id": "backend-engineering",
+  "slug": "backend-engineering",
+  "title": "Backend APIs & Reliability Engineering",
+  "description": "HTTP/REST semantics, ASGI/FastAPI services, Pydantic v2 validation, authentication, rate limiting, retries with backoff, and idempotency.",
+  "order": 8,
+  "bookIds": [
+    "fastapi-backend-engineering",
+    "reliable-api-engineering"
+  ],
+  "packIds": [
+    "backend-data-ingestion"
+  ],
+  "estimatedHours": 38
+}

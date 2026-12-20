@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "backend-data-ingestion",
+  "slug": "backend-data-ingestion",
+  "title": "Backend Engineering & Data Ingestion",
+  "subtitle": "Pack 03 · Data Engineer Pathway (Months 5-6)",
+  "shortDescription": "Prepares learners to build production-style FastAPI HTTP backends and reliable multi-source data ingestion pipelines—covering REST semantics, Pydantic v2, auth, rate limits, retries with backoff, incremental watermarks, schema contracts, quarantine, Apache Parquet, and lineage.",
+  "detailedDescription": "Prepares learners to build production-style FastAPI HTTP backends and reliable multi-source data ingestion pipelines—covering REST semantics, Pydantic v2, auth, rate limits, retries with backoff, incremental watermarks, schema contracts, quarantine, Apache Parquet, and lineage.",
+  "educationalPurpose": "Prepare learners for the Backend & Data Ingestion Engineer role by building, debugging, and shipping software independently.",
+  "intendedAudience": "Learners who have completed Pack 01 and Pack 02 (Python, Linux, SQL, PostgreSQL design, dimensional modelling) and are advancing into Months 5-6 of the Data Engineer pathway.",
+  "subjectIds": [
+    "backend-engineering",
+    "data-ingestion"
+  ],
+  "subjectTitles": [
+    "Backend APIs & Reliability Engineering",
+    "Data Ingestion, Contracts & Storage Formats"
+  ],
+  "difficulty": "intermediate",
+  "bookIds": [
+    "fastapi-backend-engineering",
+    "reliable-api-engineering",
+    "data-ingestion-engineering",
+    "data-pipeline-quality-formats"
+  ],
+  "totalBooks": 4,
+  "totalChapters": 30,
+  "estimatedTotalHours": 100,
+  "estimatedWeeks": 9,
+  "prerequisites": [
+    "Pack 01 & Pack 02 competencies: Python I/O & pytest, HTTP client basics, Linux CLI, SQL querying, relational PostgreSQL design, and incremental warehousing concepts.",
+    "Primary stack: Python 3.12+, FastAPI, Pydantic v2, httpx, pytest, PostgreSQL (psycopg v3), Apache Parquet (pyarrow/duckdb), and local S3-compatible storage (MinIO/adapter)."
+  ],
+  "learningOutcomes": [
+    "FastAPI Backend: Understand the end-to-end client-server request/response lifecycle across TCP, HTTP, ASGI (uvicorn), routing, dependency injection, and PostgreSQL persistence.",
+    "FastAPI Backend: Apply REST resource modeling, HTTP methods (GET, POST, PUT, PATCH, DELETE), headers, and semantically accurate status codes (200, 201, 204, 400, 404, 409, 422, 500).",
+    "Reliable APIs: Apply API key and bearer-token (opaque / JWT) authentication in FastAPI while understanding credential storage, rotation, and transport security boundaries.",
+    "Reliable APIs: Understand OAuth 2.0 roles, scopes, Client Credentials flow (machine-to-machine pipelines), and Authorization Code flow concepts.",
+    "Data Ingestion: Evaluate ETL versus ELT architectures and choose appropriate raw-landing vs. pre-load transformation boundaries.",
+    "Data Ingestion: Create resilient extractors for paginated REST APIs, messy CSV/JSON files (encoding, streaming/chunking), relational databases (cursor/watermark extraction), and cloud object storage (S3-compatible prefix listing & partitioning).",
+    "Quality & Formats: Apply strict schema validation (Pydantic / Arrow schemas) and handle schema evolution (additive vs. breaking changes).",
+    "Quality & Formats: Create malformed-record quarantine (dead-letter) workflows that isolate bad rows with diagnostic context instead of crashing an entire batch or silently dropping data."
+  ],
+  "learningSequence": [
+    {
+      "week": 1,
+      "title": "Client-Server Lifecycle, REST & FastAPI",
+      "focus": "ASGI request lifecycle, HTTP semantics, Pydantic v2 DTOs, and cursor vs offset pagination.",
+      "chapterCount": 0
+    },
+    {
+      "week": 2,
+      "title": "PostgreSQL Persistence, OpenAPI & Testing",
+      "focus": "FastAPI Depends() pooling, OpenAPI contracts, pytest TestClient suites, and /health vs /ready probes.",
+      "chapterCount": 0
+    },
+    {
+      "week": 3,
+      "title": "API Auth, OAuth 2.0 & Rate Limiting",
+      "focus": "API keys, bearer/JWT tokens, OAuth 2.0 Client Credentials, and server/client 429 rate-limit pacing.",
+      "chapterCount": 0
+    },
+    {
+      "week": 4,
+      "title": "Retries, Idempotency & Fault Injection",
+      "focus": "Transient vs permanent errors, exponential backoff + jitter, Idempotency-Key tables, and httpx.MockTransport tests.",
+      "chapterCount": 0
+    },
+    {
+      "week": 5,
+      "title": "ETL vs ELT, REST & File Extractors",
+      "focus": "Raw immutable landing zones, paginated REST extractors, and streaming CSV/NDJSON file ingestion.",
+      "chapterCount": 0
+    },
+    {
+      "week": 6,
+      "title": "RDBMS, Object Storage & Checkpoints",
+      "focus": "Composite (updated_at, id) watermarks, S3-compatible dt= prefixes, introductory streaming offsets, and crash recovery.",
+      "chapterCount": 0
+    },
+    {
+      "week": 7,
+      "title": "Schema Contracts, Quarantine & Deduplication",
+      "focus": "Pydantic/PyArrow contracts, dead-letter quarantine & replay, deterministic deduplication, and Parquet internals.",
+      "chapterCount": 0
+    },
+    {
+      "week": 8,
+      "title": "Data Quality Gates & Lineage",
+      "focus": "Pre/post-load completeness, uniqueness, freshness checks, and ingestion_run_id provenance tracking.",
+      "chapterCount": 0
+    },
+    {
+      "week": 9,
+      "title": "API-to-Warehouse Pipeline Integration",
+      "focus": "End-to-end failure drills (429/503, corrupt rows, crash recovery, idempotency; 10-week extended track at ~10 hrs/week).",
+      "chapterCount": 0
+    }
+  ],
+  "practicalProjects": [
+    {
+      "id": "api-to-warehouse-pipeline",
+      "title": "API-to-Warehouse Pipeline",
+      "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "pack-03",
+    "fastapi",
+    "rest-api",
+    "pydantic",
+    "data-ingestion",
+    "parquet",
+    "data-quality",
+    "lineage",
+    "rest",
+    "openapi",
+    "asgi",
+    "pagination",
+    "pytest",
+    "http",
+    "oauth2",
+    "api-auth",
+    "rate-limiting",
+    "retries",
+    "backoff-jitter",
+    "idempotency",
+    "httpx",
+    "etl",
+    "elt",
+    "watermarks",
+    "checkpointing",
+    "s3-object-storage",
+    "ndjson",
+    "streaming-concepts",
+    "schema-contracts",
+    "quarantine"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "draft",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "packageArtifact": {
+    "fileName": "backend-data-ingestion-1.0.0.zip",
+    "downloadPath": "/downloads/backend-data-ingestion-1.0.0.zip",
+    "sizeBytes": 2490,
+    "sha256": "863e9671e982c4f9fb72b26c2939dba4043d0d6d1f9702972435d81202f52e46",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-19T00:00:00.000Z",
+  "extendedPacingNote": "78h of Books + 22h API-to-Warehouse Pipeline project = 100h (~11.5-12.5 hrs/week over 8.5-9 weeks). Extended 10-week pacing track recommended at ~10 hrs/week."
+}

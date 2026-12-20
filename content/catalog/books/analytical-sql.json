@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "analytical-sql",
+  "slug": "analytical-sql",
+  "title": "Analytical SQL & Query Composition",
+  "shortTitle": "Analytical SQL",
+  "shortDescription": "Compose readable, multi-stage analytical SQL using subqueries, CTEs, window functions (ROW_NUMBER, RANK, LAG, LEAD), rolling frames, and cohort/funnel patterns on real datasets.",
+  "detailedDescription": "Compose readable, multi-stage analytical SQL using subqueries, CTEs, window functions (ROW_NUMBER, RANK, LAG, LEAD), rolling frames, and cohort/funnel patterns on real datasets.",
+  "subjectId": "sql-and-databases",
+  "subjectTitle": "SQL & Relational Database Engineering",
+  "difficulty": "intermediate",
+  "estimatedHours": 18,
+  "intendedAudience": "Learners fluent in JOINs, GROUP BY, HAVING, NULL logic, and date/time basics who need to solve complex analytical and data-engineering transformation problems in SQL.",
+  "prerequisites": [
+    "comp-sql-core-querying"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "asql-lo-1",
+      "statement": "Analyze when to use scalar, IN/EXISTS, and correlated subqueries versus joins, including NULL and performance implications.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "asql-lo-2",
+      "statement": "Create modular, maintainable multi-step queries using Common Table Expressions (CTEs) and recursive CTEs for hierarchical/series data.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "asql-lo-3",
+      "statement": "Apply window functions (OVER, PARTITION BY, ORDER BY, ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD) without collapsing detail rows.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "asql-lo-4",
+      "statement": "Apply window frame specifications (ROWS BETWEEN ... vs. RANGE BETWEEN ...) to compute accurate running totals and rolling averages.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "asql-lo-5",
+      "statement": "Create complex analytical queries combining CTEs, deduplication, sessionization/gap-and-island logic, and cohort retention metrics on real datasets.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "analytical-sql",
+    "cte",
+    "window-functions",
+    "row-number",
+    "lag-lead",
+    "rolling-frames"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "sql-database-engineering"
+  ],
+  "packageArtifact": {
+    "fileName": "analytical-sql-upcoming.zip",
+    "downloadPath": "/downloads/analytical-sql-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Bridges basic SQL querying and production analytics engineering. Teaches learners how to express row-level rankings, period-over-period comparisons, and multi-step transformations without falling back to slow Python row-by-row loops.",
+  "topicCoverage": [
+    "Subqueries (scalar, row/table, FROM derived tables, EXISTS vs. IN).",
+    "Correlated subqueries (per-row evaluation mental model and anti-pattern awareness).",
+    "Common Table Expressions (WITH clauses), chained CTEs, and WITH RECURSIVE (trees, date spines).",
+    "Window function execution model (post-WHERE/GROUP BY, pre-ORDER BY/LIMIT).",
+    "Ranking functions (ROW_NUMBER, RANK, DENSE_RANK, NTILE) and top-N-per-group / deterministic deduplication.",
+    "Value functions (LAG, LEAD, FIRST_VALUE, LAST_VALUE) for event deltas and state transitions.",
+    "Window frames (ROWS, RANGE, GROUPS, UNBOUNDED PRECEDING, CURRENT ROW) for running totals and rolling N-day/N-row calculations.",
+    "Complex analytical queries: retention cohorts, funnel conversion, gaps-and-islands, and validating query grain at every CTE step."
+  ],
+  "proposedChapters": [
+    {
+      "id": "asql-01-subqueries-and-correlated-logic",
+      "title": "Subqueries & Correlated Logic",
+      "description": "Derived tables, EXISTS vs. IN, correlated subqueries, and rewriting correlated lookups as joins.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "asql-02-ctes-and-query-decomposition",
+      "title": "CTEs & Query Decomposition",
+      "description": "Chained WITH clauses, grain preservation, readability vs. materialization boundaries, and WITH RECURSIVE date spines.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "asql-03-window-functions-mental-model",
+      "title": "Window Functions Mental Model",
+      "description": "OVER (PARTITION BY ... ORDER BY ...), comparing GROUP BY collapse vs. window preservation, and evaluation order.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "asql-04-ranking-and-deduplication",
+      "title": "Ranking & Deterministic Deduplication",
+      "description": "ROW_NUMBER, RANK, DENSE_RANK, tie-breaking determinism, and top-N-per-group / latest-record deduplication.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "asql-05-lag-lead-and-state-transitions",
+      "title": "LAG, LEAD & State Transitions",
+      "description": "LAG, LEAD, FIRST_VALUE, LAST_VALUE frame gotchas, computing time-between-events and status changes.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "asql-06-running-totals-and-rolling-frames",
+      "title": "Running Totals & Rolling Window Frames",
+      "description": "ROWS vs. RANGE frame semantics, cumulative sums, 7-day rolling averages with missing dates (date-spine join + window).",
+      "estimatedHours": 3
+    },
+    {
+      "id": "asql-07-complex-analytical-queries",
+      "title": "Complex Analytical Queries Synthesis",
+      "description": "End-to-end synthesis—cohort retention, funnel attribution, and multi-CTE auditability on real open datasets.",
+      "estimatedHours": 2.5
+    }
+  ],
+  "practicalLearningApproach": [
+    "Window-frame bug hunt: diagnose why LAST_VALUE returned the current row instead of the partition's last row (default RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW trap).",
+    "Rolling 7-day metric lab: compare naive ROWS 6 PRECEDING on sparse event data vs. a generate_series / recursive-CTE date spine.",
+    "Real-dataset analytical challenge: deduplicate raw webhook logs, compute user session durations with LAG, and produce a monthly cohort table."
+  ],
+  "assessmentApproach": [
+    "Step-by-step CTE grain verification checks and window-frame output predictions.",
+    "Independent SQL synthesis challenges on messy real datasets (ties, sparse dates, duplicate timestamps)."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-sql-analytical-composition",
+      "description": "Decompose and implement complex multi-stage analytical queries using CTEs, subqueries, and window functions."
+    }
+  ],
+  "projectRelationship": "Directly powers the analytical query layer and KPI/rolling-metric reports of the Relational Data Platform project (Milestone M3).",
+  "difficultyProgression": "Nested subqueries -> linear CTE pipelines -> single-partition ranking -> cross-row LAG/LEAD -> frame-exact rolling calculations -> multi-stage analytical synthesis."
+}

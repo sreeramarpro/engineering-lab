@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "postgresql-internals-performance",
+  "slug": "postgresql-internals-performance",
+  "title": "PostgreSQL Internals, Transactions & Performance",
+  "shortTitle": "PG Internals & Perf",
+  "shortDescription": "Understand how PostgreSQL stores rows, executes queries, and isolates concurrent transactions—using EXPLAIN (ANALYZE, BUFFERS), index trade-offs, MVCC locking, and connection pooling to diagnose real bottlenecks.",
+  "detailedDescription": "Understand how PostgreSQL stores rows, executes queries, and isolates concurrent transactions—using EXPLAIN (ANALYZE, BUFFERS), index trade-offs, MVCC locking, and connection pooling to diagnose real bottlenecks.",
+  "subjectId": "sql-and-databases",
+  "subjectTitle": "SQL & Relational Database Engineering",
+  "difficulty": "intermediate",
+  "estimatedHours": 18,
+  "intendedAudience": "Learners who can design normalized PostgreSQL schemas and write analytical SQL, ready to investigate query plans, concurrency bugs, and production database behavior.",
+  "prerequisites": [
+    "comp-db-relational-design",
+    "comp-sql-analytical-composition",
+    "comp-linux-services-diagnostics"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "pgi-lo-1",
+      "statement": "Understand PostgreSQL heap pages, tuple visibility (MVCC), VACUUM / dead tuples, and buffer cache concepts.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "pgi-lo-2",
+      "statement": "Analyze query execution plans using EXPLAIN (ANALYZE, BUFFERS) to distinguish sequential scans, index scans, index-only scans, and join strategies (Nested Loop, Hash Join, Merge Join).",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "pgi-lo-3",
+      "statement": "Evaluate B-tree, composite, partial, and GIN (JSONB) indexes, balancing read speedup against write amplification and storage overhead.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    },
+    {
+      "id": "pgi-lo-4",
+      "statement": "Analyze ACID properties, transaction boundaries, isolation levels (READ COMMITTED, REPEATABLE READ, SERIALIZABLE), row/table locks, and deadlocks.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "pgi-lo-5",
+      "statement": "Apply connection pooling patterns (psycopg_pool / PgBouncer concepts) to prevent connection exhaustion and diagnose slow/blocked sessions via pg_stat_activity.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "mvcc",
+    "explain-analyze",
+    "btree",
+    "gin",
+    "acid",
+    "isolation-levels",
+    "deadlocks",
+    "connection-pooling"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "sql-database-engineering"
+  ],
+  "packageArtifact": {
+    "fileName": "postgresql-internals-performance-upcoming.zip",
+    "downloadPath": "/downloads/postgresql-internals-performance-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Moves learners from 'the query works on 100 rows' to 'the query scales safely under concurrency and millions of rows.' Demystifies why indexes can hurt writes, why READ COMMITTED vs. SERIALIZABLE behaves differently, and why web/pipeline workers exhaust DB connections without pooling.",
+  "topicCoverage": [
+    "Storage & MVCC mental model (8 KiB heap pages, xmin/xmax tuple versions, dead tuples, VACUUM / ANALYZE statistics).",
+    "Indexes and trade-offs (B-tree internals, composite column order, covering INCLUDE, partial indexes, GIN for JSONB, write/update overhead, unused index cost).",
+    "Query execution plans (EXPLAIN, EXPLAIN ANALYZE, BUFFERS, estimated vs. actual rows, cost units, Seq Scan, Index Scan, Bitmap Heap Scan, Hash/Merge/Nested Loop joins).",
+    "Transactions & ACID properties (BEGIN, COMMIT, ROLLBACK, SAVEPOINT, atomicity vs. durability).",
+    "Isolation levels and locking (READ COMMITTED, REPEATABLE READ, SERIALIZABLE, dirty/non-repeatable/phantom reads, SELECT ... FOR UPDATE, lock waits, deadlock detection).",
+    "Connection pooling (process-per-connection cost in PostgreSQL, client-side psycopg_pool vs. proxy PgBouncer transaction/session pooling)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "pgi-01-pages-mvcc-and-vacuum",
+      "title": "Heap Pages, MVCC & VACUUM",
+      "description": "Heap pages, MVCC snapshots, why UPDATE writes a new tuple, AUTOVACUUM, and planner statistics (ANALYZE).",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "pgi-02-indexes-and-write-tradeoffs",
+      "title": "Indexes & Write Trade-Offs",
+      "description": "B-tree lookup mechanics, composite key leftmost-prefix rules, partial/expression/GIN indexes, and write amplification.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "pgi-03-reading-explain-analyze",
+      "title": "Reading EXPLAIN (ANALYZE, BUFFERS)",
+      "description": "Interpreting EXPLAIN (ANALYZE, BUFFERS) trees bottom-up, spotting bad row estimates, sorts spilling to disk, and join algorithms.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "pgi-04-query-optimization-case-studies",
+      "title": "Query Optimization Case Studies",
+      "description": "Fixing non-sargable predicates (WHERE EXTRACT(YEAR FROM ts) = ...), N+1 Python loops, and missing composite indexes.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "pgi-05-transactions-acid-and-isolation",
+      "title": "Transactions, ACID & Isolation Levels",
+      "description": "ACID guarantees, READ COMMITTED vs. REPEATABLE READ vs. SERIALIZABLE, serialization failures and retry loops.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "pgi-06-locking-deadlocks-and-concurrency",
+      "title": "Locking, Deadlocks & Concurrency",
+      "description": "Row-level vs. table-level locks, SELECT FOR UPDATE, pg_locks/pg_stat_activity, and reproducing/resolving a deadlock.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "pgi-07-connection-pooling-and-diagnostics",
+      "title": "Connection Pooling & Diagnostics",
+      "description": "PostgreSQL backend process overhead, sizing pools (psycopg_pool, PgBouncer modes), and troubleshooting connection starvation.",
+      "estimatedHours": 2
+    }
+  ],
+  "practicalLearningApproach": [
+    "EXPLAIN (ANALYZE, BUFFERS) benchmark lab: seed 500k rows, measure a slow non-sargable query, rewrite and index it, and compare buffer hits and execution time.",
+    "Two-terminal concurrency lab: run two psql / Python sessions to observe READ COMMITTED vs. REPEATABLE READ snapshots and trigger a reproducible deadlock.",
+    "Connection-pool stress test: compare 50 unpooled worker connections vs. a bounded psycopg_pool against local PostgreSQL."
+  ],
+  "assessmentApproach": [
+    "Annotated EXPLAIN ANALYZE diagnosis questions (identifying the bottleneck node and proposing an evidence-backed fix).",
+    "Concurrency trace predictions (determining which transaction blocks, rolls back, or sees stale/fresh rows).",
+    "Performance-tuning mastery challenge with before/after query-plan verification."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-pg-performance-concurrency",
+      "description": "Diagnose and optimize PostgreSQL query plans, index designs, transaction isolation, locking, and connection pooling."
+    }
+  ],
+  "projectRelationship": "Directly fulfills the slow-query troubleshooting and reliable concurrent loading/pooling requirements of the Relational Data Platform project (Milestone M4).",
+  "difficultyProgression": "Storage/MVCC model -> index mechanics -> reading planner trees -> systematic query tuning -> multi-session isolation & deadlocks -> pool architecture."
+}

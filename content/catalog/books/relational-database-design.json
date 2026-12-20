@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "relational-database-design",
+  "slug": "relational-database-design",
+  "title": "Relational Database Design & PostgreSQL Foundations",
+  "shortTitle": "DB Design & PG",
+  "shortDescription": "Design structurally sound PostgreSQL databases—keys, referential integrity, 1NF-3NF normalization, PostgreSQL data types and JSONB, versioned schema migrations, and reliable backup/restore workflows.",
+  "detailedDescription": "Design structurally sound PostgreSQL databases—keys, referential integrity, 1NF-3NF normalization, PostgreSQL data types and JSONB, versioned schema migrations, and reliable backup/restore workflows.",
+  "subjectId": "sql-and-databases",
+  "subjectTitle": "SQL & Relational Database Engineering",
+  "difficulty": "intermediate",
+  "estimatedHours": 18,
+  "intendedAudience": "Learners who can write core SQL queries (SELECT, JOIN, GROUP BY) and use Python/Linux CLI, now ready to design and maintain real PostgreSQL schemas.",
+  "prerequisites": [
+    "comp-sql-core-querying",
+    "comp-py-data-io-testing",
+    "comp-linux-userspace-fs"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "rdb-lo-1",
+      "statement": "Understand relational database concepts (relations, tuples, attributes, schemas, catalogs) and PostgreSQL cluster/database/schema hierarchy.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "rdb-lo-2",
+      "statement": "Create normalized (1NF, 2NF, 3NF) table designs with primary keys, surrogate vs. natural keys, foreign keys, ON DELETE/ON UPDATE actions, UNIQUE, CHECK, and NOT NULL constraints.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    },
+    {
+      "id": "rdb-lo-3",
+      "statement": "Apply PostgreSQL-native data types (NUMERIC vs. FLOAT, TIMESTAMPTZ, UUID, TEXT, arrays) and JSONB (including containment @> and when not to use JSONB).",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "rdb-lo-4",
+      "statement": "Apply forward/rollback database migrations safely using versioned SQL / Alembic workflows.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "rdb-lo-5",
+      "statement": "Apply logical backup (pg_dump) and restoration (pg_restore / psql) workflows and verify restore integrity.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 8,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "postgresql",
+    "normalization",
+    "3nf",
+    "jsonb",
+    "alembic",
+    "migrations",
+    "pg-dump",
+    "psycopg"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "sql-database-engineering"
+  ],
+  "packageArtifact": {
+    "fileName": "relational-database-design-upcoming.zip",
+    "downloadPath": "/downloads/relational-database-design-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Prevents spreadsheet-in-a-database schemas and ad-hoc manual ALTER TABLE changes. Teaches how to encode domain invariants directly in PostgreSQL constraints, handle semi-structured JSONB responsibly, evolve schemas via migrations, and protect data with verified backups.",
+  "topicCoverage": [
+    "Relational database concepts, PostgreSQL architecture (cluster, databases, schemas, psql meta-commands).",
+    "Tables, primary keys (natural vs. surrogate, GENERATED ALWAYS AS IDENTITY, UUID), foreign keys.",
+    "Constraints and referential integrity (NOT NULL, UNIQUE, CHECK, FOREIGN KEY, CASCADE vs. RESTRICT).",
+    "Normalization (1NF, 2NF, 3NF, update/insert/delete anomalies, deliberate denormalization boundaries).",
+    "PostgreSQL data types (NUMERIC precision for money, TIMESTAMPTZ, TEXT vs. VARCHAR, enums vs. lookup tables).",
+    "JSONB vs. JSON, querying/indexing JSONB basics, hybrid relational + JSONB raw-landing patterns.",
+    "Database migrations (schema versioning, idempotent/ordered migrations, safe expand-and-contract column changes).",
+    "Backup and restoration (pg_dump custom/plain formats, pg_restore, testing backups on disposable databases)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "rdb-01-relational-concepts-and-postgresql-setup",
+      "title": "Relational Concepts & PostgreSQL Setup",
+      "description": "Clusters, databases, schemas, psql inspection, connecting from Python (psycopg v3), and relational vocabulary.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "rdb-02-tables-keys-and-referential-integrity",
+      "title": "Tables, Keys & Referential Integrity",
+      "description": "Primary keys, foreign keys, ON DELETE RESTRICT/CASCADE/SET NULL, and composite keys.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "rdb-03-constraints-and-domain-invariants",
+      "title": "Constraints & Domain Invariants",
+      "description": "NOT NULL, CHECK, UNIQUE (including NULLS NOT DISTINCT), and pushing invariants into the DB.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "rdb-04-normalization-1nf-2nf-3nf",
+      "title": "Normalization: 1NF, 2NF & 3NF",
+      "description": "Functional dependencies, eliminating repeating groups and transitive dependencies, and diagnosing update anomalies.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "rdb-05-postgresql-types-and-jsonb",
+      "title": "PostgreSQL Data Types & JSONB",
+      "description": "NUMERIC vs. IEEE-754 DOUBLE PRECISION, TIMESTAMPTZ, UUID, and storing/querying raw API payloads in JSONB.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rdb-06-schema-migrations",
+      "title": "Versioned Schema Migrations",
+      "description": "Why manual ALTER TABLE breaks teams; versioned migrations (SQL + Alembic), up/down scripts, and zero-downtime habits.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rdb-07-backup-and-restoration",
+      "title": "Backup & Restoration Verification",
+      "description": "Logical backups (pg_dump, pg_restore), schema-only vs. data-only dumps, and automated restore verification.",
+      "estimatedHours": 2
+    },
+    {
+      "id": "rdb-08-python-postgresql-application-patterns",
+      "title": "Python & PostgreSQL Application Patterns",
+      "description": "Parameterized queries (SQL injection prevention), psycopg transactions/context managers, and clean raw-to-curated persistence.",
+      "estimatedHours": 2
+    }
+  ],
+  "practicalLearningApproach": [
+    "Anomaly-exploitation lab: take an unnormalized CSV-style table, trigger an update anomaly, and refactor it into 3NF with foreign keys.",
+    "JSONB raw-landing lab: store raw JSON API responses in a raw_events JSONB column and project typed columns into normalized relational tables.",
+    "Migration & restore drill: apply a 3-step Alembic migration, dump the database with pg_dump -Fc, drop/recreate a test DB, and verify pg_restore row counts."
+  ],
+  "assessmentApproach": [
+    "Schema-critique exercises (identifying normalization violations, float-for-currency bugs, missing FK constraints).",
+    "Live PostgreSQL DDL + migration + pg_restore verification labs."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-db-relational-design",
+      "description": "Design normalized PostgreSQL schemas with constraints, JSONB, versioned migrations, and verified backups."
+    }
+  ],
+  "projectRelationship": "Supplies the raw JSONB landing table, normalized 3NF core schema, migration scripts, and backup routine for the Relational Data Platform project (Milestones M1-M2, M6).",
+  "difficultyProgression": "DB setup & keys -> constraints & normalization theory -> PostgreSQL type/JSONB engineering -> operational migrations & backup/restore -> Python psycopg integration."
+}

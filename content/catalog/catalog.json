@@ -73,6 +73,67 @@
         "programming-foundations"
       ],
       "estimatedHours": 0
+    },
+    {
+      "id": "sql-and-databases",
+      "slug": "sql-and-databases",
+      "title": "SQL & Relational Database Engineering",
+      "description": "Set-based SQL querying, analytical CTEs and window functions, 1NF-3NF PostgreSQL schema design, MVCC internals, EXPLAIN ANALYZE, and concurrency.",
+      "order": 6,
+      "bookIds": [
+        "sql-foundations",
+        "analytical-sql",
+        "relational-database-design",
+        "postgresql-internals-performance"
+      ],
+      "packIds": [
+        "sql-database-engineering"
+      ],
+      "estimatedHours": 70
+    },
+    {
+      "id": "data-warehousing",
+      "slug": "data-warehousing",
+      "title": "Data Modelling & Analytical Warehousing",
+      "description": "OLTP vs OLAP workloads, star and snowflake dimensional schemas, Slowly Changing Dimensions, data lakes vs warehouses, and incremental loading.",
+      "order": 7,
+      "bookIds": [
+        "data-modelling-warehousing"
+      ],
+      "packIds": [
+        "sql-database-engineering"
+      ],
+      "estimatedHours": 16
+    },
+    {
+      "id": "backend-engineering",
+      "slug": "backend-engineering",
+      "title": "Backend APIs & Reliability Engineering",
+      "description": "HTTP/REST semantics, ASGI/FastAPI services, Pydantic v2 validation, authentication, rate limiting, retries with backoff, and idempotency.",
+      "order": 8,
+      "bookIds": [
+        "fastapi-backend-engineering",
+        "reliable-api-engineering"
+      ],
+      "packIds": [
+        "backend-data-ingestion"
+      ],
+      "estimatedHours": 38
+    },
+    {
+      "id": "data-ingestion",
+      "slug": "data-ingestion",
+      "title": "Data Ingestion, Contracts & Storage Formats",
+      "description": "Multi-source ETL/ELT extraction, incremental watermarks and checkpoints, schema contracts, dead-letter quarantine, Apache Parquet, and data lineage.",
+      "order": 9,
+      "bookIds": [
+        "data-ingestion-engineering",
+        "data-pipeline-quality-formats"
+      ],
+      "packIds": [
+        "backend-data-ingestion"
+      ],
+      "estimatedHours": 40
     }
   ],
   "packs": [
@@ -219,10 +280,331 @@
         "fileName": "programming-foundations-1.0.0.zip",
         "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
         "sizeBytes": 480595,
-        "sha256": "28a6f0d92918c87560400d7ab62584bf2f62339e2b68ec6bc7753b74660eabb2",
+        "sha256": "ba11a2e44ea277dfdb91d6e71f3d699c0e5e2bc4c2d45e8ed3d46256f76878e8",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-16T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "sql-database-engineering",
+      "slug": "sql-database-engineering",
+      "title": "SQL & Database Engineering",
+      "subtitle": "Pack 02 · Data Engineer Pathway (Months 3-4)",
+      "shortDescription": "Transforms learners with Python, Linux, and CLI foundations into engineers capable of designing normalized PostgreSQL schemas, writing complex analytical SQL, diagnosing query plans and MVCC concurrency, and modelling dimensional analytical warehouses.",
+      "detailedDescription": "Transforms learners with Python, Linux, and CLI foundations into engineers capable of designing normalized PostgreSQL schemas, writing complex analytical SQL, diagnosing query plans and MVCC concurrency, and modelling dimensional analytical warehouses.",
+      "educationalPurpose": "Prepare learners for the SQL & Database Engineer role by building, debugging, and shipping software independently.",
+      "intendedAudience": "Learners who have completed Pack 01 (Python, Linux CLI, Git, Networking, CS fundamentals) and are advancing into Months 3-4 of the Data Engineer pathway.",
+      "subjectIds": [
+        "sql-and-databases",
+        "data-warehousing"
+      ],
+      "subjectTitles": [
+        "SQL & Relational Database Engineering",
+        "Data Modelling & Analytical Warehousing"
+      ],
+      "difficulty": "intermediate",
+      "bookIds": [
+        "sql-foundations",
+        "analytical-sql",
+        "relational-database-design",
+        "postgresql-internals-performance",
+        "data-modelling-warehousing"
+      ],
+      "totalBooks": 5,
+      "totalChapters": 37,
+      "estimatedTotalHours": 106,
+      "estimatedWeeks": 9,
+      "prerequisites": [
+        "Pack 01 competencies: Python execution, file I/O, pytest, HTTP/CLI basics, and WSL2/Ubuntu Linux userspace and service diagnostics.",
+        "Primary stack: PostgreSQL 16+, Python 3.12+ (psycopg v3), SQL, and Alembic/SQL migrations."
+      ],
+      "learningOutcomes": [
+        "SQL Foundations: Understand SQL's logical query execution order (FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and three-valued logic (TRUE, FALSE, UNKNOWN).",
+        "SQL Foundations: Apply SELECT, WHERE, ORDER BY, LIMIT, and DML (INSERT, UPDATE, DELETE) safely with explicit predicates and transaction awareness.",
+        "Analytical SQL: Analyze when to use scalar, IN/EXISTS, and correlated subqueries versus joins, including NULL and performance implications.",
+        "Analytical SQL: Create modular, maintainable multi-step queries using Common Table Expressions (CTEs) and recursive CTEs for hierarchical/series data.",
+        "DB Design & PG: Understand relational database concepts (relations, tuples, attributes, schemas, catalogs) and PostgreSQL cluster/database/schema hierarchy.",
+        "DB Design & PG: Create normalized (1NF, 2NF, 3NF) table designs with primary keys, surrogate vs. natural keys, foreign keys, ON DELETE/ON UPDATE actions, UNIQUE, CHECK, and NOT NULL constraints.",
+        "PG Internals & Perf: Understand PostgreSQL heap pages, tuple visibility (MVCC), VACUUM / dead tuples, and buffer cache concepts.",
+        "PG Internals & Perf: Analyze query execution plans using EXPLAIN (ANALYZE, BUFFERS) to distinguish sequential scans, index scans, index-only scans, and join strategies (Nested Loop, Hash Join, Merge Join).",
+        "Data Modelling: Analyze architectural differences between OLTP and OLAP workloads (row vs. columnar orientation, query patterns, normalization vs. dimensional modeling).",
+        "Data Modelling: Create star and snowflake schemas by identifying business process grain, fact tables (transactional, periodic snapshot, accumulating), and conformed dimension tables."
+      ],
+      "learningSequence": [
+        {
+          "week": 1,
+          "title": "SQL Querying & Relational Foundations (Part 1)",
+          "focus": "Relational model, SELECT/WHERE, safe DML, three-valued NULL logic, and GROUP BY/HAVING.",
+          "chapterCount": 0
+        },
+        {
+          "week": 2,
+          "title": "SQL Querying & Schema Foundations",
+          "focus": "Multi-table joins, duplicate detection, TIMESTAMPTZ, and PostgreSQL cluster/schema setup.",
+          "chapterCount": 0
+        },
+        {
+          "week": 3,
+          "title": "Relational Database Design & Constraints",
+          "focus": "Keys, referential integrity, domain invariants, and 1NF-3NF normalization.",
+          "chapterCount": 0
+        },
+        {
+          "week": 4,
+          "title": "PostgreSQL Types, Migrations & Analytical Subqueries",
+          "focus": "NUMERIC/JSONB, Alembic migrations, pg_dump/pg_restore, and subqueries/CTEs.",
+          "chapterCount": 0
+        },
+        {
+          "week": 5,
+          "title": "Analytical SQL & Window Functions",
+          "focus": "ROW_NUMBER/RANK deduplication, LAG/LEAD deltas, and ROWS vs RANGE rolling frames.",
+          "chapterCount": 0
+        },
+        {
+          "week": 6,
+          "title": "Complex Analytics & MVCC Storage Internals",
+          "focus": "Cohort/funnel SQL synthesis, heap pages, MVCC tuple visibility, VACUUM, and B-tree/GIN indexes.",
+          "chapterCount": 0
+        },
+        {
+          "week": 7,
+          "title": "EXPLAIN ANALYZE, Concurrency & Pooling",
+          "focus": "Query-plan optimization, ACID isolation levels, deadlocks, psycopg_pool, and OLTP vs OLAP.",
+          "chapterCount": 0
+        },
+        {
+          "week": 8,
+          "title": "Dimensional Modelling & SCD Type 2",
+          "focus": "Fact/dimension grain, star/snowflake schemas, SCD Type 1/2, data lakes vs warehouses, and incremental loads.",
+          "chapterCount": 0
+        },
+        {
+          "week": 9,
+          "title": "Relational Data Platform Integration",
+          "focus": "End-to-end backup verification, pytest analytical/SCD suite, and architecture runbook (10-11 weeks recommended at 8-10 hrs/week).",
+          "chapterCount": 0
+        }
+      ],
+      "practicalProjects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "pack-02",
+        "sql",
+        "postgresql",
+        "database-design",
+        "query-optimization",
+        "data-modelling",
+        "warehousing",
+        "joins",
+        "null-logic",
+        "aggregation",
+        "group-by",
+        "datetime",
+        "analytical-sql",
+        "cte",
+        "window-functions",
+        "row-number",
+        "lag-lead",
+        "rolling-frames",
+        "normalization",
+        "3nf",
+        "jsonb",
+        "alembic",
+        "migrations",
+        "pg-dump",
+        "psycopg",
+        "mvcc",
+        "explain-analyze",
+        "btree",
+        "gin",
+        "acid"
+      ],
+      "version": "1.0.0",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": true
+      },
+      "publicationStatus": "draft",
+      "curriculumLifecycleStatus": "draft",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "packageArtifact": {
+        "fileName": "sql-database-engineering-1.0.0.zip",
+        "downloadPath": "/downloads/sql-database-engineering-1.0.0.zip",
+        "sizeBytes": 2433,
+        "sha256": "837546f61654093929d54d14b2c4dfa59d9914593af577baa0c5691535f66165",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-19T00:00:00.000Z",
+      "extendedPacingNote": "86h of Books + 20h Relational Data Platform project = 106h (~12-13 hrs/week over 8.5-9 weeks). Extended 10-11 week pacing track recommended at 8-10 hrs/week."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "backend-data-ingestion",
+      "slug": "backend-data-ingestion",
+      "title": "Backend Engineering & Data Ingestion",
+      "subtitle": "Pack 03 · Data Engineer Pathway (Months 5-6)",
+      "shortDescription": "Prepares learners to build production-style FastAPI HTTP backends and reliable multi-source data ingestion pipelines—covering REST semantics, Pydantic v2, auth, rate limits, retries with backoff, incremental watermarks, schema contracts, quarantine, Apache Parquet, and lineage.",
+      "detailedDescription": "Prepares learners to build production-style FastAPI HTTP backends and reliable multi-source data ingestion pipelines—covering REST semantics, Pydantic v2, auth, rate limits, retries with backoff, incremental watermarks, schema contracts, quarantine, Apache Parquet, and lineage.",
+      "educationalPurpose": "Prepare learners for the Backend & Data Ingestion Engineer role by building, debugging, and shipping software independently.",
+      "intendedAudience": "Learners who have completed Pack 01 and Pack 02 (Python, Linux, SQL, PostgreSQL design, dimensional modelling) and are advancing into Months 5-6 of the Data Engineer pathway.",
+      "subjectIds": [
+        "backend-engineering",
+        "data-ingestion"
+      ],
+      "subjectTitles": [
+        "Backend APIs & Reliability Engineering",
+        "Data Ingestion, Contracts & Storage Formats"
+      ],
+      "difficulty": "intermediate",
+      "bookIds": [
+        "fastapi-backend-engineering",
+        "reliable-api-engineering",
+        "data-ingestion-engineering",
+        "data-pipeline-quality-formats"
+      ],
+      "totalBooks": 4,
+      "totalChapters": 30,
+      "estimatedTotalHours": 100,
+      "estimatedWeeks": 9,
+      "prerequisites": [
+        "Pack 01 & Pack 02 competencies: Python I/O & pytest, HTTP client basics, Linux CLI, SQL querying, relational PostgreSQL design, and incremental warehousing concepts.",
+        "Primary stack: Python 3.12+, FastAPI, Pydantic v2, httpx, pytest, PostgreSQL (psycopg v3), Apache Parquet (pyarrow/duckdb), and local S3-compatible storage (MinIO/adapter)."
+      ],
+      "learningOutcomes": [
+        "FastAPI Backend: Understand the end-to-end client-server request/response lifecycle across TCP, HTTP, ASGI (uvicorn), routing, dependency injection, and PostgreSQL persistence.",
+        "FastAPI Backend: Apply REST resource modeling, HTTP methods (GET, POST, PUT, PATCH, DELETE), headers, and semantically accurate status codes (200, 201, 204, 400, 404, 409, 422, 500).",
+        "Reliable APIs: Apply API key and bearer-token (opaque / JWT) authentication in FastAPI while understanding credential storage, rotation, and transport security boundaries.",
+        "Reliable APIs: Understand OAuth 2.0 roles, scopes, Client Credentials flow (machine-to-machine pipelines), and Authorization Code flow concepts.",
+        "Data Ingestion: Evaluate ETL versus ELT architectures and choose appropriate raw-landing vs. pre-load transformation boundaries.",
+        "Data Ingestion: Create resilient extractors for paginated REST APIs, messy CSV/JSON files (encoding, streaming/chunking), relational databases (cursor/watermark extraction), and cloud object storage (S3-compatible prefix listing & partitioning).",
+        "Quality & Formats: Apply strict schema validation (Pydantic / Arrow schemas) and handle schema evolution (additive vs. breaking changes).",
+        "Quality & Formats: Create malformed-record quarantine (dead-letter) workflows that isolate bad rows with diagnostic context instead of crashing an entire batch or silently dropping data."
+      ],
+      "learningSequence": [
+        {
+          "week": 1,
+          "title": "Client-Server Lifecycle, REST & FastAPI",
+          "focus": "ASGI request lifecycle, HTTP semantics, Pydantic v2 DTOs, and cursor vs offset pagination.",
+          "chapterCount": 0
+        },
+        {
+          "week": 2,
+          "title": "PostgreSQL Persistence, OpenAPI & Testing",
+          "focus": "FastAPI Depends() pooling, OpenAPI contracts, pytest TestClient suites, and /health vs /ready probes.",
+          "chapterCount": 0
+        },
+        {
+          "week": 3,
+          "title": "API Auth, OAuth 2.0 & Rate Limiting",
+          "focus": "API keys, bearer/JWT tokens, OAuth 2.0 Client Credentials, and server/client 429 rate-limit pacing.",
+          "chapterCount": 0
+        },
+        {
+          "week": 4,
+          "title": "Retries, Idempotency & Fault Injection",
+          "focus": "Transient vs permanent errors, exponential backoff + jitter, Idempotency-Key tables, and httpx.MockTransport tests.",
+          "chapterCount": 0
+        },
+        {
+          "week": 5,
+          "title": "ETL vs ELT, REST & File Extractors",
+          "focus": "Raw immutable landing zones, paginated REST extractors, and streaming CSV/NDJSON file ingestion.",
+          "chapterCount": 0
+        },
+        {
+          "week": 6,
+          "title": "RDBMS, Object Storage & Checkpoints",
+          "focus": "Composite (updated_at, id) watermarks, S3-compatible dt= prefixes, introductory streaming offsets, and crash recovery.",
+          "chapterCount": 0
+        },
+        {
+          "week": 7,
+          "title": "Schema Contracts, Quarantine & Deduplication",
+          "focus": "Pydantic/PyArrow contracts, dead-letter quarantine & replay, deterministic deduplication, and Parquet internals.",
+          "chapterCount": 0
+        },
+        {
+          "week": 8,
+          "title": "Data Quality Gates & Lineage",
+          "focus": "Pre/post-load completeness, uniqueness, freshness checks, and ingestion_run_id provenance tracking.",
+          "chapterCount": 0
+        },
+        {
+          "week": 9,
+          "title": "API-to-Warehouse Pipeline Integration",
+          "focus": "End-to-end failure drills (429/503, corrupt rows, crash recovery, idempotency; 10-week extended track at ~10 hrs/week).",
+          "chapterCount": 0
+        }
+      ],
+      "practicalProjects": [
+        {
+          "id": "api-to-warehouse-pipeline",
+          "title": "API-to-Warehouse Pipeline",
+          "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "pack-03",
+        "fastapi",
+        "rest-api",
+        "pydantic",
+        "data-ingestion",
+        "parquet",
+        "data-quality",
+        "lineage",
+        "rest",
+        "openapi",
+        "asgi",
+        "pagination",
+        "pytest",
+        "http",
+        "oauth2",
+        "api-auth",
+        "rate-limiting",
+        "retries",
+        "backoff-jitter",
+        "idempotency",
+        "httpx",
+        "etl",
+        "elt",
+        "watermarks",
+        "checkpointing",
+        "s3-object-storage",
+        "ndjson",
+        "streaming-concepts",
+        "schema-contracts",
+        "quarantine"
+      ],
+      "version": "1.0.0",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": true
+      },
+      "publicationStatus": "draft",
+      "curriculumLifecycleStatus": "draft",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "packageArtifact": {
+        "fileName": "backend-data-ingestion-1.0.0.zip",
+        "downloadPath": "/downloads/backend-data-ingestion-1.0.0.zip",
+        "sizeBytes": 2490,
+        "sha256": "863e9671e982c4f9fb72b26c2939dba4043d0d6d1f9702972435d81202f52e46",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-19T00:00:00.000Z",
+      "extendedPacingNote": "78h of Books + 22h API-to-Warehouse Pipeline project = 100h (~11.5-12.5 hrs/week over 8.5-9 weeks). Extended 10-week pacing track recommended at ~10 hrs/week."
     }
   ],
   "books": [
@@ -676,7 +1058,7 @@
         "fileName": "linux-fundamentals-1.0.0.zip",
         "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
         "sizeBytes": 150290,
-        "sha256": "aa445b48d5958047324e0ad95728b9d917e6715990ec50d24a04ca24293dcf2c",
+        "sha256": "f77f38b74e0f09b36d24d8cd38cb9d85d03cc5b99cbd5a8460b726407fbfdb8f",
         "downloadAvailable": true
       },
       "lastUpdated": "2026-12-16T15:54:00Z"
@@ -1383,7 +1765,7 @@
         "fileName": "python-programming-1.0.0.zip",
         "downloadPath": "/downloads/python-programming-1.0.0.zip",
         "sizeBytes": 322809,
-        "sha256": "75228c8667a2948c01f462084a6dc00a17331d6da611440fd29fb43321e0f274",
+        "sha256": "35b5800f68124ac6a520ce39bf5ab2740b42ba8647e0363a8f05701358f588e5",
         "downloadAvailable": true
       },
       "lastUpdated": "2026-12-16T18:45:00Z"
@@ -1546,6 +1928,1523 @@
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-16T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "sql-foundations",
+      "slug": "sql-foundations",
+      "title": "SQL Querying & Relational Foundations",
+      "shortTitle": "SQL Foundations",
+      "shortDescription": "Master relational querying from first principles—filtering, aggregation, multi-table joins, three-valued NULL logic, duplicate detection, and date/time manipulation on real engineering datasets.",
+      "detailedDescription": "Master relational querying from first principles—filtering, aggregation, multi-table joins, three-valued NULL logic, duplicate detection, and date/time manipulation on real engineering datasets.",
+      "subjectId": "sql-and-databases",
+      "subjectTitle": "SQL & Relational Database Engineering",
+      "difficulty": "foundational",
+      "estimatedHours": 16,
+      "intendedAudience": "Learners who have completed Pack 01 (or equivalent Python, Linux CLI, and basic data-file familiarity) and can navigate JSON/CSV datasets, with zero prior SQL requirement.",
+      "prerequisites": [
+        "comp-py-data-io-testing",
+        "comp-linux-userspace-fs"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "sqlf-lo-1",
+          "statement": "Understand SQL's logical query execution order (FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and three-valued logic (TRUE, FALSE, UNKNOWN).",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "sqlf-lo-2",
+          "statement": "Apply SELECT, WHERE, ORDER BY, LIMIT, and DML (INSERT, UPDATE, DELETE) safely with explicit predicates and transaction awareness.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "sqlf-lo-3",
+          "statement": "Apply GROUP BY, aggregate functions, HAVING, and conditional CASE expressions to summarize transactional records.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "sqlf-lo-4",
+          "statement": "Analyze multi-table schemas using INNER, LEFT, RIGHT, and FULL OUTER JOIN while predicting row multiplication and unmatched-row preservation.",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "sqlf-lo-5",
+          "statement": "Evaluate data quality defects—NULL edge cases (IS NULL, COALESCE, NULLIF), duplicate rows, and timezone-aware date/time calculations.",
+          "bloomLevel": "evaluate",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 8,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "sql",
+        "postgresql",
+        "joins",
+        "null-logic",
+        "aggregation",
+        "group-by",
+        "datetime"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "sql-database-engineering"
+      ],
+      "packageArtifact": {
+        "fileName": "sql-foundations-upcoming.zip",
+        "downloadPath": "/downloads/sql-foundations-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Builds accurate set-based and relational-algebra mental models before learners encounter window functions, ORMs, or query planners. Eliminates common SQL bugs caused by misunderstanding join cardinality, NULL propagation, and WHERE vs. HAVING evaluation order.",
+      "topicCoverage": [
+        "Relational tables, rows, columns, and declarative vs. imperative execution.",
+        "SELECT, WHERE, boolean operators, ORDER BY, LIMIT / OFFSET.",
+        "INSERT, UPDATE, DELETE (including WHERE-less safety hazards and RETURNING).",
+        "Aggregate functions (COUNT(*), COUNT(col), SUM, AVG, MIN, MAX), GROUP BY, HAVING.",
+        "CASE expressions (simple and searched) for conditional bucketing and pivoting.",
+        "INNER JOIN, LEFT JOIN, RIGHT JOIN, FULL JOIN, self-joins, and join cardinality traps.",
+        "Three-valued NULL handling (IS [NOT] NULL, COALESCE, NULLIF, NULL in aggregates and NOT IN).",
+        "Duplicate detection (GROUP BY ... HAVING COUNT(*) > 1, DISTINCT, DISTINCT ON in PostgreSQL).",
+        "Date and time operations (DATE, TIMESTAMP, TIMESTAMPTZ, INTERVAL, DATE_TRUNC, EXTRACT, date arithmetic)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "sqlf-01-relational-model-and-select",
+          "title": "Relational Model & SELECT Execution",
+          "description": "Tables as unordered sets/multisets, SELECT, WHERE, ORDER BY, LIMIT, and logical vs. lexical clause order.",
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "sqlf-02-dml-insert-update-delete",
+          "title": "Safe DML: INSERT, UPDATE & DELETE",
+          "description": "Inserting single/multi-row batches, targeted UPDATE and DELETE, RETURNING, and preventing accidental full-table mutations.",
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "sqlf-03-null-logic-and-data-cleaning",
+          "title": "Three-Valued NULL Logic & Data Cleaning",
+          "description": "Three-valued logic (UNKNOWN), IS NULL, COALESCE, NULLIF, string/type normalization, and NOT IN vs. NOT EXISTS NULL traps.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "sqlf-04-aggregation-groupby-having",
+          "title": "Aggregation, GROUP BY & HAVING",
+          "description": "How GROUP BY collapses rows, COUNT(*) vs. COUNT(col), WHERE pre-filtering vs. HAVING post-group filtering.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "sqlf-05-case-expressions-and-conditional-logic",
+          "title": "CASE Expressions & Conditional Aggregation",
+          "description": "Conditional classification, safe division guards, and conditional aggregation (SUM(CASE WHEN ... END) / FILTER).",
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "sqlf-06-joins-and-cardinality",
+          "title": "Joins & Cardinality Reasoning",
+          "description": "INNER, LEFT, RIGHT, FULL joins, join keys vs. filter placement (ON vs. WHERE on outer joins), and 1:N fan-out debugging.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "sqlf-07-duplicate-detection-and-set-ops",
+          "title": "Duplicate Detection & Set Operations",
+          "description": "Identifying duplicate keys/records, DISTINCT pitfalls, and set operations (UNION, UNION ALL, INTERSECT, EXCEPT).",
+          "estimatedHours": 2
+        },
+        {
+          "id": "sqlf-08-date-time-operations",
+          "title": "Timezone-Aware Date & Time Operations",
+          "description": "TIMESTAMPTZ vs. TIMESTAMP, UTC storage discipline, INTERVAL, DATE_TRUNC, and time-bucketed aggregations.",
+          "estimatedHours": 2.5
+        }
+      ],
+      "practicalLearningApproach": [
+        "Predict-then-execute query drills on realistic multi-table e-commerce/telemetry datasets (10k-100k rows) in local PostgreSQL and browser SQLite.",
+        "Join-fan-out debugging lab: diagnose why a revenue SUM doubled after adding a LEFT JOIN to order notes.",
+        "Dirty-CSV import cleaning lab: detect duplicate events, normalize NULLs, and bucket UTC timestamps into local reporting days."
+      ],
+      "assessmentApproach": [
+        "Query-output prediction and three-valued-logic trace questions.",
+        "Executable SQL coding challenges verified against deterministic row/column assertions (empty tables, NULL join keys, ties).",
+        "Mastery challenge per chapter requiring writing unassisted queries for business/engineering questions."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-sql-core-querying",
+          "description": "Write accurate single- and multi-table SQL queries with correct NULL, grouping, join, and date/time semantics."
+        }
+      ],
+      "projectRelationship": "Enables the learner to write the initial data-cleaning, deduplication, and summary queries for the Relational Data Platform project (Milestones M1-M2).",
+      "difficultyProgression": "Single-table filtering -> safe DML & NULL edge cases -> grouped summaries -> multi-table outer-join cardinality reasoning -> temporal & duplicate-detection synthesis."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "analytical-sql",
+      "slug": "analytical-sql",
+      "title": "Analytical SQL & Query Composition",
+      "shortTitle": "Analytical SQL",
+      "shortDescription": "Compose readable, multi-stage analytical SQL using subqueries, CTEs, window functions (ROW_NUMBER, RANK, LAG, LEAD), rolling frames, and cohort/funnel patterns on real datasets.",
+      "detailedDescription": "Compose readable, multi-stage analytical SQL using subqueries, CTEs, window functions (ROW_NUMBER, RANK, LAG, LEAD), rolling frames, and cohort/funnel patterns on real datasets.",
+      "subjectId": "sql-and-databases",
+      "subjectTitle": "SQL & Relational Database Engineering",
+      "difficulty": "intermediate",
+      "estimatedHours": 18,
+      "intendedAudience": "Learners fluent in JOINs, GROUP BY, HAVING, NULL logic, and date/time basics who need to solve complex analytical and data-engineering transformation problems in SQL.",
+      "prerequisites": [
+        "comp-sql-core-querying"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "asql-lo-1",
+          "statement": "Analyze when to use scalar, IN/EXISTS, and correlated subqueries versus joins, including NULL and performance implications.",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "asql-lo-2",
+          "statement": "Create modular, maintainable multi-step queries using Common Table Expressions (CTEs) and recursive CTEs for hierarchical/series data.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "asql-lo-3",
+          "statement": "Apply window functions (OVER, PARTITION BY, ORDER BY, ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD) without collapsing detail rows.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "asql-lo-4",
+          "statement": "Apply window frame specifications (ROWS BETWEEN ... vs. RANGE BETWEEN ...) to compute accurate running totals and rolling averages.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "asql-lo-5",
+          "statement": "Create complex analytical queries combining CTEs, deduplication, sessionization/gap-and-island logic, and cohort retention metrics on real datasets.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 7,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "analytical-sql",
+        "cte",
+        "window-functions",
+        "row-number",
+        "lag-lead",
+        "rolling-frames"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "sql-database-engineering"
+      ],
+      "packageArtifact": {
+        "fileName": "analytical-sql-upcoming.zip",
+        "downloadPath": "/downloads/analytical-sql-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Bridges basic SQL querying and production analytics engineering. Teaches learners how to express row-level rankings, period-over-period comparisons, and multi-step transformations without falling back to slow Python row-by-row loops.",
+      "topicCoverage": [
+        "Subqueries (scalar, row/table, FROM derived tables, EXISTS vs. IN).",
+        "Correlated subqueries (per-row evaluation mental model and anti-pattern awareness).",
+        "Common Table Expressions (WITH clauses), chained CTEs, and WITH RECURSIVE (trees, date spines).",
+        "Window function execution model (post-WHERE/GROUP BY, pre-ORDER BY/LIMIT).",
+        "Ranking functions (ROW_NUMBER, RANK, DENSE_RANK, NTILE) and top-N-per-group / deterministic deduplication.",
+        "Value functions (LAG, LEAD, FIRST_VALUE, LAST_VALUE) for event deltas and state transitions.",
+        "Window frames (ROWS, RANGE, GROUPS, UNBOUNDED PRECEDING, CURRENT ROW) for running totals and rolling N-day/N-row calculations.",
+        "Complex analytical queries: retention cohorts, funnel conversion, gaps-and-islands, and validating query grain at every CTE step."
+      ],
+      "proposedChapters": [
+        {
+          "id": "asql-01-subqueries-and-correlated-logic",
+          "title": "Subqueries & Correlated Logic",
+          "description": "Derived tables, EXISTS vs. IN, correlated subqueries, and rewriting correlated lookups as joins.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "asql-02-ctes-and-query-decomposition",
+          "title": "CTEs & Query Decomposition",
+          "description": "Chained WITH clauses, grain preservation, readability vs. materialization boundaries, and WITH RECURSIVE date spines.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "asql-03-window-functions-mental-model",
+          "title": "Window Functions Mental Model",
+          "description": "OVER (PARTITION BY ... ORDER BY ...), comparing GROUP BY collapse vs. window preservation, and evaluation order.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "asql-04-ranking-and-deduplication",
+          "title": "Ranking & Deterministic Deduplication",
+          "description": "ROW_NUMBER, RANK, DENSE_RANK, tie-breaking determinism, and top-N-per-group / latest-record deduplication.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "asql-05-lag-lead-and-state-transitions",
+          "title": "LAG, LEAD & State Transitions",
+          "description": "LAG, LEAD, FIRST_VALUE, LAST_VALUE frame gotchas, computing time-between-events and status changes.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "asql-06-running-totals-and-rolling-frames",
+          "title": "Running Totals & Rolling Window Frames",
+          "description": "ROWS vs. RANGE frame semantics, cumulative sums, 7-day rolling averages with missing dates (date-spine join + window).",
+          "estimatedHours": 3
+        },
+        {
+          "id": "asql-07-complex-analytical-queries",
+          "title": "Complex Analytical Queries Synthesis",
+          "description": "End-to-end synthesis—cohort retention, funnel attribution, and multi-CTE auditability on real open datasets.",
+          "estimatedHours": 2.5
+        }
+      ],
+      "practicalLearningApproach": [
+        "Window-frame bug hunt: diagnose why LAST_VALUE returned the current row instead of the partition's last row (default RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW trap).",
+        "Rolling 7-day metric lab: compare naive ROWS 6 PRECEDING on sparse event data vs. a generate_series / recursive-CTE date spine.",
+        "Real-dataset analytical challenge: deduplicate raw webhook logs, compute user session durations with LAG, and produce a monthly cohort table."
+      ],
+      "assessmentApproach": [
+        "Step-by-step CTE grain verification checks and window-frame output predictions.",
+        "Independent SQL synthesis challenges on messy real datasets (ties, sparse dates, duplicate timestamps)."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-sql-analytical-composition",
+          "description": "Decompose and implement complex multi-stage analytical queries using CTEs, subqueries, and window functions."
+        }
+      ],
+      "projectRelationship": "Directly powers the analytical query layer and KPI/rolling-metric reports of the Relational Data Platform project (Milestone M3).",
+      "difficultyProgression": "Nested subqueries -> linear CTE pipelines -> single-partition ranking -> cross-row LAG/LEAD -> frame-exact rolling calculations -> multi-stage analytical synthesis."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "relational-database-design",
+      "slug": "relational-database-design",
+      "title": "Relational Database Design & PostgreSQL Foundations",
+      "shortTitle": "DB Design & PG",
+      "shortDescription": "Design structurally sound PostgreSQL databases—keys, referential integrity, 1NF-3NF normalization, PostgreSQL data types and JSONB, versioned schema migrations, and reliable backup/restore workflows.",
+      "detailedDescription": "Design structurally sound PostgreSQL databases—keys, referential integrity, 1NF-3NF normalization, PostgreSQL data types and JSONB, versioned schema migrations, and reliable backup/restore workflows.",
+      "subjectId": "sql-and-databases",
+      "subjectTitle": "SQL & Relational Database Engineering",
+      "difficulty": "intermediate",
+      "estimatedHours": 18,
+      "intendedAudience": "Learners who can write core SQL queries (SELECT, JOIN, GROUP BY) and use Python/Linux CLI, now ready to design and maintain real PostgreSQL schemas.",
+      "prerequisites": [
+        "comp-sql-core-querying",
+        "comp-py-data-io-testing",
+        "comp-linux-userspace-fs"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "rdb-lo-1",
+          "statement": "Understand relational database concepts (relations, tuples, attributes, schemas, catalogs) and PostgreSQL cluster/database/schema hierarchy.",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "rdb-lo-2",
+          "statement": "Create normalized (1NF, 2NF, 3NF) table designs with primary keys, surrogate vs. natural keys, foreign keys, ON DELETE/ON UPDATE actions, UNIQUE, CHECK, and NOT NULL constraints.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "rdb-lo-3",
+          "statement": "Apply PostgreSQL-native data types (NUMERIC vs. FLOAT, TIMESTAMPTZ, UUID, TEXT, arrays) and JSONB (including containment @> and when not to use JSONB).",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "rdb-lo-4",
+          "statement": "Apply forward/rollback database migrations safely using versioned SQL / Alembic workflows.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "rdb-lo-5",
+          "statement": "Apply logical backup (pg_dump) and restoration (pg_restore / psql) workflows and verify restore integrity.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 8,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "postgresql",
+        "normalization",
+        "3nf",
+        "jsonb",
+        "alembic",
+        "migrations",
+        "pg-dump",
+        "psycopg"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "sql-database-engineering"
+      ],
+      "packageArtifact": {
+        "fileName": "relational-database-design-upcoming.zip",
+        "downloadPath": "/downloads/relational-database-design-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Prevents spreadsheet-in-a-database schemas and ad-hoc manual ALTER TABLE changes. Teaches how to encode domain invariants directly in PostgreSQL constraints, handle semi-structured JSONB responsibly, evolve schemas via migrations, and protect data with verified backups.",
+      "topicCoverage": [
+        "Relational database concepts, PostgreSQL architecture (cluster, databases, schemas, psql meta-commands).",
+        "Tables, primary keys (natural vs. surrogate, GENERATED ALWAYS AS IDENTITY, UUID), foreign keys.",
+        "Constraints and referential integrity (NOT NULL, UNIQUE, CHECK, FOREIGN KEY, CASCADE vs. RESTRICT).",
+        "Normalization (1NF, 2NF, 3NF, update/insert/delete anomalies, deliberate denormalization boundaries).",
+        "PostgreSQL data types (NUMERIC precision for money, TIMESTAMPTZ, TEXT vs. VARCHAR, enums vs. lookup tables).",
+        "JSONB vs. JSON, querying/indexing JSONB basics, hybrid relational + JSONB raw-landing patterns.",
+        "Database migrations (schema versioning, idempotent/ordered migrations, safe expand-and-contract column changes).",
+        "Backup and restoration (pg_dump custom/plain formats, pg_restore, testing backups on disposable databases)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "rdb-01-relational-concepts-and-postgresql-setup",
+          "title": "Relational Concepts & PostgreSQL Setup",
+          "description": "Clusters, databases, schemas, psql inspection, connecting from Python (psycopg v3), and relational vocabulary.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "rdb-02-tables-keys-and-referential-integrity",
+          "title": "Tables, Keys & Referential Integrity",
+          "description": "Primary keys, foreign keys, ON DELETE RESTRICT/CASCADE/SET NULL, and composite keys.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "rdb-03-constraints-and-domain-invariants",
+          "title": "Constraints & Domain Invariants",
+          "description": "NOT NULL, CHECK, UNIQUE (including NULLS NOT DISTINCT), and pushing invariants into the DB.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "rdb-04-normalization-1nf-2nf-3nf",
+          "title": "Normalization: 1NF, 2NF & 3NF",
+          "description": "Functional dependencies, eliminating repeating groups and transitive dependencies, and diagnosing update anomalies.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "rdb-05-postgresql-types-and-jsonb",
+          "title": "PostgreSQL Data Types & JSONB",
+          "description": "NUMERIC vs. IEEE-754 DOUBLE PRECISION, TIMESTAMPTZ, UUID, and storing/querying raw API payloads in JSONB.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rdb-06-schema-migrations",
+          "title": "Versioned Schema Migrations",
+          "description": "Why manual ALTER TABLE breaks teams; versioned migrations (SQL + Alembic), up/down scripts, and zero-downtime habits.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rdb-07-backup-and-restoration",
+          "title": "Backup & Restoration Verification",
+          "description": "Logical backups (pg_dump, pg_restore), schema-only vs. data-only dumps, and automated restore verification.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "rdb-08-python-postgresql-application-patterns",
+          "title": "Python & PostgreSQL Application Patterns",
+          "description": "Parameterized queries (SQL injection prevention), psycopg transactions/context managers, and clean raw-to-curated persistence.",
+          "estimatedHours": 2
+        }
+      ],
+      "practicalLearningApproach": [
+        "Anomaly-exploitation lab: take an unnormalized CSV-style table, trigger an update anomaly, and refactor it into 3NF with foreign keys.",
+        "JSONB raw-landing lab: store raw JSON API responses in a raw_events JSONB column and project typed columns into normalized relational tables.",
+        "Migration & restore drill: apply a 3-step Alembic migration, dump the database with pg_dump -Fc, drop/recreate a test DB, and verify pg_restore row counts."
+      ],
+      "assessmentApproach": [
+        "Schema-critique exercises (identifying normalization violations, float-for-currency bugs, missing FK constraints).",
+        "Live PostgreSQL DDL + migration + pg_restore verification labs."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-db-relational-design",
+          "description": "Design normalized PostgreSQL schemas with constraints, JSONB, versioned migrations, and verified backups."
+        }
+      ],
+      "projectRelationship": "Supplies the raw JSONB landing table, normalized 3NF core schema, migration scripts, and backup routine for the Relational Data Platform project (Milestones M1-M2, M6).",
+      "difficultyProgression": "DB setup & keys -> constraints & normalization theory -> PostgreSQL type/JSONB engineering -> operational migrations & backup/restore -> Python psycopg integration."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "postgresql-internals-performance",
+      "slug": "postgresql-internals-performance",
+      "title": "PostgreSQL Internals, Transactions & Performance",
+      "shortTitle": "PG Internals & Perf",
+      "shortDescription": "Understand how PostgreSQL stores rows, executes queries, and isolates concurrent transactions—using EXPLAIN (ANALYZE, BUFFERS), index trade-offs, MVCC locking, and connection pooling to diagnose real bottlenecks.",
+      "detailedDescription": "Understand how PostgreSQL stores rows, executes queries, and isolates concurrent transactions—using EXPLAIN (ANALYZE, BUFFERS), index trade-offs, MVCC locking, and connection pooling to diagnose real bottlenecks.",
+      "subjectId": "sql-and-databases",
+      "subjectTitle": "SQL & Relational Database Engineering",
+      "difficulty": "intermediate",
+      "estimatedHours": 18,
+      "intendedAudience": "Learners who can design normalized PostgreSQL schemas and write analytical SQL, ready to investigate query plans, concurrency bugs, and production database behavior.",
+      "prerequisites": [
+        "comp-db-relational-design",
+        "comp-sql-analytical-composition",
+        "comp-linux-services-diagnostics"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "pgi-lo-1",
+          "statement": "Understand PostgreSQL heap pages, tuple visibility (MVCC), VACUUM / dead tuples, and buffer cache concepts.",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "pgi-lo-2",
+          "statement": "Analyze query execution plans using EXPLAIN (ANALYZE, BUFFERS) to distinguish sequential scans, index scans, index-only scans, and join strategies (Nested Loop, Hash Join, Merge Join).",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "pgi-lo-3",
+          "statement": "Evaluate B-tree, composite, partial, and GIN (JSONB) indexes, balancing read speedup against write amplification and storage overhead.",
+          "bloomLevel": "evaluate",
+          "assessedBy": []
+        },
+        {
+          "id": "pgi-lo-4",
+          "statement": "Analyze ACID properties, transaction boundaries, isolation levels (READ COMMITTED, REPEATABLE READ, SERIALIZABLE), row/table locks, and deadlocks.",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "pgi-lo-5",
+          "statement": "Apply connection pooling patterns (psycopg_pool / PgBouncer concepts) to prevent connection exhaustion and diagnose slow/blocked sessions via pg_stat_activity.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 7,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "mvcc",
+        "explain-analyze",
+        "btree",
+        "gin",
+        "acid",
+        "isolation-levels",
+        "deadlocks",
+        "connection-pooling"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "sql-database-engineering"
+      ],
+      "packageArtifact": {
+        "fileName": "postgresql-internals-performance-upcoming.zip",
+        "downloadPath": "/downloads/postgresql-internals-performance-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Moves learners from 'the query works on 100 rows' to 'the query scales safely under concurrency and millions of rows.' Demystifies why indexes can hurt writes, why READ COMMITTED vs. SERIALIZABLE behaves differently, and why web/pipeline workers exhaust DB connections without pooling.",
+      "topicCoverage": [
+        "Storage & MVCC mental model (8 KiB heap pages, xmin/xmax tuple versions, dead tuples, VACUUM / ANALYZE statistics).",
+        "Indexes and trade-offs (B-tree internals, composite column order, covering INCLUDE, partial indexes, GIN for JSONB, write/update overhead, unused index cost).",
+        "Query execution plans (EXPLAIN, EXPLAIN ANALYZE, BUFFERS, estimated vs. actual rows, cost units, Seq Scan, Index Scan, Bitmap Heap Scan, Hash/Merge/Nested Loop joins).",
+        "Transactions & ACID properties (BEGIN, COMMIT, ROLLBACK, SAVEPOINT, atomicity vs. durability).",
+        "Isolation levels and locking (READ COMMITTED, REPEATABLE READ, SERIALIZABLE, dirty/non-repeatable/phantom reads, SELECT ... FOR UPDATE, lock waits, deadlock detection).",
+        "Connection pooling (process-per-connection cost in PostgreSQL, client-side psycopg_pool vs. proxy PgBouncer transaction/session pooling)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "pgi-01-pages-mvcc-and-vacuum",
+          "title": "Heap Pages, MVCC & VACUUM",
+          "description": "Heap pages, MVCC snapshots, why UPDATE writes a new tuple, AUTOVACUUM, and planner statistics (ANALYZE).",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "pgi-02-indexes-and-write-tradeoffs",
+          "title": "Indexes & Write Trade-Offs",
+          "description": "B-tree lookup mechanics, composite key leftmost-prefix rules, partial/expression/GIN indexes, and write amplification.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "pgi-03-reading-explain-analyze",
+          "title": "Reading EXPLAIN (ANALYZE, BUFFERS)",
+          "description": "Interpreting EXPLAIN (ANALYZE, BUFFERS) trees bottom-up, spotting bad row estimates, sorts spilling to disk, and join algorithms.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "pgi-04-query-optimization-case-studies",
+          "title": "Query Optimization Case Studies",
+          "description": "Fixing non-sargable predicates (WHERE EXTRACT(YEAR FROM ts) = ...), N+1 Python loops, and missing composite indexes.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "pgi-05-transactions-acid-and-isolation",
+          "title": "Transactions, ACID & Isolation Levels",
+          "description": "ACID guarantees, READ COMMITTED vs. REPEATABLE READ vs. SERIALIZABLE, serialization failures and retry loops.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "pgi-06-locking-deadlocks-and-concurrency",
+          "title": "Locking, Deadlocks & Concurrency",
+          "description": "Row-level vs. table-level locks, SELECT FOR UPDATE, pg_locks/pg_stat_activity, and reproducing/resolving a deadlock.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "pgi-07-connection-pooling-and-diagnostics",
+          "title": "Connection Pooling & Diagnostics",
+          "description": "PostgreSQL backend process overhead, sizing pools (psycopg_pool, PgBouncer modes), and troubleshooting connection starvation.",
+          "estimatedHours": 2
+        }
+      ],
+      "practicalLearningApproach": [
+        "EXPLAIN (ANALYZE, BUFFERS) benchmark lab: seed 500k rows, measure a slow non-sargable query, rewrite and index it, and compare buffer hits and execution time.",
+        "Two-terminal concurrency lab: run two psql / Python sessions to observe READ COMMITTED vs. REPEATABLE READ snapshots and trigger a reproducible deadlock.",
+        "Connection-pool stress test: compare 50 unpooled worker connections vs. a bounded psycopg_pool against local PostgreSQL."
+      ],
+      "assessmentApproach": [
+        "Annotated EXPLAIN ANALYZE diagnosis questions (identifying the bottleneck node and proposing an evidence-backed fix).",
+        "Concurrency trace predictions (determining which transaction blocks, rolls back, or sees stale/fresh rows).",
+        "Performance-tuning mastery challenge with before/after query-plan verification."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-pg-performance-concurrency",
+          "description": "Diagnose and optimize PostgreSQL query plans, index designs, transaction isolation, locking, and connection pooling."
+        }
+      ],
+      "projectRelationship": "Directly fulfills the slow-query troubleshooting and reliable concurrent loading/pooling requirements of the Relational Data Platform project (Milestone M4).",
+      "difficultyProgression": "Storage/MVCC model -> index mechanics -> reading planner trees -> systematic query tuning -> multi-session isolation & deadlocks -> pool architecture."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "data-modelling-warehousing",
+      "slug": "data-modelling-warehousing",
+      "title": "Data Modelling & Analytical Warehousing",
+      "shortTitle": "Data Modelling",
+      "shortDescription": "Bridge transactional databases and analytical platforms—contrasting OLTP vs. OLAP, designing star and snowflake schemas, implementing SCD Types 1 and 2, comparing data warehouses and data lakes, and building batch vs. incremental loads.",
+      "detailedDescription": "Bridge transactional databases and analytical platforms—contrasting OLTP vs. OLAP, designing star and snowflake schemas, implementing SCD Types 1 and 2, comparing data warehouses and data lakes, and building batch vs. incremental loads.",
+      "subjectId": "data-warehousing",
+      "subjectTitle": "Data Modelling & Analytical Warehousing",
+      "difficulty": "intermediate",
+      "estimatedHours": 16,
+      "intendedAudience": "Learners who can write analytical SQL (CTEs, window functions) and design 3NF PostgreSQL schemas, ready to model analytical warehouses.",
+      "prerequisites": [
+        "comp-sql-analytical-composition",
+        "comp-db-relational-design"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "dmw-lo-1",
+          "statement": "Analyze architectural differences between OLTP and OLAP workloads (row vs. columnar orientation, query patterns, normalization vs. dimensional modeling).",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "dmw-lo-2",
+          "statement": "Create star and snowflake schemas by identifying business process grain, fact tables (transactional, periodic snapshot, accumulating), and conformed dimension tables.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "dmw-lo-3",
+          "statement": "Apply Slowly Changing Dimensions (SCD Type 1 overwrites and SCD Type 2 effective-dated history rows) in SQL and Python.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "dmw-lo-4",
+          "statement": "Evaluate data warehouses, data lakes, and lakehouse architectures, selecting appropriate storage layers for raw vs. curated data.",
+          "bloomLevel": "evaluate",
+          "assessedBy": []
+        },
+        {
+          "id": "dmw-lo-5",
+          "statement": "Design batch versus incremental loading strategies (watermarks, MERGE / upserts, idempotent partitions) for analytical tables.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 7,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "relational-data-platform",
+          "title": "Relational Data Platform",
+          "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "oltp",
+        "olap",
+        "star-schema",
+        "snowflake-schema",
+        "scd-type-2",
+        "data-warehouse",
+        "incremental-load"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "sql-database-engineering"
+      ],
+      "packageArtifact": {
+        "fileName": "data-modelling-warehousing-upcoming.zip",
+        "downloadPath": "/downloads/data-modelling-warehousing-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Normalization (3NF) optimizes transactional writes, not analytical reads or historical attribute tracking. This Book equips learners with dimensional modeling and warehouse architecture patterns essential for Data Engineers and sets up Pack 03's ingestion pipelines.",
+      "topicCoverage": [
+        "OLTP vs. OLAP and transactional vs. analytical database engines.",
+        "Fact tables (grain, additive/semi-additive/non-additive measures) and dimension tables (surrogate keys, attributes).",
+        "Star schemas vs. snowflake schemas (join depth, usability, maintenance trade-offs).",
+        "Slowly Changing Dimensions: SCD Type 0, Type 1, and Type 2 (valid_from, valid_to, is_current, surrogate vs. natural business keys).",
+        "Data warehouses (structured, schema-on-write, SQL analytics) vs. data lakes (object storage, schema-on-read, raw/unstructured retention) and modern convergence.",
+        "Batch vs. incremental loading (full refresh vs. watermark/timestamp/CDC-style incremental MERGE, late-arriving data considerations)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "dmw-01-oltp-vs-olap-workloads",
+          "title": "OLTP vs. OLAP Workloads",
+          "description": "Why 3NF transactional DBs struggle with wide analytical scans; row vs. columnar storage and workload isolation.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "dmw-02-fact-and-dimension-tables",
+          "title": "Fact & Dimension Tables",
+          "description": "Defining grain first, degenerate dimensions, fact types, and surrogate vs. natural keys.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dmw-03-star-and-snowflake-schemas",
+          "title": "Star & Snowflake Schemas",
+          "description": "Designing a star schema from an OLTP source; when snowflaking helps vs. hurts query simplicity.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dmw-04-slowly-changing-dimensions",
+          "title": "Slowly Changing Dimensions (SCD 1 & 2)",
+          "description": "Implementing SCD Type 1 and SCD Type 2 in PostgreSQL (MERGE / effective-date ranges) and querying point-in-time history.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "dmw-05-data-warehouses-and-data-lakes",
+          "title": "Data Warehouses & Data Lakes",
+          "description": "Warehouse vs. data lake trade-offs, medallion/layered storage (raw -> staging -> mart), and schema-on-write vs. schema-on-read.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "dmw-06-batch-vs-incremental-loading",
+          "title": "Batch vs. Incremental Loading",
+          "description": "Full reload vs. incremental watermark loading, idempotent upserts (INSERT ... ON CONFLICT / MERGE), and late-arriving facts.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dmw-07-dimensional-model-case-study",
+          "title": "Dimensional Model Case Study",
+          "description": "Translating an operational PostgreSQL schema into a verified analytical star mart with automated grain/referential tests.",
+          "estimatedHours": 1.5
+        }
+      ],
+      "practicalLearningApproach": [
+        "Schema transformation lab: convert a 3NF order/inventory schema into a star schema (fact_orders, dim_customer, dim_product, dim_date).",
+        "SCD Type 2 lab: process 3 daily customer-attribute snapshots into dim_customer with valid_from/valid_to/is_current and verify historical revenue attribution.",
+        "Incremental loader lab: implement an idempotent watermark-based Python + SQL loader that produces identical results when re-run twice."
+      ],
+      "assessmentApproach": [
+        "Grain-definition and schema-critique exercises (catching fan-out traps from mixed-grain facts).",
+        "SQL + Python implementation challenges for SCD Type 2 updates and idempotent incremental loads."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-data-modelling-warehousing",
+          "description": "Model dimensional star/snowflake schemas, implement SCD Type 1/2, and design batch/incremental warehouse loads."
+        }
+      ],
+      "projectRelationship": "Defines the analytical star-schema target tables and incremental transformation layer of the Relational Data Platform project (Milestone M5).",
+      "difficultyProgression": "OLTP/OLAP contrast -> grain & fact/dim fundamentals -> star/snowflake design -> temporal SCD Type 2 state -> lake/warehouse architecture & incremental loading."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "fastapi-backend-engineering",
+      "slug": "fastapi-backend-engineering",
+      "title": "HTTP, REST & FastAPI Backend Engineering",
+      "shortTitle": "FastAPI Backend",
+      "shortDescription": "Build, validate, document, and test RESTful Python backends with FastAPI—covering client-server request lifecycles, HTTP semantics, Pydantic validation, pagination, filtering, OpenAPI contracts, and pytest integration testing.",
+      "detailedDescription": "Build, validate, document, and test RESTful Python backends with FastAPI—covering client-server request lifecycles, HTTP semantics, Pydantic validation, pagination, filtering, OpenAPI contracts, and pytest integration testing.",
+      "subjectId": "backend-engineering",
+      "subjectTitle": "Backend APIs & Reliability Engineering",
+      "difficulty": "intermediate",
+      "estimatedHours": 20,
+      "intendedAudience": "Learners with Pack 01 Python/HTTP client skills and Pack 02 SQL/PostgreSQL skills, with no prior backend framework mastery required.",
+      "prerequisites": [
+        "comp-py-http-cli-engineering",
+        "comp-py-data-io-testing",
+        "comp-db-relational-design"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "fapi-lo-1",
+          "statement": "Understand the end-to-end client-server request/response lifecycle across TCP, HTTP, ASGI (uvicorn), routing, dependency injection, and PostgreSQL persistence.",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "fapi-lo-2",
+          "statement": "Apply REST resource modeling, HTTP methods (GET, POST, PUT, PATCH, DELETE), headers, and semantically accurate status codes (200, 201, 204, 400, 404, 409, 422, 500).",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "fapi-lo-3",
+          "statement": "Create strict request/response validation schemas using Pydantic v2, separating external API DTOs from internal database models.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "fapi-lo-4",
+          "statement": "Apply offset/limit and cursor-based pagination, query filtering, and sorting safely against PostgreSQL.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "fapi-lo-5",
+          "statement": "Create machine-readable OpenAPI specifications and automated unit + integration tests (pytest + FastAPI TestClient / httpx).",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 8,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "api-to-warehouse-pipeline",
+          "title": "API-to-Warehouse Pipeline",
+          "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "fastapi",
+        "rest",
+        "pydantic",
+        "openapi",
+        "asgi",
+        "pagination",
+        "pytest",
+        "http"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "backend-data-ingestion"
+      ],
+      "packageArtifact": {
+        "fileName": "fastapi-backend-engineering-upcoming.zip",
+        "downloadPath": "/downloads/fastapi-backend-engineering-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Establishes rigorous backend engineering fundamentals using FastAPI as the primary Python framework. Learners understand what happens inside a client-server application (sockets, ASGI server, routing, serialization, validation, database sessions) rather than blindly copying FastAPI decorators. Includes brief transferable comparisons to Java/Spring Boot (@RestController, DTOs) where helpful.",
+      "topicCoverage": [
+        "Client-server application internals (request parsing, ASGI event loop vs. sync worker threads, middleware, serialization).",
+        "REST API architecture (resources, URIs, statelessness, safe vs. unsafe methods).",
+        "HTTP methods, headers (Content-Type, Accept, Authorization, Cache-Control, X-Request-ID), status codes.",
+        "Request and response validation with Pydantic v2 (path/query/body models, field validators, 422 Unprocessable Entity vs. 400 Bad Request).",
+        "Pagination (offset vs. keyset/cursor trade-offs) and filtering/sorting (SQL-injection-safe allowlists).",
+        "API documentation using OpenAPI (schema generation, examples, response models, versioning /v1).",
+        "Unit and integration testing (testing pure business logic vs. FastAPI routes with TestClient and isolated PostgreSQL test transactions).",
+        "Transferable Sidebar: Mapping FastAPI + Pydantic + Depends concepts to Spring Boot @RestController + Bean Validation + DI."
+      ],
+      "proposedChapters": [
+        {
+          "id": "fapi-01-client-server-and-asgi-lifecycle",
+          "title": "Client-Server & ASGI Lifecycle",
+          "description": "What happens inside a client-server app from TCP accept to ASGI uvicorn dispatch and JSON response.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "fapi-02-rest-architecture-and-http-semantics",
+          "title": "REST Architecture & HTTP Semantics",
+          "description": "Resources, HTTP methods, headers, status code contracts, and REST vs. RPC trade-offs.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "fapi-03-fastapi-routing-and-pydantic-validation",
+          "title": "FastAPI Routing & Pydantic v2 Validation",
+          "description": "Path/query/body parsing, Pydantic v2 models, strict validation, and separating API schemas from DB rows.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "fapi-04-pagination-filtering-and-sorting",
+          "title": "Pagination, Filtering & Sorting",
+          "description": "Implementing offset vs. cursor pagination, safe filter allowlists, and 400/404/409 domain error responses.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "fapi-05-postgres-persistence-and-dependencies",
+          "title": "PostgreSQL Persistence & Dependencies",
+          "description": "FastAPI Depends() lifecycle, connection-pool injection, and clean service/repository boundaries.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "fapi-06-openapi-contracts-and-documentation",
+          "title": "OpenAPI Contracts & Documentation",
+          "description": "Customizing OpenAPI schemas, response examples, error schemas, and contract-first thinking.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "fapi-07-unit-and-integration-testing",
+          "title": "Unit & Integration Testing with pytest",
+          "description": "Structuring pytest unit tests (fakes/stubs) and integration tests (TestClient + rollback-isolated PostgreSQL).",
+          "estimatedHours": 3
+        },
+        {
+          "id": "fapi-08-service-observability-and-packaging",
+          "title": "Service Observability & Packaging",
+          "description": "Structured JSON request logging, /health vs. /ready probes, and clean app configuration via environment variables.",
+          "estimatedHours": 2
+        }
+      ],
+      "practicalLearningApproach": [
+        "Build a paginated, filterable, PostgreSQL-backed FastAPI dataset-catalog & ingestion-status API from scratch.",
+        "Pagination bug lab: demonstrate offset-pagination drift under concurrent inserts and replace it with keyset/cursor pagination.",
+        "Integration test lab: write a pytest suite covering 201 Created, 409 Conflict, 422 validation failure, and cursor pagination boundaries."
+      ],
+      "assessmentApproach": [
+        "HTTP status-code and request-lifecycle trace questions.",
+        "FastAPI + Pydantic + pytest coding challenges verified against live TestClient assertions."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-backend-fastapi-rest",
+          "description": "Design, implement, document (OpenAPI), and test RESTful FastAPI services backed by PostgreSQL."
+        }
+      ],
+      "projectRelationship": "Enables learners to build both a local mock/partner API service for testing and an ingestion/status API surface for the API-to-Warehouse Pipeline (Milestone M1).",
+      "difficultyProgression": "Client-server mental model -> HTTP/REST contracts -> Pydantic validation -> stateful pagination & PostgreSQL DI -> OpenAPI & pytest integration testing."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "reliable-api-engineering",
+      "slug": "reliable-api-engineering",
+      "title": "Reliable & Secure API Engineering",
+      "shortTitle": "Reliable APIs",
+      "shortDescription": "Harden backend APIs and API clients against real-world failures and unauthorized access—mastering API keys, tokens, OAuth 2.0 flows, rate limiting, structured error handling, retries with backoff, idempotency, and fault-injection testing.",
+      "detailedDescription": "Harden backend APIs and API clients against real-world failures and unauthorized access—mastering API keys, tokens, OAuth 2.0 flows, rate limiting, structured error handling, retries with backoff, idempotency, and fault-injection testing.",
+      "subjectId": "backend-engineering",
+      "subjectTitle": "Backend APIs & Reliability Engineering",
+      "difficulty": "intermediate",
+      "estimatedHours": 18,
+      "intendedAudience": "Learners who can build and test basic FastAPI endpoints and write Python HTTP clients (httpx).",
+      "prerequisites": [
+        "comp-backend-fastapi-rest",
+        "comp-py-http-cli-engineering"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "rapi-lo-1",
+          "statement": "Apply API key and bearer-token (opaque / JWT) authentication in FastAPI while understanding credential storage, rotation, and transport security boundaries.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "rapi-lo-2",
+          "statement": "Understand OAuth 2.0 roles, scopes, Client Credentials flow (machine-to-machine pipelines), and Authorization Code flow concepts.",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "rapi-lo-3",
+          "statement": "Analyze and handle API rate limits (429, Retry-After, token-bucket/sliding-window concepts) on both server and client sides.",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "rapi-lo-4",
+          "statement": "Apply structured error handling and transient-vs-permanent failure classification with bounded exponential backoff and jitter.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "rapi-lo-5",
+          "statement": "Create idempotent write endpoints and client workflows using idempotency keys, verified via fault-injection and retry-storm tests.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 7,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "api-to-warehouse-pipeline",
+          "title": "API-to-Warehouse Pipeline",
+          "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "oauth2",
+        "api-auth",
+        "rate-limiting",
+        "retries",
+        "backoff-jitter",
+        "idempotency",
+        "httpx"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "backend-data-ingestion"
+      ],
+      "packageArtifact": {
+        "fileName": "reliable-api-engineering-upcoming.zip",
+        "downloadPath": "/downloads/reliable-api-engineering-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Localhost APIs rarely fail; production APIs return 429 Too Many Requests, 503 Service Unavailable, expired tokens, and duplicate webhook/POST retries. This Book teaches both the server-side and client-side reliability and security contracts required before building data ingestion pipelines.",
+      "topicCoverage": [
+        "Authentication with API keys (headers, hashing stored keys, rotation) and bearer tokens (JWT structure, signature verification, expiry, claims—without rolling custom crypto).",
+        "Basic OAuth 2.0 concepts (Resource Owner, Client, Authorization Server, Resource Server, scopes, Client Credentials vs. Authorization Code + PKCE).",
+        "API rate limits (fixed window, sliding window, token bucket mental models; honoring Retry-After and X-RateLimit-* headers).",
+        "Error handling and retries (classifying 4xx non-retryable vs. 408/429/5xx retryable; exponential backoff + full jitter; retry budgets & timeouts).",
+        "Idempotency (safe vs. idempotent HTTP methods, Idempotency-Key header, server-side deduplication store, client retry safety).",
+        "Unit and integration testing for reliability (mocking httpx with respx / MockTransport to simulate 429, timeouts, and partial failures)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "rapi-01-api-keys-and-token-auth",
+          "title": "API Keys & Bearer Token Authentication",
+          "description": "Securing endpoints with API keys and bearer/JWT tokens, constant-time/hashed storage, and least-privilege scopes.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "rapi-02-oauth2-concepts-for-engineers",
+          "title": "OAuth 2.0 Concepts for Engineers",
+          "description": "OAuth 2.0 architecture, Client Credentials for service-to-service ingestion, token refresh lifecycle, and common misconfigurations.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rapi-03-rate-limiting-server-and-client",
+          "title": "Rate Limiting: Server & Client",
+          "description": "Server-side rate-limit algorithms (token bucket/sliding window) and client-side pacing & Retry-After compliance.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rapi-04-error-contracts-and-failure-taxonomy",
+          "title": "Error Contracts & Failure Taxonomy",
+          "description": "RFC 9457 / Problem Details style error responses, distinguishing transient network/5xx faults from permanent 4xx bugs.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rapi-05-retries-backoff-and-jitter",
+          "title": "Retries, Exponential Backoff & Jitter",
+          "description": "Implementing bounded retries, exponential backoff, jitter (preventing thundering herds), and strict connect/read timeouts.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "rapi-06-idempotency-keys-and-safe-writes",
+          "title": "Idempotency Keys & Safe Writes",
+          "description": "Why POST retries duplicate records; designing idempotency-key tables in PostgreSQL and handling in-flight conflicts.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "rapi-07-fault-injection-and-resilience-testing",
+          "title": "Fault Injection & Resilience Testing",
+          "description": "Testing retry loops, token refresh, and idempotency under simulated 429/503/timeout faults with pytest + httpx.MockTransport.",
+          "estimatedHours": 2
+        }
+      ],
+      "practicalLearningApproach": [
+        "Build a fault-injecting mock API + resilient httpx client that survives 429 Retry-After, 503, and expired bearer tokens without duplicating writes.",
+        "Implement an Idempotency-Key middleware/table in FastAPI + PostgreSQL and verify two identical POST requests execute the side effect only once."
+      ],
+      "assessmentApproach": [
+        "Failure-taxonomy and OAuth 2.0 flow-selection scenarios.",
+        "Automated pytest resilience challenges where the test harness injects 429/502/timeout sequences and asserts bounded retries, zero duplicates, and clean failure reporting."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-api-auth-reliability",
+          "description": "Implement and consume authenticated, rate-limited, retry-safe, and idempotent HTTP APIs."
+        }
+      ],
+      "projectRelationship": "Directly equips learners to handle API auth, rate limits, failed requests, and idempotent retries in the API-to-Warehouse Pipeline project (Milestone M2).",
+      "difficultyProgression": "API keys & tokens -> OAuth 2.0 flows -> rate limits -> failure classification & backoff+jitter -> PostgreSQL-backed idempotency -> fault-injection testing."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "data-ingestion-engineering",
+      "slug": "data-ingestion-engineering",
+      "title": "Multi-Source Data Ingestion Engineering",
+      "shortTitle": "Data Ingestion",
+      "shortDescription": "Engineer reliable extraction and loading pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams—mastering ETL vs. ELT, incremental watermarks, checkpointing, and retry-safe orchestration.",
+      "detailedDescription": "Engineer reliable extraction and loading pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams—mastering ETL vs. ELT, incremental watermarks, checkpointing, and retry-safe orchestration.",
+      "subjectId": "data-ingestion",
+      "subjectTitle": "Data Ingestion, Contracts & Storage Formats",
+      "difficulty": "intermediate",
+      "estimatedHours": 22,
+      "intendedAudience": "Learners with resilient HTTP/API skills, Python I/O & testing, and PostgreSQL/data-modelling foundations.",
+      "prerequisites": [
+        "comp-api-auth-reliability",
+        "comp-db-relational-design",
+        "comp-data-modelling-warehousing"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "ing-lo-1",
+          "statement": "Evaluate ETL versus ELT architectures and choose appropriate raw-landing vs. pre-load transformation boundaries.",
+          "bloomLevel": "evaluate",
+          "assessedBy": []
+        },
+        {
+          "id": "ing-lo-2",
+          "statement": "Create resilient extractors for paginated REST APIs, messy CSV/JSON files (encoding, streaming/chunking), relational databases (cursor/watermark extraction), and cloud object storage (S3-compatible prefix listing & partitioning).",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "ing-lo-3",
+          "statement": "Understand streaming ingestion fundamentals (append-only event logs, partitions, consumer offsets, at-least-once delivery, micro-batch vs. continuous processing) at an introductory architectural level.",
+          "bloomLevel": "understand",
+          "assessedBy": []
+        },
+        {
+          "id": "ing-lo-4",
+          "statement": "Apply full vs. incremental extraction strategies using persisted high-watermarks, lookback windows, and failure-recoverable checkpoints.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "ing-lo-5",
+          "statement": "Create automated ingestion tests covering partial failures, pagination termination, and restartability.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 8,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "api-to-warehouse-pipeline",
+          "title": "API-to-Warehouse Pipeline",
+          "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "etl",
+        "elt",
+        "watermarks",
+        "checkpointing",
+        "s3-object-storage",
+        "ndjson",
+        "streaming-concepts"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "backend-data-ingestion"
+      ],
+      "packageArtifact": {
+        "fileName": "data-ingestion-engineering-upcoming.zip",
+        "downloadPath": "/downloads/data-ingestion-engineering-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Moves learners from one-off scripts to production-grade ingestion connectors. Teaches how real data engineering teams extract data incrementally from diverse sources, preserve raw immutable payloads, and recover cleanly from mid-run failures.",
+      "topicCoverage": [
+        "ETL vs. ELT (historical shift, compute pushdown to warehouse/PostgreSQL, raw immutable landing zones).",
+        "Ingesting from REST APIs (cursor/page iteration, rate-limit pacing, incremental updated_since parameters).",
+        "Ingesting from CSV and JSON/NDJSON files (streaming large files without OOM, encoding/delimiter hazards, nested JSON flattening).",
+        "Ingesting from Relational Databases (PostgreSQL-to-PostgreSQL incremental extraction via (updated_at, id) tie-breaker watermarks, avoiding OFFSET scans and missed same-timestamp rows).",
+        "Ingesting from Cloud Object Storage (S3/blob prefix conventions dt=YYYY-MM-DD/, manifest/processed-object tracking, local MinIO or filesystem-backed S3 adapter).",
+        "Streaming sources (introductory exposure only): event-log mental model, consumer offsets, at-least-once vs. exactly-once semantics, and bridging events into micro-batch warehouse loads.",
+        "Full vs. incremental loads, watermark persistence, checkpointing, and retry mechanisms at the pipeline-run level."
+      ],
+      "proposedChapters": [
+        {
+          "id": "ing-01-etl-vs-elt-and-ingestion-architecture",
+          "title": "ETL vs. ELT & Ingestion Architecture",
+          "description": "Comparing ETL vs. ELT, raw immutable landing zones, and separating extraction from transformation.",
+          "estimatedHours": 2
+        },
+        {
+          "id": "ing-02-rest-api-extractors",
+          "title": "REST API Extractors",
+          "description": "Paginated API extraction, rate-limit-aware pacing, raw payload archiving, and handling mid-pagination failures.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "ing-03-csv-json-ndjson-file-ingestion",
+          "title": "CSV, JSON & NDJSON File Ingestion",
+          "description": "Chunked/streaming file reads, UTF-8/BOM/delimiter traps, NDJSON vs. giant JSON arrays, and atomic file staging.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "ing-04-relational-database-extraction",
+          "title": "Relational Database Extraction",
+          "description": "Incremental SQL extraction with composite (updated_at, id) watermarks, read consistency, and batching.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "ing-05-cloud-object-storage-ingestion",
+          "title": "Cloud Object Storage Ingestion",
+          "description": "Object-store mental model (buckets, keys, immutability, Hive-style dt= prefixes), listing/downloading new objects safely.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "ing-06-streaming-sources-introductory-model",
+          "title": "Streaming Sources (Introductory Model)",
+          "description": "Event logs, offsets, consumer groups, at-least-once delivery, and micro-batch sinks—contrasted with batch polling.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "ing-07-full-vs-incremental-loads-and-checkpoints",
+          "title": "Full vs. Incremental Loads & Checkpoints",
+          "description": "Watermark tables in PostgreSQL, lookback windows for late data, and idempotent restart after crash.",
+          "estimatedHours": 3
+        },
+        {
+          "id": "ing-08-pipeline-retries-and-integration-testing",
+          "title": "Pipeline Retries & Integration Testing",
+          "description": "End-to-end connector testing with simulated source outages, checkpoint verification, and structured run summaries.",
+          "estimatedHours": 3
+        }
+      ],
+      "practicalLearningApproach": [
+        "Multi-source extractor lab: extract from a paginated REST API, a daily NDJSON/CSV drop in object storage (MinIO/local S3), and a source PostgreSQL table into raw landing storage.",
+        "Watermark edge-case lab: reproduce missed rows from a naive > timestamp filter and fix it with a >= + composite (updated_at, id) tie-breaker + idempotent upsert.",
+        "Crash-recovery lab: kill an ingestion run at page 3 of 5, restart it, and verify checkpoint resume without data loss."
+      ],
+      "assessmentApproach": [
+        "Architecture selection scenarios (ETL vs. ELT, full vs. incremental, watermark bug diagnosis).",
+        "Executable multi-source connector challenges verified with pytest against simulated crashes and boundary timestamps."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-data-ingestion-pipelines",
+          "description": "Design and implement incremental, checkpointed data extraction pipelines across APIs, files, databases, and object storage."
+        }
+      ],
+      "projectRelationship": "Supplies all source connectors, raw payload storage, and incremental/retry mechanics for the API-to-Warehouse Pipeline project (Milestone M3).",
+      "difficultyProgression": "ETL/ELT architecture -> single-source REST & file extractors -> RDBMS & object-storage incremental extraction -> streaming mental model -> checkpointed multi-source resilience."
+    },
+    {
+      "schemaVersion": "1.0.0",
+      "id": "data-pipeline-quality-formats",
+      "slug": "data-pipeline-quality-formats",
+      "title": "Data Quality, Schema Contracts & Storage Formats",
+      "shortTitle": "Quality & Formats",
+      "shortDescription": "Protect analytical warehouses from silent corruption—enforcing schema contracts, quarantining malformed records, deduplicating idempotently, engineering columnar Apache Parquet storage, and tracking data quality and lineage.",
+      "detailedDescription": "Protect analytical warehouses from silent corruption—enforcing schema contracts, quarantining malformed records, deduplicating idempotently, engineering columnar Apache Parquet storage, and tracking data quality and lineage.",
+      "subjectId": "data-ingestion",
+      "subjectTitle": "Data Ingestion, Contracts & Storage Formats",
+      "difficulty": "intermediate",
+      "estimatedHours": 18,
+      "intendedAudience": "Learners who can extract data from APIs/files/databases and write to PostgreSQL, ready to harden pipelines against schema drift, corrupt records, duplicates, and storage inefficiencies.",
+      "prerequisites": [
+        "comp-py-data-io-testing",
+        "comp-db-relational-design",
+        "comp-data-ingestion-pipelines"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "dpqf-lo-1",
+          "statement": "Apply strict schema validation (Pydantic / Arrow schemas) and handle schema evolution (additive vs. breaking changes).",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "dpqf-lo-2",
+          "statement": "Create malformed-record quarantine (dead-letter) workflows that isolate bad rows with diagnostic context instead of crashing an entire batch or silently dropping data.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        },
+        {
+          "id": "dpqf-lo-3",
+          "statement": "Apply deterministic deduplication strategies across raw landing, staging, and PostgreSQL target tables.",
+          "bloomLevel": "apply",
+          "assessedBy": []
+        },
+        {
+          "id": "dpqf-lo-4",
+          "statement": "Analyze Apache Parquet's columnar internals (row groups, column chunks, dictionary/RLE encoding, Snappy/Zstd compression, min/max statistics, predicate pushdown) and benchmark Parquet vs. CSV/JSON.",
+          "bloomLevel": "analyze",
+          "assessedBy": []
+        },
+        {
+          "id": "dpqf-lo-5",
+          "statement": "Create automated data quality checks (completeness, uniqueness, freshness, referential/range invariants) and run-level data lineage tracking.",
+          "bloomLevel": "create",
+          "assessedBy": []
+        }
+      ],
+      "chapterCount": 7,
+      "chapters": [],
+      "practicalExercisesCount": 0,
+      "interactiveExperimentsCount": 0,
+      "assessmentQuestionsCount": 0,
+      "glossaryTermsCount": 0,
+      "projects": [
+        {
+          "id": "api-to-warehouse-pipeline",
+          "title": "API-to-Warehouse Pipeline",
+          "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+          "milestoneCount": 6
+        }
+      ],
+      "keywords": [
+        "data-quality",
+        "schema-contracts",
+        "quarantine",
+        "deduplication",
+        "parquet",
+        "pyarrow",
+        "lineage"
+      ],
+      "version": "0.1.0-roadmap",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": false
+      },
+      "publicationStatus": "proposed",
+      "curriculumLifecycleStatus": "proposed",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "pending_human_review",
+      "includedInPackIds": [
+        "backend-data-ingestion"
+      ],
+      "packageArtifact": {
+        "fileName": "data-pipeline-quality-formats-upcoming.zip",
+        "downloadPath": "/downloads/data-pipeline-quality-formats-upcoming.zip",
+        "sizeBytes": 0,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "downloadAvailable": false
+      },
+      "lastUpdated": "2026-12-16T00:00:00.000Z",
+      "purpose": "Moving data fast without validation simply propagates corrupt data faster. This Book teaches the defensive data-engineering layer: schema contracts, dead-letter quarantine, deterministic deduplication, columnar Parquet storage internals, automated quality gates, and end-to-end lineage.",
+      "topicCoverage": [
+        "Schema validation & data contracts (field types, nullability, constraints, backward-compatible vs. breaking schema drift).",
+        "Handling malformed records (fail-fast vs. quarantine/dead-letter tables/files with raw payload + error reason + run_id).",
+        "Deduplication (event-ID vs. content-hash deduplication, window-based ROW_NUMBER() vs. INSERT ... ON CONFLICT, handling out-of-order duplicates).",
+        "Apache Parquet file format (row-oriented CSV/JSON vs. columnar Parquet; row groups, pages, compression, schema embedded in footer, predicate & projection pushdown via pyarrow/duckdb).",
+        "Data quality checks (row-count thresholds, null-rate assertions, uniqueness, domain-range checks, freshness SLA checks, blocking vs. warning gates).",
+        "Data lineage (run IDs, source-to-target metadata, ingestion timestamps, source_file/source_endpoint provenance columns, debugging downstream metrics back to raw inputs)."
+      ],
+      "proposedChapters": [
+        {
+          "id": "dpqf-01-schema-validation-and-contracts",
+          "title": "Schema Validation & Data Contracts",
+          "description": "Enforcing typed contracts at ingestion boundaries, Pydantic/PyArrow validation, and classifying breaking vs. non-breaking schema drift.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dpqf-02-malformed-records-and-quarantine",
+          "title": "Malformed Records & Quarantine",
+          "description": "Dead-letter/quarantine design, preserving raw unparsed payloads with structured error reasons, and replay workflows.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dpqf-03-deterministic-deduplication",
+          "title": "Deterministic Deduplication",
+          "description": "Natural keys vs. deterministic content hashes, deduplicating within a batch and across historical PostgreSQL tables.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dpqf-04-parquet-format-and-columnar-storage",
+          "title": "Apache Parquet & Columnar Storage",
+          "description": "Row vs. columnar layouts, Parquet anatomy (row groups, column chunks, footer metadata, compression), and projection/predicate pushdown.",
+          "estimatedHours": 3.5
+        },
+        {
+          "id": "dpqf-05-data-quality-checks-and-gates",
+          "title": "Data Quality Checks & Gates",
+          "description": "Writing automated pre-load and post-load quality assertions (nulls, uniqueness, volume anomalies, freshness) in Python + SQL.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dpqf-06-data-lineage-and-pipeline-observability",
+          "title": "Data Lineage & Pipeline Observability",
+          "description": "Tracking ingestion_run_id, source provenance, transformation versions, and tracing a bad warehouse number back to raw source bytes.",
+          "estimatedHours": 2.5
+        },
+        {
+          "id": "dpqf-07-end-to-end-quality-harness",
+          "title": "End-to-End Quality Harness",
+          "description": "Integrating schema validation, quarantine, Parquet archival, PostgreSQL loading, quality gates, and pytest verification.",
+          "estimatedHours": 2
+        }
+      ],
+      "practicalLearningApproach": [
+        "Quarantine & replay lab: feed a batch with 5% corrupt JSON/CSV rows into a validator, route bad rows to a quarantine table/Parquet file with error codes, fix the parser, and replay.",
+        "Parquet benchmark lab: convert a 500k-row CSV dataset into Parquet (pyarrow), inspect footer metadata, and compare file size and selective-column query speed against CSV/JSON.",
+        "Quality gate & lineage lab: implement pipeline_runs and dq_check_results tables in PostgreSQL so every loaded record carries run_id provenance and fails closed on duplicate primary keys."
+      ],
+      "assessmentApproach": [
+        "Parquet internal-mechanics and schema-evolution reasoning questions.",
+        "pytest + pyarrow + PostgreSQL challenges verifying quarantine routing, idempotent deduplication, Parquet schema/compression, and data-quality gate failures."
+      ],
+      "supportedCompetencies": [
+        {
+          "id": "comp-data-quality-formats",
+          "description": "Enforce schema contracts, quarantine malformed records, deduplicate datasets, engineer Parquet storage, and implement data quality checks and lineage."
+        }
+      ],
+      "projectRelationship": "Supplies the validation, quarantine, Parquet raw/staged archival, deduplication, quality-gate, and lineage backbone of the API-to-Warehouse Pipeline project (Milestones M4-M5).",
+      "difficultyProgression": "Schema contracts -> quarantine routing -> cross-batch deduplication -> Parquet columnar internals -> automated quality gates & lineage synthesis."
     }
   ]
 }

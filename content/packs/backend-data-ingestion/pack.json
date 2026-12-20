@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "backend-data-ingestion",
+  "slug": "backend-data-ingestion",
+  "title": "Backend Engineering & Data Ingestion",
+  "subtitle": "Pack 03 · Data Engineer Pathway (Months 5-6)",
+  "description": "Prepares learners to build production-style FastAPI HTTP backends and reliable multi-source data ingestion pipelines—covering REST semantics, Pydantic v2, auth, rate limits, retries with backoff, incremental watermarks, schema contracts, quarantine, Apache Parquet, and lineage.",
+  "intendedRole": "Backend & Data Ingestion Engineer",
+  "packageVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "authors": [
+    {
+      "name": "Engineering Lab Curriculum Authoring",
+      "role": "Maintainer"
+    }
+  ],
+  "license": "MIT",
+  "tags": [
+    "pack-03",
+    "fastapi",
+    "rest-api",
+    "pydantic",
+    "data-ingestion",
+    "parquet",
+    "data-quality",
+    "lineage"
+  ],
+  "books": [
+    {
+      "bookId": "fastapi-backend-engineering",
+      "slug": "fastapi-backend-engineering",
+      "path": "../../books/fastapi-backend-engineering",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 1,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "reliable-api-engineering",
+      "slug": "reliable-api-engineering",
+      "path": "../../books/reliable-api-engineering",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 2,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "data-ingestion-engineering",
+      "slug": "data-ingestion-engineering",
+      "path": "../../books/data-ingestion-engineering",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 3,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "data-pipeline-quality-formats",
+      "slug": "data-pipeline-quality-formats",
+      "path": "../../books/data-pipeline-quality-formats",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 4,
+      "lifecycleHint": "proposed"
+    }
+  ],
+  "competencyIds": [
+    "comp-backend-fastapi-rest",
+    "comp-api-auth-reliability",
+    "comp-data-ingestion-pipelines",
+    "comp-data-quality-formats"
+  ],
+  "projectRefs": [
+    {
+      "projectId": "api-to-warehouse-pipeline",
+      "slug": "api-to-warehouse-pipeline",
+      "path": "../../projects/api-to-warehouse-pipeline.json",
+      "required": true,
+      "order": 1
+    }
+  ],
+  "prerequisites": {
+    "packIds": ["programming-foundations", "sql-database-engineering"],
+    "competencyIds": [
+      "comp-py-memory-execution",
+      "comp-py-data-io-testing",
+      "comp-py-http-cli-engineering",
+      "comp-linux-userspace-fs",
+      "comp-sql-core-querying",
+      "comp-db-relational-design",
+      "comp-data-modelling-warehousing"
+    ],
+    "summary": [
+      "Pack 01 & Pack 02 competencies: Python I/O & pytest, HTTP client basics, Linux CLI, SQL querying, relational PostgreSQL design, and incremental warehousing concepts.",
+      "Primary stack: Python 3.12+, FastAPI, Pydantic v2, httpx, pytest, PostgreSQL (psycopg v3), Apache Parquet (pyarrow/duckdb), and local S3-compatible storage (MinIO/adapter)."
+    ]
+  },
+  "progressionStages": [
+    {
+      "stage": 1,
+      "title": "FastAPI Backends & Reliable APIs",
+      "description": "Build, validate, document, and test RESTful FastAPI services, then harden both servers and clients with auth, rate limits, retries, and idempotency.",
+      "bookIds": ["fastapi-backend-engineering", "reliable-api-engineering"],
+      "competencyIds": ["comp-backend-fastapi-rest", "comp-api-auth-reliability"]
+    },
+    {
+      "stage": 2,
+      "title": "Multi-Source Ingestion, Quality Contracts & Parquet",
+      "description": "Extract incrementally across APIs, files, RDBMS, and object storage, enforce schema contracts, quarantine bad rows, archive Parquet, and verify lineage in the API-to-Warehouse Pipeline.",
+      "bookIds": ["data-ingestion-engineering", "data-pipeline-quality-formats"],
+      "projectIds": ["api-to-warehouse-pipeline"],
+      "competencyIds": ["comp-data-ingestion-pipelines", "comp-data-quality-formats"]
+    }
+  ],
+  "learningPath": [
+    {
+      "week": 1,
+      "title": "Client-Server Lifecycle, REST & FastAPI",
+      "focus": "ASGI request lifecycle, HTTP semantics, Pydantic v2 DTOs, and cursor vs offset pagination.",
+      "lessonIds": [],
+      "csTopicNote": "ASGI dispatch and DTO separation"
+    },
+    {
+      "week": 2,
+      "title": "PostgreSQL Persistence, OpenAPI & Testing",
+      "focus": "FastAPI Depends() pooling, OpenAPI contracts, pytest TestClient suites, and /health vs /ready probes.",
+      "lessonIds": [],
+      "csTopicNote": "Rollback-isolated integration tests"
+    },
+    {
+      "week": 3,
+      "title": "API Auth, OAuth 2.0 & Rate Limiting",
+      "focus": "API keys, bearer/JWT tokens, OAuth 2.0 Client Credentials, and server/client 429 rate-limit pacing.",
+      "lessonIds": [],
+      "csTopicNote": "Token-bucket and Retry-After semantics"
+    },
+    {
+      "week": 4,
+      "title": "Retries, Idempotency & Fault Injection",
+      "focus": "Transient vs permanent errors, exponential backoff + jitter, Idempotency-Key tables, and httpx.MockTransport tests.",
+      "lessonIds": [],
+      "csTopicNote": "Preventing duplicate writes under retries"
+    },
+    {
+      "week": 5,
+      "title": "ETL vs ELT, REST & File Extractors",
+      "focus": "Raw immutable landing zones, paginated REST extractors, and streaming CSV/NDJSON file ingestion.",
+      "lessonIds": [],
+      "csTopicNote": "Constant-memory streaming vs OOM"
+    },
+    {
+      "week": 6,
+      "title": "RDBMS, Object Storage & Checkpoints",
+      "focus": "Composite (updated_at, id) watermarks, S3-compatible dt= prefixes, introductory streaming offsets, and crash recovery.",
+      "lessonIds": [],
+      "csTopicNote": "Composite tie-breaker watermarks"
+    },
+    {
+      "week": 7,
+      "title": "Schema Contracts, Quarantine & Deduplication",
+      "focus": "Pydantic/PyArrow contracts, dead-letter quarantine & replay, deterministic deduplication, and Parquet internals.",
+      "lessonIds": [],
+      "csTopicNote": "Columnar row groups and predicate pushdown"
+    },
+    {
+      "week": 8,
+      "title": "Data Quality Gates & Lineage",
+      "focus": "Pre/post-load completeness, uniqueness, freshness checks, and ingestion_run_id provenance tracking.",
+      "lessonIds": [],
+      "csTopicNote": "Fail-closed quality assertions"
+    },
+    {
+      "week": 9,
+      "title": "API-to-Warehouse Pipeline Integration",
+      "focus": "End-to-end failure drills (429/503, corrupt rows, crash recovery, idempotency; 10-week extended track at ~10 hrs/week).",
+      "lessonIds": [],
+      "csTopicNote": "Zero-duplicate end-to-end resilience"
+    }
+  ],
+  "metadata": {
+    "targetAudience": "Learners who have completed Pack 01 and Pack 02 (Python, Linux, SQL, PostgreSQL design, dimensional modelling) and are advancing into Months 5-6 of the Data Engineer pathway.",
+    "estimatedWeeks": 9,
+    "createdAt": "2026-12-19T00:00:00.000Z",
+    "updatedAt": "2026-12-19T00:00:00.000Z",
+    "minAppVersion": "1.0.0"
+  }
+}

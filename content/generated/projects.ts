@@ -4,6 +4,250 @@ import type { CompetencyDefinition, ProjectManifest } from '../../src/types/pack
 export const BUILTIN_PROJECTS_RAW: ProjectManifest[] = [
   {
     "schemaVersion": "1.0.0",
+    "id": "api-to-warehouse-pipeline",
+    "slug": "api-to-warehouse-pipeline",
+    "title": "API-to-Warehouse Pipeline",
+    "version": "1.0.0",
+    "description": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+    "scope": "pack",
+    "executionMode": "local-ide-zip",
+    "lifecycleStatus": "draft",
+    "estimatedHours": 22,
+    "learningObjectives": [
+      "Build and test a paginated, filterable FastAPI service with Pydantic v2 and OpenAPI documentation.",
+      "Implement authenticated, rate-limit-aware, retry-safe, and idempotent API clients and endpoints.",
+      "Engineer multi-source incremental extractors with composite watermarks and crash-safe checkpoints.",
+      "Enforce schema contracts, quarantine malformed rows, archive Apache Parquet batches, and run data quality gates with lineage."
+    ],
+    "competencyIds": [
+      "comp-backend-fastapi-rest",
+      "comp-api-auth-reliability",
+      "comp-data-ingestion-pipelines",
+      "comp-data-quality-formats"
+    ],
+    "prerequisites": {
+      "competencyIds": [
+        "comp-py-http-cli-engineering",
+        "comp-py-data-io-testing",
+        "comp-db-relational-design",
+        "comp-data-modelling-warehousing"
+      ],
+      "recommendedOrderNote": "Progressive milestones M1-M6 align with Pack 03 Books 3.1 through 3.4."
+    },
+    "referencedByBooks": [
+      "fastapi-backend-engineering",
+      "reliable-api-engineering",
+      "data-ingestion-engineering",
+      "data-pipeline-quality-formats"
+    ],
+    "referencedByPacks": [
+      "backend-data-ingestion"
+    ],
+    "requiredTools": [
+      "Python 3.12+",
+      "FastAPI & Pydantic v2",
+      "httpx & pytest",
+      "PostgreSQL (psycopg v3)",
+      "Apache Parquet (pyarrow / duckdb)",
+      "MinIO or local S3-compatible object storage"
+    ],
+    "starterFiles": [
+      {
+        "path": "README.md",
+        "content": "# API-to-Warehouse Pipeline\n\nPlanned Pack 03 Capstone Project (in development).\n",
+        "description": "Pack 03 capstone project brief (in development)"
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "number": 1,
+        "title": "M1: Source & Status FastAPI Service",
+        "summary": "Build a local FastAPI service simulating a paginated, filterable partner API and exposing pipeline run-status /runs endpoints with Pydantic v2, OpenAPI docs, and pytest TestClient tests.",
+        "instructions": [
+          "Implement paginated, filterable partner API routes and /runs status endpoints in FastAPI.",
+          "Validate payloads with Pydantic v2 and verify behavior using pytest TestClient."
+        ],
+        "acceptanceCriteria": [
+          "OpenAPI schema generates cleanly and TestClient integration tests pass."
+        ],
+        "practicalTask": {
+          "prompt": "Create FastAPI endpoints with Pydantic v2 and TestClient tests.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m2",
+        "number": 2,
+        "title": "M2: Auth, Rate-Limit & Retry Client",
+        "summary": "Add API-key/token auth, 429 Retry-After throttling, and Idempotency-Key support; implement a resilient httpx client with bounded exponential backoff + jitter and fault-injection tests.",
+        "instructions": [
+          "Add API-key/bearer-token auth, 429 rate limiting, and Idempotency-Key handling.",
+          "Build a resilient httpx client with bounded exponential backoff + jitter and fault-injection tests."
+        ],
+        "acceptanceCriteria": [
+          "Client recovers cleanly from injected 429/503 responses without duplicating writes."
+        ],
+        "practicalTask": {
+          "prompt": "Implement auth, rate limits, idempotency, and resilient httpx retries.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m3",
+        "number": 3,
+        "title": "M3: Multi-Source Incremental Extractors",
+        "summary": "Implement extractors for the paginated REST API, CSV/NDJSON files or local S3/MinIO object storage, and a source PostgreSQL table using composite (updated_at, id) watermarks and crash-safe checkpoints.",
+        "instructions": [
+          "Build incremental extractors for REST API, CSV/NDJSON/object storage, and PostgreSQL.",
+          "Persist composite (updated_at, id) watermarks and crash-safe checkpoints."
+        ],
+        "acceptanceCriteria": [
+          "Interrupted runs resume cleanly from checkpoints without missing same-timestamp rows."
+        ],
+        "practicalTask": {
+          "prompt": "Implement incremental REST, file/object-store, and RDBMS extractors.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m4",
+        "number": 4,
+        "title": "M4: Validation, Quarantine & Parquet Raw/Staged Layer",
+        "summary": "Enforce strict Pydantic/PyArrow schema contracts, route malformed records to dead-letter quarantine with error reasons, and archive validated batches to partitioned Apache Parquet files.",
+        "instructions": [
+          "Validate extracted records against Pydantic/PyArrow schema contracts.",
+          "Quarantine malformed records with diagnostic reasons and archive valid batches to partitioned Parquet."
+        ],
+        "acceptanceCriteria": [
+          "Corrupt rows are isolated in quarantine while valid batches write cleanly to Parquet."
+        ],
+        "practicalTask": {
+          "prompt": "Add schema contracts, dead-letter quarantine, and Parquet archival.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m5",
+        "number": 5,
+        "title": "M5: Idempotent Warehouse Load, Quality Gates & Lineage",
+        "summary": "Deduplicate records deterministically, load into PostgreSQL tables with ingestion_run_id lineage, and execute post-load data quality assertions.",
+        "instructions": [
+          "Deduplicate records deterministically and load into PostgreSQL with ingestion_run_id lineage.",
+          "Execute automated completeness, uniqueness, and freshness quality assertions."
+        ],
+        "acceptanceCriteria": [
+          "Loaded records trace to ingestion_run_id and quality gates fail closed on violations."
+        ],
+        "practicalTask": {
+          "prompt": "Implement deterministic deduplication, lineage, and DQ assertions.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m6",
+        "number": 6,
+        "title": "M6: End-to-End Automated Test Suite & Failure Drill",
+        "summary": "Run automated pytest integration tests covering simulated 429/503 outages, malformed rows, mid-run crash recovery, and re-run idempotency with zero duplicate warehouse rows.",
+        "instructions": [
+          "Run end-to-end pytest integration tests covering 429/503 outages, malformed rows, crash recovery, and re-run idempotency."
+        ],
+        "acceptanceCriteria": [
+          "Re-running the pipeline after simulated failures produces zero duplicate warehouse rows."
+        ],
+        "practicalTask": {
+          "prompt": "Execute full pytest failure-drill and idempotency suite.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      }
+    ],
+    "deliverables": [
+      "Paginated, filterable FastAPI partner & run-status service with Pydantic v2 and OpenAPI",
+      "Resilient httpx client with auth, 429 Retry-After pacing, exponential backoff + jitter, and Idempotency-Key",
+      "Multi-source incremental extractors, quarantine layer, partitioned Apache Parquet archive, and PostgreSQL load with DQ gates & lineage"
+    ],
+    "acceptanceCriteria": [
+      "Simulated 429/503 outages and mid-run crashes recover cleanly without duplicate warehouse rows.",
+      "Malformed records route to quarantine with diagnostic context while valid batches archive to Parquet.",
+      "Automated pytest suite and post-load data quality assertions pass."
+    ],
+    "rubric": [
+      {
+        "id": "rubric-api-reliability",
+        "title": "FastAPI Contracts & Resilient API Client",
+        "description": "Implements Pydantic validation, auth, rate-limit handling, retries, and idempotency.",
+        "required": true,
+        "competencyIds": [
+          "comp-backend-fastapi-rest",
+          "comp-api-auth-reliability"
+        ]
+      },
+      {
+        "id": "rubric-ingestion-quality",
+        "title": "Multi-Source Ingestion, Parquet & Quality Gates",
+        "description": "Implements incremental watermarks, quarantine, Parquet archival, deduplication, and lineage.",
+        "required": true,
+        "competencyIds": [
+          "comp-data-ingestion-pipelines",
+          "comp-data-quality-formats"
+        ]
+      }
+    ],
+    "submissionRequirements": {
+      "allowedExtensions": [
+        ".py",
+        ".sql",
+        ".md",
+        ".txt",
+        ".yml",
+        ".yaml",
+        ".json",
+        ".toml"
+      ],
+      "requiredFiles": [
+        "README.md"
+      ],
+      "forbiddenGlobs": [
+        ".git/**",
+        "__pycache__/**",
+        ".venv/**"
+      ],
+      "maxArchiveBytes": 10485760,
+      "maxFileCount": 200
+    }
+  },
+  {
+    "schemaVersion": "1.0.0",
     "id": "linux-service-diagnostics",
     "slug": "linux-service-diagnostics",
     "title": "Linux Service Diagnostics",
@@ -710,6 +954,254 @@ export const BUILTIN_PROJECTS_RAW: ProjectManifest[] = [
       "minAppVersion": "1.0.0",
       "legacyCapstoneBookId": "python"
     }
+  },
+  {
+    "schemaVersion": "1.0.0",
+    "id": "relational-data-platform",
+    "slug": "relational-data-platform",
+    "title": "Relational Data Platform",
+    "version": "1.0.0",
+    "description": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+    "scope": "pack",
+    "executionMode": "local-ide-zip",
+    "lifecycleStatus": "draft",
+    "estimatedHours": 20,
+    "learningObjectives": [
+      "Initialize a versioned PostgreSQL schema with raw JSONB landing and normalized 3NF core tables.",
+      "Implement verified analytical SQL reports using CTEs, window functions, and date spines.",
+      "Diagnose and optimize query plans with EXPLAIN (ANALYZE, BUFFERS), targeted indexes, and connection pooling.",
+      "Model an analytical star-schema mart with SCD Type 2 history and verified pg_dump/pg_restore backups."
+    ],
+    "competencyIds": [
+      "comp-sql-core-querying",
+      "comp-sql-analytical-composition",
+      "comp-db-relational-design",
+      "comp-pg-performance-concurrency",
+      "comp-data-modelling-warehousing"
+    ],
+    "prerequisites": {
+      "competencyIds": [
+        "comp-py-data-io-testing",
+        "comp-linux-userspace-fs"
+      ],
+      "recommendedOrderNote": "Progressive milestones M1-M6 align with Pack 02 Books 2.1 through 2.5."
+    },
+    "referencedByBooks": [
+      "sql-foundations",
+      "analytical-sql",
+      "relational-database-design",
+      "postgresql-internals-performance",
+      "data-modelling-warehousing"
+    ],
+    "referencedByPacks": [
+      "sql-database-engineering"
+    ],
+    "requiredTools": [
+      "PostgreSQL 16+",
+      "Python 3.12+ (psycopg v3)",
+      "Alembic or SQL migrations",
+      "pytest"
+    ],
+    "starterFiles": [
+      {
+        "path": "README.md",
+        "content": "# Relational Data Platform\n\nPlanned Pack 02 Capstone Project (in development).\n",
+        "description": "Pack 02 capstone project brief (in development)"
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "number": 1,
+        "title": "M1: Database Bootstrap & Raw Landing",
+        "summary": "Initialize PostgreSQL schema with versioned Alembic/SQL migrations, raw_events JSONB landing table, and Python psycopg loader.",
+        "instructions": [
+          "Initialize PostgreSQL schema with versioned Alembic/SQL migrations.",
+          "Create raw_events (JSONB + ingestion timestamp) and a Python psycopg loader for an open dataset/API."
+        ],
+        "acceptanceCriteria": [
+          "Migrations apply cleanly on a fresh PostgreSQL database.",
+          "Raw JSONB payloads and ingestion timestamps persist reliably."
+        ],
+        "practicalTask": {
+          "prompt": "Initialize migrations and raw_events JSONB ingestion.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "alembic upgrade head"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m2",
+        "number": 2,
+        "title": "M2: Normalized 3NF Core Schema & Cleaning",
+        "summary": "Transform raw JSONB payloads into normalized 3NF tables with PK/FK/CHECK/UNIQUE constraints, TIMESTAMPTZ, NUMERIC, and duplicate-detection checks.",
+        "instructions": [
+          "Transform raw JSONB payloads into normalized 3NF tables with explicit PK, FK, CHECK, and UNIQUE constraints.",
+          "Use TIMESTAMPTZ and NUMERIC types and implement duplicate-detection checks."
+        ],
+        "acceptanceCriteria": [
+          "Core schema satisfies 3NF with enforced referential integrity.",
+          "Duplicate records are detected without corrupting normalized tables."
+        ],
+        "practicalTask": {
+          "prompt": "Normalize raw JSONB records into constrained 3NF tables.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m3",
+        "number": 3,
+        "title": "M3: Analytical Query Suite",
+        "summary": "Implement 6-8 verified SQL analytical reports using CTEs, ROW_NUMBER/RANK, LAG/LEAD period deltas, and rolling 7-day/30-day metrics with date spines.",
+        "instructions": [
+          "Write 6-8 analytical SQL reports using CTEs, window rankings, LAG/LEAD deltas, and date-spine rolling averages."
+        ],
+        "acceptanceCriteria": [
+          "All analytical reports produce deterministic results on sparse and tied datasets."
+        ],
+        "practicalTask": {
+          "prompt": "Write CTE and window-function analytical SQL reports.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "psql -f sql/reports.sql"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m4",
+        "number": 4,
+        "title": "M4: Performance Tuning & Concurrency Hardening",
+        "summary": "Capture before/after EXPLAIN (ANALYZE, BUFFERS) plans on >=250k seeded rows, add targeted indexes, and configure psycopg_pool and transactional isolation.",
+        "instructions": [
+          "Seed >=250k rows and capture before/after EXPLAIN (ANALYZE, BUFFERS) plans.",
+          "Add targeted composite/partial/GIN indexes and configure psycopg_pool with appropriate isolation."
+        ],
+        "acceptanceCriteria": [
+          "Documented query-plan improvement with reduced buffer reads and execution time.",
+          "Pooled concurrent writes complete without connection exhaustion."
+        ],
+        "practicalTask": {
+          "prompt": "Optimize slow queries and harden concurrency with psycopg_pool.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m5",
+        "number": 5,
+        "title": "M5: Dimensional Mart & SCD Type 2",
+        "summary": "Build a star-schema analytical layer (fact_*, dim_* with at least one SCD Type 2 dimension) populated via an idempotent incremental watermark loader.",
+        "instructions": [
+          "Design fact_* and dim_* star-schema tables including at least one SCD Type 2 dimension.",
+          "Populate the mart via an idempotent incremental watermark loader."
+        ],
+        "acceptanceCriteria": [
+          "Re-running the incremental loader produces identical mart rows.",
+          "Historical point-in-time queries reflect SCD Type 2 validity ranges."
+        ],
+        "practicalTask": {
+          "prompt": "Create star-schema tables with SCD Type 2 and incremental loading.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      },
+      {
+        "id": "m6",
+        "number": 6,
+        "title": "M6: Backup Verification & Architecture Runbook",
+        "summary": "Run pg_dump + disposable pg_restore verification test, automated pytest suite over analytical/SCD outputs, and a clear data-flow explanation document.",
+        "instructions": [
+          "Run pg_dump and restore into a disposable database to verify integrity.",
+          "Execute an automated pytest suite over analytical and SCD outputs and document the architecture."
+        ],
+        "acceptanceCriteria": [
+          "Backup restores cleanly with matching row counts.",
+          "All pytest checks pass."
+        ],
+        "practicalTask": {
+          "prompt": "Validate pg_dump/pg_restore and automated pytest verification.",
+          "runtime": "local-cli",
+          "starterCode": "",
+          "localCommands": [
+            "pg_dump -Fc -f backup.dump",
+            "pytest -q"
+          ],
+          "filename": "README.md"
+        }
+      }
+    ],
+    "deliverables": [
+      "Versioned Alembic/SQL migration scripts and normalized 3NF PostgreSQL schema",
+      "Python psycopg ingestion loader and raw_events JSONB landing table",
+      "Verified analytical SQL query suite, EXPLAIN (ANALYZE, BUFFERS) report, and SCD Type 2 mart"
+    ],
+    "acceptanceCriteria": [
+      "All migrations apply cleanly and pg_dump/pg_restore verification succeeds.",
+      "EXPLAIN (ANALYZE, BUFFERS) demonstrates documented query-plan improvement.",
+      "Incremental SCD Type 2 loader is idempotent across re-runs."
+    ],
+    "rubric": [
+      {
+        "id": "rubric-schema-integrity",
+        "title": "Schema Integrity & Normalization",
+        "description": "Enforces 3NF structure, constraints, TIMESTAMPTZ, NUMERIC, and versioned migrations.",
+        "required": true,
+        "competencyIds": [
+          "comp-db-relational-design"
+        ]
+      },
+      {
+        "id": "rubric-analytical-perf",
+        "title": "Analytical SQL, Performance & Dimensional Mart",
+        "description": "Delivers verified CTE/window reports, query-plan tuning, and SCD Type 2 mart.",
+        "required": true,
+        "competencyIds": [
+          "comp-sql-analytical-composition",
+          "comp-pg-performance-concurrency",
+          "comp-data-modelling-warehousing"
+        ]
+      }
+    ],
+    "submissionRequirements": {
+      "allowedExtensions": [
+        ".py",
+        ".sql",
+        ".md",
+        ".txt",
+        ".yml",
+        ".yaml",
+        ".ini",
+        ".toml"
+      ],
+      "requiredFiles": [
+        "README.md"
+      ],
+      "forbiddenGlobs": [
+        ".git/**",
+        "__pycache__/**",
+        ".venv/**"
+      ],
+      "maxArchiveBytes": 10485760,
+      "maxFileCount": 200
+    }
   }
 ];
 
@@ -840,5 +1332,243 @@ export const BUILTIN_COMPETENCIES_RAW: CompetencyDefinition[] = [
       "independent"
     ],
     "lifecycleStatus": "published"
+  },
+  {
+    "id": "comp-sql-core-querying",
+    "name": "Core SQL Querying & Relational Logic",
+    "description": "Write accurate single- and multi-table SQL queries with correct NULL three-valued logic, GROUP BY/HAVING, joins, duplicate detection, and date/time operations.",
+    "domain": "databases",
+    "observableOutcomes": [
+      "Predict row counts and NULL behavior across INNER, LEFT, RIGHT, and FULL OUTER joins.",
+      "Aggregate, deduplicate, and bucket UTC timestamps into accurate summary queries."
+    ],
+    "prerequisites": [
+      "comp-py-data-io-testing",
+      "comp-linux-userspace-fs"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master SQL Querying & Relational Foundations chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "foundational",
+      "practitioner"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-sql-analytical-composition",
+    "name": "Analytical SQL & Query Composition",
+    "description": "Decompose and implement complex multi-stage analytical queries using subqueries, CTEs, recursive CTEs, and window functions with explicit frame specifications.",
+    "domain": "databases",
+    "observableOutcomes": [
+      "Implement deterministic deduplication, top-N-per-group, and LAG/LEAD state-transition queries.",
+      "Compute running totals and rolling window metrics using ROWS/RANGE frames and date spines."
+    ],
+    "prerequisites": [
+      "comp-sql-core-querying"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master Analytical SQL & Query Composition chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-db-relational-design",
+    "name": "Relational Database Design & PostgreSQL Foundations",
+    "description": "Design normalized 1NF-3NF PostgreSQL schemas with explicit constraints, appropriate types and JSONB, versioned migrations, parameterized psycopg access, and verified pg_dump/pg_restore backups.",
+    "domain": "databases",
+    "observableOutcomes": [
+      "Refactor unnormalized tables into 3NF schemas enforcing invariants via PK, FK, CHECK, and UNIQUE constraints.",
+      "Apply versioned migrations and verify logical backup/restore integrity."
+    ],
+    "prerequisites": [
+      "comp-sql-core-querying",
+      "comp-py-data-io-testing",
+      "comp-linux-userspace-fs"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master Relational Database Design & PostgreSQL Foundations chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-pg-performance-concurrency",
+    "name": "PostgreSQL Internals, Transactions & Performance",
+    "description": "Diagnose and optimize PostgreSQL query plans, index designs, MVCC tuple visibility, ACID isolation levels, locking/deadlocks, and connection pooling.",
+    "domain": "databases",
+    "observableOutcomes": [
+      "Interpret EXPLAIN (ANALYZE, BUFFERS) trees to resolve sequential scans and non-sargable predicates.",
+      "Diagnose transaction isolation anomalies, lock contention, deadlocks, and connection exhaustion."
+    ],
+    "prerequisites": [
+      "comp-db-relational-design",
+      "comp-sql-analytical-composition",
+      "comp-linux-services-diagnostics"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master PostgreSQL Internals, Transactions & Performance chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-data-modelling-warehousing",
+    "name": "Data Modelling & Analytical Warehousing",
+    "description": "Contrast OLTP and OLAP workloads, design dimensional star/snowflake schemas, implement SCD Types 1 and 2, and build idempotent batch/incremental warehouse loads.",
+    "domain": "data-engineering",
+    "observableOutcomes": [
+      "Model fact and dimension tables at explicit business grain without fan-out traps.",
+      "Implement SCD Type 2 history tracking and idempotent watermark-based incremental loads."
+    ],
+    "prerequisites": [
+      "comp-sql-analytical-composition",
+      "comp-db-relational-design"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "project-milestone",
+        "description": "Complete dimensional mart and SCD Type 2 milestones in Relational Data Platform.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-backend-fastapi-rest",
+    "name": "HTTP, REST & FastAPI Backend Engineering",
+    "description": "Design, implement, document (OpenAPI), validate (Pydantic v2), and test (pytest + TestClient) RESTful FastAPI services backed by PostgreSQL.",
+    "domain": "backend-engineering",
+    "observableOutcomes": [
+      "Build paginated, filterable FastAPI endpoints with accurate HTTP status codes and Pydantic v2 DTOs.",
+      "Write automated unit and PostgreSQL-backed integration tests using pytest and TestClient."
+    ],
+    "prerequisites": [
+      "comp-py-http-cli-engineering",
+      "comp-py-data-io-testing",
+      "comp-db-relational-design"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master HTTP, REST & FastAPI Backend Engineering chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-api-auth-reliability",
+    "name": "Reliable & Secure API Engineering",
+    "description": "Implement and consume authenticated (API keys, bearer/JWT, OAuth 2.0 concepts), rate-limited, retry-safe (exponential backoff + jitter), and idempotent HTTP APIs.",
+    "domain": "backend-engineering",
+    "observableOutcomes": [
+      "Classify transient vs permanent HTTP failures and implement bounded exponential backoff with jitter.",
+      "Implement and verify Idempotency-Key write safety under simulated 429/503 and timeout faults."
+    ],
+    "prerequisites": [
+      "comp-backend-fastapi-rest",
+      "comp-py-http-cli-engineering"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master Reliable & Secure API Engineering chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-data-ingestion-pipelines",
+    "name": "Multi-Source Data Ingestion Engineering",
+    "description": "Design and implement incremental, checkpointed data extraction pipelines across REST APIs, CSV/JSON files, relational databases, cloud object storage, and introductory event streams.",
+    "domain": "data-engineering",
+    "observableOutcomes": [
+      "Compare ETL vs ELT boundaries and preserve raw immutable payloads before transformation.",
+      "Build crash-recoverable incremental extractors using composite watermarks and checkpoints."
+    ],
+    "prerequisites": [
+      "comp-api-auth-reliability",
+      "comp-db-relational-design",
+      "comp-data-modelling-warehousing"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master Multi-Source Data Ingestion Engineering chapters.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
+  },
+  {
+    "id": "comp-data-quality-formats",
+    "name": "Data Quality, Schema Contracts & Storage Formats",
+    "description": "Enforce strict schema contracts, quarantine malformed records, deduplicate datasets deterministically, engineer Apache Parquet columnar storage, and implement automated quality gates and lineage.",
+    "domain": "data-engineering",
+    "observableOutcomes": [
+      "Route malformed records to dead-letter quarantine with diagnostics and archive clean batches in Apache Parquet.",
+      "Implement deterministic deduplication, pre/post-load data quality assertions, and run-level lineage."
+    ],
+    "prerequisites": [
+      "comp-py-data-io-testing",
+      "comp-db-relational-design",
+      "comp-data-ingestion-pipelines"
+    ],
+    "evidenceExpectations": [
+      {
+        "kind": "project-submission",
+        "description": "Deliver verified API-to-Warehouse Pipeline with quality gates and lineage.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "proposed"
   }
 ];

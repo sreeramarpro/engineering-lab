@@ -46,10 +46,35 @@ interface ProposedBookStub {
   title: string;
   shortTitle: string;
   shortDescription: string;
+  detailedDescription?: string;
+  purpose?: string;
+  intendedAudience?: string;
   subjectId: string;
   subjectTitle: string;
   difficulty: 'foundational' | 'intermediate' | 'advanced';
+  estimatedHours?: number;
   prerequisites: string[];
+  learningOutcomes?: {
+    id: string;
+    statement: string;
+    bloomLevel: 'remember' | 'understand' | 'apply' | 'analyze' | 'evaluate' | 'create';
+    assessedBy?: string[];
+  }[];
+  topicCoverage?: string[];
+  proposedChapters?: {
+    id: string;
+    title: string;
+    description: string;
+    estimatedHours: number;
+  }[];
+  practicalLearningApproach?: string[];
+  assessmentApproach?: string[];
+  supportedCompetencies?: {
+    id: string;
+    description: string;
+  }[];
+  projectRelationship?: string;
+  difficultyProgression?: string;
   keywords: string[];
   includedInPackIds?: string[];
 }
@@ -114,6 +139,22 @@ function main() {
       loadedPacks.push(loaded.bundle);
     }
   }
+
+  // Order packs by pathway sequence (prerequisite depth, then canonical pack order)
+  const PACK_SEQUENCE_PRIORITY: Record<string, number> = {
+    'programming-foundations': 1,
+    'sql-database-engineering': 2,
+    'backend-data-ingestion': 3,
+  };
+  loadedPacks.sort((a, b) => {
+    const depthA = a.pack.prerequisites?.packIds?.length ?? 0;
+    const depthB = b.pack.prerequisites?.packIds?.length ?? 0;
+    if (depthA !== depthB) return depthA - depthB;
+    const prioA = PACK_SEQUENCE_PRIORITY[a.pack.id] ?? 999;
+    const prioB = PACK_SEQUENCE_PRIORITY[b.pack.id] ?? 999;
+    if (prioA !== prioB) return prioA - prioB;
+    return a.pack.title.localeCompare(b.pack.title);
+  });
 
   // 3. Load all canonical materialized books from content/books/
   const books: LoadedBookPackage[] = [];
@@ -309,49 +350,78 @@ function main() {
   const materializedBookIds = new Set(bookEntries.map((b) => b.id));
   const upcomingBookEntries: CatalogBookEntry[] = proposedStubs
     .filter((u) => !materializedBookIds.has(u.id))
-    .map((u) => ({
-      schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
-      id: u.id,
-      slug: u.slug,
-      title: u.title,
-      shortTitle: u.shortTitle,
-      shortDescription: u.shortDescription,
-      detailedDescription: `${u.shortDescription} Planned for future release; curriculum structure and chapters are not yet finalized.`,
-      subjectId: u.subjectId,
-      subjectTitle: u.subjectTitle,
-      difficulty: u.difficulty,
-      estimatedHours: 0,
-      intendedAudience: 'Engineering learners preparing for technical independence.',
-      prerequisites: u.prerequisites,
-      learningOutcomes: [],
-      chapterCount: 0,
-      chapters: [],
-      practicalExercisesCount: 0,
-      interactiveExperimentsCount: 0,
-      assessmentQuestionsCount: 0,
-      glossaryTermsCount: 0,
-      projects: [],
-      keywords: u.keywords,
-      version: '0.1.0-roadmap',
-      compatibility: {
-        minAppVersion: '1.0.0',
-        packageSchemaVersion: '1.0.0',
-        offlineSupported: false,
-      },
-      publicationStatus: 'proposed',
-      curriculumLifecycleStatus: 'proposed',
-      technicalVerification: 'passed',
-      pedagogicalVerification: 'pending_human_review',
-      includedInPackIds: packIdsByBookId.get(u.id) ?? u.includedInPackIds ?? [],
-      packageArtifact: {
-        fileName: `${u.slug}-upcoming.zip`,
-        downloadPath: `/downloads/${u.slug}-upcoming.zip`,
-        sizeBytes: 0,
-        sha256: '0'.repeat(64),
-        downloadAvailable: false,
-      },
-      lastUpdated,
-    }));
+    .map((u) => {
+      const packIds = packIdsByBookId.get(u.id) ?? u.includedInPackIds ?? [];
+      const linkedProjects: CatalogProjectSummary[] = canonicalProjects
+        .filter((p) => p.referencedByBooks?.includes(u.id))
+        .map((p) => ({
+          id: p.id,
+          title: p.title,
+          summary: p.description,
+          milestoneCount: p.milestones.length,
+        }));
+      return {
+        schemaVersion: CURRENT_CATALOG_SCHEMA_VERSION,
+        id: u.id,
+        slug: u.slug,
+        title: u.title,
+        shortTitle: u.shortTitle,
+        shortDescription: u.shortDescription,
+        detailedDescription:
+          u.detailedDescription ??
+          `${u.shortDescription} Planned for future release; curriculum structure and chapters are not yet finalized.`,
+        subjectId: u.subjectId,
+        subjectTitle: u.subjectTitle,
+        difficulty: u.difficulty,
+        estimatedHours: u.estimatedHours ?? 0,
+        intendedAudience:
+          u.intendedAudience ?? 'Engineering learners preparing for technical independence.',
+        prerequisites: u.prerequisites,
+        learningOutcomes: (u.learningOutcomes ?? []).map((o) => ({
+          id: o.id,
+          statement: o.statement,
+          bloomLevel: o.bloomLevel,
+          assessedBy: o.assessedBy ?? [],
+        })),
+        chapterCount: u.proposedChapters?.length ?? 0,
+        chapters: [],
+        practicalExercisesCount: 0,
+        interactiveExperimentsCount: 0,
+        assessmentQuestionsCount: 0,
+        glossaryTermsCount: 0,
+        projects: linkedProjects,
+        keywords: u.keywords,
+        version: '0.1.0-roadmap',
+        compatibility: {
+          minAppVersion: '1.0.0',
+          packageSchemaVersion: '1.0.0',
+          offlineSupported: false,
+        },
+        publicationStatus: 'proposed',
+        curriculumLifecycleStatus: 'proposed',
+        technicalVerification: 'passed',
+        pedagogicalVerification: 'pending_human_review',
+        includedInPackIds: packIds,
+        packageArtifact: {
+          fileName: `${u.slug}-upcoming.zip`,
+          downloadPath: `/downloads/${u.slug}-upcoming.zip`,
+          sizeBytes: 0,
+          sha256: '0'.repeat(64),
+          downloadAvailable: false,
+        },
+        lastUpdated,
+        ...(u.purpose ? { purpose: u.purpose } : {}),
+        ...(u.topicCoverage ? { topicCoverage: u.topicCoverage } : {}),
+        ...(u.proposedChapters ? { proposedChapters: u.proposedChapters } : {}),
+        ...(u.practicalLearningApproach
+          ? { practicalLearningApproach: u.practicalLearningApproach }
+          : {}),
+        ...(u.assessmentApproach ? { assessmentApproach: u.assessmentApproach } : {}),
+        ...(u.supportedCompetencies ? { supportedCompetencies: u.supportedCompetencies } : {}),
+        ...(u.projectRelationship ? { projectRelationship: u.projectRelationship } : {}),
+        ...(u.difficultyProgression ? { difficultyProgression: u.difficultyProgression } : {}),
+      };
+    });
 
   const allCatalogBooks = [...bookEntries, ...upcomingBookEntries];
   const catalogBookById = new Map(allCatalogBooks.map((b) => [b.id, b]));
@@ -418,12 +488,23 @@ function main() {
       intendedAudience: pack.metadata.targetAudience,
       subjectIds: packSubjectIds,
       subjectTitles: packSubjectTitles,
-      difficulty: 'foundational',
+      difficulty:
+        pack.id === 'programming-foundations' ? 'foundational' : 'intermediate',
       bookIds: packBookEntries.map((b) => b.id),
       totalBooks: packBookEntries.length,
-      totalChapters: packBookEntries.reduce((s, b) => s + b.chapterCount, 0),
+      totalChapters: packBookEntries.reduce(
+        (s, b) => s + (b.chapterCount > 0 ? b.chapterCount : (b.proposedChapters?.length ?? 0)),
+        0
+      ),
       estimatedTotalHours:
-        Math.round(packBookEntries.reduce((s, b) => s + b.estimatedHours, 0) * 10) / 10,
+        Math.round(
+          (packBookEntries.reduce((s, b) => s + b.estimatedHours, 0) +
+            packProjects.reduce((s, p) => {
+              const proj = projectsById.get(p.id);
+              return s + (pack.id === 'programming-foundations' ? 0 : (proj?.estimatedHours ?? 0));
+            }, 0)) *
+            10
+        ) / 10,
       estimatedWeeks: pack.metadata.estimatedWeeks,
       prerequisites: pack.prerequisites?.summary ?? [],
       learningOutcomes: packBookEntries.flatMap((b) =>
@@ -451,6 +532,17 @@ function main() {
         : 'pending_human_review',
       packageArtifact: gatedPackArtifact,
       lastUpdated: pack.metadata.updatedAt || lastUpdated,
+      ...(pack.id === 'sql-database-engineering'
+        ? {
+            extendedPacingNote:
+              '86h of Books + 20h Relational Data Platform project = 106h (~12-13 hrs/week over 8.5-9 weeks). Extended 10-11 week pacing track recommended at 8-10 hrs/week.',
+          }
+        : pack.id === 'backend-data-ingestion'
+          ? {
+              extendedPacingNote:
+                '78h of Books + 22h API-to-Warehouse Pipeline project = 100h (~11.5-12.5 hrs/week over 8.5-9 weeks). Extended 10-week pacing track recommended at ~10 hrs/week.',
+            }
+          : {}),
     };
   });
 

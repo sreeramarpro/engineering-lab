@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "api-to-warehouse-pipeline",
+  "slug": "api-to-warehouse-pipeline",
+  "title": "API-to-Warehouse Pipeline",
+  "version": "1.0.0",
+  "description": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+  "scope": "pack",
+  "executionMode": "local-ide-zip",
+  "lifecycleStatus": "draft",
+  "estimatedHours": 22,
+  "learningObjectives": [
+    "Build and test a paginated, filterable FastAPI service with Pydantic v2 and OpenAPI documentation.",
+    "Implement authenticated, rate-limit-aware, retry-safe, and idempotent API clients and endpoints.",
+    "Engineer multi-source incremental extractors with composite watermarks and crash-safe checkpoints.",
+    "Enforce schema contracts, quarantine malformed rows, archive Apache Parquet batches, and run data quality gates with lineage."
+  ],
+  "competencyIds": [
+    "comp-backend-fastapi-rest",
+    "comp-api-auth-reliability",
+    "comp-data-ingestion-pipelines",
+    "comp-data-quality-formats"
+  ],
+  "prerequisites": {
+    "competencyIds": [
+      "comp-py-http-cli-engineering",
+      "comp-py-data-io-testing",
+      "comp-db-relational-design",
+      "comp-data-modelling-warehousing"
+    ],
+    "recommendedOrderNote": "Progressive milestones M1-M6 align with Pack 03 Books 3.1 through 3.4."
+  },
+  "referencedByBooks": [
+    "fastapi-backend-engineering",
+    "reliable-api-engineering",
+    "data-ingestion-engineering",
+    "data-pipeline-quality-formats"
+  ],
+  "referencedByPacks": [
+    "backend-data-ingestion"
+  ],
+  "requiredTools": [
+    "Python 3.12+",
+    "FastAPI & Pydantic v2",
+    "httpx & pytest",
+    "PostgreSQL (psycopg v3)",
+    "Apache Parquet (pyarrow / duckdb)",
+    "MinIO or local S3-compatible object storage"
+  ],
+  "starterFiles": [
+    {
+      "path": "README.md",
+      "description": "Pack 03 capstone project brief (in development)",
+      "content": "# API-to-Warehouse Pipeline\n\nPlanned Pack 03 Capstone Project (in development).\n"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "M1: Source & Status FastAPI Service",
+      "summary": "Build a local FastAPI service simulating a paginated, filterable partner API and exposing pipeline run-status /runs endpoints with Pydantic v2, OpenAPI docs, and pytest TestClient tests.",
+      "instructions": [
+        "Implement paginated, filterable partner API routes and /runs status endpoints in FastAPI.",
+        "Validate payloads with Pydantic v2 and verify behavior using pytest TestClient."
+      ],
+      "acceptanceCriteria": [
+        "OpenAPI schema generates cleanly and TestClient integration tests pass."
+      ],
+      "practicalTask": {
+        "prompt": "Create FastAPI endpoints with Pydantic v2 and TestClient tests.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "M2: Auth, Rate-Limit & Retry Client",
+      "summary": "Add API-key/token auth, 429 Retry-After throttling, and Idempotency-Key support; implement a resilient httpx client with bounded exponential backoff + jitter and fault-injection tests.",
+      "instructions": [
+        "Add API-key/bearer-token auth, 429 rate limiting, and Idempotency-Key handling.",
+        "Build a resilient httpx client with bounded exponential backoff + jitter and fault-injection tests."
+      ],
+      "acceptanceCriteria": [
+        "Client recovers cleanly from injected 429/503 responses without duplicating writes."
+      ],
+      "practicalTask": {
+        "prompt": "Implement auth, rate limits, idempotency, and resilient httpx retries.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "M3: Multi-Source Incremental Extractors",
+      "summary": "Implement extractors for the paginated REST API, CSV/NDJSON files or local S3/MinIO object storage, and a source PostgreSQL table using composite (updated_at, id) watermarks and crash-safe checkpoints.",
+      "instructions": [
+        "Build incremental extractors for REST API, CSV/NDJSON/object storage, and PostgreSQL.",
+        "Persist composite (updated_at, id) watermarks and crash-safe checkpoints."
+      ],
+      "acceptanceCriteria": [
+        "Interrupted runs resume cleanly from checkpoints without missing same-timestamp rows."
+      ],
+      "practicalTask": {
+        "prompt": "Implement incremental REST, file/object-store, and RDBMS extractors.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "M4: Validation, Quarantine & Parquet Raw/Staged Layer",
+      "summary": "Enforce strict Pydantic/PyArrow schema contracts, route malformed records to dead-letter quarantine with error reasons, and archive validated batches to partitioned Apache Parquet files.",
+      "instructions": [
+        "Validate extracted records against Pydantic/PyArrow schema contracts.",
+        "Quarantine malformed records with diagnostic reasons and archive valid batches to partitioned Parquet."
+      ],
+      "acceptanceCriteria": [
+        "Corrupt rows are isolated in quarantine while valid batches write cleanly to Parquet."
+      ],
+      "practicalTask": {
+        "prompt": "Add schema contracts, dead-letter quarantine, and Parquet archival.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "M5: Idempotent Warehouse Load, Quality Gates & Lineage",
+      "summary": "Deduplicate records deterministically, load into PostgreSQL tables with ingestion_run_id lineage, and execute post-load data quality assertions.",
+      "instructions": [
+        "Deduplicate records deterministically and load into PostgreSQL with ingestion_run_id lineage.",
+        "Execute automated completeness, uniqueness, and freshness quality assertions."
+      ],
+      "acceptanceCriteria": [
+        "Loaded records trace to ingestion_run_id and quality gates fail closed on violations."
+      ],
+      "practicalTask": {
+        "prompt": "Implement deterministic deduplication, lineage, and DQ assertions.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "title": "M6: End-to-End Automated Test Suite & Failure Drill",
+      "summary": "Run automated pytest integration tests covering simulated 429/503 outages, malformed rows, mid-run crash recovery, and re-run idempotency with zero duplicate warehouse rows.",
+      "instructions": [
+        "Run end-to-end pytest integration tests covering 429/503 outages, malformed rows, crash recovery, and re-run idempotency."
+      ],
+      "acceptanceCriteria": [
+        "Re-running the pipeline after simulated failures produces zero duplicate warehouse rows."
+      ],
+      "practicalTask": {
+        "prompt": "Execute full pytest failure-drill and idempotency suite.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    }
+  ],
+  "deliverables": [
+    "Paginated, filterable FastAPI partner & run-status service with Pydantic v2 and OpenAPI",
+    "Resilient httpx client with auth, 429 Retry-After pacing, exponential backoff + jitter, and Idempotency-Key",
+    "Multi-source incremental extractors, quarantine layer, partitioned Apache Parquet archive, and PostgreSQL load with DQ gates & lineage"
+  ],
+  "acceptanceCriteria": [
+    "Simulated 429/503 outages and mid-run crashes recover cleanly without duplicate warehouse rows.",
+    "Malformed records route to quarantine with diagnostic context while valid batches archive to Parquet.",
+    "Automated pytest suite and post-load data quality assertions pass."
+  ],
+  "rubric": [
+    {
+      "id": "rubric-api-reliability",
+      "title": "FastAPI Contracts & Resilient API Client",
+      "description": "Implements Pydantic validation, auth, rate-limit handling, retries, and idempotency.",
+      "required": true,
+      "competencyIds": ["comp-backend-fastapi-rest", "comp-api-auth-reliability"]
+    },
+    {
+      "id": "rubric-ingestion-quality",
+      "title": "Multi-Source Ingestion, Parquet & Quality Gates",
+      "description": "Implements incremental watermarks, quarantine, Parquet archival, deduplication, and lineage.",
+      "required": true,
+      "competencyIds": ["comp-data-ingestion-pipelines", "comp-data-quality-formats"]
+    }
+  ],
+  "submissionRequirements": {
+    "allowedExtensions": [".py", ".sql", ".md", ".txt", ".yml", ".yaml", ".json", ".toml"],
+    "requiredFiles": ["README.md"],
+    "forbiddenGlobs": [".git/**", "__pycache__/**", ".venv/**"],
+    "maxArchiveBytes": 10485760,
+    "maxFileCount": 200
+  }
+}

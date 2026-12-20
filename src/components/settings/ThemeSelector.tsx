@@ -131,6 +131,7 @@ export function ThemeSelector() {
   const appearance: ThemePreference = hydrated ? state.preferences.theme : 'dark';
 
   const [systemPrefersLight, setSystemPrefersLight] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -142,14 +143,17 @@ export function ThemeSelector() {
   }, []);
 
   const previewMode = resolvePreviewMode(appearance, systemPrefersLight);
+  const hiddenCount = Math.max(0, THEME_LIST.length - 6);
 
   return (
-    <div
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-      role="radiogroup"
-      aria-label="Color palette themes"
-    >
-      {THEME_LIST.map((theme) => {
+    <div className="space-y-3">
+      <div
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        role="radiogroup"
+        aria-label="Color palette themes"
+      >
+        {THEME_LIST.map((theme, idx) => {
+        if (!showAll && idx >= 6) return null;
         const selected = activeThemeId === theme.id;
         return (
           <button
@@ -169,9 +173,6 @@ export function ThemeSelector() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-sm font-semibold">
                   <span className="truncate">{theme.name}</span>
-                </div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {theme.personality}
                 </div>
               </div>
               <span
@@ -206,6 +207,24 @@ export function ThemeSelector() {
           </button>
         );
       })}
+      </div>
+
+      {hiddenCount > 0 && (
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="rounded-md border px-3 py-1.5 font-mono text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            {showAll ? 'Show fewer themes' : `Show more (${hiddenCount} more)`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

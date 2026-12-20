@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sql-database-engineering",
+  "slug": "sql-database-engineering",
+  "title": "SQL & Database Engineering",
+  "subtitle": "Pack 02 · Data Engineer Pathway (Months 3-4)",
+  "shortDescription": "Transforms learners with Python, Linux, and CLI foundations into engineers capable of designing normalized PostgreSQL schemas, writing complex analytical SQL, diagnosing query plans and MVCC concurrency, and modelling dimensional analytical warehouses.",
+  "detailedDescription": "Transforms learners with Python, Linux, and CLI foundations into engineers capable of designing normalized PostgreSQL schemas, writing complex analytical SQL, diagnosing query plans and MVCC concurrency, and modelling dimensional analytical warehouses.",
+  "educationalPurpose": "Prepare learners for the SQL & Database Engineer role by building, debugging, and shipping software independently.",
+  "intendedAudience": "Learners who have completed Pack 01 (Python, Linux CLI, Git, Networking, CS fundamentals) and are advancing into Months 3-4 of the Data Engineer pathway.",
+  "subjectIds": [
+    "sql-and-databases",
+    "data-warehousing"
+  ],
+  "subjectTitles": [
+    "SQL & Relational Database Engineering",
+    "Data Modelling & Analytical Warehousing"
+  ],
+  "difficulty": "intermediate",
+  "bookIds": [
+    "sql-foundations",
+    "analytical-sql",
+    "relational-database-design",
+    "postgresql-internals-performance",
+    "data-modelling-warehousing"
+  ],
+  "totalBooks": 5,
+  "totalChapters": 37,
+  "estimatedTotalHours": 106,
+  "estimatedWeeks": 9,
+  "prerequisites": [
+    "Pack 01 competencies: Python execution, file I/O, pytest, HTTP/CLI basics, and WSL2/Ubuntu Linux userspace and service diagnostics.",
+    "Primary stack: PostgreSQL 16+, Python 3.12+ (psycopg v3), SQL, and Alembic/SQL migrations."
+  ],
+  "learningOutcomes": [
+    "SQL Foundations: Understand SQL's logical query execution order (FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and three-valued logic (TRUE, FALSE, UNKNOWN).",
+    "SQL Foundations: Apply SELECT, WHERE, ORDER BY, LIMIT, and DML (INSERT, UPDATE, DELETE) safely with explicit predicates and transaction awareness.",
+    "Analytical SQL: Analyze when to use scalar, IN/EXISTS, and correlated subqueries versus joins, including NULL and performance implications.",
+    "Analytical SQL: Create modular, maintainable multi-step queries using Common Table Expressions (CTEs) and recursive CTEs for hierarchical/series data.",
+    "DB Design & PG: Understand relational database concepts (relations, tuples, attributes, schemas, catalogs) and PostgreSQL cluster/database/schema hierarchy.",
+    "DB Design & PG: Create normalized (1NF, 2NF, 3NF) table designs with primary keys, surrogate vs. natural keys, foreign keys, ON DELETE/ON UPDATE actions, UNIQUE, CHECK, and NOT NULL constraints.",
+    "PG Internals & Perf: Understand PostgreSQL heap pages, tuple visibility (MVCC), VACUUM / dead tuples, and buffer cache concepts.",
+    "PG Internals & Perf: Analyze query execution plans using EXPLAIN (ANALYZE, BUFFERS) to distinguish sequential scans, index scans, index-only scans, and join strategies (Nested Loop, Hash Join, Merge Join).",
+    "Data Modelling: Analyze architectural differences between OLTP and OLAP workloads (row vs. columnar orientation, query patterns, normalization vs. dimensional modeling).",
+    "Data Modelling: Create star and snowflake schemas by identifying business process grain, fact tables (transactional, periodic snapshot, accumulating), and conformed dimension tables."
+  ],
+  "learningSequence": [
+    {
+      "week": 1,
+      "title": "SQL Querying & Relational Foundations (Part 1)",
+      "focus": "Relational model, SELECT/WHERE, safe DML, three-valued NULL logic, and GROUP BY/HAVING.",
+      "chapterCount": 0
+    },
+    {
+      "week": 2,
+      "title": "SQL Querying & Schema Foundations",
+      "focus": "Multi-table joins, duplicate detection, TIMESTAMPTZ, and PostgreSQL cluster/schema setup.",
+      "chapterCount": 0
+    },
+    {
+      "week": 3,
+      "title": "Relational Database Design & Constraints",
+      "focus": "Keys, referential integrity, domain invariants, and 1NF-3NF normalization.",
+      "chapterCount": 0
+    },
+    {
+      "week": 4,
+      "title": "PostgreSQL Types, Migrations & Analytical Subqueries",
+      "focus": "NUMERIC/JSONB, Alembic migrations, pg_dump/pg_restore, and subqueries/CTEs.",
+      "chapterCount": 0
+    },
+    {
+      "week": 5,
+      "title": "Analytical SQL & Window Functions",
+      "focus": "ROW_NUMBER/RANK deduplication, LAG/LEAD deltas, and ROWS vs RANGE rolling frames.",
+      "chapterCount": 0
+    },
+    {
+      "week": 6,
+      "title": "Complex Analytics & MVCC Storage Internals",
+      "focus": "Cohort/funnel SQL synthesis, heap pages, MVCC tuple visibility, VACUUM, and B-tree/GIN indexes.",
+      "chapterCount": 0
+    },
+    {
+      "week": 7,
+      "title": "EXPLAIN ANALYZE, Concurrency & Pooling",
+      "focus": "Query-plan optimization, ACID isolation levels, deadlocks, psycopg_pool, and OLTP vs OLAP.",
+      "chapterCount": 0
+    },
+    {
+      "week": 8,
+      "title": "Dimensional Modelling & SCD Type 2",
+      "focus": "Fact/dimension grain, star/snowflake schemas, SCD Type 1/2, data lakes vs warehouses, and incremental loads.",
+      "chapterCount": 0
+    },
+    {
+      "week": 9,
+      "title": "Relational Data Platform Integration",
+      "focus": "End-to-end backup verification, pytest analytical/SCD suite, and architecture runbook (10-11 weeks recommended at 8-10 hrs/week).",
+      "chapterCount": 0
+    }
+  ],
+  "practicalProjects": [
+    {
+      "id": "relational-data-platform",
+      "title": "Relational Data Platform",
+      "summary": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "pack-02",
+    "sql",
+    "postgresql",
+    "database-design",
+    "query-optimization",
+    "data-modelling",
+    "warehousing",
+    "joins",
+    "null-logic",
+    "aggregation",
+    "group-by",
+    "datetime",
+    "analytical-sql",
+    "cte",
+    "window-functions",
+    "row-number",
+    "lag-lead",
+    "rolling-frames",
+    "normalization",
+    "3nf",
+    "jsonb",
+    "alembic",
+    "migrations",
+    "pg-dump",
+    "psycopg",
+    "mvcc",
+    "explain-analyze",
+    "btree",
+    "gin",
+    "acid"
+  ],
+  "version": "1.0.0",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": true
+  },
+  "publicationStatus": "draft",
+  "curriculumLifecycleStatus": "draft",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "packageArtifact": {
+    "fileName": "sql-database-engineering-1.0.0.zip",
+    "downloadPath": "/downloads/sql-database-engineering-1.0.0.zip",
+    "sizeBytes": 2433,
+    "sha256": "837546f61654093929d54d14b2c4dfa59d9914593af577baa0c5691535f66165",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-19T00:00:00.000Z",
+  "extendedPacingNote": "86h of Books + 20h Relational Data Platform project = 106h (~12-13 hrs/week over 8.5-9 weeks). Extended 10-11 week pacing track recommended at 8-10 hrs/week."
+}

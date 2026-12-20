@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Clock, Download, Layers, Package, Search } from 'lucide-react';
+import { DirectInstallButton } from '@/components/catalog/DirectInstallButton';
 import { defaultPublicCatalog, formatBytes } from '@/lib/catalog';
 import type { CatalogSortOption, DurationBucket } from '@/lib/catalog/catalogService';
 
@@ -227,7 +228,15 @@ export function BookCatalogBrowser() {
                 </div>
               </div>
 
-              <div className="shrink-0">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {book.packageArtifact.downloadAvailable && (
+                  <DirectInstallButton
+                    kind="book"
+                    itemId={book.id}
+                    firstChapterId={book.chapters[0]?.id}
+                    variant="compact"
+                  />
+                )}
                 <Link
                   href={`/catalog/books/${book.id}`}
                   className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)]"

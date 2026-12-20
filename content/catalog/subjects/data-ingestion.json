@@ -1,0 +1,15 @@
+{
+  "id": "data-ingestion",
+  "slug": "data-ingestion",
+  "title": "Data Ingestion, Contracts & Storage Formats",
+  "description": "Multi-source ETL/ELT extraction, incremental watermarks and checkpoints, schema contracts, dead-letter quarantine, Apache Parquet, and data lineage.",
+  "order": 9,
+  "bookIds": [
+    "data-ingestion-engineering",
+    "data-pipeline-quality-formats"
+  ],
+  "packIds": [
+    "backend-data-ingestion"
+  ],
+  "estimatedHours": 40
+}

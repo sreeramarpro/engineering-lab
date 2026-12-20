@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "relational-data-platform",
+  "slug": "relational-data-platform",
+  "title": "Relational Data Platform",
+  "version": "1.0.0",
+  "description": "Build a complete Python + PostgreSQL data application that ingests external open dataset/API records, stores raw JSONB payloads, transforms data into normalized 3NF and dimensional SCD Type 2 schemas, exposes verified analytical queries, and proves query-plan optimization.",
+  "scope": "pack",
+  "executionMode": "local-ide-zip",
+  "lifecycleStatus": "draft",
+  "estimatedHours": 20,
+  "learningObjectives": [
+    "Initialize a versioned PostgreSQL schema with raw JSONB landing and normalized 3NF core tables.",
+    "Implement verified analytical SQL reports using CTEs, window functions, and date spines.",
+    "Diagnose and optimize query plans with EXPLAIN (ANALYZE, BUFFERS), targeted indexes, and connection pooling.",
+    "Model an analytical star-schema mart with SCD Type 2 history and verified pg_dump/pg_restore backups."
+  ],
+  "competencyIds": [
+    "comp-sql-core-querying",
+    "comp-sql-analytical-composition",
+    "comp-db-relational-design",
+    "comp-pg-performance-concurrency",
+    "comp-data-modelling-warehousing"
+  ],
+  "prerequisites": {
+    "competencyIds": [
+      "comp-py-data-io-testing",
+      "comp-linux-userspace-fs"
+    ],
+    "recommendedOrderNote": "Progressive milestones M1-M6 align with Pack 02 Books 2.1 through 2.5."
+  },
+  "referencedByBooks": [
+    "sql-foundations",
+    "analytical-sql",
+    "relational-database-design",
+    "postgresql-internals-performance",
+    "data-modelling-warehousing"
+  ],
+  "referencedByPacks": [
+    "sql-database-engineering"
+  ],
+  "requiredTools": [
+    "PostgreSQL 16+",
+    "Python 3.12+ (psycopg v3)",
+    "Alembic or SQL migrations",
+    "pytest"
+  ],
+  "starterFiles": [
+    {
+      "path": "README.md",
+      "description": "Pack 02 capstone project brief (in development)",
+      "content": "# Relational Data Platform\n\nPlanned Pack 02 Capstone Project (in development).\n"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "M1: Database Bootstrap & Raw Landing",
+      "summary": "Initialize PostgreSQL schema with versioned Alembic/SQL migrations, raw_events JSONB landing table, and Python psycopg loader.",
+      "instructions": [
+        "Initialize PostgreSQL schema with versioned Alembic/SQL migrations.",
+        "Create raw_events (JSONB + ingestion timestamp) and a Python psycopg loader for an open dataset/API."
+      ],
+      "acceptanceCriteria": [
+        "Migrations apply cleanly on a fresh PostgreSQL database.",
+        "Raw JSONB payloads and ingestion timestamps persist reliably."
+      ],
+      "practicalTask": {
+        "prompt": "Initialize migrations and raw_events JSONB ingestion.",
+        "starterCode": "",
+        "localCommands": ["alembic upgrade head"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "M2: Normalized 3NF Core Schema & Cleaning",
+      "summary": "Transform raw JSONB payloads into normalized 3NF tables with PK/FK/CHECK/UNIQUE constraints, TIMESTAMPTZ, NUMERIC, and duplicate-detection checks.",
+      "instructions": [
+        "Transform raw JSONB payloads into normalized 3NF tables with explicit PK, FK, CHECK, and UNIQUE constraints.",
+        "Use TIMESTAMPTZ and NUMERIC types and implement duplicate-detection checks."
+      ],
+      "acceptanceCriteria": [
+        "Core schema satisfies 3NF with enforced referential integrity.",
+        "Duplicate records are detected without corrupting normalized tables."
+      ],
+      "practicalTask": {
+        "prompt": "Normalize raw JSONB records into constrained 3NF tables.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "M3: Analytical Query Suite",
+      "summary": "Implement 6-8 verified SQL analytical reports using CTEs, ROW_NUMBER/RANK, LAG/LEAD period deltas, and rolling 7-day/30-day metrics with date spines.",
+      "instructions": [
+        "Write 6-8 analytical SQL reports using CTEs, window rankings, LAG/LEAD deltas, and date-spine rolling averages."
+      ],
+      "acceptanceCriteria": [
+        "All analytical reports produce deterministic results on sparse and tied datasets."
+      ],
+      "practicalTask": {
+        "prompt": "Write CTE and window-function analytical SQL reports.",
+        "starterCode": "",
+        "localCommands": ["psql -f sql/reports.sql"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "M4: Performance Tuning & Concurrency Hardening",
+      "summary": "Capture before/after EXPLAIN (ANALYZE, BUFFERS) plans on >=250k seeded rows, add targeted indexes, and configure psycopg_pool and transactional isolation.",
+      "instructions": [
+        "Seed >=250k rows and capture before/after EXPLAIN (ANALYZE, BUFFERS) plans.",
+        "Add targeted composite/partial/GIN indexes and configure psycopg_pool with appropriate isolation."
+      ],
+      "acceptanceCriteria": [
+        "Documented query-plan improvement with reduced buffer reads and execution time.",
+        "Pooled concurrent writes complete without connection exhaustion."
+      ],
+      "practicalTask": {
+        "prompt": "Optimize slow queries and harden concurrency with psycopg_pool.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "M5: Dimensional Mart & SCD Type 2",
+      "summary": "Build a star-schema analytical layer (fact_*, dim_* with at least one SCD Type 2 dimension) populated via an idempotent incremental watermark loader.",
+      "instructions": [
+        "Design fact_* and dim_* star-schema tables including at least one SCD Type 2 dimension.",
+        "Populate the mart via an idempotent incremental watermark loader."
+      ],
+      "acceptanceCriteria": [
+        "Re-running the incremental loader produces identical mart rows.",
+        "Historical point-in-time queries reflect SCD Type 2 validity ranges."
+      ],
+      "practicalTask": {
+        "prompt": "Create star-schema tables with SCD Type 2 and incremental loading.",
+        "starterCode": "",
+        "localCommands": ["pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "title": "M6: Backup Verification & Architecture Runbook",
+      "summary": "Run pg_dump + disposable pg_restore verification test, automated pytest suite over analytical/SCD outputs, and a clear data-flow explanation document.",
+      "instructions": [
+        "Run pg_dump and restore into a disposable database to verify integrity.",
+        "Execute an automated pytest suite over analytical and SCD outputs and document the architecture."
+      ],
+      "acceptanceCriteria": [
+        "Backup restores cleanly with matching row counts.",
+        "All pytest checks pass."
+      ],
+      "practicalTask": {
+        "prompt": "Validate pg_dump/pg_restore and automated pytest verification.",
+        "starterCode": "",
+        "localCommands": ["pg_dump -Fc -f backup.dump", "pytest -q"],
+        "filename": "README.md",
+        "runtime": "local-cli"
+      }
+    }
+  ],
+  "deliverables": [
+    "Versioned Alembic/SQL migration scripts and normalized 3NF PostgreSQL schema",
+    "Python psycopg ingestion loader and raw_events JSONB landing table",
+    "Verified analytical SQL query suite, EXPLAIN (ANALYZE, BUFFERS) report, and SCD Type 2 mart"
+  ],
+  "acceptanceCriteria": [
+    "All migrations apply cleanly and pg_dump/pg_restore verification succeeds.",
+    "EXPLAIN (ANALYZE, BUFFERS) demonstrates documented query-plan improvement.",
+    "Incremental SCD Type 2 loader is idempotent across re-runs."
+  ],
+  "rubric": [
+    {
+      "id": "rubric-schema-integrity",
+      "title": "Schema Integrity & Normalization",
+      "description": "Enforces 3NF structure, constraints, TIMESTAMPTZ, NUMERIC, and versioned migrations.",
+      "required": true,
+      "competencyIds": ["comp-db-relational-design"]
+    },
+    {
+      "id": "rubric-analytical-perf",
+      "title": "Analytical SQL, Performance & Dimensional Mart",
+      "description": "Delivers verified CTE/window reports, query-plan tuning, and SCD Type 2 mart.",
+      "required": true,
+      "competencyIds": ["comp-sql-analytical-composition", "comp-pg-performance-concurrency", "comp-data-modelling-warehousing"]
+    }
+  ],
+  "submissionRequirements": {
+    "allowedExtensions": [".py", ".sql", ".md", ".txt", ".yml", ".yaml", ".ini", ".toml"],
+    "requiredFiles": ["README.md"],
+    "forbiddenGlobs": [".git/**", "__pycache__/**", ".venv/**"],
+    "maxArchiveBytes": 10485760,
+    "maxFileCount": 200
+  }
+}

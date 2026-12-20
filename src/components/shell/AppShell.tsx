@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
   Bookmark,
+  BookOpen,
+  Bug,
   Compass,
   FolderKanban,
   Globe,
@@ -16,11 +18,19 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import {
+  dismissWelcomePrompt,
+  loadTutorialState,
+  startQuickTour,
+  TUTORIAL_UPDATED_EVENT,
+  TutorialProgressState,
+} from '@/lib/onboarding/tutorialStore';
 import { useLearner } from '@/context/LearnerContext';
 import { useLibrary } from '@/context/LibraryContext';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { SearchDialog } from '@/components/shell/SearchDialog';
 import { SaveStatusIndicator } from '@/components/shell/SaveStatusIndicator';
+import { FloatingSessionTimer } from '@/components/shell/FloatingSessionTimer';
 import { StartupLoadingScreen } from '@/components/ui/LoadingFeedback';
 import { deriveStartupReadiness } from '@/lib/loading/loadingState';
 import { registerEngineeringLabSW } from '@/lib/pyodide/runtimeCache';
@@ -62,10 +72,15 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   const [onboardingAck, setOnboardingAck] = useState(true);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [fiveDayReminderOpen, setFiveDayReminderOpen] = useState(false);
+  const [tutorialState, setTutorialState] = useState<TutorialProgressState | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate client-only onboarding acknowledgement flag.
     setOnboardingAck(readOnboardingAcknowledged());
+    const syncTutorial = () => setTutorialState(loadTutorialState());
+    syncTutorial();
+    window.addEventListener(TUTORIAL_UPDATED_EVENT, syncTutorial);
+    return () => window.removeEventListener(TUTORIAL_UPDATED_EVENT, syncTutorial);
   }, []);
 
   const hasStartedBook =
@@ -211,6 +226,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             active={pathname.startsWith('/dashboard')}
             icon={<LayoutDashboard className="h-4 w-4" aria-hidden="true" />}
             label="Dashboard"
+            tourId="nav-dashboard"
           />
           <SidebarLink
             href="/library"
@@ -218,18 +234,21 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             icon={<Library className="h-4 w-4" aria-hidden="true" />}
             label="Bookshelf"
             badge={libraryHydrated ? String(installedBooks.length) : undefined}
+            tourId="nav-library"
           />
           <SidebarLink
             href="/catalog"
             active={pathname.startsWith('/catalog')}
             icon={<Globe className="h-4 w-4" aria-hidden="true" />}
             label="Public catalog"
+            tourId="nav-catalog"
           />
           <SidebarLink
             href="/learning-paths"
             active={pathname.startsWith('/learning-paths')}
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}
             label="Learning paths"
+            tourId="nav-learning-paths"
           />
         </nav>
 
@@ -246,6 +265,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
               active={pathname.startsWith('/projects')}
               icon={<FolderKanban className="h-4 w-4" aria-hidden="true" />}
               label="Projects"
+              tourId="nav-projects"
             />
             <SidebarLink
               href="/notes"
@@ -258,36 +278,16 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
               active={pathname.startsWith('/settings')}
               icon={<Settings className="h-4 w-4" aria-hidden="true" />}
               label="Settings & data"
+              tourId="nav-settings"
+            />
+            <SidebarLink
+              href="/guide"
+              active={pathname.startsWith('/guide')}
+              icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
+              label="Getting started"
             />
           </nav>
         </div>
-      </div>
-
-      <div
-        className="mt-6 border-t pt-3.5 text-xs"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex items-center justify-between font-mono text-[11px]">
-          <span style={{ color: 'var(--text-secondary)' }}>Phase 1 Mastery</span>
-          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-            {masteryStats.mastered}/{masteryStats.total}
-          </span>
-        </div>
-        <div
-          className="mt-2 h-1.5 w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: 'var(--progress-track)' }}
-        >
-          <div
-            className="h-full rounded-full"
-            style={{
-              width: `${masteryStats.pct}%`,
-              backgroundColor: 'var(--progress-fill)',
-            }}
-          />
-        </div>
-        <p className="mt-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-          Earned by passing exercises &amp; mastery coding challenges.
-        </p>
       </div>
     </div>
   );
@@ -318,7 +318,7 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
         }}
       >
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:flex sm:min-h-10 sm:justify-between sm:gap-3">
-          <div className="col-start-1 row-span-2 flex min-w-0 flex-col justify-center gap-1 sm:flex-row sm:items-center sm:gap-4">
+          <div className="col-start-1 row-span-2 flex min-w-0 shrink-0 flex-col justify-center gap-1 sm:flex-row sm:items-center sm:gap-4">
             <Link href="/" className="flex shrink-0 items-center gap-2.5">
               <span
                 className="flex h-8 w-8 items-center justify-center rounded-md border font-mono text-xs font-bold"
@@ -350,55 +350,67 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             </span>
           </div>
 
-          <div className="col-start-2 row-span-2 flex flex-col items-end justify-between gap-2 sm:flex-row sm:items-center sm:justify-end">
-            <div className="flex items-center gap-1.5 sm:order-2 sm:gap-2.5">
-              <div
-                className="hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] lg:flex"
+          {/* Centered Enlarged Search Bar */}
+          <div className="col-start-2 flex items-center justify-end sm:flex-1 sm:justify-center sm:px-4">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search curriculum"
+              className="flex min-h-[34px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:min-h-[38px] sm:w-full sm:max-w-md sm:justify-between sm:gap-2 sm:px-3.5"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden truncate sm:inline">Search curriculum, lessons, commands…</span>
+              </span>
+              <kbd
+                className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
                 style={{
                   borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-elevated)',
-                }}
-              >
-                <span style={{ color: 'var(--text-secondary)' }}>Mastery</span>
-                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {masteryStats.pct}%
-                </span>
-              </div>
-              <ThemeToggle />
-            </div>
-
-            <div className="flex items-center justify-end gap-1.5 sm:order-1 sm:gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search curriculum"
-                className="flex min-h-[32px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:w-full sm:max-w-[260px] sm:shrink sm:justify-between sm:gap-2 sm:px-2.5"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--bg-elevated)',
+                  backgroundColor: 'var(--bg-surface)',
                   color: 'var(--text-secondary)',
                 }}
               >
-                <span className="flex items-center gap-2 truncate">
-                  <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden truncate sm:inline">Search…</span>
-                </span>
-                <kbd
-                  className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-surface)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  Ctrl K
-                </kbd>
-              </button>
-              <SaveStatusIndicator />
+                Ctrl K
+              </kbd>
+            </button>
+          </div>
+
+          <div className="col-start-2 flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
+            <SaveStatusIndicator />
+            <div
+              className="hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] lg:flex"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              <span style={{ color: 'var(--text-secondary)' }}>Mastery</span>
+              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {masteryStats.pct}%
+              </span>
             </div>
+            <Link
+              href="/settings#report-issue"
+              className="hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)] md:inline-flex"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Bug className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Report an Issue</span>
+            </Link>
+            <ThemeToggle />
           </div>
         </div>
       </header>
+
+      <FloatingSessionTimer />
 
       <button
         type="button"
@@ -539,6 +551,75 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
               </div>
             </section>
           )}
+          {tutorialState &&
+            learnerHydrated &&
+            libraryHydrated &&
+            !tutorialState.welcomeDismissed &&
+            !tutorialState.tourActive &&
+            !tutorialState.tourCompleted &&
+            !pathname.startsWith('/catalog') &&
+            !pathname.startsWith('/guide') && (
+              <section
+                aria-labelledby="first-run-tutorial-heading"
+                className="mx-auto mb-6 max-w-5xl rounded-lg border p-4 sm:p-5"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-2">
+                    <div
+                      className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>First-Time Getting Started Tutorial</span>
+                    </div>
+                    <h2 id="first-run-tutorial-heading" className="text-sm font-semibold">
+                      New to Engineering Lab? Take the interactive walkthrough
+                    </h2>
+                    <p
+                      className="max-w-2xl text-xs leading-relaxed"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Step into each window—Public Catalog, Bookshelf, Learning Paths, Lessons,
+                      Projects, and Settings—to see exactly what to do to get started. Click
+                      anywhere on a window to advance, or read the{' '}
+                      <Link href="/guide" className="underline" style={{ color: 'var(--text-primary)' }}>
+                        full Getting Started Guide
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTutorialState(startQuickTour())}
+                      className="inline-flex min-h-9 items-center justify-center rounded-md px-3.5 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--btn-primary-bg)',
+                        color: 'var(--btn-primary-fg)',
+                      }}
+                    >
+                      Start walkthrough
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTutorialState(dismissWelcomePrompt())}
+                      className="inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)]"
+                      style={{
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      Maybe later
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
           {fiveDayReminderOpen &&
             !showFirstRunNotice &&
             !pathname.startsWith('/catalog') && (
@@ -652,16 +733,19 @@ function SidebarLink({
   icon,
   label,
   badge,
+  tourId,
 }: {
   href: string;
   active: boolean;
   icon: React.ReactNode;
   label: string;
   badge?: string;
+  tourId?: string;
 }) {
   return (
     <Link
       href={href}
+      data-tour-id={tourId}
       aria-current={active ? 'page' : undefined}
       className="flex min-h-[34px] items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-[var(--bg-elevated)]"
       style={{

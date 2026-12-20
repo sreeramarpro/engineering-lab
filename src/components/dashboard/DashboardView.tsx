@@ -21,7 +21,22 @@ export function DashboardView() {
   const installedLessons = installedEngine.lessons;
   const learningWeeks = installedEngine.learningPathWeeks;
   const bookProblems = installedEngine.weeklyProblems;
-  const milestones = installedEngine.capstoneMilestones;
+  const milestoneEntries = useMemo(
+    () =>
+      installedEngine.books
+        .flatMap((book) =>
+          book.projects.map((m) => ({
+            bookId: book.manifest.id,
+            bookShortTitle: book.manifest.shortTitle,
+            storageKey: book.manifest.id === 'python' ? m.id : `${book.manifest.id}:${m.id}`,
+            milestone: m,
+          }))
+        )
+        .sort((a, b) => a.milestone.number - b.milestone.number),
+    [installedEngine.books]
+  );
+  const hasMultipleCapstoneBooks =
+    installedEngine.books.filter((b) => b.projects.length > 0).length > 1;
 
   const stats = useMemo(() => {
     const totalLessons = installedLessons.length;
@@ -67,8 +82,8 @@ export function DashboardView() {
       ? learningWeeks.find((w) => w.week === recommendedNext.week) ?? learningWeeks[0] ?? null
       : learningWeeks[0] ?? null;
 
-    const capstoneDone = milestones.filter(
-      (m) => state.capstoneMilestones[m.id]?.completed
+    const capstoneDone = milestoneEntries.filter(
+      (entry) => state.capstoneMilestones[entry.storageKey]?.completed
     ).length;
 
     const csSolved = bookProblems.filter((p) => state.csProblemResults[p.id]?.solved).length;
@@ -141,7 +156,7 @@ export function DashboardView() {
     installedEngine,
     installedLessons,
     learningWeeks,
-    milestones,
+    milestoneEntries,
     state.capstoneMilestones,
     state.csProblemResults,
     state.difficultTopics,
@@ -177,13 +192,15 @@ export function DashboardView() {
         <MetricCell
           label="Capstone Milestones"
           value={
-            milestones.length > 0
-              ? `${stats.capstoneDone}/${milestones.length}`
+            milestoneEntries.length > 0
+              ? `${stats.capstoneDone}/${milestoneEntries.length}`
               : 'Python book'
           }
           detail={
-            milestones.length > 0
-              ? 'Personal Data Collector'
+            milestoneEntries.length > 0
+              ? hasMultipleCapstoneBooks
+                ? 'Installed book capstones'
+                : 'Personal Data Collector'
               : 'Install Python book to unlock'
           }
         />
@@ -254,6 +271,7 @@ export function DashboardView() {
           </div>
           {stats.recommendedNext ? (
             <Link
+              data-tour-id="dashboard-primary-action"
               href={`/lessons/${stats.recommendedNext.id}`}
               className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
               style={{
@@ -266,6 +284,7 @@ export function DashboardView() {
             </Link>
           ) : (
             <Link
+              data-tour-id="dashboard-primary-action"
               href="/library"
               className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
               style={{
@@ -558,7 +577,7 @@ export function DashboardView() {
                 Workspace →
               </Link>
             </div>
-            {milestones.length === 0 ? (
+            {milestoneEntries.length === 0 ? (
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 Install the Python Programming book to view capstone milestones. Saved milestone state: {Object.values(state.capstoneMilestones).filter((m) => m.completed).length} completed.
               </p>
@@ -567,10 +586,13 @@ export function DashboardView() {
                 className="divide-y border-t border-b"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                {milestones.map((m) => {
-                  const done = Boolean(state.capstoneMilestones[m.id]?.completed);
+                {milestoneEntries.map((entry, idx) => {
+                  const done = Boolean(state.capstoneMilestones[entry.storageKey]?.completed);
                   return (
-                    <li key={m.id} className="flex items-center gap-2.5 py-2 text-xs">
+                    <li
+                      key={`${entry.bookId}:${entry.milestone.id}:${idx}`}
+                      className="flex items-center gap-2.5 py-2 text-xs"
+                    >
                       <span
                         className="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
                         style={{
@@ -585,7 +607,8 @@ export function DashboardView() {
                         className="truncate"
                         style={{ color: done ? 'var(--text-primary)' : 'var(--text-secondary)' }}
                       >
-                        {m.title}
+                        {hasMultipleCapstoneBooks ? `${entry.bookShortTitle}: ` : ''}
+                        {entry.milestone.title}
                       </span>
                     </li>
                   );

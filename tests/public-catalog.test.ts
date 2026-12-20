@@ -435,14 +435,48 @@ test('Upcoming books: proposed books appear in roadmap discovery, cannot be down
   // 1. Proposed books are visible in catalog discovery
   const upcoming = service.getUpcomingBooks();
   const upcomingIds = upcoming.map((b) => b.id).sort();
-  assert.deepEqual(upcomingIds, ['cs', 'git', 'networking']);
+  assert.deepEqual(upcomingIds, [
+    'analytical-sql',
+    'cs',
+    'data-ingestion-engineering',
+    'data-modelling-warehousing',
+    'data-pipeline-quality-formats',
+    'fastapi-backend-engineering',
+    'git',
+    'networking',
+    'postgresql-internals-performance',
+    'relational-database-design',
+    'reliable-api-engineering',
+    'sql-foundations',
+  ]);
+
+  const pack02And03Ids = new Set([
+    'sql-foundations',
+    'analytical-sql',
+    'relational-database-design',
+    'postgresql-internals-performance',
+    'data-modelling-warehousing',
+    'fastapi-backend-engineering',
+    'reliable-api-engineering',
+    'data-ingestion-engineering',
+    'data-pipeline-quality-formats',
+  ]);
 
   for (const b of upcoming) {
     assert.equal(b.publicationStatus, 'proposed');
     assert.equal(b.curriculumLifecycleStatus, 'proposed');
-    assert.equal(b.chapterCount, 0);
     assert.equal(b.chapters.length, 0);
-    assert.equal(b.estimatedHours, 0);
+    if (pack02And03Ids.has(b.id)) {
+      assert.ok(b.estimatedHours > 0, `${b.id} should expose blueprint estimatedHours`);
+      assert.ok((b.proposedChapters?.length ?? 0) >= 7, `${b.id} should expose proposedChapters`);
+      assert.equal(b.chapterCount, b.proposedChapters?.length ?? 0);
+      assert.ok(b.learningOutcomes.length >= 5, `${b.id} should expose learningOutcomes`);
+      assert.ok((b.topicCoverage?.length ?? 0) >= 6, `${b.id} should expose topicCoverage`);
+      assert.ok(b.projectRelationship, `${b.id} should expose projectRelationship`);
+    } else {
+      assert.equal(b.chapterCount, 0);
+      assert.equal(b.estimatedHours, 0);
+    }
     // 2. Proposed books cannot be downloaded or installed
     assert.equal(b.packageArtifact.downloadAvailable, false);
     assert.equal(b.packageArtifact.sizeBytes, 0);
@@ -477,15 +511,18 @@ test('Upcoming books: proposed books appear in roadmap discovery, cannot be down
   assert.equal(forgedRes.ok, false);
 });
 
-test('Public pack discovery: Programming Foundations is discoverable as expanding path with lifecycle-derived membership', () => {
+test('Public pack discovery: Programming Foundations, Pack 02, and Pack 03 are discoverable with lifecycle-derived membership', () => {
   const service = createPublicCatalogService(PUBLIC_CATALOG_RAW);
 
-  // Strict published packs remains empty while pack is draft
+  // Strict published packs remains empty while packs are draft
   assert.equal(service.getPublishedPacks().length, 0);
 
-  // Discoverable packs includes programming-foundations without enabling incomplete pack ZIP download
+  // Discoverable packs includes Pack 01, Pack 02, and Pack 03 in pathway sequence order
   const discoverable = service.getDiscoverablePacks();
-  assert.equal(discoverable.length, 1);
+  assert.deepEqual(
+    discoverable.map((p) => p.id),
+    ['programming-foundations', 'sql-database-engineering', 'backend-data-ingestion']
+  );
   const pf = service.getDiscoverablePackById('programming-foundations');
   assert.ok(pf);
   assert.equal(pf.packageArtifact.downloadAvailable, false);
@@ -502,6 +539,49 @@ test('Public pack discovery: Programming Foundations is discoverable as expandin
   assert.deepEqual(
     membership.upcoming.map((b) => b.id).sort(),
     ['cs', 'git', 'networking']
+  );
+
+  // Pack 02: SQL & Database Engineering
+  const pack02 = service.getDiscoverablePackById('sql-database-engineering');
+  assert.ok(pack02);
+  assert.equal(pack02.packageArtifact.downloadAvailable, false);
+  assert.equal(pack02.estimatedTotalHours, 106);
+  const p2Membership = service.getPackMembershipByLifecycle('sql-database-engineering');
+  assert.equal(p2Membership.available.length, 0);
+  assert.deepEqual(
+    p2Membership.upcoming.map((b) => b.id),
+    [
+      'sql-foundations',
+      'analytical-sql',
+      'relational-database-design',
+      'postgresql-internals-performance',
+      'data-modelling-warehousing',
+    ]
+  );
+  assert.deepEqual(
+    pack02.practicalProjects.map((p) => p.id),
+    ['relational-data-platform']
+  );
+
+  // Pack 03: Backend Engineering & Data Ingestion
+  const pack03 = service.getDiscoverablePackById('backend-data-ingestion');
+  assert.ok(pack03);
+  assert.equal(pack03.packageArtifact.downloadAvailable, false);
+  assert.equal(pack03.estimatedTotalHours, 100);
+  const p3Membership = service.getPackMembershipByLifecycle('backend-data-ingestion');
+  assert.equal(p3Membership.available.length, 0);
+  assert.deepEqual(
+    p3Membership.upcoming.map((b) => b.id),
+    [
+      'fastapi-backend-engineering',
+      'reliable-api-engineering',
+      'data-ingestion-engineering',
+      'data-pipeline-quality-formats',
+    ]
+  );
+  assert.deepEqual(
+    pack03.practicalProjects.map((p) => p.id),
+    ['api-to-warehouse-pipeline']
   );
   for (const up of membership.upcoming) {
     assert.equal(up.packageArtifact.downloadAvailable, false);

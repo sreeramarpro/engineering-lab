@@ -218,7 +218,7 @@ export function PackCatalogBrowser() {
                       color: 'var(--btn-primary-fg)',
                     }}
                   >
-                    {pack.packageArtifact.downloadAvailable ? 'Inspect Pack & Download' : 'Explore Learning Path'}
+                    Explore Learning Path
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>

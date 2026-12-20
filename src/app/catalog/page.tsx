@@ -1,10 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Clock, Code2, Cpu, Download, Layers, Package, Terminal } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, Code2, Cpu, Layers, Package, Terminal } from 'lucide-react';
 import { PublicCatalogShell } from '@/components/catalog/PublicCatalogShell';
 import { CatalogSearchBar } from '@/components/catalog/CatalogSearchBar';
-import { ImportWorkflowSection } from '@/components/catalog/ImportWorkflowSection';
+import { DirectInstallButton } from '@/components/catalog/DirectInstallButton';
 import { defaultPublicCatalog, formatBytes } from '@/lib/catalog';
 
 export const metadata: Metadata = {
@@ -76,13 +76,6 @@ export default function PublicCatalogHomePage() {
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               Browse {books.length} Individual Books
-            </Link>
-            <Link
-              href="#how-to-import"
-              className="inline-flex items-center gap-1.5 px-2 py-2 font-mono text-xs underline-offset-4 hover:underline"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              How to import into Engineering Lab →
             </Link>
           </div>
 
@@ -259,7 +252,11 @@ export default function PublicCatalogHomePage() {
         </section>
 
         {/* 4. Featured Individual Books */}
-        <section aria-labelledby="featured-books-heading" className="space-y-4">
+        <section
+          data-tour-id="catalog-featured-books"
+          aria-labelledby="featured-books-heading"
+          className="space-y-4"
+        >
           <div className="flex items-baseline justify-between">
             <h2 id="featured-books-heading" className="text-xl font-semibold tracking-tight">
               Published Standalone Books
@@ -349,15 +346,12 @@ export default function PublicCatalogHomePage() {
                       Syllabus &amp; Checksum →
                     </Link>
                     {book.packageArtifact.downloadAvailable && (
-                      <a
-                        href={book.packageArtifact.downloadPath}
-                        download={book.packageArtifact.fileName}
-                        className="inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-[11px] hover:bg-[var(--bg-elevated)]"
-                        style={{ borderColor: 'var(--border-subtle)' }}
-                      >
-                        <Download className="h-3 w-3" aria-hidden="true" />
-                        ZIP
-                      </a>
+                      <DirectInstallButton
+                        kind="book"
+                        itemId={book.id}
+                        firstChapterId={book.chapters[0]?.id}
+                        variant="compact"
+                      />
                     )}
                   </div>
                 </div>
@@ -428,9 +422,6 @@ export default function PublicCatalogHomePage() {
           </section>
         )}
 
-        {/* 6. Engineering Lab Import Guide (Installation Steps) */}
-        <ImportWorkflowSection />
-
         {/* 6. How the Platform Works */}
         <section aria-labelledby="architecture-heading" className="grid gap-4 rounded-lg border p-6 md:grid-cols-3" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
           <div className="space-y-1.5">
@@ -475,7 +466,7 @@ export default function PublicCatalogHomePage() {
               <Cpu className="h-4 w-4" aria-hidden="true" />
               <span>Ready to Begin?</span>
             </div>
-            <h2 className="text-lg font-semibold">Download a curriculum pack or open your local library</h2>
+            <h2 className="text-lg font-semibold">Install a book directly or open your local library</h2>
           </div>
           <div className="flex flex-wrap gap-3">
             {packs.some((p) => p.id === 'programming-foundations') ? (

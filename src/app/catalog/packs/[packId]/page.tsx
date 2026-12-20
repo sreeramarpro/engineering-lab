@@ -291,7 +291,13 @@ export default async function PackDetailPage({
                           </p>
                         </div>
                         <div className="flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          <span>Planned details</span>
+                          <span>
+                            {book.proposedChapters?.length
+                              ? `${book.proposedChapters.length} ch · `
+                              : ''}
+                            {book.estimatedHours > 0 ? `~${book.estimatedHours}h · ` : ''}
+                            Planned details
+                          </span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </div>
                       </Link>
@@ -319,6 +325,19 @@ export default async function PackDetailPage({
                   Suggested Learning Sequence ({pack.estimatedWeeks} Weeks)
                 </h2>
               </div>
+              {pack.extendedPacingNote && (
+                <p
+                  className="rounded-md border px-3.5 py-2.5 text-xs leading-relaxed"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <strong style={{ color: 'var(--text-primary)' }}>Pacing &amp; Extended Track:</strong>{' '}
+                  {pack.extendedPacingNote}
+                </p>
+              )}
               <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
                 {pack.learningSequence.map((wk) => (
                   <div key={wk.week} className="flex flex-wrap items-start justify-between gap-2 p-4">
@@ -416,6 +435,8 @@ export default async function PackDetailPage({
           <div className="lg:sticky lg:top-20 lg:self-start">
             {pack.packageArtifact.downloadAvailable ? (
               <DownloadPackageCard
+                kind="pack"
+                itemId={pack.id}
                 title={pack.title}
                 version={pack.version}
                 lastUpdated={pack.lastUpdated}

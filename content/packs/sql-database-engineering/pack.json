@@ -1,0 +1,200 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sql-database-engineering",
+  "slug": "sql-database-engineering",
+  "title": "SQL & Database Engineering",
+  "subtitle": "Pack 02 · Data Engineer Pathway (Months 3-4)",
+  "description": "Transforms learners with Python, Linux, and CLI foundations into engineers capable of designing normalized PostgreSQL schemas, writing complex analytical SQL, diagnosing query plans and MVCC concurrency, and modelling dimensional analytical warehouses.",
+  "intendedRole": "SQL & Database Engineer",
+  "packageVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "authors": [
+    {
+      "name": "Engineering Lab Curriculum Authoring",
+      "role": "Maintainer"
+    }
+  ],
+  "license": "MIT",
+  "tags": [
+    "pack-02",
+    "sql",
+    "postgresql",
+    "database-design",
+    "query-optimization",
+    "data-modelling",
+    "warehousing"
+  ],
+  "books": [
+    {
+      "bookId": "sql-foundations",
+      "slug": "sql-foundations",
+      "path": "../../books/sql-foundations",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 1,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "analytical-sql",
+      "slug": "analytical-sql",
+      "path": "../../books/analytical-sql",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 2,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "relational-database-design",
+      "slug": "relational-database-design",
+      "path": "../../books/relational-database-design",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 3,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "postgresql-internals-performance",
+      "slug": "postgresql-internals-performance",
+      "path": "../../books/postgresql-internals-performance",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 4,
+      "lifecycleHint": "proposed"
+    },
+    {
+      "bookId": "data-modelling-warehousing",
+      "slug": "data-modelling-warehousing",
+      "path": "../../books/data-modelling-warehousing",
+      "versionConstraint": "^1.0.0",
+      "required": true,
+      "order": 5,
+      "lifecycleHint": "proposed"
+    }
+  ],
+  "competencyIds": [
+    "comp-sql-core-querying",
+    "comp-sql-analytical-composition",
+    "comp-db-relational-design",
+    "comp-pg-performance-concurrency",
+    "comp-data-modelling-warehousing"
+  ],
+  "projectRefs": [
+    {
+      "projectId": "relational-data-platform",
+      "slug": "relational-data-platform",
+      "path": "../../projects/relational-data-platform.json",
+      "required": true,
+      "order": 1
+    }
+  ],
+  "prerequisites": {
+    "packIds": ["programming-foundations"],
+    "competencyIds": [
+      "comp-py-memory-execution",
+      "comp-py-data-io-testing",
+      "comp-py-http-cli-engineering",
+      "comp-linux-userspace-fs",
+      "comp-linux-services-diagnostics"
+    ],
+    "summary": [
+      "Pack 01 competencies: Python execution, file I/O, pytest, HTTP/CLI basics, and WSL2/Ubuntu Linux userspace and service diagnostics.",
+      "Primary stack: PostgreSQL 16+, Python 3.12+ (psycopg v3), SQL, and Alembic/SQL migrations."
+    ]
+  },
+  "progressionStages": [
+    {
+      "stage": 1,
+      "title": "Relational Querying & Schema Design",
+      "description": "Master set-based SQL, NULL logic, joins, 1NF-3NF normalization, PostgreSQL types/JSONB, and versioned migrations.",
+      "bookIds": ["sql-foundations", "relational-database-design"],
+      "competencyIds": ["comp-sql-core-querying", "comp-db-relational-design"]
+    },
+    {
+      "stage": 2,
+      "title": "Analytical Composition & Engine Internals",
+      "description": "Build multi-stage CTE and window-function queries, then tune indexes, EXPLAIN (ANALYZE, BUFFERS), MVCC isolation, and connection pools.",
+      "bookIds": ["analytical-sql", "postgresql-internals-performance"],
+      "competencyIds": ["comp-sql-analytical-composition", "comp-pg-performance-concurrency"]
+    },
+    {
+      "stage": 3,
+      "title": "Dimensional Warehousing & Relational Data Platform",
+      "description": "Design star/snowflake schemas with SCD Type 2 and incremental loading, integrating all skills in the Relational Data Platform project.",
+      "bookIds": ["data-modelling-warehousing"],
+      "projectIds": ["relational-data-platform"],
+      "competencyIds": ["comp-data-modelling-warehousing"]
+    }
+  ],
+  "learningPath": [
+    {
+      "week": 1,
+      "title": "SQL Querying & Relational Foundations (Part 1)",
+      "focus": "Relational model, SELECT/WHERE, safe DML, three-valued NULL logic, and GROUP BY/HAVING.",
+      "lessonIds": [],
+      "csTopicNote": "Set-based vs imperative execution order"
+    },
+    {
+      "week": 2,
+      "title": "SQL Querying & Schema Foundations",
+      "focus": "Multi-table joins, duplicate detection, TIMESTAMPTZ, and PostgreSQL cluster/schema setup.",
+      "lessonIds": [],
+      "csTopicNote": "Join cardinality and fan-out bugs"
+    },
+    {
+      "week": 3,
+      "title": "Relational Database Design & Constraints",
+      "focus": "Keys, referential integrity, domain invariants, and 1NF-3NF normalization.",
+      "lessonIds": [],
+      "csTopicNote": "Functional dependencies and update anomalies"
+    },
+    {
+      "week": 4,
+      "title": "PostgreSQL Types, Migrations & Analytical Subqueries",
+      "focus": "NUMERIC/JSONB, Alembic migrations, pg_dump/pg_restore, and subqueries/CTEs.",
+      "lessonIds": [],
+      "csTopicNote": "Versioned schema evolution and backup verification"
+    },
+    {
+      "week": 5,
+      "title": "Analytical SQL & Window Functions",
+      "focus": "ROW_NUMBER/RANK deduplication, LAG/LEAD deltas, and ROWS vs RANGE rolling frames.",
+      "lessonIds": [],
+      "csTopicNote": "Window partition framing vs GROUP BY collapse"
+    },
+    {
+      "week": 6,
+      "title": "Complex Analytics & MVCC Storage Internals",
+      "focus": "Cohort/funnel SQL synthesis, heap pages, MVCC tuple visibility, VACUUM, and B-tree/GIN indexes.",
+      "lessonIds": [],
+      "csTopicNote": "Read speedups vs write amplification"
+    },
+    {
+      "week": 7,
+      "title": "EXPLAIN ANALYZE, Concurrency & Pooling",
+      "focus": "Query-plan optimization, ACID isolation levels, deadlocks, psycopg_pool, and OLTP vs OLAP.",
+      "lessonIds": [],
+      "csTopicNote": "MVCC snapshots and lock contention"
+    },
+    {
+      "week": 8,
+      "title": "Dimensional Modelling & SCD Type 2",
+      "focus": "Fact/dimension grain, star/snowflake schemas, SCD Type 1/2, data lakes vs warehouses, and incremental loads.",
+      "lessonIds": [],
+      "csTopicNote": "Idempotent watermark loading"
+    },
+    {
+      "week": 9,
+      "title": "Relational Data Platform Integration",
+      "focus": "End-to-end backup verification, pytest analytical/SCD suite, and architecture runbook (10-11 weeks recommended at 8-10 hrs/week).",
+      "lessonIds": [],
+      "csTopicNote": "Full pipeline verification"
+    }
+  ],
+  "metadata": {
+    "targetAudience": "Learners who have completed Pack 01 (Python, Linux CLI, Git, Networking, CS fundamentals) and are advancing into Months 3-4 of the Data Engineer pathway.",
+    "estimatedWeeks": 9,
+    "createdAt": "2026-12-19T00:00:00.000Z",
+    "updatedAt": "2026-12-19T00:00:00.000Z",
+    "minAppVersion": "1.0.0"
+  }
+}

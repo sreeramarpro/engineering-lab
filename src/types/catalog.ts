@@ -53,6 +53,18 @@ export interface CatalogSubjectEntry {
   estimatedHours: number;
 }
 
+export interface CatalogProposedChapterOutline {
+  id: string;
+  title: string;
+  description: string;
+  estimatedHours: number;
+}
+
+export interface CatalogSupportedCompetency {
+  id: string;
+  description: string;
+}
+
 export interface CatalogBookEntry {
   schemaVersion: string;
   id: string;
@@ -85,6 +97,14 @@ export interface CatalogBookEntry {
   includedInPackIds: string[];
   packageArtifact: PackageArtifactRef;
   lastUpdated: string;
+  purpose?: string;
+  topicCoverage?: string[];
+  proposedChapters?: CatalogProposedChapterOutline[];
+  practicalLearningApproach?: string[];
+  assessmentApproach?: string[];
+  supportedCompetencies?: CatalogSupportedCompetency[];
+  projectRelationship?: string;
+  difficultyProgression?: string;
 }
 
 export interface CatalogPackEntry {
@@ -123,6 +143,7 @@ export interface CatalogPackEntry {
   pedagogicalVerification: 'pending_human_review' | 'verified';
   packageArtifact: PackageArtifactRef;
   lastUpdated: string;
+  extendedPacingNote?: string;
 }
 
 export interface PublicCatalogManifest {

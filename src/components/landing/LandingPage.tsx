@@ -378,6 +378,13 @@ print(inspect_binding("port", 8080))`}</code>
             <Link href="/settings" className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
               Settings
             </Link>
+            <Link
+              href="/settings#developer-corner"
+              className="hover:underline"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Developer Corner
+            </Link>
           </nav>
         </div>
       </footer>

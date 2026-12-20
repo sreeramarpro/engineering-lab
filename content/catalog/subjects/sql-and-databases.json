@@ -1,0 +1,17 @@
+{
+  "id": "sql-and-databases",
+  "slug": "sql-and-databases",
+  "title": "SQL & Relational Database Engineering",
+  "description": "Set-based SQL querying, analytical CTEs and window functions, 1NF-3NF PostgreSQL schema design, MVCC internals, EXPLAIN ANALYZE, and concurrency.",
+  "order": 6,
+  "bookIds": [
+    "sql-foundations",
+    "analytical-sql",
+    "relational-database-design",
+    "postgresql-internals-performance"
+  ],
+  "packIds": [
+    "sql-database-engineering"
+  ],
+  "estimatedHours": 70
+}

@@ -61,6 +61,7 @@ export default function LearningPathsPage() {
 
         {libraryHydrated && installedBooks.length === 0 ? (
           <section
+            data-tour-id="learning-paths-content"
             className="space-y-4 rounded-lg border border-dashed p-6"
             style={{
               borderColor: 'var(--border-strong)',
@@ -105,7 +106,7 @@ export default function LearningPathsPage() {
             </div>
           </section>
         ) : (
-          <div className="space-y-10">
+          <div data-tour-id="learning-paths-content" className="space-y-10">
             {installedBooks.map((bookEntry) => {
               const bookLessons = installedEngine.getLessonsForCourse(bookEntry.manifest.id);
               const bookMastered = bookLessons.filter(

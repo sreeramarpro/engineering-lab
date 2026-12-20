@@ -98,6 +98,30 @@ export const CatalogBookEntrySchema = z.object({
   includedInPackIds: z.array(z.string().min(1)),
   packageArtifact: PackageArtifactRefSchema,
   lastUpdated: z.string().min(1),
+  purpose: z.string().min(1).optional(),
+  topicCoverage: z.array(z.string().min(1)).optional(),
+  proposedChapters: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        description: z.string().min(1),
+        estimatedHours: z.number().positive(),
+      })
+    )
+    .optional(),
+  practicalLearningApproach: z.array(z.string().min(1)).optional(),
+  assessmentApproach: z.array(z.string().min(1)).optional(),
+  supportedCompetencies: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        description: z.string().min(1),
+      })
+    )
+    .optional(),
+  projectRelationship: z.string().min(1).optional(),
+  difficultyProgression: z.string().min(1).optional(),
 }).superRefine((val, ctx) => {
   if (val.publicationStatus === 'proposed') {
     if (val.curriculumLifecycleStatus !== 'proposed') {
@@ -178,6 +202,7 @@ export const CatalogPackEntrySchema = z.object({
   pedagogicalVerification: z.enum(['pending_human_review', 'verified']),
   packageArtifact: PackageArtifactRefSchema,
   lastUpdated: z.string().min(1),
+  extendedPacingNote: z.string().min(1).optional(),
 });
 
 export const PublicCatalogManifestSchema = z.object({

@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "reliable-api-engineering",
+  "slug": "reliable-api-engineering",
+  "title": "Reliable & Secure API Engineering",
+  "shortTitle": "Reliable APIs",
+  "shortDescription": "Harden backend APIs and API clients against real-world failures and unauthorized access—mastering API keys, tokens, OAuth 2.0 flows, rate limiting, structured error handling, retries with backoff, idempotency, and fault-injection testing.",
+  "detailedDescription": "Harden backend APIs and API clients against real-world failures and unauthorized access—mastering API keys, tokens, OAuth 2.0 flows, rate limiting, structured error handling, retries with backoff, idempotency, and fault-injection testing.",
+  "subjectId": "backend-engineering",
+  "subjectTitle": "Backend APIs & Reliability Engineering",
+  "difficulty": "intermediate",
+  "estimatedHours": 18,
+  "intendedAudience": "Learners who can build and test basic FastAPI endpoints and write Python HTTP clients (httpx).",
+  "prerequisites": [
+    "comp-backend-fastapi-rest",
+    "comp-py-http-cli-engineering"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "rapi-lo-1",
+      "statement": "Apply API key and bearer-token (opaque / JWT) authentication in FastAPI while understanding credential storage, rotation, and transport security boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "rapi-lo-2",
+      "statement": "Understand OAuth 2.0 roles, scopes, Client Credentials flow (machine-to-machine pipelines), and Authorization Code flow concepts.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "rapi-lo-3",
+      "statement": "Analyze and handle API rate limits (429, Retry-After, token-bucket/sliding-window concepts) on both server and client sides.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "rapi-lo-4",
+      "statement": "Apply structured error handling and transient-vs-permanent failure classification with bounded exponential backoff and jitter.",
+      "bloomLevel": "apply",
+      "assessedBy": []
+    },
+    {
+      "id": "rapi-lo-5",
+      "statement": "Create idempotent write endpoints and client workflows using idempotency keys, verified via fault-injection and retry-storm tests.",
+      "bloomLevel": "create",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 7,
+  "chapters": [],
+  "practicalExercisesCount": 0,
+  "interactiveExperimentsCount": 0,
+  "assessmentQuestionsCount": 0,
+  "glossaryTermsCount": 0,
+  "projects": [
+    {
+      "id": "api-to-warehouse-pipeline",
+      "title": "API-to-Warehouse Pipeline",
+      "summary": "Build a production-style, tested Python ingestion pipeline that extracts data from multiple sources (FastAPI/REST API with auth & rate limits, CSV/NDJSON files or object storage, and PostgreSQL), validates schema contracts, handles failures/retries, archives Parquet, and loads deduplicated records into PostgreSQL with quality gates and lineage.",
+      "milestoneCount": 6
+    }
+  ],
+  "keywords": [
+    "oauth2",
+    "api-auth",
+    "rate-limiting",
+    "retries",
+    "backoff-jitter",
+    "idempotency",
+    "httpx"
+  ],
+  "version": "0.1.0-roadmap",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "packageSchemaVersion": "1.0.0",
+    "offlineSupported": false
+  },
+  "publicationStatus": "proposed",
+  "curriculumLifecycleStatus": "proposed",
+  "technicalVerification": "passed",
+  "pedagogicalVerification": "pending_human_review",
+  "includedInPackIds": [
+    "backend-data-ingestion"
+  ],
+  "packageArtifact": {
+    "fileName": "reliable-api-engineering-upcoming.zip",
+    "downloadPath": "/downloads/reliable-api-engineering-upcoming.zip",
+    "sizeBytes": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "downloadAvailable": false
+  },
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Localhost APIs rarely fail; production APIs return 429 Too Many Requests, 503 Service Unavailable, expired tokens, and duplicate webhook/POST retries. This Book teaches both the server-side and client-side reliability and security contracts required before building data ingestion pipelines.",
+  "topicCoverage": [
+    "Authentication with API keys (headers, hashing stored keys, rotation) and bearer tokens (JWT structure, signature verification, expiry, claims—without rolling custom crypto).",
+    "Basic OAuth 2.0 concepts (Resource Owner, Client, Authorization Server, Resource Server, scopes, Client Credentials vs. Authorization Code + PKCE).",
+    "API rate limits (fixed window, sliding window, token bucket mental models; honoring Retry-After and X-RateLimit-* headers).",
+    "Error handling and retries (classifying 4xx non-retryable vs. 408/429/5xx retryable; exponential backoff + full jitter; retry budgets & timeouts).",
+    "Idempotency (safe vs. idempotent HTTP methods, Idempotency-Key header, server-side deduplication store, client retry safety).",
+    "Unit and integration testing for reliability (mocking httpx with respx / MockTransport to simulate 429, timeouts, and partial failures)."
+  ],
+  "proposedChapters": [
+    {
+      "id": "rapi-01-api-keys-and-token-auth",
+      "title": "API Keys & Bearer Token Authentication",
+      "description": "Securing endpoints with API keys and bearer/JWT tokens, constant-time/hashed storage, and least-privilege scopes.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "rapi-02-oauth2-concepts-for-engineers",
+      "title": "OAuth 2.0 Concepts for Engineers",
+      "description": "OAuth 2.0 architecture, Client Credentials for service-to-service ingestion, token refresh lifecycle, and common misconfigurations.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rapi-03-rate-limiting-server-and-client",
+      "title": "Rate Limiting: Server & Client",
+      "description": "Server-side rate-limit algorithms (token bucket/sliding window) and client-side pacing & Retry-After compliance.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rapi-04-error-contracts-and-failure-taxonomy",
+      "title": "Error Contracts & Failure Taxonomy",
+      "description": "RFC 9457 / Problem Details style error responses, distinguishing transient network/5xx faults from permanent 4xx bugs.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rapi-05-retries-backoff-and-jitter",
+      "title": "Retries, Exponential Backoff & Jitter",
+      "description": "Implementing bounded retries, exponential backoff, jitter (preventing thundering herds), and strict connect/read timeouts.",
+      "estimatedHours": 2.5
+    },
+    {
+      "id": "rapi-06-idempotency-keys-and-safe-writes",
+      "title": "Idempotency Keys & Safe Writes",
+      "description": "Why POST retries duplicate records; designing idempotency-key tables in PostgreSQL and handling in-flight conflicts.",
+      "estimatedHours": 3
+    },
+    {
+      "id": "rapi-07-fault-injection-and-resilience-testing",
+      "title": "Fault Injection & Resilience Testing",
+      "description": "Testing retry loops, token refresh, and idempotency under simulated 429/503/timeout faults with pytest + httpx.MockTransport.",
+      "estimatedHours": 2
+    }
+  ],
+  "practicalLearningApproach": [
+    "Build a fault-injecting mock API + resilient httpx client that survives 429 Retry-After, 503, and expired bearer tokens without duplicating writes.",
+    "Implement an Idempotency-Key middleware/table in FastAPI + PostgreSQL and verify two identical POST requests execute the side effect only once."
+  ],
+  "assessmentApproach": [
+    "Failure-taxonomy and OAuth 2.0 flow-selection scenarios.",
+    "Automated pytest resilience challenges where the test harness injects 429/502/timeout sequences and asserts bounded retries, zero duplicates, and clean failure reporting."
+  ],
+  "supportedCompetencies": [
+    {
+      "id": "comp-api-auth-reliability",
+      "description": "Implement and consume authenticated, rate-limited, retry-safe, and idempotent HTTP APIs."
+    }
+  ],
+  "projectRelationship": "Directly equips learners to handle API auth, rate limits, failed requests, and idempotent retries in the API-to-Warehouse Pipeline project (Milestone M2).",
+  "difficultyProgression": "API keys & tokens -> OAuth 2.0 flows -> rate limits -> failure classification & backoff+jitter -> PostgreSQL-backed idempotency -> fault-injection testing."
+}

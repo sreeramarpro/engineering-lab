@@ -95,6 +95,7 @@ export default function ProjectsPage() {
       <AppShell currentCourseLabel="CAPSTONE PROJECT">
         <div className="mx-auto max-w-2xl py-8">
           <div
+            data-tour-id="projects-workspace"
             className="space-y-4 rounded-lg border p-6"
             style={{
               borderColor: 'var(--border-strong)',
@@ -231,17 +232,17 @@ export default function ProjectsPage() {
           </div>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[270px_1fr]">
+        <div data-tour-id="projects-workspace" className="grid gap-6 lg:grid-cols-[270px_1fr]">
           {/* Milestone Selector Rail */}
           <nav aria-label="Capstone milestones" className="space-y-1">
-            {milestones.map((m) => {
+            {milestones.map((m, idx) => {
               const active = m.id === milestone.id;
               const done = Boolean(
                 state.capstoneMilestones[getMilestoneStorageKey(activeBookId, m.id)]?.completed
               );
               return (
                 <button
-                  key={m.id}
+                  key={`${activeBookId}:${m.id}:${idx}`}
                   type="button"
                   onClick={() => setActiveId(m.id)}
                   className="flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left text-xs transition-colors hover:bg-[var(--bg-elevated)]"
