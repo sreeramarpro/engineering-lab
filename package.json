@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npx -y tsx scripts/build-catalog.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
