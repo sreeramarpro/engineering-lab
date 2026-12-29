@@ -141,7 +141,9 @@ export function buildAllDistributionPackages(verbose = true): GeneratedArchiveAr
       loadedPacks.push(canonicalPack);
 
       const packEntries: Zippable = {};
-      const materializedRefs = canonicalPack.books.filter((ref) => loadedBooksById.has(ref.bookId));
+      const materializedRefs = canonicalPack.books.filter(
+        (ref) => ref.lifecycleHint !== 'proposed' && loadedBooksById.has(ref.bookId)
+      );
 
       const portablePackManifest: PackManifest = {
         ...canonicalPack,

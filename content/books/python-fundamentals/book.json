@@ -10,7 +10,7 @@
   "contentVersion": "1.0.0",
   "subject": "Programming and Software Engineering",
   "difficulty": "foundational",
-  "estimatedHours": 49,
+  "estimatedHours": 50.5,
   "prerequisites": [],
   "learningOutcomes": [
     {
@@ -45,7 +45,7 @@
     },
     {
       "id": "python-engineering-fundamentals-outcome-4",
-      "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
+      "statement": "Write, decompose and document functions, classes, formal abstractions (ABC, Protocol), collaborating-object compositions and data-model protocols that satisfy a written specification, including edge cases.",
       "bloomLevel": "apply",
       "assessedBy": [
         "pyf05-mastery",

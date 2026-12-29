@@ -101,13 +101,15 @@ test('1. Canonical manifests, source-of-truth, and dependency graph', () => {
   const linBook = loadBookFromDirectory(
     path.join(ROOT, 'content/books/linux-engineering-fundamentals')
   );
+  const gitBook = loadBookFromDirectory(path.join(ROOT, 'content/books/git-and-github'));
   assert.equal(pyBook.ok, true);
   assert.equal(linBook.ok, true);
-  if (!pyBook.ok || !linBook.ok) return;
+  assert.equal(gitBook.ok, true);
+  if (!pyBook.ok || !linBook.ok || !gitBook.ok) return;
 
   const depRes = validateDependencyGraph({
     packs: [packRes.bundle.pack],
-    books: [pyBook.book.manifest, linBook.book.manifest],
+    books: [pyBook.book.manifest, linBook.book.manifest, gitBook.book.manifest],
     competencies: compRes.registry.competencies,
     projects: [pyProj.project, linProj.project],
   });
@@ -157,9 +159,9 @@ test('3. Lifecycle & public catalog rules', () => {
   assert.equal(lin?.publicationStatus, 'published');
   assert.equal(lin?.packageArtifact.downloadAvailable, true);
 
-  assert.equal(git?.publicationStatus, 'proposed');
-  assert.equal(git?.packageArtifact.downloadAvailable, false);
-  assert.equal(git?.packageArtifact.sizeBytes, 0);
+  assert.equal(git?.publicationStatus, 'published');
+  assert.equal(git?.packageArtifact.downloadAvailable, true);
+  assert.ok((git?.packageArtifact.sizeBytes ?? 0) > 0);
 
   const discoverable = defaultPublicCatalog.getDiscoverablePacks();
   assert.equal(discoverable.some((p) => p.id === 'programming-foundations'), true);

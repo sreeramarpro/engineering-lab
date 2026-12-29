@@ -1,0 +1,1008 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-07-pull-requests-and-code-reviews",
+  "slug": "pull-requests-and-code-reviews",
+  "bookId": "git",
+  "moduleId": "git-github-workflows-ci",
+  "moduleTitle": "Module 3: GitHub Workflows, Repository Hygiene & CI",
+  "order": 7,
+  "week": 6,
+  "title": "Pull Requests & Code Reviews",
+  "shortDescription": "Run branch-based and fork-based Pull Request workflows, distinguish main...HEAD from main..HEAD diffs, respond to review feedback on the same branch, and choose between Merge, Squash, and Rebase strategies.",
+  "estimatedMinutes": 85,
+  "prerequisites": [
+    "git-06-remotes-tracking-and-sync"
+  ],
+  "prerequisiteConcepts": [
+    "Remotes, origin vs upstream, and pushing branches",
+    "Merge vs rebase commit topology"
+  ],
+  "relatedChapters": [
+    "git-06-remotes-tracking-and-sync",
+    "git-09-tags-releases-and-team-workflows",
+    "git-10-github-actions-ci"
+  ],
+  "keywords": [
+    "Pull Request",
+    "PR",
+    "triple-dot diff",
+    "code review",
+    "squash merge",
+    "rebase merge",
+    "branch protection",
+    "fork",
+    "draft PR"
+  ],
+  "commands": [
+    "git diff main...HEAD --stat",
+    "git diff main..HEAD --stat",
+    "git push -u origin feat/csv-export",
+    "git push"
+  ],
+  "objectives": [
+    "Execute branch-based and fork-based Pull Request workflows, including updating an open PR after requested changes without closing it.",
+    "Distinguish git diff main...HEAD (merge-base to HEAD) from git diff main..HEAD and explain why GitHub PRs use triple-dot diffs.",
+    "Evaluate Merge Commit, Squash & Merge, and Rebase & Merge trade-offs alongside branch protection rules and review quality criteria."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git07-obj-1",
+      "statement": "Execute branch-based and fork-based Pull Request workflows, including updating an open PR after requested changes without closing it.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git07-p1",
+        "git07-p2",
+        "git07-q1",
+        "git07-mastery"
+      ]
+    },
+    {
+      "id": "git07-obj-2",
+      "statement": "Distinguish git diff main...HEAD (merge-base to HEAD) from git diff main..HEAD and explain why GitHub PRs use triple-dot diffs.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git07-p3",
+        "git07-q2"
+      ]
+    },
+    {
+      "id": "git07-obj-3",
+      "statement": "Evaluate Merge Commit, Squash & Merge, and Rebase & Merge trade-offs alongside branch protection rules and review quality criteria.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "git07-p4",
+        "git07-q3",
+        "git07-q4",
+        "git07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-07-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-07-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-07-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-07-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Pull Requests: Structured Review Before main",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A Pull Request (PR) is a collaboration and verification gate around a pushed branch—combining a focused diff, automated CI status checks, and human review before changes reach a protected branch like "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": ". Teams use two topologies: "
+        },
+        {
+          "type": "bold",
+          "text": "branch-based PRs"
+        },
+        {
+          "type": "text",
+          "text": " (feature branch on "
+        },
+        {
+          "type": "code",
+          "text": "origin"
+        },
+        {
+          "type": "text",
+          "text": " -> "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": ") for internal teammates, and "
+        },
+        {
+          "type": "bold",
+          "text": "fork-based PRs"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "origin:feat"
+        },
+        {
+          "type": "text",
+          "text": " -> "
+        },
+        {
+          "type": "code",
+          "text": "upstream:main"
+        },
+        {
+          "type": "text",
+          "text": ") for external or least-privilege contributors."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why PRs Use main...HEAD (Triple-Dot) Instead of main..HEAD",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " receives new commits ("
+        },
+        {
+          "type": "code",
+          "text": "C2"
+        },
+        {
+          "type": "text",
+          "text": ") after you branched "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": " from "
+        },
+        {
+          "type": "code",
+          "text": "C1"
+        },
+        {
+          "type": "text",
+          "text": ", running "
+        },
+        {
+          "type": "code",
+          "text": "git diff main..HEAD"
+        },
+        {
+          "type": "text",
+          "text": " (double-dot) compares the two branch tips directly ("
+        },
+        {
+          "type": "code",
+          "text": "C2"
+        },
+        {
+          "type": "text",
+          "text": " vs "
+        },
+        {
+          "type": "code",
+          "text": "F2"
+        },
+        {
+          "type": "text",
+          "text": "), making unrelated "
+        },
+        {
+          "type": "code",
+          "text": "C2"
+        },
+        {
+          "type": "text",
+          "text": " edits show up as backwards deletions in your diff! Instead, GitHub computes "
+        },
+        {
+          "type": "code",
+          "text": "git diff main...HEAD"
+        },
+        {
+          "type": "text",
+          "text": " (triple-dot), which compares "
+        },
+        {
+          "type": "code",
+          "text": "merge-base(main, HEAD)"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "C1"
+        },
+        {
+          "type": "text",
+          "text": ") against "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "F2"
+        },
+        {
+          "type": "text",
+          "text": ")—showing ONLY what your PR actually changed."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Review Quality, Updating Open PRs, and Merge Strategies",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Good PRs stay focused on one coherent change. While some teams use ~300–400 changed lines as an optional heuristic, line count is never a universal threshold—reviewability depends on the type of change, complexity, risk, test coverage, and whether generated files or mechanical renames inflate the diff. Always include tests, self-review "
+        },
+        {
+          "type": "code",
+          "text": "git diff main...HEAD"
+        },
+        {
+          "type": "text",
+          "text": " first, explain Why + How Tested, and link issues ("
+        },
+        {
+          "type": "code",
+          "text": "Closes #42"
+        },
+        {
+          "type": "text",
+          "text": "). When a reviewer requests changes, NEVER close and reopen the PR: commit fixes to the same branch and "
+        },
+        {
+          "type": "code",
+          "text": "git push"
+        },
+        {
+          "type": "text",
+          "text": " so review threads and approvals stay attached."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "GitHub Merge Option",
+        "Effect on main DAG",
+        "Best When",
+        "Trade-off"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Create a merge commit"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Adds 2-parent merge commit preserving all PR commits"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "PR commits are already clean and atomic"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Noisy if PR has 'wip' / 'fix lint' commits"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Squash and merge"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Combines all PR commits into 1 commit on main"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Feature branch has messy iterative review commits"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Loses individual sub-commit granularity; local branch needs -D"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Rebase and merge"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Replays each PR commit linearly onto main"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Each PR commit is standalone and team wants linear history"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Creates new SHAs; fails if commits conflict"
+            }
+          ]
+        ]
+      ],
+      "caption": "Branch protection rules gate all three strategies behind required CI checks and reviewer approvals.",
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Optional Live GitHub Collaboration Exercise (No Paid Features Required)",
+      "runs": [
+        {
+          "type": "text",
+          "text": "The offline simulation below is sufficient to complete this chapter and pass all assessments—a GitHub account is "
+        },
+        {
+          "type": "bold",
+          "text": "optional"
+        },
+        {
+          "type": "text",
+          "text": ". However, local bare-remote simulations cannot reproduce actual GitHub PR review threads, merge gates, or UI diffs. If you have a free GitHub account and "
+        },
+        {
+          "type": "code",
+          "text": "gh"
+        },
+        {
+          "type": "text",
+          "text": " CLI authenticated (never paste tokens into files or commands), you can practice the full 10-step loop on a disposable private repository: (1) create a private practice repo initialized with a README and clone it ("
+        },
+        {
+          "type": "code",
+          "text": "gh repo create pr-practice --private --add-readme --clone && cd pr-practice"
+        },
+        {
+          "type": "text",
+          "text": "; pass "
+        },
+        {
+          "type": "code",
+          "text": "--public"
+        },
+        {
+          "type": "text",
+          "text": " instead only if you explicitly want to publish it), (2) verify the initial base branch and commit ("
+        },
+        {
+          "type": "code",
+          "text": "git branch --show-current && git log --oneline -1"
+        },
+        {
+          "type": "text",
+          "text": "—if your default branch is not "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": ", either rename it or pass that branch name to "
+        },
+        {
+          "type": "code",
+          "text": "--base"
+        },
+        {
+          "type": "text",
+          "text": " consistently), (3) create and switch to a feature branch ("
+        },
+        {
+          "type": "code",
+          "text": "git switch -c feat/greet"
+        },
+        {
+          "type": "text",
+          "text": "), (4) make a small feature change ("
+        },
+        {
+          "type": "code",
+          "text": "printf 'def greet(name): return f\"hi {name}\"\\n' > greet.py"
+        },
+        {
+          "type": "text",
+          "text": "), (5) commit and push the feature branch ("
+        },
+        {
+          "type": "code",
+          "text": "git add greet.py && git commit -m 'feat: add greet helper' && git push -u origin feat/greet"
+        },
+        {
+          "type": "text",
+          "text": "), (6) open a PR against the existing "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " branch ("
+        },
+        {
+          "type": "code",
+          "text": "gh pr create --base main --head feat/greet --title 'feat: greet' --body 'Why + How Tested'"
+        },
+        {
+          "type": "text",
+          "text": "), (7) inspect the PR diff and metadata ("
+        },
+        {
+          "type": "code",
+          "text": "gh pr view"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "gh pr diff"
+        },
+        {
+          "type": "text",
+          "text": "), (8) review feedback—note that creating a PR does not automatically provide another reviewer and requesting changes requires an authorized collaborator or reviewer; a solo learner can still practice PR creation, inspection, branch updates, and merging, or use an authorized collaborator on a practice repo for full review feedback, (9) update "
+        },
+        {
+          "type": "code",
+          "text": "greet.py"
+        },
+        {
+          "type": "text",
+          "text": " locally in response to feedback, commit the change, and push to the same branch ("
+        },
+        {
+          "type": "code",
+          "text": "printf 'def greet(name): return f\"hello {name}\"\\n' > greet.py && git commit -am 'test: refine greet' && git push"
+        },
+        {
+          "type": "text",
+          "text": ") and verify the PR updated ("
+        },
+        {
+          "type": "code",
+          "text": "gh pr view"
+        },
+        {
+          "type": "text",
+          "text": "), and (10) merge with your chosen strategy ("
+        },
+        {
+          "type": "code",
+          "text": "gh pr merge --squash"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "--merge"
+        },
+        {
+          "type": "text",
+          "text": ", or "
+        },
+        {
+          "type": "code",
+          "text": "--rebase"
+        },
+        {
+          "type": "text",
+          "text": ") and inspect the resulting history ("
+        },
+        {
+          "type": "code",
+          "text": "git switch main && git pull --ff-only && git log --oneline --graph -n 5"
+        },
+        {
+          "type": "text",
+          "text": "). Notice how your local branch, remote-tracking branch ("
+        },
+        {
+          "type": "code",
+          "text": "origin/feat/greet"
+        },
+        {
+          "type": "text",
+          "text": "), and PR base/head branches interact."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-remotes-pr-ci.svg",
+      "title": "GitHub Pull Request Lifecycle, Triple-Dot Diff & Actions CI",
+      "altText": "Diagram showing main...feat triple-dot diff from merge-base, ephemeral ubuntu-latest Actions CI steps, and branch protection merge gates.",
+      "caption": "PRs isolate feature diffs via triple-dot comparison and enforce CI + review approvals before landing on main.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Pull Requests coordinate code review and automated CI checks before merging a feature or fork branch into a protected branch like main.",
+      "GitHub displays diffs using triple-dot semantics (git diff main...HEAD, from merge-base to HEAD) rather than double-dot (main..HEAD), keeping unrelated commits on main out of your PR diff.",
+      "When reviewers request changes, push new commits to the existing PR branch rather than opening a duplicate PR, then land via Merge Commit, Squash & Merge, or Rebase & Merge according to team history standards."
+    ],
+    "whyItExists": "Direct pushes to main bypass peer review and allow untested or insecure changes to break every teammate.",
+    "problemItSolves": "Standardizes change review across correctness, maintainability, security, and test coverage before integration.",
+    "definitions": [
+      {
+        "term": "Triple-Dot Diff (main...HEAD)",
+        "definition": "Diff from merge-base(main, HEAD) to HEAD, isolating only the changes introduced by the PR branch."
+      },
+      {
+        "term": "Branch Protection",
+        "definition": "Repository rules blocking direct pushes to main and requiring green CI checks and reviewer approvals before merge."
+      },
+      {
+        "term": "Squash and Merge",
+        "definition": "Collapsing all commits on a PR branch into a single commit when merging into main."
+      }
+    ],
+    "realWorldExamples": [
+      "Opening a Draft PR early to get architecture feedback before writing the full test suite, then marking Ready for Review.",
+      "Addressing two reviewer comments about missing edge-case tests, pushing a commit to the same branch, resolving conversations, and squash-merging."
+    ],
+    "codeExamples": [
+      {
+        "title": "Self-reviewing a PR diff before pushing",
+        "language": "bash",
+        "code": "git fetch origin\ngit diff origin/main...HEAD --stat\ngit diff origin/main...HEAD\npytest -q\ngit push -u origin feat/csv-export",
+        "caption": "Triple-dot diff matches exactly what reviewers will see on GitHub."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git diff main...HEAD --stat",
+        "summary": "Show files changed by your branch since it diverged from main (ignoring newer commits on main).",
+        "parts": [
+          {
+            "token": "git diff",
+            "meaning": "Compute diff between snapshots"
+          },
+          {
+            "token": "main...HEAD",
+            "meaning": "Compare merge-base(main, HEAD) to HEAD"
+          },
+          {
+            "token": "--stat",
+            "meaning": "Summarize modified files and line counts"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If a reviewer requests changes, you should close the PR and open a new PR with the fix.",
+        "reality": "Closing loses review context; push follow-up commits to the same branch so GitHub updates the open PR automatically."
+      },
+      {
+        "myth": "git diff main..HEAD and git diff main...HEAD always show the same output.",
+        "reality": "Once main advances past the merge-base, double-dot (..) compares the two tips directly and includes main's newer changes in reverse."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "GitHub computes PR diffs using merge-base(base, head)..head (equivalent to git diff base...head), tracks review state per head SHA, and enforces branch protection rules before updating refs/heads/<base>.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Triple-Dot Diff",
+        "detail": "Computes merge-base(main, feat) so only feat's commits appear in Files Changed."
+      },
+      {
+        "step": 2,
+        "title": "Review & Update Loop",
+        "detail": "New pushes to feat update the PR head SHA, re-trigger CI, and let reviewers inspect incremental commits."
+      },
+      {
+        "step": 3,
+        "title": "Protected Merge Gate",
+        "detail": "Server verifies required status checks and approvals before executing merge, squash, or rebase."
+      }
+    ],
+    "deepDiveNote": "Note the difference between git log main..HEAD (commits reachable from HEAD not in main) and git diff main..HEAD (snapshot tip comparison). For diffs, triple-dot main...HEAD is what isolates branch changes!"
+  },
+  "assets": [
+    {
+      "id": "git-remotes-pr-ci",
+      "relativePath": "assets/git-remotes-pr-ci.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "GitHub Pull Request Lifecycle, Triple-Dot Diff & Actions CI",
+      "altText": "Diagram showing main...feat triple-dot diff from merge-base, ephemeral ubuntu-latest Actions CI steps, and branch protection merge gates."
+    }
+  ],
+  "visualization": {
+    "id": "git-pr-review",
+    "title": "Pull Request Lifecycle & Merge Strategy Explorer",
+    "description": "Simulate PR review feedback, follow-up commits on the same branch, CI checks, and Merge vs Squash vs Rebase.",
+    "whatYouAreSeeing": "How PR diff isolation, review state, and branch protection interact before landing on main."
+  },
+  "experiment": {
+    "title": "Simulate PR Lifecycle: Requested Changes, Update & Merge Gate",
+    "instructions": "[browser] Run this Python PR state-machine simulation (browser-only) to trace a PR from draft -> review requested changes -> follow-up push -> approval -> merge gate. Then [local-wsl2] compare double-dot vs triple-dot diffs in /tmp/git-lab-07.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: PR Lifecycle with review feedback and branch protection (browser-only)\npr = {\n    'branch': 'feat/retry-timeout',\n    'is_draft': False,\n    'ci_passed': True,\n    'review_state': 'changes_requested',\n    'unresolved_threads': 2,\n    'commits': ['feat: add timeout arg'],\n}\n\ndef can_merge(p: dict) -> tuple[bool, str]:\n    if p['is_draft']:\n        return False, 'PR is still a draft'\n    if not p['ci_passed']:\n        return False, 'Required CI checks failing'\n    if p['review_state'] != 'approved':\n        return False, f\"Review status is {p['review_state']}\"\n    if p['unresolved_threads'] > 0:\n        return False, f\"{p['unresolved_threads']} unresolved review threads\"\n    return True, 'Ready to squash-merge'\n\nprint('Initial:', can_merge(pr))\n# Author pushes fix to SAME branch and resolves threads -> reviewer approves\npr['commits'].append('test: cover timeout=0 edge case')\npr['unresolved_threads'] = 0\npr['review_state'] = 'approved'\nprint('After update:', can_merge(pr))\n",
+    "suggestedTweaks": [
+      "Set pr['is_draft'] = True or pr['ci_passed'] = False and verify the merge gate blocks landing."
+    ],
+    "whyItHappens": "Branch protection enforces all gates simultaneously—approval, resolved threads, non-draft status, and green CI—while updates land on the same branch.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab07_pr_diff.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-07 && mkdir -p /tmp/git-lab-07 && cd /tmp/git-lab-07 && git init -b main",
+        "echo base > a.py && git add . && git commit -m C1",
+        "git switch -c feat && echo feat_edit > f.py && git add . && git commit -m F1",
+        "git switch main && echo main_edit > m.py && git add . && git commit -m C2",
+        "git switch feat && echo '--- DOUBLE DOT (main..HEAD) ---' && git diff main..HEAD --stat",
+        "echo '--- TRIPLE DOT (main...HEAD) ---' && git diff main...HEAD --stat"
+      ],
+      "comparisonNote": "The Python simulation models PR review gates and the localGuide proves why main...HEAD isolates only f.py while main..HEAD shows m.py too. Note: local bare-remote simulations cannot reproduce real GitHub PR review threads—use the optional live GitHub exercise above if you have a free GitHub account."
+    }
+  },
+  "practice": [
+    {
+      "id": "git07-p1",
+      "kind": "mcq",
+      "title": "Responding to Requested Changes",
+      "prompt": "A reviewer leaves 3 comments on your open PR and selects 'Request changes'. What should you do next?",
+      "options": [
+        "Close the PR and open a brand-new PR",
+        "Fix the issues locally on the SAME branch, run tests, commit, and git push so the open PR updates automatically",
+        "Force-push directly to main",
+        "Delete your fork"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Keep review history and CI checks attached to the existing PR."
+      ],
+      "explanation": "Pushing new commits to the same branch updates the open PR cleanly while preserving review discussions.",
+      "objectiveIds": [
+        "git07-obj-1"
+      ]
+    },
+    {
+      "id": "git07-p2",
+      "kind": "mcq",
+      "title": "Fork-Based PR Contribution",
+      "prompt": "When contributing to an open-source repository where you lack write access, how do you submit a Pull Request?",
+      "options": [
+        "Push directly to upstream/main",
+        "Push a feature branch to your fork (origin) and open a PR targeting upstream/main",
+        "Email a .zip of .git/ to the maintainer",
+        "Run git bisect"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about origin (writable fork) vs upstream (canonical repo)."
+      ],
+      "explanation": "Fork contributors push branches to their writable origin fork and open cross-repository PRs into upstream/main.",
+      "objectiveIds": [
+        "git07-obj-1"
+      ]
+    },
+    {
+      "id": "git07-p3",
+      "kind": "predict-output",
+      "title": "Double-Dot vs. Triple-Dot Diff",
+      "prompt": "While you work on `feat`, a teammate merges `docs.md` to `main`. Now you run `git diff main..HEAD --stat` vs `git diff main...HEAD --stat`. Which command omits `docs.md` and shows ONLY your feature changes?",
+      "options": [
+        "git diff main..HEAD --stat",
+        "git diff main...HEAD --stat",
+        "Neither; both omit docs.md",
+        "git status"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Triple-dot diffs from merge-base(main, HEAD) to HEAD."
+      ],
+      "explanation": "main...HEAD starts at the common ancestor before docs.md landed on main, isolating only feat's edits.",
+      "objectiveIds": [
+        "git07-obj-2"
+      ]
+    },
+    {
+      "id": "git07-p4",
+      "kind": "mcq",
+      "title": "Choosing Squash and Merge",
+      "prompt": "Your feature branch has 6 commits: `'feat: parser'`, `'wip'`, `'fix typo'`, `'lint'`, `'review fix'`, `'more tests'`. Which GitHub merge strategy keeps `main` cleanest without requiring a local interactive rebase?",
+      "options": [
+        "Squash and merge",
+        "Create a merge commit",
+        "Direct push to main",
+        "git reset --hard"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Which strategy collapses messy branch commits into one commit on main?"
+      ],
+      "explanation": "Squash and merge combines all 6 branch commits into one clean commit on main.",
+      "objectiveIds": [
+        "git07-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Your PR shows 'This branch has conflicts that must be resolved' on GitHub.",
+      "cause": "main received commits touching the same lines as your PR branch since the merge-base.",
+      "fix": "Locally run git fetch origin && git rebase origin/main (or merge), resolve conflicts, run tests, and push to update the PR."
+    },
+    {
+      "symptom": "After your PR is squash-merged on GitHub, git branch -d feat/x refuses with 'not fully merged'.",
+      "cause": "Squash-merging created a single new commit SHA on main rather than recording feat/x's original SHAs as ancestors.",
+      "fix": "Pull updated main (git switch main && git pull --ff-only), confirm your work is in main, and delete locally with git branch -D feat/x."
+    },
+    {
+      "symptom": "Reviewers complain your PR is impossible to review (1,500 lines touching 22 unrelated files).",
+      "cause": "Multiple independent features or formatting sweeps were bundled into one PR.",
+      "fix": "Split independent changes into focused, sequential PRs (e.g., refactor PR first, feature PR second) with clear Why + How Tested notes."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "High-signal Pull Requests and constructive reviews catch bugs, security flaws, and design drift before code reaches production.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Reviewing PRs for correctness, edge-case tests, error handling, and secret leaks before approving."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Using triple-dot self-reviews and draft PRs to validate schema changes early."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all PR/review questions and implement evaluate_pr_readiness in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git07-q1",
+        "kind": "mcq",
+        "title": "Updating an Open PR",
+        "prompt": "How do you address requested changes on an open GitHub Pull Request?",
+        "options": [
+          "Commit the fixes to the same branch and git push",
+          "Close the PR and delete the branch",
+          "Edit files directly on main",
+          "Run git init"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "GitHub watches the branch linked to the PR."
+        ],
+        "explanation": "Pushing new commits to the PR branch updates the PR diff and re-runs CI automatically.",
+        "objectiveIds": [
+          "git07-obj-1"
+        ]
+      },
+      {
+        "id": "git07-q2",
+        "kind": "mcq",
+        "title": "Why Triple-Dot Diff Matters",
+        "prompt": "What does `git diff main...HEAD` compare?",
+        "options": [
+          "The latest tip of main against HEAD",
+          "The merge-base of main and HEAD against HEAD",
+          "Working Tree against Staging Index",
+          "HEAD against its immediate parent only"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast .. (two tips) with ... (merge-base to second ref)."
+        ],
+        "explanation": "Triple-dot diff compares merge-base(main, HEAD) to HEAD, isolating only the branch's changes.",
+        "objectiveIds": [
+          "git07-obj-2"
+        ]
+      },
+      {
+        "id": "git07-q3",
+        "kind": "mcq",
+        "title": "Branch Protection Purpose",
+        "prompt": "Which combination best describes what branch protection rules on `main` enforce?",
+        "options": [
+          "Blocking direct pushes and requiring passing CI checks plus >=1 review approval before merge",
+          "Encrypting .git/objects",
+          "Disabling .gitignore",
+          "Running git gc every hour"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about automated and human gates before landing on main."
+        ],
+        "explanation": "Branch protection enforces review approvals and required CI checks while blocking unreviewed direct pushes.",
+        "objectiveIds": [
+          "git07-obj-3"
+        ]
+      },
+      {
+        "id": "git07-q4",
+        "kind": "debugging",
+        "title": "High-Value Code Review Focus",
+        "prompt": "During a PR review, which defect is MOST important to flag before style nitpicks?",
+        "options": [
+          "Missing error handling, untested edge cases, or hardcoded credentials",
+          "Whether a comment uses single or double spaces",
+          "Alphabetical order of unrelated imports",
+          "Branch name capitalization"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Prioritize correctness, security, and test coverage."
+        ],
+        "explanation": "Effective code reviews prioritize correctness, security, maintainability, and tests over trivial formatting nitpicks.",
+        "objectiveIds": [
+          "git07-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git07-mastery",
+      "kind": "code-challenge",
+      "title": "PR Readiness & Merge Strategy Evaluator",
+      "prompt": "Implement `evaluate_pr(pr)` where `pr` is a dict with keys `is_draft` (bool), `ci_passed` (bool), `approvals` (int), `unresolved_threads` (int), `has_tests` (bool), and `commit_messages` (list[str]). Return `{'mergeable': bool, 'strategy': str, 'blockers': list[str]}`:\n- Add blockers in order: `'draft'` if `is_draft`, `'ci_failed'` if `not ci_passed`, `'needs_approval'` if `approvals < 1`, `'unresolved_threads'` if `unresolved_threads > 0`, `'missing_tests'` if `not has_tests`.\n- `mergeable` is `len(blockers) == 0`.\n- `strategy` is `'squash'` if any message in `commit_messages` starts with `'wip'` or `'fixup'` (case-insensitive), else `'merge-commit'`.",
+      "starterCode": "def evaluate_pr(pr: dict) -> dict:\n    # Check all merge gates and choose 'squash' vs 'merge-commit'\n    pass\n",
+      "solutionCode": "def evaluate_pr(pr: dict) -> dict:\n    blockers = []\n    if pr['is_draft']:\n        blockers.append('draft')\n    if not pr['ci_passed']:\n        blockers.append('ci_failed')\n    if pr['approvals'] < 1:\n        blockers.append('needs_approval')\n    if pr['unresolved_threads'] > 0:\n        blockers.append('unresolved_threads')\n    if not pr['has_tests']:\n        blockers.append('missing_tests')\n    noisy = any(m.lower().startswith(('wip', 'fixup')) for m in pr['commit_messages'])\n    return {\n        'mergeable': len(blockers) == 0,\n        'strategy': 'squash' if noisy else 'merge-commit',\n        'blockers': blockers,\n    }\n",
+      "pythonTestHarness": "res1 = evaluate_pr({'is_draft': False, 'ci_passed': True, 'approvals': 1, 'unresolved_threads': 0, 'has_tests': True, 'commit_messages': ['feat: add export', 'WIP: fix lint']})\nassert res1 == {'mergeable': True, 'strategy': 'squash', 'blockers': []}\nres2 = evaluate_pr({'is_draft': True, 'ci_passed': False, 'approvals': 0, 'unresolved_threads': 2, 'has_tests': False, 'commit_messages': ['feat: clean']})\nassert res2 == {'mergeable': False, 'strategy': 'merge-commit', 'blockers': ['draft', 'ci_failed', 'needs_approval', 'unresolved_threads', 'missing_tests']}\n",
+      "hints": [
+        "Check the five conditions in the exact specified order to populate `blockers`.",
+        "Use `m.lower().startswith(('wip', 'fixup'))` over `commit_messages` to select `'squash'` vs `'merge-commit'`."
+      ],
+      "explanation": "Automating PR gate checks and merge-strategy selection reinforces disciplined review hygiene.",
+      "objectiveIds": [
+        "git07-obj-1",
+        "git07-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

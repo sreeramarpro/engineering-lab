@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "milestones": [
+    {
+      "id": "m1",
+      "number": 1,
+      "title": "Milestone 1: Workspace Setup, Local Identity & Bare Remote",
+      "summary": "Initialize a clean local bare remote (origin.git) and working clone in /tmp/git-capstone/, configure repository-local Git identity (without relying on global config), LF line endings, and zdiff3 conflict markers, and push initial commits.",
+      "instructions": [
+        "[local-wsl2] Create `/tmp/git-capstone/origin.git` (`git init --bare -b main`) and clone it to `/tmp/git-capstone/work`. (If using a live GitHub fork instead, set that URL as `origin`.)",
+        "[local-wsl2] Configure repository-local identity (`git config user.name`, `git config user.email`—without `--global`), `core.autocrlf input`, and `merge.conflictstyle zdiff3`. Later milestones use a separate local identity for `teammate/`.",
+        "[local-wsl2] Create `src/collector.py`, `tests/test_collector.py`, and `requirements.txt`, run `pytest -q`, commit, and `git push -u origin main`.",
+        "[browser] Conceptual simulation only (does not run real Git): implement `verify_repo_config(cfg)` to model cross-OS and local-identity checks."
+      ],
+      "acceptanceCriteria": [
+        "`origin.git` bare remote and `work/` clone exist with `main` tracking `origin/main`.",
+        "`git config --local user.name` and `user.email` are set in `work/` without relying on global config.",
+        "`core.autocrlf` is `input` and `merge.conflictstyle` is `zdiff3`.",
+        "Initial `src/collector.py` and passing `tests/test_collector.py` are committed and pushed to `origin`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual simulation (does NOT execute real Git): implement `verify_repo_config(cfg)` returning `(True, 'OK')` only when `cfg.get('user.name')`, `cfg.get('user.email')`, `cfg.get('init.defaultBranch') == 'main'`, `cfg.get('core.autocrlf') in ('input', 'true')`, and `cfg.get('merge.conflictstyle') == 'zdiff3'`; otherwise return `(False, reason)`.",
+        "runtime": "pyodide",
+        "filename": "m1_repo_config.py",
+        "starterCode": "# [browser] Conceptual config check (run real git init/config/push in [local-wsl2])\ndef verify_repo_config(cfg: dict[str, str]) -> tuple[bool, str]:\n    pass\n",
+        "testHarness": "assert verify_repo_config({'user.name': 'Asha', 'user.email': 'a@example.com', 'init.defaultBranch': 'main', 'core.autocrlf': 'input', 'merge.conflictstyle': 'zdiff3'}) == (True, 'OK')\nok, msg = verify_repo_config({'user.name': 'Asha', 'user.email': 'a@example.com', 'init.defaultBranch': 'main', 'core.autocrlf': 'input', 'merge.conflictstyle': 'merge'})\nassert ok is False and 'zdiff3' in msg\nprint('M1_PASSED')\n",
+        "localCommands": [
+          "rm -rf /tmp/git-capstone && mkdir -p /tmp/git-capstone && cd /tmp/git-capstone",
+          "git init --bare -b main origin.git && git clone origin.git work && cd work",
+          "git config user.name 'Lab Engineer' && git config user.email 'lab@example.com' && git config init.defaultBranch main && git config core.autocrlf input && git config merge.conflictstyle zdiff3",
+          "mkdir -p src tests && printf 'TIMEOUT = 5\\ndef norm(s):\\n    return s.strip().lower()\\n' > src/collector.py && printf 'import unittest\\nfrom src.collector import norm\\n\\nclass TestCollector(unittest.TestCase):\\n    def test_norm(self):\\n        self.assertEqual(norm(\" OK \"), \"ok\")\\n' > tests/test_collector.py && printf 'pytest>=8.0\\n' > requirements.txt",
+          "python3 -B -m unittest discover -s tests -q && git add . && git commit -m 'feat: initial collector module and tests' && git push -u origin main"
+        ]
+      }
+    },
+    {
+      "id": "m2",
+      "number": 2,
+      "title": "Milestone 2: Bisect Regression Triage & Detached HEAD Rescue",
+      "summary": "Create a known regression in a temporary branch, isolate the exact introducing commit with git bisect run, reset cleanly, and rescue a commit made in detached HEAD onto a named branch.",
+      "instructions": [
+        "[local-wsl2] On a disposable branch `bisect-drill`, create 4 commits where commit 3 introduces a regression in `norm()` (returning `s.strip()` without `.lower()`), then run `git bisect start`, `git bisect bad HEAD`, `git bisect good HEAD~3`, and `git bisect run pytest -q` to identify the exact culprit before running `git bisect reset`.",
+        "[local-wsl2] Switch back to `main`, check out `HEAD~0` in detached `HEAD` (`git switch --detach HEAD`), commit a documentation note, switch to `main`, and rescue the orphaned commit onto `rescue/note` using `git switch -c rescue/note <sha>`.",
+        "[local-wsl2] Verify `git rev-parse --verify rescue/note` succeeds and `pytest -q` passes on `main`.",
+        "[browser] Conceptual simulation only (does not execute real Git): implement `rescue_detached_commit(head_mode, current_sha, branch_name, refs)`."
+      ],
+      "acceptanceCriteria": [
+        "`git bisect` pinpoints the exact commit that broke `.lower()` and `git bisect reset` returns `HEAD` to an attached branch.",
+        "Detached `HEAD` commit is rescued onto `rescue/note` and reachable in `git log --oneline --all`.",
+        "`pytest -q` passes on `main`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual simulation (does NOT execute real Git): implement `rescue_detached_commit(head_mode, current_sha, branch_name, refs)` returning an updated `refs` dict with `refs[branch_name] = current_sha` when `head_mode == 'detached'`, raising `ValueError` if `not current_sha`.",
+        "runtime": "pyodide",
+        "filename": "m2_detached_rescue.py",
+        "starterCode": "# [browser] Conceptual pointer simulation (run real git bisect and detached rescue in [local-wsl2])\ndef rescue_detached_commit(head_mode: str, current_sha: str, branch_name: str, refs: dict[str, str]) -> dict[str, str]:\n    pass\n",
+        "testHarness": "out = rescue_detached_commit('detached', 'f9e8d7a', 'rescue/fix', {'main': 'a10f3c2'})\nassert out == {'main': 'a10f3c2', 'rescue/fix': 'f9e8d7a'}\nprint('M2_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && git switch -c bisect-drill",
+          "git commit --allow-empty -m 'good-1' && printf 'TIMEOUT = 5\\ndef norm(s):\\n    return s.strip()\\n' > src/collector.py && git add src/collector.py && git commit -m 'bad-regression' && git commit --allow-empty -m 'bad-followup'",
+          "git bisect start && git bisect bad HEAD && git bisect good HEAD~3 && git bisect run python3 -B -m unittest discover -s tests -q && git bisect reset",
+          "git switch main && git branch -D bisect-drill",
+          "git switch --detach HEAD && printf '# Detached note\\n' > NOTES.md && git add NOTES.md && git commit -m 'wip: detached note'",
+          "SHA=$(git rev-parse --short HEAD) && git switch main && git switch -c rescue/note \"$SHA\" && git rev-parse --verify rescue/note && git switch main && python3 -B -m unittest discover -s tests -q"
+        ]
+      }
+    },
+    {
+      "id": "m3",
+      "number": 3,
+      "title": "Milestone 3: Rebase Conflict Resolution & Reflog Recovery",
+      "summary": "Create a real divergent-history zdiff3 conflict between main and feat/timeout, resolve it during git rebase, verify the commit graph and file contents, and recover a hard-reset commit using git reflog.",
+      "instructions": [
+        "[local-wsl2] Branch `feat/timeout` from `main`, set `TIMEOUT = 10` in `src/collector.py` and commit; switch to `main`, set `TIMEOUT = 15` and commit (creating real divergence).",
+        "[local-wsl2] Switch to `feat/timeout` and run `git rebase main`—observe the genuine `zdiff3` conflict (`HEAD` is `main` with `15`, `|||||||` base is `5`, `theirs` is `10`). Resolve to `TIMEOUT = 15`, verify with `git diff --check` and `pytest -q`, and run `git add src/collector.py && git rebase --continue`.",
+        "[local-wsl2] Record `EXPECTED_SHA=$(git rev-parse HEAD)` on `feat/timeout`, run `git reset --hard HEAD~1`, inspect `git reflog -n 5`, identify and verify the matching SHA (`VERIFIED_SHA`) from the reflog, restore via `git reset --hard \"$VERIFIED_SHA\"`, confirm `git rev-parse HEAD` equals `EXPECTED_SHA`, and verify `TIMEOUT = 15` and `RETRY_LIMIT = 3` in `src/collector.py`.",
+        "[browser] Conceptual simulation only (does not execute real Git): implement `verify_conflict_clean(file_text)`."
+      ],
+      "acceptanceCriteria": [
+        "Genuine `zdiff3` rebase conflict triggered, resolved cleanly (`git diff --check` exits `0`), and `pytest -q` passes.",
+        "`feat/timeout` is rebased cleanly on top of `main` with `TIMEOUT = 15`.",
+        "`git reset --hard HEAD~1` is recovered via `git reflog` by identifying and verifying the exact commit SHA (`git reset --hard \"$VERIFIED_SHA\"`), confirming `HEAD` equals `EXPECTED_SHA` and `src/collector.py` contains `TIMEOUT = 15` and `RETRY_LIMIT = 3`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual conflict-marker check (does NOT execute real Git): implement `verify_conflict_clean(file_text)` returning `True` if none of `'<<<<<<<'`, `'|||||||'`, `'======='`, `'>>>>>>>'` appear at the start of any line in `file_text`, else `False`.",
+        "runtime": "pyodide",
+        "filename": "m3_conflict_check.py",
+        "starterCode": "# [browser] Conceptual marker check (run real divergent rebase & reflog recovery in [local-wsl2])\ndef verify_conflict_clean(file_text: str) -> bool:\n    pass\n",
+        "testHarness": "assert verify_conflict_clean('TIMEOUT = 15\\n') is True\nassert verify_conflict_clean('<<<<<<< HEAD\\nTIMEOUT = 15\\n=======\\nTIMEOUT = 10\\n>>>>>>> feat\\n') is False\nassert verify_conflict_clean('||||||| base\\n') is False\nprint('M3_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && git switch -c feat/timeout && printf 'TIMEOUT = 10\\nRETRY_LIMIT = 3\\ndef norm(s):\\n    return s.strip().lower()\\n' > src/collector.py && git add src/collector.py && git commit -m 'feat: set timeout 10 and retry limit'",
+          "git switch main && sed -i 's/TIMEOUT = 5/TIMEOUT = 15/' src/collector.py && git add src/collector.py && git commit -m 'chore: set timeout 15' && git push origin main",
+          "git switch feat/timeout && git rebase main || true",
+          "printf 'TIMEOUT = 15\\nRETRY_LIMIT = 3\\ndef norm(s):\\n    return s.strip().lower()\\n' > src/collector.py",
+          "git diff --check && python3 -B -m unittest discover -s tests -q && git add src/collector.py && git -c core.editor=true rebase --continue",
+          "EXPECTED_SHA=$(git rev-parse HEAD) && git reset --hard HEAD~1 && git reflog -n 5 && VERIFIED_SHA=$(git reflog --format='%H %gs' -n 10 | awk -v target=\"$EXPECTED_SHA\" '$1 == target {print $1; exit}') && test -n \"$VERIFIED_SHA\" && git reset --hard \"$VERIFIED_SHA\" && test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SHA\" && git log --oneline -n 3 && grep -q 'TIMEOUT = 15' src/collector.py && grep -q 'RETRY_LIMIT = 3' src/collector.py"
+        ]
+      }
+    },
+    {
+      "id": "m4",
+      "number": 4,
+      "title": "Milestone 4: Remote Divergence, Rejected Push & --force-with-lease",
+      "summary": "Configure a separate teammate clone with its own local Git identity, trigger a genuine non-fast-forward push rejection, reconcile via git pull --rebase, and safely update an amended private branch with an explicit --force-with-lease SHA.",
+      "instructions": [
+        "[local-wsl2] Clone `/tmp/git-capstone/origin.git` into `/tmp/git-capstone/teammate` and set **repository-local** identity (`Teammate Dev`, `teammate@example.com`) so no global config is needed.",
+        "[local-wsl2] Commit `docs/TEAMMATE.md` in `teammate/` and `git push` to `origin.git`. In `work/`, switch to `main`, commit `docs/LOCAL.md`, and run `git push`—verify it is **rejected** (`non-fast-forward`).",
+        "[local-wsl2] Inspect divergence (`git fetch origin && git log --oneline --graph HEAD origin/main`), reconcile with `git pull --rebase origin main`, and `git push`.",
+        "[local-wsl2] On private branch `feat/lease-demo`, push a commit, run `git commit --amend --no-edit`, record `EXPECTED=$(git rev-parse origin/feat/lease-demo)`, and push safely with `git push --force-with-lease=feat/lease-demo:$EXPECTED origin feat/lease-demo`.",
+        "[browser] Conceptual simulation only (does not execute real Git): implement `check_lease_safety(tracking_sha, remote_sha, is_shared)`."
+      ],
+      "acceptanceCriteria": [
+        "`teammate/` uses its own local `user.name`/`user.email` without global config.",
+        "Non-fast-forward push rejection is observed, inspected, and resolved via `git pull --rebase origin main`.",
+        "Explicit expected-SHA `--force-with-lease=<branch>:<sha>` succeeds on private `feat/lease-demo`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual lease-safety simulation (does NOT execute real Git): implement `check_lease_safety(tracking_sha, remote_sha, is_shared)` returning `'block_shared'` if `is_shared`, `'allow_lease'` if `not is_shared and tracking_sha == remote_sha`, else `'reject_stale_lease'`.",
+        "runtime": "pyodide",
+        "filename": "m4_lease_check.py",
+        "starterCode": "# [browser] Conceptual lease check (run real teammate divergence & explicit lease in [local-wsl2])\ndef check_lease_safety(tracking_sha: str, remote_sha: str, is_shared: bool) -> str:\n    pass\n",
+        "testHarness": "assert check_lease_safety('a1', 'a1', True) == 'block_shared'\nassert check_lease_safety('a1', 'a1', False) == 'allow_lease'\nassert check_lease_safety('a1', 'b2', False) == 'reject_stale_lease'\nprint('M4_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone && git clone origin.git teammate && git -C teammate config user.name 'Teammate Dev' && git -C teammate config user.email 'teammate@example.com'",
+          "mkdir -p teammate/docs && printf 'teammate\\n' > teammate/docs/TEAMMATE.md && git -C teammate add . && git -C teammate commit -m 'docs: teammate note' && git -C teammate push",
+          "cd /tmp/git-capstone/work && git switch main && mkdir -p docs && printf 'local\\n' > docs/LOCAL.md && git add docs/LOCAL.md && git commit -m 'docs: local note'",
+          "git push && echo 'UNEXPECTED_SUCCESS' || echo 'EXPECTED_NON_FAST_FORWARD_REJECTION'",
+          "git fetch origin && git log --oneline --graph HEAD origin/main && git pull --rebase origin main && git push",
+          "git switch -c feat/lease-demo && printf 'v1\\n' > docs/LEASE.md && git add docs/LEASE.md && git commit -m 'feat: lease demo' && git push -u origin feat/lease-demo && printf 'v2\\n' > docs/LEASE.md && git add docs/LEASE.md && git commit --amend --no-edit && EXPECTED=$(git rev-parse origin/feat/lease-demo) && git push --force-with-lease=feat/lease-demo:\"$EXPECTED\" origin feat/lease-demo && git switch main"
+        ]
+      }
+    },
+    {
+      "id": "m5",
+      "number": 5,
+      "title": "Milestone 5: Feature Implementation, Offline PR Simulation & Review Update",
+      "summary": "Implement strip_punct() with automated pytest tests on feat/strip-punct, push to origin.git, generate PR_SUMMARY.md from git diff origin/main...HEAD, simulate review feedback in REVIEW_FEEDBACK.md, and push the fix on the same branch.",
+      "instructions": [
+        "[local-wsl2] Create `feat/strip-punct` from `main`, implement `strip_punct(s: str) -> str` in `src/collector.py`, add unit tests in `tests/test_collector.py`, run `pytest -q`, commit, and `git push -u origin feat/strip-punct`.",
+        "[offline-pr-simulation] Local bare remotes do NOT create real GitHub PRs: simulate the PR by writing `PR_SUMMARY.md` from `git diff origin/main...HEAD --stat` (Why + How Tested) and documenting simulated reviewer feedback in `REVIEW_FEEDBACK.md` (asking to preserve internal spaces).",
+        "[local-wsl2] Address the review feedback in a follow-up commit on `feat/strip-punct`, re-run `pytest -q`, `git push`, and verify `git log --oneline origin/main..feat/strip-punct`.",
+        "[browser] Conceptual simulation only (does not open a GitHub PR): implement `format_pr_checklist(diff_stat, tests_passed, why_note)`."
+      ],
+      "acceptanceCriteria": [
+        "`strip_punct()` and its `pytest` tests pass and are pushed on `feat/strip-punct`.",
+        "`PR_SUMMARY.md` uses `git diff origin/main...HEAD --stat` and is clearly marked as an offline PR simulation.",
+        "Review-feedback fix is committed and pushed to the **same** branch (`feat/strip-punct`)."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual PR readiness check (does NOT open a real GitHub PR): implement `format_pr_checklist(diff_stat, tests_passed, why_note)` returning `{'ready': bool, 'summary': str}` where `ready` is `bool(diff_stat.strip()) and tests_passed and len(why_note.strip()) >= 10`.",
+        "runtime": "pyodide",
+        "filename": "m5_pr_checklist.py",
+        "starterCode": "# [browser] Conceptual PR checklist (run real feature + offline PR simulation in [local-wsl2])\ndef format_pr_checklist(diff_stat: str, tests_passed: bool, why_note: str) -> dict:\n    pass\n",
+        "testHarness": "assert format_pr_checklist('src/collector.py | 4 ++--', True, 'Normalize whitespace safely')['ready'] is True\nassert format_pr_checklist('', True, 'Normalize whitespace')['ready'] is False\nprint('M5_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && git switch main && git switch -c feat/strip-punct",
+          "printf 'TIMEOUT = 15\\ndef norm(s):\\n    return s.strip().lower()\\ndef strip_punct(s: str) -> str:\\n    return \"\".join(ch for ch in s if ch.isalnum() or ch.isspace())\\n' > src/collector.py",
+          "printf 'import unittest\\nfrom src.collector import norm, strip_punct\\n\\nclass TestCollector(unittest.TestCase):\\n    def test_norm(self):\\n        self.assertEqual(norm(\" OK \"), \"ok\")\\n    def test_strip_punct(self):\\n        self.assertEqual(strip_punct(\"hello, world!\"), \"hello world\")\\n' > tests/test_collector.py",
+          "python3 -B -m unittest discover -s tests -q && git add src/collector.py tests/test_collector.py && git commit -m 'feat: add strip_punct helper and test' && git push -u origin feat/strip-punct",
+          "printf '# Offline PR Simulation Summary\\n' > PR_SUMMARY.md && git diff origin/main...HEAD --stat >> PR_SUMMARY.md && printf 'Reviewer requested: add edge-case test for empty string.\\n' > REVIEW_FEEDBACK.md",
+          "printf '    def test_strip_punct_empty(self):\\n        self.assertEqual(strip_punct(\"\"), \"\")\\n' >> tests/test_collector.py && python3 -B -m unittest discover -s tests -q && git add tests/test_collector.py PR_SUMMARY.md REVIEW_FEEDBACK.md && git commit -m 'test: address review feedback with empty-string case' && git push && git switch main && git merge --no-ff feat/strip-punct -m 'merge: feat/strip-punct' && git push"
+        ]
+      }
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "title": "Milestone 6: Accidental Secret Commit, .gitignore & git rm --cached",
+      "summary": "Reproduce an accidental commit of a fake .env placeholder, prove .gitignore alone does not untrack it, untrack via git rm --cached .env while keeping it on disk, and explain why real secrets require rotation and history cleanup.",
+      "instructions": [
+        "[local-wsl2] Create `.env` containing ONLY a harmless fake placeholder (`DUMMY_TEST_TOKEN=fake_placeholder_not_real`), accidentally `git add .env && git commit -m 'wip: accidental .env'`, and verify it IS tracked (`git ls-files --error-unmatch .env`). (This exercise must fail if the accidental commit is skipped.)",
+        "[local-wsl2] Add `.gitignore` (`.venv/`, `__pycache__/`, `.pytest_cache/`, `.env*`, `!.env.example`), modify `.env`, and run `git status --short` to prove `.gitignore` alone does NOT untrack `.env`.",
+        "[local-wsl2] Run `git rm --cached .env`, create `.env.example`, commit the cleanup, and verify `.env` still exists locally (`test -f .env`) while `! git ls-files --error-unmatch .env` confirms it is untracked. Note: if a real secret were committed/pushed, deleting it in a later commit does NOT remove it from history—you must rotate/revoke the secret immediately.",
+        "[browser] Conceptual simulation only (does not execute real Git): implement `check_hygiene(tracked_paths)`."
+      ],
+      "acceptanceCriteria": [
+        "Initial accidental commit of fake `.env` verified via `git ls-files --error-unmatch .env` before cleanup.",
+        "`.gitignore` alone proved insufficient; `git rm --cached .env` used to untrack `.env` without deleting it from disk.",
+        "`git check-ignore -v .env` matches `.gitignore`, `.env.example` is tracked, and no real credentials are used."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual hygiene check (does NOT execute real Git): implement `check_hygiene(tracked_paths)` returning `(True, 'OK')` only when `'.gitignore' in tracked_paths`, `'.env.example' in tracked_paths`, `'.env' not in tracked_paths`, and `not any(p.startswith('.venv/') for p in tracked_paths)`.",
+        "runtime": "pyodide",
+        "filename": "m6_hygiene.py",
+        "starterCode": "# [browser] Conceptual hygiene check (run real accidental .env commit + git rm --cached in [local-wsl2])\ndef check_hygiene(tracked_paths: set[str]) -> tuple[bool, str]:\n    pass\n",
+        "testHarness": "assert check_hygiene({'.gitignore', '.env.example', 'src/collector.py'}) == (True, 'OK')\nok, _ = check_hygiene({'.gitignore', '.env.example', '.env'})\nassert ok is False\nprint('M6_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && printf 'DUMMY_TEST_TOKEN=fake_placeholder_not_real\\n' > .env && git add .env && git commit -m 'wip: accidental dummy .env' && git ls-files --error-unmatch .env",
+          "printf '.venv/\\n__pycache__/\\n.pytest_cache/\\n.env*\\n!.env.example\\n' > .gitignore && printf 'DUMMY_TEST_TOKEN=changed_still_tracked\\n' > .env && git status --short .env",
+          "git rm --cached .env && printf 'DUMMY_TEST_TOKEN=replace_me\\n' > .env.example && git add .gitignore .env.example && git commit -m 'chore: untrack .env and add .gitignore + .env.example'",
+          "test -f .env && ! git ls-files --error-unmatch .env 2>/dev/null && git check-ignore -v .env"
+        ]
+      }
+    },
+    {
+      "id": "m7",
+      "number": 7,
+      "title": "Milestone 7: Annotated SemVer Release & Real Bugfix Hotfix (v1.0.0 -> v1.0.1)",
+      "summary": "Tag v1.0.0 as an annotated release, reproduce a real whitespace/None bug on a hotfix branch cut from v1.0.0, fix the code and add a regression test, tag v1.0.1, and verify the tagged snapshot contains the fix.",
+      "instructions": [
+        "[local-wsl2] On `main`, tag `git tag -a v1.0.0 -m 'Release v1.0.0'` and push `v1.0.0` to `origin.git`.",
+        "[local-wsl2] Create `hotfix/v1.0.1` from `v1.0.0` (`git switch -c hotfix/v1.0.1 v1.0.0`), fix `norm(s)` to handle `None` safely (`if not s: return ''`), add a regression test `test_norm_none()`, verify `pytest -q` passes, commit, and tag `git tag -a v1.0.1 -m 'Hotfix v1.0.1: handle None safely'`.",
+        "[local-wsl2] Merge `hotfix/v1.0.1` back into `main`, push `main` and `v1.0.1`, and verify `git cat-file -t v1.0.1` is `tag` and `git show v1.0.1:src/collector.py` contains the `None` guard.",
+        "[browser] Conceptual simulation only (does not execute real Git): implement `validate_release_tag(tag_name, object_type)`."
+      ],
+      "acceptanceCriteria": [
+        "`hotfix/v1.0.1` fixes a real `None`-input defect with a passing regression test (not an empty commit).",
+        "`git cat-file -t v1.0.0` and `v1.0.1` both output `tag`, and `git show v1.0.1:src/collector.py` contains the fix."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual SemVer tag check (does NOT execute real Git): implement `validate_release_tag(tag_name, object_type)` returning `True` only when `object_type == 'tag'` and `tag_name` matches `v<int>.<int>.<int>` (e.g., `'v1.0.0'`).",
+        "runtime": "pyodide",
+        "filename": "m7_release_tag.py",
+        "starterCode": "# [browser] Conceptual tag check (run real annotated release + bugfix hotfix in [local-wsl2])\nimport re\n\ndef validate_release_tag(tag_name: str, object_type: str) -> bool:\n    pass\n",
+        "testHarness": "assert validate_release_tag('v1.0.0', 'tag') is True\nassert validate_release_tag('v1.0.0', 'commit') is False\nassert validate_release_tag('release-1', 'tag') is False\nprint('M7_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && git switch main && git tag -a v1.0.0 -m 'Release v1.0.0' && git push origin v1.0.0",
+          "git switch -c hotfix/v1.0.1 v1.0.0",
+          "printf 'TIMEOUT = 15\\ndef norm(s):\\n    if not s:\\n        return \"\"\\n    return s.strip().lower()\\ndef strip_punct(s: str) -> str:\\n    return \"\".join(ch for ch in s if ch.isalnum() or ch.isspace())\\n' > src/collector.py",
+          "printf '    def test_norm_none(self):\\n        self.assertEqual(norm(None), \"\")\\n' >> tests/test_collector.py && python3 -B -m unittest discover -s tests -q",
+          "git add src/collector.py tests/test_collector.py && git commit -m 'fix: handle None safely in norm()' && git tag -a v1.0.1 -m 'Hotfix v1.0.1: None guard'",
+          "git switch main && git merge --no-ff hotfix/v1.0.1 -m 'merge: hotfix v1.0.1' && git push origin main v1.0.1 && git cat-file -t v1.0.1 && git show v1.0.1:src/collector.py | grep -q 'if not s'"
+        ]
+      }
+    },
+    {
+      "id": "m8",
+      "number": 8,
+      "title": "Milestone 8: GitHub Actions CI Workflow, Validation & Final Push",
+      "summary": "Create .github/workflows/ci.yml with push/pull_request triggers and least-privilege permissions, validate YAML (and actionlint if installed), run pytest locally, and commit/push to origin.git.",
+      "instructions": [
+        "[local-wsl2] Create `.github/workflows/ci.yml` with `push` (`main`) and `pull_request` triggers, `permissions: { contents: read }`, `actions/checkout@v4`, `actions/setup-python@v5`, `pip install -r requirements.txt`, and `pytest -v`.",
+        "[local-wsl2] Validate YAML syntax (`python3 -c \"import yaml; ...\"` if PyYAML is installed, and `actionlint` if available). Note: ordinary YAML parsing only verifies syntax, NOT GitHub Actions schema validity or runtime execution.",
+        "[offline-alternative] Because local bare remotes do not execute GitHub Actions runners, run `pytest -v` and `git diff --check` locally and inspect `ci.yml` permissions/triggers—do not claim a live GitHub Actions run passed unless GitHub actually executed it.",
+        "[local-wsl2] Commit `.github/workflows/ci.yml` and push to `origin.git`.",
+        "[browser] Conceptual validation only (does not execute GitHub Actions): implement `verify_capstone_ci(yaml_text)`."
+      ],
+      "acceptanceCriteria": [
+        "`.github/workflows/ci.yml` is committed and pushed to `origin.git` with `permissions: contents: read`, `actions/checkout@v4`, `actions/setup-python@v5`, and `pytest -v`.",
+        "YAML syntax (and `actionlint` if installed) passes, `pytest -v` exits `0`, and `git status` is clean on `main`."
+      ],
+      "practicalTask": {
+        "prompt": "[browser] Conceptual CI workflow check (does NOT execute GitHub Actions): implement `verify_capstone_ci(yaml_text)` returning `True` only if `'pull_request'` in `yaml_text`, `'contents: read'` in `yaml_text`, `'actions/checkout@v4'` in `yaml_text`, `'actions/setup-python@v5'` in `yaml_text`, and `'pytest'` in `yaml_text`.",
+        "runtime": "pyodide",
+        "filename": "m8_ci_verify.py",
+        "starterCode": "# [browser] Conceptual workflow check (author, validate, commit, and push real ci.yml in [local-wsl2])\ndef verify_capstone_ci(yaml_text: str) -> bool:\n    pass\n",
+        "testHarness": "sample = 'on:\\n  push:\\n  pull_request:\\npermissions:\\n  contents: read\\nsteps:\\n  - uses: actions/checkout@v4\\n  - uses: actions/setup-python@v5\\n  - run: pytest -v\\n'\nassert verify_capstone_ci(sample) is True\nassert verify_capstone_ci('on: push\\nsteps:\\n  - run: pytest\\n') is False\nprint('M8_PASSED')\n",
+        "localCommands": [
+          "cd /tmp/git-capstone/work && mkdir -p .github/workflows",
+          "cat <<'EOF' > .github/workflows/ci.yml\nname: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n      - run: python -m pip install -r requirements.txt\n      - run: pytest -v\nEOF",
+          "if command -v actionlint >/dev/null 2>&1; then actionlint .github/workflows/ci.yml; fi",
+          "python3 -c \"import importlib.util, sys; sys.exit(0) if importlib.util.find_spec('yaml') is None else __import__('yaml').safe_load(open('.github/workflows/ci.yml'))\"",
+          "python3 -B -m unittest discover -s tests -v && git diff --check && git add .github/workflows/ci.yml && git commit -m 'ci: add least-privilege GitHub Actions workflow' && git push origin main && git status"
+        ]
+      }
+    }
+  ]
+}

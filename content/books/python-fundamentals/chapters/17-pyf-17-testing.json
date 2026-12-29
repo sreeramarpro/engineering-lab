@@ -9,7 +9,7 @@
   "week": 12,
   "title": "Testing",
   "shortDescription": "Tests as executable specifications: assert and unittest, test design from boundaries and equivalence classes, isolation and determinism, test doubles and dependency injection, and judging a test suite by the bugs it catches.",
-  "estimatedMinutes": 165,
+  "estimatedMinutes": 180,
   "prerequisites": [
     "pyf-09-exceptions-context-managers",
     "pyf-12-inheritance-data-model",
@@ -37,7 +37,9 @@
     "equivalence class",
     "TDD",
     "coverage",
-    "flaky test"
+    "flaky test",
+    "Protocol",
+    "composition"
   ],
   "objectives": [
     "Write unittest cases with fixtures, assertRaises and subTest.",
@@ -652,6 +654,39 @@
     },
     {
       "type": "heading",
+      "level": 3,
+      "text": "Testing collaborating objects through Protocols",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When a service collaborates with another object via composition and a "
+        },
+        {
+          "type": "code",
+          "text": "Protocol"
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 12), you can test each class independently without subclassing production code or patching globals: pass a small, purpose-built fake object that implements the same protocol."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Unit-testing a collaborating service with a Protocol fake",
+      "caption": "`AlertService` depends only on `Notifier`; `FakeNotifier` records sent alerts in memory so the test stays fast and deterministic.",
+      "section": "B",
+      "code": "import io, unittest\nfrom typing import Protocol\n\nclass Notifier(Protocol):\n    def send(self, target: str, message: str) -> None: ...\n\nclass AlertService:\n    def __init__(self, notifier: Notifier, threshold: int):\n        self._notifier = notifier\n        self._threshold = threshold\n\n    def check(self, target: str, value: int) -> bool:\n        if value > self._threshold:\n            self._notifier.send(target, f\"limit exceeded: {value}\")\n            return True\n        return False\n\nclass FakeNotifier:\n    def __init__(self):\n        self.sent: list[tuple[str, str]] = []\n    def send(self, target: str, message: str) -> None:\n        self.sent.append((target, message))\n\nclass AlertTests(unittest.TestCase):\n    def test_sends_only_above_threshold(self):\n        fake = FakeNotifier()\n        svc = AlertService(fake, threshold=80)\n        self.assertFalse(svc.check(\"ops\", 80))\n        self.assertTrue(svc.check(\"ops\", 95))\n        self.assertEqual(fake.sent, [(\"ops\", \"limit exceeded: 95\")])\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(AlertTests)\nprint(unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite).wasSuccessful())",
+      "expectedOutput": "True"
+    },
+    {
+      "type": "heading",
       "level": 2,
       "text": "Testing file and I/O code",
       "section": "B"
@@ -1175,6 +1210,22 @@
       "pythonTestHarness": "assert len(CASES) >= 4, \"write at least four cases\"\n\ndef passes(fn):\n    return all(fn(*args) == expected for args, expected in CASES)\n\nassert passes(clamp), \"your cases must pass on the correct clamp\"\n\ndef no_upper_limit(x, low, high):\n    return low if x < low else x\n\ndef wrong_below(x, low, high):\n    if x < low:\n        return high\n    if x > high:\n        return high\n    return x\n\ndef off_by_one_high(x, low, high):\n    if x < low:\n        return low\n    if x >= high - 1:\n        return high\n    return x\n\nassert not passes(no_upper_limit), \"no case catches a missing upper limit\"\nassert not passes(wrong_below), \"no case catches the wrong value below the range\"\nassert not passes(off_by_one_high), \"no case catches the off-by-one near the upper boundary\"",
       "solutionCode": "def clamp(x, low, high):\n    if x < low:\n        return low\n    if x > high:\n        return high\n    return x\n\nCASES = [\n    ((5, 0, 10), 5),\n    ((-3, 0, 10), 0),\n    ((99, 0, 10), 10),\n    ((10, 0, 10), 10),\n    ((9, 0, 10), 9),\n    ((0, 0, 10), 0),\n]",
       "title": "Practice 3: `clamp(x, low, high)` (integers, `low <= high`) limits `x` to the range"
+    },
+    {
+      "id": "pyf17-p4",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Practice 4: Test-friendly `AuditService` with an injected `AuditSink` Protocol",
+      "prompt": "Write `AuditSink(Protocol)` with `record(event: str) -> None`, `InMemorySink` (recording events in `self.events: list[str]`), and `AuditService(sink: AuditSink)` with `log_login(user: str) -> None` (records `\"login:\" + user` if `user` is non-empty, or raises `ValueError` if blank).",
+      "hints": [
+        "Inject `sink` into `AuditService.__init__` instead of instantiating a sink inside it.",
+        "Strip whitespace or check `if not user or not user.strip(): raise ValueError(...)`."
+      ],
+      "explanation": "Using composition and a `Protocol` lets `AuditService` be tested with `InMemorySink` without touching files or databases.",
+      "starterCode": "from typing import Protocol\n\nclass AuditSink(Protocol):\n    def record(self, event: str) -> None: ...\n\nclass InMemorySink:\n    pass\n\nclass AuditService:\n    pass",
+      "pythonTestHarness": "sink = InMemorySink()\nsvc = AuditService(sink)\nsvc.log_login(\"ada\")\nassert sink.events == [\"login:ada\"]\ntry:\n    svc.log_login(\"   \")\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"expected ValueError on blank user\")\nassert sink.events == [\"login:ada\"]",
+      "solutionCode": "from typing import Protocol\n\nclass AuditSink(Protocol):\n    def record(self, event: str) -> None: ...\n\nclass InMemorySink:\n    def __init__(self):\n        self.events: list[str] = []\n\n    def record(self, event: str) -> None:\n        self.events.append(event)\n\nclass AuditService:\n    def __init__(self, sink: AuditSink):\n        self._sink = sink\n\n    def log_login(self, user: str) -> None:\n        if not user or not user.strip():\n            raise ValueError(\"user must be non-empty\")\n        self._sink.record(f\"login:{user}\")"
     }
   ],
   "troubleshooting": [
@@ -1265,6 +1316,25 @@
           5
         ],
         "title": "Assessment 2: Select every accurate statement"
+      },
+      {
+        "id": "pyf17-q3",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Assessment 3: Testing collaborating objects cleanly",
+        "prompt": "Why is injecting a `Protocol`-compatible fake collaborator via `__init__` usually better for unit tests than subclassing the service and overriding a method?",
+        "options": [
+          "It tests the real, unmodified service class while swapping only the external collaborator through composition.",
+          "Subclassing is forbidden in Python `unittest.TestCase`.",
+          "Protocols automatically generate random test inputs.",
+          "Composition avoids having to write assertions in tests."
+        ],
+        "hints": [
+          "Think about whether subclassing tests the exact production class or a modified subclass."
+        ],
+        "explanation": "Injecting a collaborator into the real service class tests the actual production logic under test without altering its inheritance hierarchy.",
+        "correctAnswer": 0
       }
     ],
     "masteryChallenge": {

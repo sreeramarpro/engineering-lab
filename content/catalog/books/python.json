@@ -9,7 +9,7 @@
   "subjectId": "programming",
   "subjectTitle": "Programming",
   "difficulty": "foundational",
-  "estimatedHours": 49,
+  "estimatedHours": 50.5,
   "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
   "prerequisites": [],
   "learningOutcomes": [
@@ -45,7 +45,7 @@
     },
     {
       "id": "python-engineering-fundamentals-outcome-4",
-      "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
+      "statement": "Write, decompose and document functions, classes, formal abstractions (ABC, Protocol), collaborating-object compositions and data-model protocols that satisfy a written specification, including edge cases.",
       "bloomLevel": "apply",
       "assessedBy": [
         "pyf05-mastery",
@@ -385,10 +385,10 @@
       "order": 12,
       "week": 9,
       "title": "Inheritance, Composition, and the Data Model",
-      "shortDescription": "Inheritance and super(), method resolution order, composition, duck typing; the special methods that make objects behave like built-ins; context managers; dataclasses.",
-      "estimatedMinutes": 165,
-      "practiceCount": 3,
-      "assessmentQuestionCount": 3,
+      "shortDescription": "Inheritance, super(), MRO, formal abstraction (abc.ABC), structural interfaces (typing.Protocol), composition with collaborating objects, introductory SOLID principles, special methods, context managers, and dataclasses.",
+      "estimatedMinutes": 225,
+      "practiceCount": 5,
+      "assessmentQuestionCount": 5,
       "experimentTitle": "MRO explorer",
       "experimentRuntime": "pyodide",
       "keywords": [
@@ -403,7 +403,11 @@
         "__len__",
         "__iter__",
         "context manager",
-        "dataclass"
+        "dataclass",
+        "abc",
+        "Protocol",
+        "dependency injection",
+        "SOLID"
       ]
     },
     {
@@ -519,9 +523,9 @@
       "week": 12,
       "title": "Testing",
       "shortDescription": "Tests as executable specifications: assert and unittest, test design from boundaries and equivalence classes, isolation and determinism, test doubles and dependency injection, and judging a test suite by the bugs it catches.",
-      "estimatedMinutes": 165,
-      "practiceCount": 3,
-      "assessmentQuestionCount": 3,
+      "estimatedMinutes": 180,
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
       "experimentTitle": "Mini test runner and a seeded bug",
       "experimentRuntime": "pyodide",
       "keywords": [
@@ -536,7 +540,9 @@
         "equivalence class",
         "TDD",
         "coverage",
-        "flaky test"
+        "flaky test",
+        "Protocol",
+        "composition"
       ]
     },
     {
@@ -624,9 +630,9 @@
       "week": 14,
       "title": "HTTP and Web APIs",
       "shortDescription": "Client-side HTTP: the request/response model, URLs, status codes and idempotency, timeouts, a failure taxonomy, retries with backoff, and testing network code through injected transports; with the capstone checklist.",
-      "estimatedMinutes": 165,
-      "practiceCount": 3,
-      "assessmentQuestionCount": 3,
+      "estimatedMinutes": 180,
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
       "experimentTitle": "Scripted-server protocol simulation",
       "experimentRuntime": "network-sim",
       "keywords": [
@@ -641,14 +647,16 @@
         "urllib",
         "JSON API",
         "transport",
-        "test double"
+        "test double",
+        "composition",
+        "dependency injection"
       ]
     }
   ],
-  "practicalExercisesCount": 63,
+  "practicalExercisesCount": 67,
   "interactiveExperimentsCount": 21,
-  "assessmentQuestionsCount": 63,
-  "glossaryTermsCount": 144,
+  "assessmentQuestionsCount": 67,
+  "glossaryTermsCount": 147,
   "projects": [
     {
       "id": "personal-data-collector",
@@ -699,9 +707,9 @@
   "packageArtifact": {
     "fileName": "python-programming-1.0.0.zip",
     "downloadPath": "/downloads/python-programming-1.0.0.zip",
-    "sizeBytes": 322809,
-    "sha256": "35b5800f68124ac6a520ce39bf5ab2740b42ba8647e0363a8f05701358f588e5",
+    "sizeBytes": 332659,
+    "sha256": "db994eed4d736d8f26f9aa799616701aab3acbc83f9a74cfa5d3e246fc682118",
     "downloadAvailable": true
   },
-  "lastUpdated": "2026-12-16T18:45:00Z"
+  "lastUpdated": "2026-12-26T00:00:00.000Z"
 }

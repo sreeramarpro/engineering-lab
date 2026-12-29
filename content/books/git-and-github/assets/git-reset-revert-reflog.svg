@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 450" role="img" aria-label="Git Reset Modes, Revert, and Reflog Recovery">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="450" rx="12" fill="#0f172a"/>
+  <text x="28" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700">Git Recovery Decision Model: reset vs. revert vs. reflog</text>
+  <text x="28" y="55" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Starting state: main points to C3 (C1 &lt;- C2 &lt;- C3)</text>
+
+  <!-- Panel 1: git reset modes -->
+  <rect x="28" y="74" width="824" height="176" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="44" y="98" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">1. git reset &lt;target&gt; (Rewrites local branch pointer; C2 and C3 become unreachable)</text>
+
+  <!-- Nodes C1 <- C2 <- C3 -->
+  <rect x="48" y="122" width="88" height="36" rx="6" fill="#0f172a" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="72" y="144" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12">C1</text>
+  <line x1="176" y1="140" x2="140" y2="140" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="178" y="122" width="88" height="36" rx="6" fill="#0f172a" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="196" y="144" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="12">C2*</text>
+  <line x1="306" y1="140" x2="270" y2="140" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="308" y="122" width="88" height="36" rx="6" fill="#0f172a" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="326" y="144" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="12">C3*</text>
+  <rect x="48" y="172" width="90" height="24" rx="4" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="58" y="188" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="11">main -&gt; C1</text>
+
+  <!-- 3 Reset Mode Rows -->
+  <rect x="424" y="114" width="408" height="34" rx="5" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="436" y="135" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">--soft C1 :</text>
+  <text x="518" y="135" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">Moves HEAD/main; KEEPS Index + Working Tree</text>
+
+  <rect x="424" y="156" width="408" height="34" rx="5" fill="#0f172a" stroke="#fbbf24"/>
+  <text x="436" y="177" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">--mixed C1:</text>
+  <text x="518" y="177" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">Moves HEAD/main + resets Index; KEEPS Working</text>
+
+  <rect x="424" y="198" width="408" height="34" rx="5" fill="#0f172a" stroke="#f87171"/>
+  <text x="436" y="219" fill="#f87171" font-family="ui-monospace, monospace" font-size="11" font-weight="700">--hard C1 :</text>
+  <text x="518" y="219" fill="#fecaca" font-family="ui-monospace, monospace" font-size="11">Moves HEAD/main + resets Index + Working Tree</text>
+
+  <text x="48" y="224" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11">*C2, C3 remain in .git/objects until GC;</text>
+  <text x="48" y="240" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11">reflog retains HEAD@{1} -&gt; C3 for ~90 days!</text>
+
+  <!-- Panel 2: git revert -->
+  <rect x="28" y="268" width="490" height="158" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="44" y="292" fill="#4ade80" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">2. git revert C3 (Safe for shared/pushed history)</text>
+  <text x="44" y="312" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Appends a new inverse commit C4; never rewrites existing SHAs</text>
+
+  <rect x="48" y="336" width="70" height="34" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="72" y="357" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12">C1</text>
+  <line x1="146" y1="353" x2="122" y2="353" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="148" y="336" width="70" height="34" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="172" y="357" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12">C2</text>
+  <line x1="246" y1="353" x2="222" y2="353" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="248" y="336" width="70" height="34" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="272" y="357" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12">C3</text>
+  <line x1="346" y1="353" x2="322" y2="353" stroke="#4ade80" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="348" y="336" width="146" height="34" rx="5" fill="#052e16" stroke="#4ade80" stroke-width="1.5"/>
+  <text x="360" y="357" fill="#bbf7d0" font-family="ui-monospace, monospace" font-size="11">C4 (undo C3)</text>
+  <text x="352" y="394" fill="#4ade80" font-family="ui-monospace, monospace" font-size="11">main -&gt; C4 (fast-forward push!)</text>
+
+  <!-- Panel 3: git reflog rescue -->
+  <rect x="536" y="268" width="316" height="158" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="552" y="292" fill="#fbbf24" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">3. git reflog Rescue</text>
+  <text x="552" y="312" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Local log of where HEAD pointed</text>
+  <rect x="552" y="324" width="284" height="54" rx="5" fill="#0f172a" stroke="#64748b"/>
+  <text x="562" y="342" fill="#fde68a" font-family="ui-monospace, monospace" font-size="10">a10f (HEAD@{0}) reset: moving to C1</text>
+  <text x="562" y="358" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10">f9e8 (HEAD@{1}) commit: C3 feature</text>
+  <text x="562" y="372" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">e4c1 (HEAD@{2}) commit: C2 helper</text>
+  <text x="552" y="402" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11">git switch -c rescue f9e8</text>
+  <text x="552" y="418" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10">Restores C1 &lt;- C2 &lt;- C3 safely</text>
+</svg>

@@ -49,7 +49,7 @@
       "versionConstraint": "^1.0.0",
       "required": false,
       "order": 3,
-      "lifecycleHint": "proposed"
+      "lifecycleHint": "published"
     },
     {
       "bookId": "networking",
@@ -131,8 +131,12 @@
       "stage": 1,
       "title": "Stage 1: Python Engineering Foundations",
       "description": "Build mental models of execution, memory, data structures, I/O, testing, and HTTP clients.",
-      "bookIds": ["python"],
-      "projectIds": ["personal-data-collector"],
+      "bookIds": [
+        "python"
+      ],
+      "projectIds": [
+        "personal-data-collector"
+      ],
       "competencyIds": [
         "comp-py-memory-execution",
         "comp-py-data-io-testing",
@@ -143,8 +147,12 @@
       "stage": 2,
       "title": "Stage 2: Linux Systems & Service Diagnostics",
       "description": "Master Linux userspace, VFS permissions, systemd services, and diagnostics.",
-      "bookIds": ["linux"],
-      "projectIds": ["linux-service-diagnostics"],
+      "bookIds": [
+        "linux"
+      ],
+      "projectIds": [
+        "linux-service-diagnostics"
+      ],
       "competencyIds": [
         "comp-linux-userspace-fs",
         "comp-linux-services-diagnostics"
@@ -154,7 +162,11 @@
       "stage": 3,
       "title": "Stage 3: Version Control, Systems & Networking (Upcoming)",
       "description": "Planned additions covering Git DAGs, Computer Science fundamentals, and TCP/HTTP networking.",
-      "bookIds": ["git", "cs", "networking"]
+      "bookIds": [
+        "git",
+        "cs",
+        "networking"
+      ]
     }
   ],
   "learningPath": [

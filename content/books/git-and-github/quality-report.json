@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "lifecycleStatus": "published",
+  "lastUpdatedAt": "2026-12-29T00:00:00Z",
+  "pedagogicalVerification": "verified",
+  "checks": [
+    {
+      "name": "Batch 1 Authoring (Module 1: git-01 through git-04)",
+      "status": "passed",
+      "notes": "Authored Module 1 chapters (git-01 to git-04) with contentSchemaVersion 1.0.0 contentBlocks, git-three-areas-dag.svg, and git-reset-revert-reflog.svg."
+    },
+    {
+      "name": "Batch 2 Authoring (Module 2: git-05 through git-06)",
+      "status": "passed",
+      "notes": "Authored Module 2 chapters (git-05 and git-06) with contentSchemaVersion 1.0.0 contentBlocks, git-merge-vs-rebase.svg, and git-remotes-tracking.svg."
+    },
+    {
+      "name": "Batch 3 Authoring (Module 3: git-07 through git-10 + Capstone Project)",
+      "status": "passed",
+      "notes": "Authored Module 3 chapters (git-07 to git-10), git-remotes-pr-ci.svg, and projects/git-recovery-and-pr-lab.json."
+    },
+    {
+      "name": "Final Content Quality Corrections (git-01, git-02, git-04, git-07, git-08, git-10)",
+      "status": "passed",
+      "notes": "Clarified raw vs blob hashing (git-01), completed bisect math and structured unittest wrapper (git-02), corrected attached vs detached HEAD reset semantics (git-04), added optional live GitHub PR exercise (git-07), clarified fnmatch limitations + git check-ignore -v/git status --ignored (git-08), and aligned ci.yml with lint/typecheck/test/build stages (git-10)."
+    },
+    {
+      "name": "Human Pedagogical Review",
+      "status": "passed",
+      "notes": "Release approved and signed off by Project Owner for public catalog publication."
+    }
+  ],
+  "notes": "Canonical released package (all 10 chapters: git-01 through git-10, plus capstone project git-recovery-and-pr-lab) under content/books/git-and-github/.",
+  "reviewedBy": "Project Owner"
+}

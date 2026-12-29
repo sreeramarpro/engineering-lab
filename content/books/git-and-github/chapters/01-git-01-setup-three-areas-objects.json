@@ -1,0 +1,996 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-01-setup-three-areas-objects",
+  "slug": "setup-three-areas-and-objects",
+  "bookId": "git",
+  "moduleId": "git-internals-history",
+  "moduleTitle": "Module 1: Local Git Internals & Snapshot History",
+  "order": 1,
+  "week": 3,
+  "title": "Setup, Three Local Areas & Git's Object Database",
+  "shortDescription": "Configure Git cleanly across Windows and WSL2 (core.autocrlf, core.ignorecase, git mv), trace changes across the Working Tree, Staging Index, and .git/objects, and understand snapshot-based commit DAGs.",
+  "estimatedMinutes": 85,
+  "prerequisites": [
+    "lin-03-filesystem-inodes-mounts"
+  ],
+  "prerequisiteConcepts": [
+    "Paths, directories, and filesystems",
+    "Running terminal commands"
+  ],
+  "relatedChapters": [
+    "git-02-diffs-history-and-inspection",
+    "git-03-branches-head-and-detachment"
+  ],
+  "keywords": [
+    "git config",
+    "core.autocrlf",
+    "core.ignorecase",
+    "git mv",
+    "working tree",
+    "staging index",
+    ".git/objects",
+    "blob",
+    "tree",
+    "commit",
+    "DAG"
+  ],
+  "commands": [
+    "git config --list --show-origin",
+    "git init -b main",
+    "git status",
+    "git add -p",
+    "git mv",
+    "git commit -m",
+    "git cat-file -p"
+  ],
+  "objectives": [
+    "Configure Git identity, default branch, and Windows/WSL2 filesystem settings (core.autocrlf, core.ignorecase, and two-step git mv case renames).",
+    "Trace how edits move across the Working Tree, Staging Area (Index), and Local Repository (.git).",
+    "Explain how Git stores immutable snapshots in .git/objects using blob, tree, and commit objects."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git01-obj-1",
+      "statement": "Configure Git identity, default branch, and Windows/WSL2 filesystem settings (core.autocrlf, core.ignorecase, and two-step git mv case renames).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git01-p1",
+        "git01-p4",
+        "git01-q1"
+      ]
+    },
+    {
+      "id": "git01-obj-2",
+      "statement": "Trace how edits move across the Working Tree, Staging Area (Index), and Local Repository (.git).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git01-p2",
+        "git01-q2",
+        "git01-mastery"
+      ]
+    },
+    {
+      "id": "git01-obj-3",
+      "statement": "Explain how Git stores immutable snapshots in .git/objects using blob, tree, and commit objects.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git01-p3",
+        "git01-q3",
+        "git01-q4",
+        "git01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-01-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-01-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-01-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-01-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Git Exists: Snapshots Instead of Folder Copies",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Without version control, engineers fall back to ad-hoc backups like "
+        },
+        {
+          "type": "code",
+          "text": "collector_v2_final.py"
+        },
+        {
+          "type": "text",
+          "text": ". You lose track of why a line changed, cannot safely test an experiment without risking working code, and cannot merge two teammates' edits cleanly."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Git solves this by turning a project directory into a content-addressable database stored inside a hidden "
+        },
+        {
+          "type": "code",
+          "text": ".git/"
+        },
+        {
+          "type": "text",
+          "text": " folder. Crucially, Git does not store a chain of file-by-file diffs as its primary model: every commit records a complete, immutable "
+        },
+        {
+          "type": "bold",
+          "text": "snapshot"
+        },
+        {
+          "type": "text",
+          "text": " of the staged directory tree, linked backward to its parent commit(s) in a Directed Acyclic Graph (DAG)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Configuring Git Cleanly Across Windows and WSL2",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Before creating commits, Git reads configuration from three scopes in order of precedence: "
+        },
+        {
+          "type": "code",
+          "text": "--system"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "--global"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "~/.gitconfig"
+        },
+        {
+          "type": "text",
+          "text": "), and "
+        },
+        {
+          "type": "code",
+          "text": "--local"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": ".git/config"
+        },
+        {
+          "type": "text",
+          "text": ", highest priority). Every commit embeds your name and email permanently into the commit object."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Baseline Git configuration in WSL2 Ubuntu",
+      "code": "git config --global user.name \"Asha Patel\"\ngit config --global user.email \"asha@example.com\"\ngit config --global init.defaultBranch main\ngit config --global core.autocrlf input\ngit config --list --show-origin",
+      "caption": "Setting identity, default branch, and LF line-ending discipline.",
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Setting",
+        "Linux / WSL2 Value",
+        "Windows Native Value",
+        "Why It Matters"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "core.autocrlf"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "input"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "true"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Prevents CRLF (\\r\\n) noise on Linux CI runners; on Linux/WSL2, input strips stray CR on commit without mutating checkout."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "core.ignorecase"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "false"
+            },
+            {
+              "type": "text",
+              "text": " (ext4)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "true"
+            },
+            {
+              "type": "text",
+              "text": " (NTFS / /mnt/c)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Case-insensitive filesystems hide Utils.py vs utils.py renames, breaking imports on case-sensitive Linux CI."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "init.defaultBranch"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "main"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "main"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Aligns new local repos with GitHub's default main branch."
+            }
+          ]
+        ]
+      ],
+      "caption": "Cross-OS Git settings that prevent subtle Windows vs. Linux CI failures.",
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Case-Only Renames on Windows or /mnt/c",
+      "runs": [
+        {
+          "type": "text",
+          "text": "If a repository lives on a case-insensitive filesystem (Windows NTFS or "
+        },
+        {
+          "type": "code",
+          "text": "/mnt/c"
+        },
+        {
+          "type": "text",
+          "text": "), renaming "
+        },
+        {
+          "type": "code",
+          "text": "Utils.py"
+        },
+        {
+          "type": "text",
+          "text": " to "
+        },
+        {
+          "type": "code",
+          "text": "utils.py"
+        },
+        {
+          "type": "text",
+          "text": " with OS tools may go unnoticed by Git. Always rename tracked files with "
+        },
+        {
+          "type": "code",
+          "text": "git mv Utils.py utils.py"
+        },
+        {
+          "type": "text",
+          "text": " (or a two-step "
+        },
+        {
+          "type": "code",
+          "text": "git mv Utils.py utils.tmp && git mv utils.tmp utils.py"
+        },
+        {
+          "type": "text",
+          "text": " on strict case-insensitive volumes) so the Staging Index records the case change."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The Three Local Areas: Working Tree, Staging Index, and .git",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Working Tree:"
+          },
+          {
+            "type": "text",
+            "text": " The checked-out files on disk that your editor modifies. Changes here are not yet recorded in any snapshot."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Staging Area (Index):"
+          },
+          {
+            "type": "text",
+            "text": " The binary "
+          },
+          {
+            "type": "code",
+            "text": ".git/index"
+          },
+          {
+            "type": "text",
+            "text": " file holding the exact draft snapshot queued for the next commit. Commands like "
+          },
+          {
+            "type": "code",
+            "text": "git add <file>"
+          },
+          {
+            "type": "text",
+            "text": " or "
+          },
+          {
+            "type": "code",
+            "text": "git add -p"
+          },
+          {
+            "type": "text",
+            "text": " (interactive hunk staging) let you commit one logical fix while leaving unrelated debug edits unstaged."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Repository (.git):"
+          },
+          {
+            "type": "text",
+            "text": " The permanent object database ("
+          },
+          {
+            "type": "code",
+            "text": ".git/objects/"
+          },
+          {
+            "type": "text",
+            "text": ") and references ("
+          },
+          {
+            "type": "code",
+            "text": ".git/refs/"
+          },
+          {
+            "type": "text",
+            "text": "). Running "
+          },
+          {
+            "type": "code",
+            "text": "git commit"
+          },
+          {
+            "type": "text",
+            "text": " freezes the Staging Index into an immutable commit object."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Inside .git/objects: Blobs, Trees, and Commits",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Git's object store is a key-value database keyed by a cryptographic hash (SHA-1 by default, or SHA-256 in opt-in repos) of each object's header and content. There are three core object types for history:"
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "blob:"
+          },
+          {
+            "type": "text",
+            "text": " Stores raw file bytes only—no filename, no permissions, no timestamp. If two commits or two files have identical content, they share the same blob hash."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "tree:"
+          },
+          {
+            "type": "text",
+            "text": " Represents a directory. Each entry maps a file mode (e.g., "
+          },
+          {
+            "type": "code",
+            "text": "100644"
+          },
+          {
+            "type": "text",
+            "text": " normal, "
+          },
+          {
+            "type": "code",
+            "text": "100755"
+          },
+          {
+            "type": "text",
+            "text": " executable), filename, and object hash to either a "
+          },
+          {
+            "type": "code",
+            "text": "blob"
+          },
+          {
+            "type": "text",
+            "text": " or a nested subdirectory "
+          },
+          {
+            "type": "code",
+            "text": "tree"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "commit:"
+          },
+          {
+            "type": "text",
+            "text": " Pairs one root "
+          },
+          {
+            "type": "code",
+            "text": "tree"
+          },
+          {
+            "type": "text",
+            "text": " hash with zero or more parent commit hashes, author/committer metadata, and the commit message."
+          }
+        ]
+      ],
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Important distinction: Git does "
+        },
+        {
+          "type": "bold",
+          "text": "not"
+        },
+        {
+          "type": "text",
+          "text": " hash raw file bytes alone. Before hashing, Git prepends an object header ("
+        },
+        {
+          "type": "code",
+          "text": "<type> <byte-length>\\0"
+        },
+        {
+          "type": "text",
+          "text": ")—for example, "
+        },
+        {
+          "type": "code",
+          "text": "blob 6\\0hello\\n"
+        },
+        {
+          "type": "text",
+          "text": "—and hashes that combined byte sequence. Tree and commit objects use their own structured headers and payloads. You can verify the exact blob ID of any file with "
+        },
+        {
+          "type": "code",
+          "text": "git hash-object <filename>"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Raw file-content hash vs. actual Git blob hash (git hash-object)",
+      "code": "printf 'hello\\n' > sample.txt\nsha1sum sample.txt\n# Raw file hash: f572d396fae9206628714fb2ce00f72e94f2258f (NOT the Git blob ID)\n\ngit hash-object sample.txt\n# Real Git blob ID: ce013625030ba8dba906f756967f9e9ca394464a\n\nprintf 'blob 6\\0hello\\n' | sha1sum\n# Matches git hash-object: ce013625030ba8dba906f756967f9e9ca394464a",
+      "caption": "Git hashes '<type> <byte-length>\\0<content>', separating raw file hashing from Git blob, tree, and commit object hashing.",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-three-areas-dag.svg",
+      "title": "Git's Three Local Areas & Immutable Snapshot DAG",
+      "altText": "Diagram showing Working Tree, Staging Area Index, .git/objects blob/tree/commit storage, and backward-pointing commit DAG with main and HEAD pointers.",
+      "caption": "Every commit freezes the Staging Index tree into immutable objects and links backward to its parent commit.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Git stores project history as immutable snapshots inside .git/objects rather than chains of file diffs. Every commit captures a complete root directory tree and links backward to its parent commit(s), forming a Directed Acyclic Graph (DAG).",
+      "Local edits pass through three areas: the Working Tree on disk, the Staging Area (.git/index) where you assemble the next logical snapshot, and the .git repository database.",
+      "Configuring user.name, user.email, init.defaultBranch, and cross-OS settings like core.autocrlf and core.ignorecase prevents identity errors, CRLF noise, and case-sensitivity bugs between Windows and Linux."
+    ],
+    "whyItExists": "Ad-hoc folder copies lose context, break collaboration, and make it impossible to isolate one change from another safely.",
+    "problemItSolves": "Provides content-addressable snapshots, partial staging for clean atomic commits, and verifiable cryptographic history.",
+    "definitions": [
+      {
+        "term": "Working Tree",
+        "definition": "The checked-out directory of files on disk where you edit code."
+      },
+      {
+        "term": "Staging Area (Index)",
+        "definition": "The .git/index draft snapshot listing the exact file blobs queued for the next commit."
+      },
+      {
+        "term": "Blob / Tree / Commit",
+        "definition": "Git's three core DAG objects: blob (raw file bytes), tree (directory entries), and commit (root tree + parent hashes + metadata)."
+      }
+    ],
+    "realWorldExamples": [
+      "Staging only collector.py with git add -p while keeping temporary print() debugging in tests/ unstaged.",
+      "Running git mv Utils.py utils.py so Linux CI runners see the exact lowercase filename imported by Python."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting Git objects directly",
+        "language": "bash",
+        "code": "git init -b main\nprintf 'print(\"hello\")\\n' > app.py\ngit add app.py\ngit commit -m \"feat: add app entrypoint\"\ngit cat-file -p HEAD",
+        "caption": "Shows the root tree hash, author, and commit message stored in .git/objects."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git add -p",
+        "summary": "Interactively review and stage individual diff hunks from the Working Tree into the Staging Index.",
+        "parts": [
+          {
+            "token": "git add",
+            "meaning": "Update the Staging Index from the Working Tree"
+          },
+          {
+            "token": "-p",
+            "meaning": "Patch mode: prompt hunk-by-hunk (y=stage, n=skip, s=split)"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Git stores only line diffs inside each commit, so checking out old commits requires replaying diffs from commit 1.",
+        "reality": "Each commit points to a full root tree of blobs; unchanged files simply reuse existing blob hashes without duplicating bytes."
+      },
+      {
+        "myth": "Renaming Utils.py to utils.py in Windows Explorer automatically updates Git cleanly.",
+        "reality": "On case-insensitive filesystems (core.ignorecase=true), Git may ignore case-only renames unless you use git mv."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "git add hashes Working Tree bytes into zlib-compressed objects under .git/objects/ and updates .git/index; git commit writes tree objects bottom-up and creates a commit object referencing the root tree and parent commit.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Working Tree Edit",
+        "detail": "File differs on disk from .git/index; git status reports Changes not staged for commit."
+      },
+      {
+        "step": 2,
+        "title": "git add -> Blob + Index",
+        "detail": "Git computes the content hash, writes a blob under .git/objects/, and updates the path entry in .git/index."
+      },
+      {
+        "step": 3,
+        "title": "git commit -> Tree + Commit",
+        "detail": "Git builds tree objects from .git/index, writes a commit object pointing to the root tree and HEAD parent, and advances the active branch pointer."
+      }
+    ],
+    "deepDiveNote": "If two files in different directories contain identical bytes, git hash-object produces the exact same hash and Git stores only one blob object."
+  },
+  "assets": [
+    {
+      "id": "git-three-areas-dag",
+      "relativePath": "assets/git-three-areas-dag.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "Git's Three Local Areas & Immutable Snapshot DAG",
+      "altText": "Diagram showing Working Tree, Staging Area Index, .git/objects blob/tree/commit storage, and backward-pointing commit DAG."
+    }
+  ],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "Three Areas & Snapshot DAG Explorer",
+    "description": "Step through git add and git commit to watch blobs, trees, commits, and branch pointers update.",
+    "whatYouAreSeeing": "How edits transition from Working Tree to .git/index to immutable commit nodes in the DAG."
+  },
+  "experiment": {
+    "title": "Simulate Git's Content-Addressable Blob/Tree/Commit Store",
+    "instructions": "[browser] Run this Python simulation of Git's content-addressable object store (NOT accessing your filesystem). Observe how identical file contents share one blob hash across commits. Then [local-wsl2] run the localGuide commands in a disposable /tmp/git-lab-01 repo.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: Content-addressable Git object store (browser-only)\nimport hashlib\n\nobjects = {}\n\ndef store_object(kind: str, body: str) -> str:\n    payload = f\"{kind} {len(body)}\\0{body}\".encode()\n    oid = hashlib.sha1(payload).hexdigest()[:8]\n    objects[oid] = (kind, body)\n    return oid\n\nblob_app_v1 = store_object('blob', 'print(\"v1\")\\n')\nblob_readme = store_object('blob', '# Collector\\n')\ntree_1 = store_object('tree', f'100644 app.py {blob_app_v1}\\n100644 README.md {blob_readme}')\nc1 = store_object('commit', f'tree {tree_1}\\nmsg initial')\n\n# Modify ONLY app.py; README.md keeps the exact same blob hash!\nblob_app_v2 = store_object('blob', 'print(\"v2\")\\n')\ntree_2 = store_object('tree', f'100644 app.py {blob_app_v2}\\n100644 README.md {blob_readme}')\nc2 = store_object('commit', f'tree {tree_2}\\nparent {c1}\\nmsg update app')\n\nprint('Stored object count:', len(objects))\nprint('C1:', c1, '-> C2:', c2)\nprint('README blob reused in tree_2:', blob_readme in objects[tree_2][1])\n",
+    "suggestedTweaks": [
+      "Change README.md content by a single space and observe that both blob_readme and tree_2 hashes change."
+    ],
+    "whyItHappens": "Because Git hashes object contents, unchanged files reuse existing blobs while any byte change cascades up to a new blob, tree, and commit hash.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab01_objects.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-01 && mkdir -p /tmp/git-lab-01 && cd /tmp/git-lab-01",
+        "git init -b main && printf 'print(1)\\n' > app.py && git add app.py && git commit -m 'init'",
+        "git cat-file -p HEAD && git ls-tree HEAD"
+      ],
+      "comparisonNote": "The browser Python code models hashing in memory; running git cat-file -p HEAD in /tmp/git-lab-01 inspects real zlib-compressed objects in .git/objects/."
+    }
+  },
+  "practice": [
+    {
+      "id": "git01-p1",
+      "kind": "mcq",
+      "title": "Precedence of Git Configuration",
+      "prompt": "If `user.email` is set to `personal@example.com` in `~/.gitconfig` (`--global`) and `work@corp.example` in `.git/config` (`--local`), which email does `git commit` record inside that repository?",
+      "options": [
+        "personal@example.com because global config overrides local config",
+        "work@corp.example because repository-local .git/config has highest precedence",
+        "Git rejects the commit until both files match",
+        "Both emails are recorded separated by a comma"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Configuration narrows from system -> global -> local.",
+        "More specific repository-local settings override user-wide global settings."
+      ],
+      "explanation": "Git applies config from system to global to local (.git/config), so --local wins for that repository.",
+      "objectiveIds": [
+        "git01-obj-1"
+      ]
+    },
+    {
+      "id": "git01-p2",
+      "kind": "predict-output",
+      "title": "Editing After git add",
+      "prompt": "You edit `app.py`, run `git add app.py`, and then edit `app.py` a second time WITHOUT running `git add` again. What happens when you run `git commit -m 'save'`?",
+      "options": [
+        "The second edit is committed automatically",
+        "The snapshot from the first git add is committed, and the second edit stays unstaged in the Working Tree",
+        "Git aborts the commit because Working Tree differs from Index",
+        "Both edits are discarded"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Remember what git commit actually reads.",
+        "git commit freezes the Staging Index (.git/index), not the Working Tree."
+      ],
+      "explanation": "git commit snapshots the Staging Index, so modifications made after git add remain unstaged in the Working Tree until staged.",
+      "objectiveIds": [
+        "git01-obj-2"
+      ]
+    },
+    {
+      "id": "git01-p3",
+      "kind": "mcq",
+      "title": "Where Filenames Live in .git/objects",
+      "prompt": "Which Git object type stores filenames and file permissions (such as `100644` vs `100755`)?",
+      "options": [
+        "blob",
+        "tree",
+        "commit",
+        "HEAD"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Blobs hold only raw file bytes so identical files can be deduplicated."
+      ],
+      "explanation": "A tree object maps modes and filenames to blob or subtree hashes; blobs store raw content bytes only.",
+      "objectiveIds": [
+        "git01-obj-3"
+      ]
+    },
+    {
+      "id": "git01-p4",
+      "kind": "debugging",
+      "title": "Case-Only Rename Failure on CI",
+      "prompt": "On Windows (`/mnt/c`), you rename `Config.py` to `config.py` in File Explorer. Locally Python imports `config` fine, but GitHub Actions (`ubuntu-latest`) fails with `ModuleNotFoundError: No module named 'config'`. Why?",
+      "options": [
+        "GitHub Actions does not support lowercase filenames",
+        "Windows NTFS is case-insensitive (core.ignorecase=true), so Git's Index still tracks Config.py; Linux is case-sensitive",
+        "core.autocrlf converted the filename to uppercase",
+        ".gitignore automatically ignores lowercase files"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about NTFS vs ext4 filename case sensitivity and what is recorded in .git/index."
+      ],
+      "explanation": "Use git mv (or two-step rename) so .git/index records the lowercase path for case-sensitive Linux runners.",
+      "objectiveIds": [
+        "git01-obj-1"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "git commit fails with 'Author identity unknown' (Please tell me who you are).",
+      "cause": "Neither --global nor --local user.name and user.email have been configured.",
+      "fix": "Run git config --global user.name \"Your Name\" and git config --global user.email \"you@example.com\"."
+    },
+    {
+      "symptom": "git status shows every file modified even though you only changed one line.",
+      "cause": "Line-ending mismatch (CRLF vs LF) or filemode changes across Windows/WSL2.",
+      "fix": "Check git config --show-origin core.autocrlf (use input on Linux/WSL2) and normalize line endings cleanly."
+    },
+    {
+      "symptom": "Renaming Foo.py to foo.py on Windows/NTFS does not appear in git status.",
+      "cause": "core.ignorecase=true on a case-insensitive filesystem prevents Git from seeing case-only renames in the Working Tree.",
+      "fix": "Run git mv Foo.py foo.tmp && git mv foo.tmp foo.py so the Staging Index updates the exact casing."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding Git's three areas and object model prevents accidental commits, cross-OS CI breakages, and messy history.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Using git add -p to split a 200-line debugging session into two clean, reviewable atomic commits."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Developing Python pipelines in WSL2 ext4 with LF line endings and exact lowercase module names matching Linux production runners."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all conceptual questions and implement simulate_three_areas in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git01-q1",
+        "kind": "mcq",
+        "title": "Cross-Platform Line Endings",
+        "prompt": "Why do Linux/WSL2 developers typically set `core.autocrlf = input`?",
+        "options": [
+          "To convert all files to Windows CRLF on checkout",
+          "To ensure stray CRLF endings are converted to LF when committing without altering files on checkout",
+          "To disable .git/index",
+          "To bypass user.email checks"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall what 'input' does on commit vs checkout."
+        ],
+        "explanation": "core.autocrlf=input strips CR on commit (keeping LF in the repo) without converting LF to CRLF on checkout.",
+        "objectiveIds": [
+          "git01-obj-1"
+        ]
+      },
+      {
+        "id": "git01-q2",
+        "kind": "mcq",
+        "title": "Role of the Staging Area",
+        "prompt": "What is stored inside `.git/index`?",
+        "options": [
+          "Only commit messages",
+          "The draft tree snapshot of staged file paths and their blob hashes for the next commit",
+          "A list of remote GitHub URLs",
+          "Deleted branches"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Connect git add to git commit."
+        ],
+        "explanation": "The Staging Index (.git/index) holds the exact staged file paths and blob references that git commit will freeze into a tree.",
+        "objectiveIds": [
+          "git01-obj-2"
+        ]
+      },
+      {
+        "id": "git01-q3",
+        "kind": "mcq",
+        "title": "Content-Addressable Deduplication",
+        "prompt": "Suppose commit C2 modifies only `src/main.py` in a 500-file repository. How does Git store the other 499 unchanged files for C2?",
+        "options": [
+          "It copies all 499 file contents into 499 brand-new blobs",
+          "C2's tree points to the existing blob hashes already stored for those 499 files",
+          "C2 omits the 499 files from its tree completely",
+          "Git compresses the entire repo into one ZIP per commit"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think about content-addressable storage and tree -> blob pointers."
+        ],
+        "explanation": "Trees reference existing blob hashes for unchanged files, giving full snapshot semantics without duplicating file bytes.",
+        "objectiveIds": [
+          "git01-obj-3"
+        ]
+      },
+      {
+        "id": "git01-q4",
+        "kind": "predict-output",
+        "title": "Immutability of Commit Hashes",
+        "prompt": "Why does editing a single byte in an old file inside a commit change that commit's SHA hash?",
+        "options": [
+          "Because commit hashes are random numbers assigned by GitHub",
+          "Because changing file bytes changes the blob hash, which changes the parent tree hash, which changes the commit object hash",
+          "Because .git/config stores every hash manually",
+          "Because git status rewrites all SHAs every minute"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Trace the Merkle-tree dependency: blob -> tree -> commit."
+        ],
+        "explanation": "Git's object DAG is a Merkle tree: any change in file bytes bubbles up through blob, tree, and commit hashes.",
+        "objectiveIds": [
+          "git01-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git01-mastery",
+      "kind": "code-challenge",
+      "title": "Three-Area Snapshot Simulator",
+      "prompt": "Simplified conceptual model of content-addressable storage (note: real Git prepends `<type> <byte-length>\\0`, such as `blob 3\\0y=2` in `git hash-object`, and formats tree/commit objects separately). Implement `simulate_git_cycle(working_files, stage_paths, message)` that models `git add` for `stage_paths` and `git commit` with `message`. Return a dict with keys `staged_blobs` (dict mapping staged filename -> 8-char sha1 hex of its raw content), `tree_entries` (sorted list of `(name, blob_hash)`), and `commit_id` (8-char sha1 hex of `'tree:' + str(tree_entries) + '|msg:' + message`). Ignore any `stage_paths` not present in `working_files`.",
+      "starterCode": "# SIMPLIFIED CONCEPTUAL MODEL: hashes raw file content (real Git prepends 'blob <len>\\0' before hashing)\nimport hashlib\n\ndef simulate_git_cycle(working_files: dict[str, str], stage_paths: list[str], message: str) -> dict:\n    # Hash each staged file's content (sha1[:8]), build sorted tree_entries, and compute commit_id\n    pass\n",
+      "solutionCode": "import hashlib\n\ndef simulate_git_cycle(working_files: dict[str, str], stage_paths: list[str], message: str) -> dict:\n    staged_blobs = {}\n    for path in stage_paths:\n        if path in working_files:\n            staged_blobs[path] = hashlib.sha1(working_files[path].encode('utf-8')).hexdigest()[:8]\n    tree_entries = sorted(staged_blobs.items())\n    commit_payload = f'tree:{tree_entries}|msg:{message}'.encode('utf-8')\n    commit_id = hashlib.sha1(commit_payload).hexdigest()[:8]\n    return {\n        'staged_blobs': staged_blobs,\n        'tree_entries': tree_entries,\n        'commit_id': commit_id,\n    }\n",
+      "pythonTestHarness": "import hashlib\nres = simulate_git_cycle({'a.py': 'x=1', 'b.py': 'y=2'}, ['b.py', 'missing.py'], 'init')\nexp_b = hashlib.sha1(b'y=2').hexdigest()[:8]\nexp_tree = [('b.py', exp_b)]\nexp_cid = hashlib.sha1(f'tree:{exp_tree}|msg:init'.encode()).hexdigest()[:8]\nassert res == {'staged_blobs': {'b.py': exp_b}, 'tree_entries': exp_tree, 'commit_id': exp_cid}\nres2 = simulate_git_cycle({'a.py': 'x=1', 'b.py': 'y=2'}, ['a.py', 'b.py'], 'both')\nassert len(res2['tree_entries']) == 2 and res2['commit_id'] != res['commit_id']\n",
+      "hints": [
+        "Filter `stage_paths` to keys present in `working_files`.",
+        "Use `hashlib.sha1(content.encode('utf-8')).hexdigest()[:8]` for each staged blob.",
+        "Sort `staged_blobs.items()` to produce deterministic `tree_entries` before hashing `commit_id`."
+      ],
+      "explanation": "This simplified conceptual model shows how deterministic tree construction from content hashes works; in real Git, git hash-object prepends '<type> <byte-length>\\0' before hashing blobs, and trees/commits use their own binary/structured formats.",
+      "objectiveIds": [
+        "git01-obj-2",
+        "git01-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

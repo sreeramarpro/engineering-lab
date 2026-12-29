@@ -1154,6 +1154,30 @@
       "shortDef": "In this chapter, the function or object that actually sends a request and returns a response, passed into your code so that tests can replace it.",
       "engineeringContext": "Resilient clients, deliberate failure handling and network-free tests are how services integrate safely with each other.",
       "relatedLessonId": "pyf-21-http-web-apis"
+    },
+    {
+      "id": "pyf-term-abc",
+      "term": "abstract base class (ABC)",
+      "courseId": "python",
+      "shortDef": "A base class inheriting from abc.ABC with @abstractmethod methods that Python refuses to instantiate until all abstract methods are implemented.",
+      "engineeringContext": "Use ABCs when subclasses share a nominal class family and base behaviour alongside required overrides.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-protocol",
+      "term": "Protocol (typing.Protocol)",
+      "courseId": "python",
+      "shortDef": "A structural interface defining required method signatures without requiring implementing classes to inherit from it.",
+      "engineeringContext": "Formalises duck typing so production implementations and test doubles remain decoupled.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "id": "pyf-term-solid",
+      "term": "SOLID principles",
+      "courseId": "python",
+      "shortDef": "Five object-oriented design heuristics—Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, and Dependency Inversion.",
+      "engineeringContext": "Guides how responsibilities and abstractions are split across collaborating classes so code stays testable and maintainable.",
+      "relatedLessonId": "pyf-12-inheritance-data-model"
     }
   ]
 }

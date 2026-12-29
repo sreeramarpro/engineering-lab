@@ -814,6 +814,28 @@
         "pyf-04-control-flow",
         "pyf-05-functions-call-stack"
       ]
+    },
+    {
+      "id": "ref-py-abc",
+      "title": "Python Standard Library: abc — Abstract Base Classes",
+      "url": "https://docs.python.org/3/library/abc.html",
+      "kind": "official-docs",
+      "notes": "Official documentation for abc.ABC and @abstractmethod.",
+      "chapterIds": [
+        "pyf-12-inheritance-data-model"
+      ]
+    },
+    {
+      "id": "ref-py-protocol",
+      "title": "Python Standard Library: typing.Protocol (PEP 544)",
+      "url": "https://docs.python.org/3/library/typing.html#typing.Protocol",
+      "kind": "official-docs",
+      "notes": "Structural subtyping (static duck typing) and @runtime_checkable.",
+      "chapterIds": [
+        "pyf-12-inheritance-data-model",
+        "pyf-17-testing",
+        "pyf-21-http-web-apis"
+      ]
     }
   ]
 }

@@ -1,0 +1,719 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-10-github-actions-ci",
+  "slug": "github-actions-and-ci",
+  "bookId": "git",
+  "moduleId": "git-github-workflows-ci",
+  "moduleTitle": "Module 3: GitHub Workflows, Repository Hygiene & CI",
+  "order": 10,
+  "week": 7,
+  "title": "GitHub Actions & Continuous Integration",
+  "shortDescription": "Author clean .github/workflows/ci.yml pipelines with triggers, ephemeral ubuntu-latest runners, dependency caching, matrix checks, least-privilege GITHUB_TOKEN permissions, and exit-code failure triage.",
+  "estimatedMinutes": 85,
+  "prerequisites": [
+    "git-07-pull-requests-and-code-reviews",
+    "pyf-17-testing"
+  ],
+  "prerequisiteConcepts": [
+    "Pull Requests and branch protection",
+    "Automated pytest unit tests and exit codes"
+  ],
+  "relatedChapters": [
+    "git-07-pull-requests-and-code-reviews",
+    "git-08-gitignore-hygiene-and-secrets",
+    "git-09-tags-releases-and-team-workflows",
+    "pyf-17-testing"
+  ],
+  "keywords": [
+    "GitHub Actions",
+    "CI",
+    "workflow",
+    "YAML",
+    "ubuntu-latest",
+    "GITHUB_TOKEN",
+    "permissions",
+    "caching",
+    "matrix",
+    "exit code"
+  ],
+  "commands": [
+    "actions/checkout@v4",
+    "actions/setup-python@v5",
+    "pytest -v",
+    "python -m ruff check ."
+  ],
+  "objectives": [
+    "Author a .github/workflows/ci.yml pipeline with triggers (push, pull_request), ephemeral runners, dependency caching, and lint/test/build steps.",
+    "Configure least-privilege GITHUB_TOKEN permissions, secrets handling, and safe third-party action practices for PR workflows.",
+    "Diagnose failing CI logs by tracing non-zero exit codes, missing committed files, case-sensitivity mismatches, and environment assumptions."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git10-obj-1",
+      "statement": "Author a .github/workflows/ci.yml pipeline with triggers (push, pull_request), ephemeral runners, dependency caching, and lint/test/build steps.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "git10-p1",
+        "git10-p2",
+        "git10-q1",
+        "git10-mastery"
+      ]
+    },
+    {
+      "id": "git10-obj-2",
+      "statement": "Configure least-privilege GITHUB_TOKEN permissions, secrets handling, and safe third-party action practices for PR workflows.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "git10-p3",
+        "git10-q2",
+        "git10-q3",
+        "git10-mastery"
+      ]
+    },
+    {
+      "id": "git10-obj-3",
+      "statement": "Diagnose failing CI logs by tracing non-zero exit codes, missing committed files, case-sensitivity mismatches, and environment assumptions.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git10-p4",
+        "git10-p5",
+        "git10-q4"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-10-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-10-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-10-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-10-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why Continuous Integration Exists",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "\"It worked on my laptop\" almost always means your laptop had an uncommitted file, a cached package in "
+        },
+        {
+          "type": "code",
+          "text": ".venv/"
+        },
+        {
+          "type": "text",
+          "text": ", a local "
+        },
+        {
+          "type": "code",
+          "text": ".env"
+        },
+        {
+          "type": "text",
+          "text": ", or a case-insensitive NTFS filesystem hiding an import typo. Continuous Integration (CI) eliminates hidden local state by running lint, typecheck, test, and build checks on an "
+        },
+        {
+          "type": "bold",
+          "text": "ephemeral clean-room runner"
+        },
+        {
+          "type": "text",
+          "text": " every time code is pushed or a PR is opened."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Anatomy of .github/workflows/ci.yml",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "yaml",
+      "title": "Foundational Python CI workflow (lint, typecheck, test, build) with least-privilege permissions",
+      "code": "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        python-version: [\"3.12\", \"3.13\"]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: ${{ matrix.python-version }}\n          cache: pip\n      - name: Install dependencies and CI tools\n        run: python -m pip install -r requirements.txt ruff mypy pytest\n      - name: Lint\n        run: ruff check .\n      - name: Typecheck\n        run: mypy src\n      - name: Test\n        run: pytest -v\n      - name: Build or bytecode verification\n        run: |\n          if [ -f pyproject.toml ]; then\n            python -m pip install build\n            python -m build\n          else\n            python -m compileall -q src tests\n          fi",
+      "caption": "Foundational CI workflow running lint (ruff), typecheck (mypy), tests (pytest), and either a distributable package build (installing `build` and running `python -m build` when pyproject.toml exists) or a syntax/bytecode compilation check (`python -m compileall -q src tests`—not equivalent to packaging a distribution) for script-only projects. Any non-zero exit short-circuits subsequent steps.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Exit Codes, Secrets, and Untrusted PR Security",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Each "
+        },
+        {
+          "type": "code",
+          "text": "run:"
+        },
+        {
+          "type": "text",
+          "text": " step executes in a shell. If any command exits with a non-zero status (e.g., "
+        },
+        {
+          "type": "code",
+          "text": "pytest"
+        },
+        {
+          "type": "text",
+          "text": " exits "
+        },
+        {
+          "type": "code",
+          "text": "1"
+        },
+        {
+          "type": "text",
+          "text": "), GitHub Actions halts subsequent steps in that job and marks the PR check red. Never store secrets in YAML files—reference "
+        },
+        {
+          "type": "code",
+          "text": "${{ secrets.MY_TOKEN }}"
+        },
+        {
+          "type": "text",
+          "text": " for trusted workflows, and keep "
+        },
+        {
+          "type": "code",
+          "text": "permissions: contents: read"
+        },
+        {
+          "type": "text",
+          "text": " so "
+        },
+        {
+          "type": "code",
+          "text": "GITHUB_TOKEN"
+        },
+        {
+          "type": "text",
+          "text": " follows least privilege."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Security Boundary for Fork Pull Requests",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Standard "
+        },
+        {
+          "type": "code",
+          "text": "pull_request"
+        },
+        {
+          "type": "text",
+          "text": " workflows from external forks generally receive a restricted (read-only) "
+        },
+        {
+          "type": "code",
+          "text": "GITHUB_TOKEN"
+        },
+        {
+          "type": "text",
+          "text": " and do not receive repository secrets by default—though actual behavior can depend on repository and organization settings. Never use "
+        },
+        {
+          "type": "code",
+          "text": "pull_request_target"
+        },
+        {
+          "type": "text",
+          "text": " to check out and execute untrusted fork PR code, and pin third-party actions carefully (major version tags or full commit SHAs in high-security repos)."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Validating Workflow Syntax vs. Debugging Workflow Runs",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Valid YAML syntax only proves the workflow file parses—it does not guarantee valid GitHub Actions schema/expressions or that the CI job will pass at runtime. Validate YAML structure locally ("
+        },
+        {
+          "type": "code",
+          "text": "python3 -c \"import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))\""
+        },
+        {
+          "type": "text",
+          "text": ") and run "
+        },
+        {
+          "type": "code",
+          "text": "actionlint"
+        },
+        {
+          "type": "text",
+          "text": " for semantic workflow validation when installed, then run the underlying lint, typecheck, test, and build commands locally before pushing. On GitHub, inspect actual workflow runs via the Actions tab or "
+        },
+        {
+          "type": "code",
+          "text": "gh run list"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "gh run view <run-id> --log-failed"
+        },
+        {
+          "type": "text",
+          "text": " to locate the exact failed step and non-zero exit code."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-remotes-pr-ci.svg",
+      "title": "GitHub Pull Request Lifecycle, Triple-Dot Diff & Actions CI",
+      "altText": "Diagram showing ephemeral ubuntu-latest Actions CI steps and branch protection gates.",
+      "caption": "CI runners verify clean commits independently before branch protection allows merging.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "GitHub Actions workflows in .github/workflows/*.yml automate lint, typecheck, test, and build checks on clean ephemeral VMs (such as ubuntu-latest) on every push and pull_request.",
+      "Every step relies on Unix exit codes (0 = pass, non-zero = fail and short-circuit), and workflows should declare least-privilege permissions (contents: read) and use pip/dependency caching cleanly.",
+      "For security, never hardcode credentials in YAML or check out untrusted fork PRs under pull_request_target."
+    ],
+    "whyItExists": "Local developer laptops accumulate untracked files, cached packages, and OS differences that hide broken commits.",
+    "problemItSolves": "Enforces reproducible, clean-room verification on every PR before code merges to main.",
+    "definitions": [
+      {
+        "term": "Ephemeral Runner",
+        "definition": "A fresh VM provisioned per job (e.g., ubuntu-latest) and discarded afterward with no leftover state."
+      },
+      {
+        "term": "GITHUB_TOKEN Permissions",
+        "definition": "Scoped token permissions declared in workflow YAML (e.g., contents: read) enforcing least privilege."
+      },
+      {
+        "term": "Matrix Strategy",
+        "definition": "Running a job across multiple combinations (such as Python 3.12 and 3.14) from one YAML definition."
+      }
+    ],
+    "realWorldExamples": [
+      "Adding .github/workflows/ci.yml to Milestone 8 of Personal Data Collector to run pytest automatically on every PR.",
+      "Catching a missing requirements.txt entry immediately because the ephemeral ubuntu-latest runner failed with ModuleNotFoundError."
+    ],
+    "codeExamples": [
+      {
+        "title": "Using upload-artifact to preserve test reports on failure",
+        "language": "yaml",
+        "code": "- run: pytest --junitxml=report.xml\n- if: always()\n  uses: actions/upload-artifact@v4\n  with:\n    name: test-report\n    path: report.xml",
+        "caption": "if: always() ensures diagnostic artifacts upload even when pytest exits non-zero."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "actions/checkout@v4",
+        "summary": "Official GitHub Action step that clones the repository commit onto the empty runner VM.",
+        "parts": [
+          {
+            "token": "actions/checkout",
+            "meaning": "Official repository checkout action"
+          },
+          {
+            "token": "@v4",
+            "meaning": "Pinned major version tag"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "ubuntu-latest runners automatically have my repository files and .venv packages pre-loaded.",
+        "reality": "Runners start completely empty; you must run actions/checkout and install dependencies explicitly."
+      },
+      {
+        "myth": "CI continues running build/deploy steps after pytest fails unless you add special checks.",
+        "reality": "A non-zero exit code halts the job immediately and skips remaining default steps."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "GitHub Actions parses .github/workflows/*.yml on matching webhook events, provisions a clean VM (or dispatches to a self-hosted runner), executes steps sequentially via shell exit codes, and reports check-run status back to the PR.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Event & Permissions Setup",
+        "detail": "Webhook triggers workflow and mints a job-scoped GITHUB_TOKEN constrained by the permissions block."
+      },
+      {
+        "step": 2,
+        "title": "Clean Runner Provisioning",
+        "detail": "Fresh VM boots, actions/checkout fetches the commit SHA, and setup-python restores cached packages if cache key matches."
+      },
+      {
+        "step": 3,
+        "title": "Exit-Code Short-Circuit",
+        "detail": "Each run step executes; any non-zero exit code marks the step and job failed unless if: always() runs cleanup."
+      }
+    ],
+    "deepDiveNote": "When debugging a CI failure that passes locally, check three things first: (1) untracked local files (git status), (2) missing dependency in requirements.txt/pyproject.toml, and (3) Linux case-sensitive filenames vs Windows NTFS."
+  },
+  "assets": [
+    {
+      "id": "git-remotes-pr-ci",
+      "relativePath": "assets/git-remotes-pr-ci.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "GitHub Pull Request Lifecycle, Triple-Dot Diff & Actions CI",
+      "altText": "Diagram showing ephemeral ubuntu-latest Actions CI steps and branch protection gates."
+    }
+  ],
+  "visualization": {
+    "id": "git-actions",
+    "title": "GitHub Actions CI Runner Timeline",
+    "description": "Trace checkout, setup-python, pip install, lint, pytest, and build steps with exit-code short-circuiting.",
+    "whatYouAreSeeing": "How ephemeral runners execute steps sequentially and halt immediately on non-zero exit codes."
+  },
+  "experiment": {
+    "title": "Simulate a GitHub Actions CI Runner & Exit-Code Gate",
+    "instructions": "[browser] Run this Python CI step simulator (browser-only) to observe how a non-zero exit code halts downstream build/release steps and how if: always() artifact steps still run. Then [local-wsl2] validate a local YAML/pytest pipeline in /tmp/git-lab-10.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: GitHub Actions job step executor (browser-only)\nsteps = [\n    {'name': 'actions/checkout@v4', 'exit_code': 0, 'always': False},\n    {'name': 'setup-python@v5', 'exit_code': 0, 'always': False},\n    {'name': 'pip install -r requirements.txt', 'exit_code': 0, 'always': False},\n    {'name': 'pytest -v', 'exit_code': 1, 'always': False},  # failing test!\n    {'name': 'build package', 'exit_code': 0, 'always': False},\n    {'name': 'upload-artifact (if: always())', 'exit_code': 0, 'always': True},\n]\n\njob_failed = False\nfor s in steps:\n    if job_failed and not s['always']:\n        print('SKIPPED:', s['name'])\n        continue\n    print(f\"RUN: {s['name']} -> exit {s['exit_code']}\")\n    if s['exit_code'] != 0:\n        job_failed = True\n\nprint('Final job status:', 'failure' if job_failed else 'success')\n",
+    "suggestedTweaks": [
+      "Change pytest exit_code to 0 and observe 'build package' execute."
+    ],
+    "whyItHappens": "Non-zero exit codes flip the job status to failure and skip normal downstream steps, while if: always() steps still collect logs or artifacts.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab10_ci_local.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-10 && mkdir -p /tmp/git-lab-10/.github/workflows && cd /tmp/git-lab-10",
+        "printf 'def add(a, b): return a + b\\n' > calc.py && printf 'from calc import add\\ndef test_add(): assert add(2, 3) == 5\\n' > test_calc.py",
+        "python3 -m py_compile calc.py && pytest -q",
+        "echo \"Exit code: $?\""
+      ],
+      "comparisonNote": "Run the exact compile/lint/pytest commands from your ci.yml locally before pushing to catch failures in seconds."
+    }
+  },
+  "practice": [
+    {
+      "id": "git10-p1",
+      "kind": "mcq",
+      "title": "Why actions/checkout Is Required",
+      "prompt": "A learner creates `.github/workflows/ci.yml` with only `runs-on: ubuntu-latest` and `- run: pytest -v`. Why does `pytest` report zero files found?",
+      "options": [
+        "Ephemeral runners start completely empty; you must include actions/checkout@v4 first to clone the repo",
+        "pytest does not run on Ubuntu",
+        "YAML files must use tabs instead of spaces",
+        "git init is required inside CI"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Remember what state an ephemeral ubuntu-latest VM boots with."
+      ],
+      "explanation": "Hosted runners start empty; actions/checkout clones the commit being tested before subsequent steps run.",
+      "objectiveIds": [
+        "git10-obj-1"
+      ]
+    },
+    {
+      "id": "git10-p2",
+      "kind": "predict-output",
+      "title": "Exit-Code Short-Circuiting",
+      "prompt": "In a single job with steps `lint` (exit `1`), `pytest` (exit `0`), and `build` (exit `0`), what happens after `lint` exits `1`?",
+      "options": [
+        "pytest and build are skipped (unless marked if: always()), and the job fails",
+        "pytest and build still run normally and the job passes",
+        "GitHub deletes the PR",
+        "lint is retried 10 times automatically"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "How do Unix exit codes control default Actions step execution?"
+      ],
+      "explanation": "A non-zero exit code marks the job failed and skips remaining default steps.",
+      "objectiveIds": [
+        "git10-obj-1"
+      ]
+    },
+    {
+      "id": "git10-p3",
+      "kind": "mcq",
+      "title": "Least-Privilege GITHUB_TOKEN",
+      "prompt": "For a read-only CI workflow that only clones the repo and runs `pytest`, what `permissions:` block follows least privilege?",
+      "options": [
+        "permissions: { contents: read }",
+        "permissions: write-all",
+        "Hardcode a personal admin PAT in ci.yml",
+        "Disable HTTPS"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Grant only the minimum access needed to check out code."
+      ],
+      "explanation": "permissions: contents: read restricts GITHUB_TOKEN from modifying repository contents, releases, or issues.",
+      "objectiveIds": [
+        "git10-obj-2"
+      ]
+    },
+    {
+      "id": "git10-p4",
+      "kind": "debugging",
+      "title": "Passes Locally, Fails in CI with ModuleNotFoundError",
+      "prompt": "Tests pass in your local `.venv/`, but CI fails with `ModuleNotFoundError: No module named 'httpx'`. What is the most likely cause?",
+      "options": [
+        "httpx was installed manually in your local .venv/ without adding it to requirements.txt or pyproject.toml",
+        "ubuntu-latest does not support Python packages",
+        "actions/checkout@v4 deleted httpx",
+        "You used git switch -c"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Compare your local .venv/ state with what CI installs."
+      ],
+      "explanation": "CI installs only what is declared in requirements.txt/pyproject.toml; missing dependencies fail immediately on clean runners.",
+      "objectiveIds": [
+        "git10-obj-3"
+      ]
+    },
+    {
+      "id": "git10-p5",
+      "kind": "debugging",
+      "title": "Valid YAML Syntax vs. Failed Workflow Execution",
+      "prompt": "Your `.github/workflows/ci.yml` passes a YAML syntax check (`yaml.safe_load`), yet the GitHub Actions run fails in step 3 (`pytest -v`) with exit code `1`. What should you do to diagnose it?",
+      "options": [
+        "Re-indent the YAML with tabs",
+        "Inspect the failed job log (in the Actions UI or via `gh run view <id> --log-failed`) to read pytest's assertion/import failure in step 3",
+        "Ignore the red check because valid YAML means CI succeeded",
+        "Switch from pull_request to pull_request_target"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "YAML syntax validation only checks structure; runtime failures appear in the failed step's log."
+      ],
+      "explanation": "Syntax validation does not execute steps; inspect the failed job log to see why the command exited non-zero.",
+      "objectiveIds": [
+        "git10-obj-1",
+        "git10-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "GitHub Actions rejects ci.yml immediately with 'Invalid workflow file: you have an error in your yaml syntax'.",
+      "cause": "Tabs instead of spaces, inconsistent indentation, or unquoted special characters like colons.",
+      "fix": "Use 2-space indentation strictly (no tabs) and quote strings containing colons or wildcards."
+    },
+    {
+      "symptom": "CI passes on your local Windows repo but fails on ubuntu-latest with ImportError on a renamed module.",
+      "cause": "Windows NTFS hid a case mismatch (Utils.py vs utils.py) that fails on case-sensitive Linux.",
+      "fix": "Fix the filename case in Git Index via git mv Utils.py utils.tmp && git mv utils.tmp utils.py and push."
+    },
+    {
+      "symptom": "CI fails because a test tries to read a secret from .env that is in .gitignore.",
+      "cause": ".env is rightly ignored and absent on the clean runner.",
+      "fix": "Use mocked/test defaults in pytest, or inject non-production CI test values via env: / GitHub Secrets for trusted workflows."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Automated CI pipelines turn every PR into a verifiable, repeatable quality check before human reviewers even start reading.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Running lint, typecheck, and pytest across Python 3.12 and 3.14 matrices on every Pull Request."
+      },
+      {
+        "role": "Platform / Security Engineer",
+        "scenario": "Enforcing least-privilege GITHUB_TOKEN permissions and safe fork-PR triggers across org repositories."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all GitHub Actions CI questions and implement audit_ci_workflow in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git10-q1",
+        "kind": "mcq",
+        "title": "Triggering CI on Both main and PRs",
+        "prompt": "Which `on:` configuration runs CI both when a Pull Request is opened/updated and when commits land on `main`?",
+        "options": [
+          "on: { push: { branches: [main] }, pull_request: {} }",
+          "on: [git_status]",
+          "on: { tag_delete: [] }",
+          "on: local_only"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Combine push (on main) and pull_request triggers."
+        ],
+        "explanation": "Triggering on push to main and pull_request validates every PR and every landed main commit.",
+        "objectiveIds": [
+          "git10-obj-1"
+        ]
+      },
+      {
+        "id": "git10-q2",
+        "kind": "mcq",
+        "title": "Hosted vs. Self-Hosted Runners",
+        "prompt": "When should a team choose self-hosted runners over GitHub-hosted `ubuntu-latest` runners?",
+        "options": [
+          "When jobs require private internal network access, specialized GPUs/hardware, or custom compliance environments",
+          "For every public open-source Hello World repo",
+          "Because hosted runners cannot run pytest",
+          "To avoid writing YAML"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Consider maintenance overhead vs special hardware/network needs."
+        ],
+        "explanation": "Hosted runners are zero-maintenance and ephemeral; self-hosted runners are for specialized hardware or private network access (and require careful untrusted-PR isolation).",
+        "objectiveIds": [
+          "git10-obj-1",
+          "git10-obj-2"
+        ]
+      },
+      {
+        "id": "git10-q3",
+        "kind": "debugging",
+        "title": "Unsafe Fork PR Trigger",
+        "prompt": "Why is checking out and running PR code from an external fork inside a `pull_request_target` workflow dangerous?",
+        "options": [
+          "pull_request_target runs in the base repo's context with write-capable tokens/secrets, allowing malicious PR code to exfiltrate secrets",
+          "pull_request_target disables pytest",
+          "pull_request_target only runs on macOS",
+          "It converts annotated tags into lightweight tags"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Compare pull_request (unprivileged fork context) vs pull_request_target (base repo context)."
+        ],
+        "explanation": "Use standard pull_request for testing fork PRs; never execute untrusted fork PR code with pull_request_target privileges.",
+        "objectiveIds": [
+          "git10-obj-2"
+        ]
+      },
+      {
+        "id": "git10-q4",
+        "kind": "predict-output",
+        "title": "Interpreting CI Exit Code 2",
+        "prompt": "A CI step runs `pytest -v` and exits with code `2` (usage/collection error). What status does GitHub Actions report for that check?",
+        "options": [
+          "Failure (any non-zero exit code fails the step and job)",
+          "Success (only exit code 1 fails)",
+          "Warning only",
+          "Skipped"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "0 = success; anything non-zero = failure."
+        ],
+        "explanation": "In GitHub Actions, exit code 0 succeeds and any non-zero exit code fails the step.",
+        "objectiveIds": [
+          "git10-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git10-mastery",
+      "kind": "code-challenge",
+      "title": "CI Workflow Security & Pipeline Validator",
+      "prompt": "Implement `validate_ci_spec(spec)` where `spec` is a dict with `triggers` (list[str]), `permissions` (dict[str, str]), `steps` (list[str]), and `has_hardcoded_secret` (bool). Return `{'valid': bool, 'issues': list[str]}` checking in order:\n- `'unsafe_trigger'` if `'pull_request_target'` in `triggers`\n- `'overprivileged_token'` if `permissions.get('contents') != 'read'`\n- `'missing_checkout'` if `'actions/checkout'` not in `steps`\n- `'missing_tests'` if `'pytest'` not in `steps`\n- `'hardcoded_secret'` if `has_hardcoded_secret` is True\n`valid` is `len(issues) == 0`.",
+      "starterCode": "def validate_ci_spec(spec: dict) -> dict:\n    # Audit triggers, least-privilege permissions, required steps, and secret hygiene\n    pass\n",
+      "solutionCode": "def validate_ci_spec(spec: dict) -> dict:\n    issues = []\n    if 'pull_request_target' in spec['triggers']:\n        issues.append('unsafe_trigger')\n    if spec['permissions'].get('contents') != 'read':\n        issues.append('overprivileged_token')\n    if 'actions/checkout' not in spec['steps']:\n        issues.append('missing_checkout')\n    if 'pytest' not in spec['steps']:\n        issues.append('missing_tests')\n    if spec['has_hardcoded_secret']:\n        issues.append('hardcoded_secret')\n    return {'valid': len(issues) == 0, 'issues': issues}\n",
+      "pythonTestHarness": "ok = validate_ci_spec({'triggers': ['push', 'pull_request'], 'permissions': {'contents': 'read'}, 'steps': ['actions/checkout', 'setup-python', 'pytest'], 'has_hardcoded_secret': False})\nassert ok == {'valid': True, 'issues': []}\nbad = validate_ci_spec({'triggers': ['pull_request_target'], 'permissions': {'contents': 'write'}, 'steps': ['setup-python'], 'has_hardcoded_secret': True})\nassert bad == {'valid': False, 'issues': ['unsafe_trigger', 'overprivileged_token', 'missing_checkout', 'missing_tests', 'hardcoded_secret']}\n",
+      "hints": [
+        "Check all five rules in the exact specified order and append matching issue codes.",
+        "Return `{'valid': len(issues) == 0, 'issues': issues}`."
+      ],
+      "explanation": "Auditing triggers, token permissions, checkout/test steps, and secret hygiene catches the most common CI misconfigurations.",
+      "objectiveIds": [
+        "git10-obj-1",
+        "git10-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

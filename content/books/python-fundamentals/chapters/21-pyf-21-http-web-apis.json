@@ -9,7 +9,7 @@
   "week": 14,
   "title": "HTTP and Web APIs",
   "shortDescription": "Client-side HTTP: the request/response model, URLs, status codes and idempotency, timeouts, a failure taxonomy, retries with backoff, and testing network code through injected transports; with the capstone checklist.",
-  "estimatedMinutes": 165,
+  "estimatedMinutes": 180,
   "prerequisites": [
     "pyf-09-exceptions-context-managers",
     "pyf-16-json-csv",
@@ -39,7 +39,9 @@
     "urllib",
     "JSON API",
     "transport",
-    "test double"
+    "test double",
+    "composition",
+    "dependency injection"
   ],
   "objectives": [
     "Describe the HTTP request/response model, status-code classes and idempotent methods.",
@@ -882,6 +884,63 @@
     },
     {
       "type": "heading",
+      "level": 3,
+      "text": "Composing an API client from small collaborating objects",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "As an HTTP client grows to handle authentication, headers, and retries, putting everything in one class mixes unrelated responsibilities. Using composition and "
+        },
+        {
+          "type": "code",
+          "text": "Protocol"
+        },
+        {
+          "type": "text",
+          "text": "s (Chapter 12), an "
+        },
+        {
+          "type": "code",
+          "text": "ApiClient"
+        },
+        {
+          "type": "text",
+          "text": " can collaborate with a "
+        },
+        {
+          "type": "code",
+          "text": "Transport"
+        },
+        {
+          "type": "text",
+          "text": " and an "
+        },
+        {
+          "type": "code",
+          "text": "AuthProvider"
+        },
+        {
+          "type": "text",
+          "text": "—letting you swap authentication or inject a fake transport cleanly."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "ApiClient composed with Transport and AuthProvider Protocols",
+      "caption": "`ApiClient` coordinates URL building, auth header injection, and JSON decoding without hardcoding a specific HTTP library or auth scheme.",
+      "section": "B",
+      "code": "import json\nfrom dataclasses import dataclass, field\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass HttpResponse:\n    status: int\n    body: bytes = b\"\"\n\nclass Transport(Protocol):\n    def send(self, url: str, headers: dict[str, str]) -> HttpResponse: ...\n\nclass AuthProvider(Protocol):\n    def headers(self) -> dict[str, str]: ...\n\nclass BearerAuth:\n    def __init__(self, token: str):\n        self._token = token\n    def headers(self) -> dict[str, str]:\n        return {\"Authorization\": f\"Bearer {self._token}\"}\n\nclass ApiClient:\n    def __init__(self, base_url: str, transport: Transport, auth: AuthProvider):\n        self._base_url = base_url.rstrip(\"/\")\n        self._transport = transport\n        self._auth = auth\n\n    def get_json(self, path: str) -> dict:\n        resp = self._transport.send(f\"{self._base_url}/{path.lstrip('/')}\", self._auth.headers())\n        if resp.status >= 400:\n            raise RuntimeError(f\"HTTP {resp.status}\")\n        return json.loads(resp.body.decode(\"utf-8\"))\n\nclass FakeTransport:\n    def __init__(self):\n        self.seen: list[tuple[str, dict[str, str]]] = []\n    def send(self, url: str, headers: dict[str, str]) -> HttpResponse:\n        self.seen.append((url, headers))\n        return HttpResponse(200, b'{\"ok\": true}')\n\nft = FakeTransport()\nclient = ApiClient(\"https://api.example.com\", ft, BearerAuth(\"secret-1\"))\nprint(client.get_json(\"/health\"), ft.seen[0][1][\"Authorization\"])",
+      "expectedOutput": "{'ok': True} Bearer secret-1"
+    },
+    {
+      "type": "heading",
       "section": "B",
       "level": 2,
       "text": "Authentication, rate limits, and response validation"
@@ -1349,6 +1408,22 @@
         "incident-toolkit summary data/sample.csv > report.txt 2> errors.txt; echo $?"
       ],
       "title": "Practice 3: Finish and verify your capstone, the Incident Data Toolkit, on your own machine"
+    },
+    {
+      "id": "pyf21-p4",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Practice 4: Compose `ApiClient` with `Transport` and `AuthProvider` Protocols",
+      "prompt": "Implement `Transport(Protocol)` (`send(url: str, headers: dict[str, str]) -> HttpResponse`), `AuthProvider(Protocol)` (`headers() -> dict[str, str]`), `BearerAuth(token: str)`, and `ApiClient(base_url: str, transport: Transport, auth: AuthProvider)` with `get_json(path: str) -> dict` (raises `RuntimeError` if `status >= 400`, otherwise parses UTF-8 JSON). Use the provided `HttpResponse` dataclass.",
+      "hints": [
+        "Join `base_url.rstrip(\"/\")` and `path.lstrip(\"/\")` with `/`.",
+        "Pass `self._auth.headers()` to `self._transport.send(url, headers)`."
+      ],
+      "explanation": "Composing `ApiClient` from `Transport` and `AuthProvider` keeps HTTP transport, authentication, and JSON parsing separate and independently testable.",
+      "starterCode": "import json\nfrom dataclasses import dataclass\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass HttpResponse:\n    status: int\n    body: bytes = b\"\"\n\nclass Transport(Protocol):\n    def send(self, url: str, headers: dict[str, str]) -> HttpResponse: ...\n\nclass AuthProvider(Protocol):\n    def headers(self) -> dict[str, str]: ...\n\nclass BearerAuth:\n    pass\n\nclass ApiClient:\n    pass",
+      "pythonTestHarness": "class StubTransport:\n    def __init__(self, responses):\n        self.responses = list(responses)\n        self.calls = []\n    def send(self, url: str, headers: dict[str, str]) -> HttpResponse:\n        self.calls.append((url, headers))\n        return self.responses.pop(0)\n\nstub = StubTransport([\n    HttpResponse(200, b'{\"count\": 3}'),\n    HttpResponse(404, b\"\"),\n])\nclient = ApiClient(\"https://api.test/\", stub, BearerAuth(\"tok-9\"))\nassert client.get_json(\"/items\") == {\"count\": 3}\nassert stub.calls[0] == (\"https://api.test/items\", {\"Authorization\": \"Bearer tok-9\"})\ntry:\n    client.get_json(\"/missing\")\nexcept RuntimeError:\n    pass\nelse:\n    raise AssertionError(\"expected RuntimeError on 404\")",
+      "solutionCode": "import json\nfrom dataclasses import dataclass\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass HttpResponse:\n    status: int\n    body: bytes = b\"\"\n\nclass Transport(Protocol):\n    def send(self, url: str, headers: dict[str, str]) -> HttpResponse: ...\n\nclass AuthProvider(Protocol):\n    def headers(self) -> dict[str, str]: ...\n\nclass BearerAuth:\n    def __init__(self, token: str):\n        self._token = token\n\n    def headers(self) -> dict[str, str]:\n        return {\"Authorization\": f\"Bearer {self._token}\"}\n\nclass ApiClient:\n    def __init__(self, base_url: str, transport: Transport, auth: AuthProvider):\n        self._base_url = base_url.rstrip(\"/\")\n        self._transport = transport\n        self._auth = auth\n\n    def get_json(self, path: str) -> dict:\n        url = f\"{self._base_url}/{path.lstrip('/')}\"\n        resp = self._transport.send(url, self._auth.headers())\n        if resp.status >= 400:\n            raise RuntimeError(f\"HTTP {resp.status}\")\n        return json.loads(resp.body.decode(\"utf-8\"))"
     }
   ],
   "troubleshooting": [
@@ -1436,6 +1511,25 @@
         "solutionCode": "from urllib.parse import urlencode, quote\n\ndef build_url(base, path, params):\n    url = base.rstrip(\"/\") + \"/\" + quote(path.lstrip(\"/\"), safe=\"/\")\n    pairs = sorted((key, value) for key, value in params.items() if value is not None)\n    if pairs:\n        url += \"?\" + urlencode(pairs)\n    return url",
         "timeoutMs": 8000,
         "title": "Assessment 2: Write `build_url(base, path, params)`"
+      },
+      {
+        "id": "pyf21-q3",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Assessment 3: Separating responsibilities in an HTTP client",
+        "prompt": "Why should an `ApiClient` accept `transport` and `auth` collaborators via `__init__` instead of inheriting from a `BearerAuthTransport` base class?",
+        "options": [
+          "Composition lets you swap authentication or inject a fake transport independently without creating a new subclass for every combination.",
+          "Python classes cannot inherit from more than one base class.",
+          "Inheritance prevents `json.loads` from decoding UTF-8 bytes.",
+          "Dependency injection automatically retries failed 503 responses."
+        ],
+        "hints": [
+          "Consider what happens if you have 3 auth schemes and 2 transports (real vs fake)."
+        ],
+        "explanation": "Composition keeps `ApiClient`, `AuthProvider`, and `Transport` independent so you can combine or test them without subclassing every pair.",
+        "correctAnswer": 0
       }
     ],
     "masteryChallenge": {

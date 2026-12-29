@@ -1,0 +1,369 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "git-outcome-1",
+      "statement": "Explain Git's three local areas (Working Tree, Staging Index, .git object database), snapshot DAG model, and symbolic HEAD / branch pointers.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git01-mastery",
+        "git03-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-2",
+      "statement": "Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git02-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-3",
+      "statement": "Recover safely from broken local states—detached HEAD, unwanted working/staged edits, bad commits (revert vs reset), and lost commits via git reflog.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-4",
+      "statement": "Contrast fast-forward merges, 3-way merge commits, and git rebase, resolve conflict markers accurately, and apply the Golden Rule of Rebasing.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git05-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-5",
+      "statement": "Synchronize local branches with remotes (origin, upstream) via fetch, pull --ff-only/--rebase, and --force-with-lease over SSH/HTTPS.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git06-mastery"
+      ]
+    },
+    {
+      "id": "git-outcome-6",
+      "statement": "Execute a clean GitHub Pull Request and code-review workflow, enforce .gitignore and secret-leak hygiene, tag SemVer releases, and author a least-privilege GitHub Actions CI pipeline.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "git07-mastery",
+        "git08-mastery",
+        "git09-mastery",
+        "git10-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [
+    "linux"
+  ],
+  "externalPrerequisites": [
+    "lin-03-filesystem-inodes-mounts",
+    "lin-11-ssh-remote-workflows",
+    "pyf-17-testing"
+  ],
+  "conceptDependencies": [
+    {
+      "fromConcept": "lin-03-filesystem-inodes-mounts",
+      "toConcept": "git-01-setup-three-areas-objects",
+      "relation": "prerequisite",
+      "chapterId": "git-01-setup-three-areas-objects"
+    },
+    {
+      "fromConcept": "git-01-setup-three-areas-objects",
+      "toConcept": "git-02-diffs-history-and-inspection",
+      "relation": "prerequisite",
+      "chapterId": "git-02-diffs-history-and-inspection"
+    },
+    {
+      "fromConcept": "git-01-setup-three-areas-objects",
+      "toConcept": "git-03-branches-head-and-detachment",
+      "relation": "prerequisite",
+      "chapterId": "git-03-branches-head-and-detachment"
+    },
+    {
+      "fromConcept": "git-02-diffs-history-and-inspection",
+      "toConcept": "git-04-undoing-reset-revert-reflog",
+      "relation": "prerequisite",
+      "chapterId": "git-04-undoing-reset-revert-reflog"
+    },
+    {
+      "fromConcept": "git-03-branches-head-and-detachment",
+      "toConcept": "git-04-undoing-reset-revert-reflog",
+      "relation": "prerequisite",
+      "chapterId": "git-04-undoing-reset-revert-reflog"
+    },
+    {
+      "fromConcept": "git-03-branches-head-and-detachment",
+      "toConcept": "git-05-merge-rebase-and-conflicts",
+      "relation": "prerequisite",
+      "chapterId": "git-05-merge-rebase-and-conflicts"
+    },
+    {
+      "fromConcept": "git-04-undoing-reset-revert-reflog",
+      "toConcept": "git-05-merge-rebase-and-conflicts",
+      "relation": "prerequisite",
+      "chapterId": "git-05-merge-rebase-and-conflicts"
+    },
+    {
+      "fromConcept": "git-05-merge-rebase-and-conflicts",
+      "toConcept": "git-06-remotes-tracking-and-sync",
+      "relation": "prerequisite",
+      "chapterId": "git-06-remotes-tracking-and-sync"
+    },
+    {
+      "fromConcept": "lin-11-ssh-remote-workflows",
+      "toConcept": "git-06-remotes-tracking-and-sync",
+      "relation": "builds-on",
+      "chapterId": "git-06-remotes-tracking-and-sync"
+    },
+    {
+      "fromConcept": "git-06-remotes-tracking-and-sync",
+      "toConcept": "git-07-pull-requests-and-code-reviews",
+      "relation": "prerequisite",
+      "chapterId": "git-07-pull-requests-and-code-reviews"
+    },
+    {
+      "fromConcept": "git-01-setup-three-areas-objects",
+      "toConcept": "git-08-gitignore-hygiene-and-secrets",
+      "relation": "prerequisite",
+      "chapterId": "git-08-gitignore-hygiene-and-secrets"
+    },
+    {
+      "fromConcept": "git-04-undoing-reset-revert-reflog",
+      "toConcept": "git-08-gitignore-hygiene-and-secrets",
+      "relation": "prerequisite",
+      "chapterId": "git-08-gitignore-hygiene-and-secrets"
+    },
+    {
+      "fromConcept": "git-07-pull-requests-and-code-reviews",
+      "toConcept": "git-09-tags-releases-and-team-workflows",
+      "relation": "prerequisite",
+      "chapterId": "git-09-tags-releases-and-team-workflows"
+    },
+    {
+      "fromConcept": "git-07-pull-requests-and-code-reviews",
+      "toConcept": "git-10-github-actions-ci",
+      "relation": "prerequisite",
+      "chapterId": "git-10-github-actions-ci"
+    },
+    {
+      "fromConcept": "pyf-17-testing",
+      "toConcept": "git-10-github-actions-ci",
+      "relation": "prerequisite",
+      "chapterId": "git-10-github-actions-ci"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "git-01-setup-three-areas-objects",
+      "order": 1,
+      "prerequisites": ["lin-03-filesystem-inodes-mounts"],
+      "objectiveIds": [
+        "git01-obj-1",
+        "git01-obj-2",
+        "git01-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-02-diffs-history-and-inspection",
+      "order": 2,
+      "prerequisites": ["git-01-setup-three-areas-objects"],
+      "objectiveIds": [
+        "git02-obj-1",
+        "git02-obj-2",
+        "git02-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-03-branches-head-and-detachment",
+      "order": 3,
+      "prerequisites": ["git-01-setup-three-areas-objects"],
+      "objectiveIds": [
+        "git03-obj-1",
+        "git03-obj-2",
+        "git03-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-04-undoing-reset-revert-reflog",
+      "order": 4,
+      "prerequisites": [
+        "git-02-diffs-history-and-inspection",
+        "git-03-branches-head-and-detachment"
+      ],
+      "objectiveIds": [
+        "git04-obj-1",
+        "git04-obj-2",
+        "git04-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-05-merge-rebase-and-conflicts",
+      "order": 5,
+      "prerequisites": [
+        "git-03-branches-head-and-detachment",
+        "git-04-undoing-reset-revert-reflog"
+      ],
+      "objectiveIds": [
+        "git05-obj-1",
+        "git05-obj-2",
+        "git05-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-06-remotes-tracking-and-sync",
+      "order": 6,
+      "prerequisites": [
+        "git-05-merge-rebase-and-conflicts"
+      ],
+      "objectiveIds": [
+        "git06-obj-1",
+        "git06-obj-2",
+        "git06-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-07-pull-requests-and-code-reviews",
+      "order": 7,
+      "prerequisites": [
+        "git-06-remotes-tracking-and-sync"
+      ],
+      "objectiveIds": [
+        "git07-obj-1",
+        "git07-obj-2",
+        "git07-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-08-gitignore-hygiene-and-secrets",
+      "order": 8,
+      "prerequisites": [
+        "git-01-setup-three-areas-objects",
+        "git-04-undoing-reset-revert-reflog"
+      ],
+      "objectiveIds": [
+        "git08-obj-1",
+        "git08-obj-2",
+        "git08-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-09-tags-releases-and-team-workflows",
+      "order": 9,
+      "prerequisites": [
+        "git-07-pull-requests-and-code-reviews"
+      ],
+      "objectiveIds": [
+        "git09-obj-1",
+        "git09-obj-2",
+        "git09-obj-3"
+      ]
+    },
+    {
+      "chapterId": "git-10-github-actions-ci",
+      "order": 10,
+      "prerequisites": [
+        "git-07-pull-requests-and-code-reviews",
+        "pyf-17-testing"
+      ],
+      "objectiveIds": [
+        "git10-obj-1",
+        "git10-obj-2",
+        "git10-obj-3"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "git-01-setup-three-areas-objects",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git01-obj-1", "git01-obj-2", "git01-obj-3"]
+    },
+    {
+      "chapterId": "git-02-diffs-history-and-inspection",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git02-obj-1", "git02-obj-2", "git02-obj-3"]
+    },
+    {
+      "chapterId": "git-03-branches-head-and-detachment",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git03-obj-1", "git03-obj-2", "git03-obj-3"]
+    },
+    {
+      "chapterId": "git-04-undoing-reset-revert-reflog",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git04-obj-1", "git04-obj-2", "git04-obj-3"]
+    },
+    {
+      "chapterId": "git-05-merge-rebase-and-conflicts",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git05-obj-1", "git05-obj-2", "git05-obj-3"]
+    },
+    {
+      "chapterId": "git-06-remotes-tracking-and-sync",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git06-obj-1", "git06-obj-2", "git06-obj-3"]
+    },
+    {
+      "chapterId": "git-07-pull-requests-and-code-reviews",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git07-obj-1", "git07-obj-2", "git07-obj-3"]
+    },
+    {
+      "chapterId": "git-08-gitignore-hygiene-and-secrets",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git08-obj-1", "git08-obj-2", "git08-obj-3"]
+    },
+    {
+      "chapterId": "git-09-tags-releases-and-team-workflows",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git09-obj-1", "git09-obj-2", "git09-obj-3"]
+    },
+    {
+      "chapterId": "git-10-github-actions-ci",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": ["git10-obj-1", "git10-obj-2", "git10-obj-3"]
+    }
+  ],
+  "practicalCompetencies": [
+    "Initialize and configure a repository across Windows/WSL2, stage atomic changes, and inspect .git/objects.",
+    "Diagnose when and why a bug was introduced using git diff, git log, git blame, and git bisect.",
+    "Create, switch, and delete branches cleanly and rescue orphaned commits from detached HEAD.",
+    "Recover safely from bad edits or commits using git restore, git revert, git reset modes, git stash, and git reflog.",
+    "Integrate diverged branches with 3-way merge or rebase, resolve zdiff3 conflicts accurately, and follow the Golden Rule of Rebasing.",
+    "Synchronize local, fork (origin), and upstream repositories safely using fetch, pull --ff-only/--rebase, and --force-with-lease.",
+    "Prepare focused Pull Requests (main...HEAD), address review feedback on the same branch, and select Merge/Squash/Rebase strategies.",
+    "Enforce .gitignore precedence, untrack files via git rm --cached, and execute secret-leak incident response.",
+    "Create annotated SemVer tags, cut patch hotfixes, and author least-privilege GitHub Actions CI pipelines."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1.0,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Complete all interactive experiments, solve all guided practice items, answer all assessment questions, and pass each chapter mastery challenge."
+  }
+}

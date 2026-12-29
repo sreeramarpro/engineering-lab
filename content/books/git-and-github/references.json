@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-pro-git",
+      "title": "Pro Git (2nd Edition) — Scott Chacon & Ben Straub",
+      "url": "https://git-scm.com/book/en/v2",
+      "kind": "book",
+      "notes": "Canonical reference for Git's three areas, object model (blob/tree/commit), branching, rebasing, and internals."
+    },
+    {
+      "id": "ref-git-config",
+      "title": "Git Reference Manual: git-config(1) & git-hash-object(1)",
+      "url": "https://git-scm.com/docs/git-hash-object",
+      "kind": "official-docs",
+      "notes": "Authoritative documentation for git config (user.name, user.email, init.defaultBranch, core.autocrlf, core.ignorecase) and Git object hashing (git hash-object).",
+      "chapterIds": [
+        "git-01-setup-three-areas-objects"
+      ]
+    },
+    {
+      "id": "ref-git-diff-log-bisect",
+      "title": "Git Reference Manual: git-diff(1), git-log(1), git-bisect(1)",
+      "url": "https://git-scm.com/docs/git-bisect",
+      "kind": "official-docs",
+      "notes": "Official reference for diffing Working Tree vs Index vs HEAD, history search (-S/-G), and binary regression search.",
+      "chapterIds": [
+        "git-02-diffs-history-and-inspection"
+      ]
+    },
+    {
+      "id": "ref-git-switch-branch",
+      "title": "Git Reference Manual: git-switch(1) and git-branch(1)",
+      "url": "https://git-scm.com/docs/git-switch",
+      "kind": "official-docs",
+      "notes": "Modern branch switching, creation (-c), deletion (-d/-D), and detached HEAD semantics.",
+      "chapterIds": [
+        "git-03-branches-head-and-detachment"
+      ]
+    },
+    {
+      "id": "ref-git-restore-reset-revert-reflog",
+      "title": "Git Reference Manual: git-restore(1), git-reset(1), git-revert(1), git-reflog(1)",
+      "url": "https://git-scm.com/docs/git-reflog",
+      "kind": "official-docs",
+      "notes": "Official semantics for unstaging/discarding, --soft/--mixed/--hard reset, inverse revert commits, and reflog expiration.",
+      "chapterIds": [
+        "git-04-undoing-reset-revert-reflog"
+      ]
+    },
+    {
+      "id": "ref-git-merge-rebase",
+      "title": "Git Reference Manual: git-merge(1), git-rebase(1), git-merge-base(1)",
+      "url": "https://git-scm.com/docs/git-rebase",
+      "kind": "official-docs",
+      "notes": "Official documentation for fast-forward/3-way merges, rebase commit replay, ours/theirs semantics, interactive rebase, and zdiff3 conflict markers.",
+      "chapterIds": [
+        "git-05-merge-rebase-and-conflicts"
+      ]
+    },
+    {
+      "id": "ref-git-remotes-fetch-push",
+      "title": "Git Reference Manual: git-remote(1), git-fetch(1), git-pull(1), git-push(1)",
+      "url": "https://git-scm.com/docs/git-push",
+      "kind": "official-docs",
+      "notes": "Authoritative reference for remote-tracking refs, --ff-only/--rebase pulls, --prune, and --force-with-lease.",
+      "chapterIds": [
+        "git-06-remotes-tracking-and-sync"
+      ]
+    },
+    {
+      "id": "ref-github-pr-docs",
+      "title": "GitHub Docs: About Pull Requests, Branch Protection & gh CLI",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+      "kind": "official-docs",
+      "notes": "Official guide to PR workflows, merge/squash/rebase options, protected branches, and GitHub CLI (gh pr create/view/merge).",
+      "chapterIds": [
+        "git-07-pull-requests-and-code-reviews"
+      ]
+    },
+    {
+      "id": "ref-gitignore-docs",
+      "title": "Git Reference Manual: gitignore(5), git-check-ignore(1) & git-rm(1)",
+      "url": "https://git-scm.com/docs/gitignore",
+      "kind": "official-docs",
+      "notes": "Pattern matching, negation (!), precedence across repo/global/exclude, diagnostic verification (git check-ignore -v, git status --ignored), and untracking via git rm --cached.",
+      "chapterIds": [
+        "git-08-gitignore-hygiene-and-secrets"
+      ]
+    },
+    {
+      "id": "ref-semver-git-tag",
+      "title": "Semantic Versioning 2.0.0 & git-tag(1)",
+      "url": "https://semver.org/",
+      "kind": "specification",
+      "notes": "MAJOR.MINOR.PATCH versioning rules paired with annotated Git tags and release workflows.",
+      "chapterIds": [
+        "git-09-tags-releases-and-team-workflows"
+      ]
+    },
+    {
+      "id": "ref-github-actions",
+      "title": "GitHub Docs: Workflow Syntax & GITHUB_TOKEN Permissions",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "kind": "official-docs",
+      "notes": "Authoritative reference for triggers, runners, caching, exit codes, and least-privilege token permissions.",
+      "chapterIds": [
+        "git-10-github-actions-ci"
+      ]
+    }
+  ]
+}

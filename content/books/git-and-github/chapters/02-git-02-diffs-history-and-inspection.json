@@ -1,0 +1,866 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-02-diffs-history-and-inspection",
+  "slug": "diffs-history-and-inspection",
+  "bookId": "git",
+  "moduleId": "git-internals-history",
+  "moduleTitle": "Module 1: Local Git Internals & Snapshot History",
+  "order": 2,
+  "week": 3,
+  "title": "Diffs, Commit History & Diagnostic Inspection",
+  "shortDescription": "Compare Working Tree, Staging Index, and commits with git diff and git show, filter commit history with git log, trace line origins with git blame, and isolate regressions in O(log N) steps using git bisect.",
+  "estimatedMinutes": 80,
+  "prerequisites": [
+    "git-01-setup-three-areas-objects"
+  ],
+  "prerequisiteConcepts": [
+    "Working Tree, Staging Index, and commit snapshots"
+  ],
+  "relatedChapters": [
+    "git-01-setup-three-areas-objects",
+    "git-04-undoing-reset-revert-reflog"
+  ],
+  "keywords": [
+    "git diff",
+    "git diff --staged",
+    "git show",
+    "git log",
+    "git blame",
+    "git bisect",
+    "pickaxe",
+    "regression"
+  ],
+  "commands": [
+    "git diff",
+    "git diff --staged",
+    "git show HEAD",
+    "git log --oneline --graph --stat",
+    "git log -S",
+    "git blame -L",
+    "git bisect start"
+  ],
+  "objectives": [
+    "Distinguish what git diff, git diff --staged, and git show compare across the Working Tree, Staging Index, and commit history.",
+    "Filter commit history and locate when specific code or bugs appeared using git log (-p, --stat, -S) and git blame.",
+    "Pinpoint the exact commit that introduced a failing test or regression using git bisect."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git02-obj-1",
+      "statement": "Distinguish what git diff, git diff --staged, and git show compare across the Working Tree, Staging Index, and commit history.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git02-p1",
+        "git02-q1"
+      ]
+    },
+    {
+      "id": "git02-obj-2",
+      "statement": "Filter commit history and locate when specific code or bugs appeared using git log (-p, --stat, -S) and git blame.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-p2",
+        "git02-q2"
+      ]
+    },
+    {
+      "id": "git02-obj-3",
+      "statement": "Pinpoint the exact commit that introduced a failing test or regression using git bisect.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git02-p3",
+        "git02-p4",
+        "git02-q3",
+        "git02-q4",
+        "git02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-02-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-02-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-02-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-02-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Computing Diffs On Demand Across the Three Areas",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Because Git stores full snapshots rather than precomputed diffs, "
+        },
+        {
+          "type": "code",
+          "text": "git diff"
+        },
+        {
+          "type": "text",
+          "text": " computes line-by-line differences dynamically between any two trees you specify. Knowing which two endpoints a command compares prevents the classic confusion of running "
+        },
+        {
+          "type": "code",
+          "text": "git diff"
+        },
+        {
+          "type": "text",
+          "text": ", seeing nothing, and thinking your staged edits disappeared."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Command",
+        "Left Side (Old)",
+        "Right Side (New)",
+        "Typical Question Answered"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "git diff"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Staging Index"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Working Tree"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "What unstaged edits are still sitting on disk?"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git diff --staged"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "HEAD commit"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Staging Index"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "What exact changes will my next commit record?"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git diff HEAD"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "HEAD commit"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Working Tree"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "What are all my uncommitted changes (staged + unstaged)?"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git show <sha>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Parent of <sha>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "<sha> commit"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "What metadata and diff did this specific commit introduce?"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git diff <sha1>..<sha2>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Commit <sha1>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Commit <sha2>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "How did the project change between two linear commits?"
+            }
+          ]
+        ]
+      ],
+      "caption": "Every diff command compares two specific snapshots; triple-dot (A...B) for diverged branches is covered in Chapter 7.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Inspecting History: git log, Pickaxe Search, and git blame",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Raw "
+        },
+        {
+          "type": "code",
+          "text": "git log"
+        },
+        {
+          "type": "text",
+          "text": " dumps verbose messages. Engineers combine flags to turn history into a searchable diagnostic tool:"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "High-signal git log and git blame patterns",
+      "code": "git log --oneline --graph -n 10\ngit log --stat -n 5\ngit log -S \"TIMEOUT_SECONDS\" -p\ngit blame -L 15,30 src/client.py",
+      "caption": "Flag -S (pickaxe) finds commits where the count of a string changed—ideal for finding when a function or constant was added or deleted.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Finding Regressions Fast with git bisect",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Suppose "
+        },
+        {
+          "type": "code",
+          "text": "pytest"
+        },
+        {
+          "type": "text",
+          "text": " passes on a release from two weeks ago (64 commits back) but fails today. Checking commits one by one takes up to 64 runs. "
+        },
+        {
+          "type": "code",
+          "text": "git bisect"
+        },
+        {
+          "type": "text",
+          "text": " performs a "
+        },
+        {
+          "type": "bold",
+          "text": "binary search"
+        },
+        {
+          "type": "text",
+          "text": " across the commit graph, requiring at most approximately "
+        },
+        {
+          "type": "math",
+          "tex": "\\lceil \\log_2(N) \\rceil"
+        },
+        {
+          "type": "text",
+          "text": " binary-search decisions in the ideal case, where "
+        },
+        {
+          "type": "code",
+          "text": "N"
+        },
+        {
+          "type": "text",
+          "text": " is the number of candidate commits in the search interval (so 64 candidates take approximately 6 decisions: "
+        },
+        {
+          "type": "math",
+          "tex": "\\lceil \\log_2(64) \\rceil = 6"
+        },
+        {
+          "type": "text",
+          "text": "), because each decision reduces the remaining candidate space by roughly half. Actual "
+        },
+        {
+          "type": "code",
+          "text": "git bisect"
+        },
+        {
+          "type": "text",
+          "text": " runs may require additional tests because of skipped commits (exit 125), merges, non-linear history, ambiguous results, or imperfect test assumptions."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Structured bisect wrapper (distinguishing regressions [1] from infrastructure skips [125])",
+      "code": "#!/usr/bin/env python3\n# bisect_check.py: run via `git bisect run python3 bisect_check.py`\nimport importlib, os, subprocess, sys, unittest\n\nif not os.path.isdir(\"tests\") or not os.path.isfile(\"src/app.py\"):\n    sys.exit(125)  # missing test harness or repo layout -> skip\n\nRUNNER = \"\"\"\nimport importlib, os, sys, unittest\nSRC = os.path.abspath(\"src\")\nclass R(unittest.TestResult):\n    def __init__(self): super().__init__(); self.infra, self.reg = [], []\n    def addError(self, test, err):\n        super().addError(test, err)\n        if isinstance(test, unittest.loader._FailedTest):\n            try:\n                sys.path.insert(0, os.path.abspath(\"tests\"))\n                importlib.import_module(test._testMethodName)\n            except (SyntaxError, IndentationError) as e:\n                (self.reg if e.filename and os.path.abspath(e.filename).startswith(SRC) else self.infra).append(e)\n            except ImportError as e:\n                (self.reg if (e.name or \"\").startswith(\"src\") else self.infra).append(e)\n            except Exception as e:\n                self.infra.append(e)\n        else:\n            self.reg.append(err)  # runtime exception inside a discovered test\n\nsuite = unittest.TestLoader().discover(\"tests\")\nif suite.countTestCases() == 0: sys.exit(125)\nres = R(); suite.run(res)\nif res.infra: sys.exit(125)\nif res.failures or res.reg: sys.exit(1)\nsys.exit(0 if res.testsRun > 0 and res.wasSuccessful() else 125)\n\"\"\"\ntry:\n    p = subprocess.run([sys.executable, \"-B\", \"-c\", RUNNER], timeout=15)\n    sys.exit(p.returncode if p.returncode in (0, 1, 125) else 125)\nexcept (OSError, subprocess.TimeoutExpired):\n    sys.exit(125)",
+      "caption": "Do NOT skip SyntaxError in application code (e.g. py_compile || exit 125): an app syntax error is a genuine regression (exit 1). Limitation: assumes app code lives under src/ and tests under tests/.",
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Exit Codes Drive git bisect run (Avoid Blind pytest Runs)",
+      "runs": [
+        {
+          "type": "text",
+          "text": "During "
+        },
+        {
+          "type": "code",
+          "text": "git bisect run <cmd>"
+        },
+        {
+          "type": "text",
+          "text": ", Git interprets exit status "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " as good, "
+        },
+        {
+          "type": "code",
+          "text": "1..127"
+        },
+        {
+          "type": "text",
+          "text": " (except "
+        },
+        {
+          "type": "code",
+          "text": "125"
+        },
+        {
+          "type": "text",
+          "text": ") as bad, and "
+        },
+        {
+          "type": "code",
+          "text": "125"
+        },
+        {
+          "type": "text",
+          "text": " as skip this commit. Blindly running "
+        },
+        {
+          "type": "code",
+          "text": "git bisect run pytest -q"
+        },
+        {
+          "type": "text",
+          "text": " can misclassify an older commit as bad if "
+        },
+        {
+          "type": "code",
+          "text": "pytest"
+        },
+        {
+          "type": "text",
+          "text": " exits "
+        },
+        {
+          "type": "code",
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "4"
+        },
+        {
+          "type": "text",
+          "text": " due to a missing external dependency or broken environment rather than the bug under investigation. Conversely, never treat every non-zero exit or application syntax error as an infrastructure skip—an application syntax error or runtime exception introduced by a commit is a genuine regression (exit "
+        },
+        {
+          "type": "code",
+          "text": "1"
+        },
+        {
+          "type": "text",
+          "text": "). Use structured test-result inspection that exits "
+        },
+        {
+          "type": "code",
+          "text": "125"
+        },
+        {
+          "type": "text",
+          "text": " only for missing tests, zero discovered tests, timeouts, or external environment failures."
+        }
+      ],
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Because Git stores snapshots rather than diffs, git diff compares two chosen snapshots on demand: Working Tree vs. Index (git diff), Index vs. HEAD (git diff --staged), or any commit vs. its parent (git show).",
+      "git log flags such as --oneline, --stat, -p, and -S (pickaxe search) plus git blame let engineers trace when and why a specific line or symbol changed.",
+      "When a regression appears across dozens or hundreds of commits, git bisect uses binary search (manually or via git bisect run pytest) to isolate the first failing commit in O(log N) steps."
+    ],
+    "whyItExists": "Reading history linearly breaks down once repositories grow past a handful of commits.",
+    "problemItSolves": "Gives deterministic tools to audit staged changes before committing, trace line history, and bisect regressions rapidly.",
+    "definitions": [
+      {
+        "term": "git diff --staged",
+        "definition": "Compares the Staging Index against HEAD so you can review exactly what the next commit will record."
+      },
+      {
+        "term": "Pickaxe (-S)",
+        "definition": "A git log filter that shows only commits which changed the number of occurrences of a given string."
+      },
+      {
+        "term": "git bisect",
+        "definition": "Binary search over commit history between a known good and bad commit to locate the first bad commit."
+      }
+    ],
+    "realWorldExamples": [
+      "Running git diff --staged before git commit to catch leftover debug print statements.",
+      "Running git bisect run pytest -q to pinpoint which commit out of 100 broke CSV parsing."
+    ],
+    "codeExamples": [
+      {
+        "title": "Finding when a bug entered a file",
+        "language": "bash",
+        "code": "git log -n 5 --oneline\ngit show HEAD~1\ngit blame -L 1,15 src/parser.py",
+        "caption": "Combines concise history, commit diff inspection, and line-level attribution."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git log -S \"parse_row\" -p",
+        "summary": "Find commits that added or removed occurrences of 'parse_row' and print their patches.",
+        "parts": [
+          {
+            "token": "git log",
+            "meaning": "Walk reachable commit history backward from HEAD"
+          },
+          {
+            "token": "-S \"parse_row\"",
+            "meaning": "Filter to commits changing the count of 'parse_row'"
+          },
+          {
+            "token": "-p",
+            "meaning": "Include the full patch diff for each matching commit"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If git diff prints nothing, I have no changes ready to commit.",
+        "reality": "git diff only compares Working Tree to Index; once you run git add, changes move to Index, so you must run git diff --staged."
+      },
+      {
+        "myth": "git bisect checks every commit one by one.",
+        "reality": "git bisect halves the remaining commit range on each step, finding the culprit in O(log N) steps."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "git diff runs Myers/histogram line diffing between two tree snapshots; git bisect maintains state in .git/BISECT_* files and checks out midpoint commits in detached HEAD until one bad commit remains.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Range Selection",
+        "detail": "git bisect records good and bad commit boundaries under .git/."
+      },
+      {
+        "step": 2,
+        "title": "Midpoint Checkout",
+        "detail": "Git computes the graph midpoint and checks it out temporarily in detached HEAD."
+      },
+      {
+        "step": 3,
+        "title": "Shrink & Reset",
+        "detail": "Each good/bad result halves the candidate set until the first bad commit is printed; git bisect reset restores the original branch."
+      }
+    ],
+    "deepDiveNote": "Because git bisect temporarily places you in detached HEAD, always run git bisect reset when finished so you do not accidentally commit onto a detached midpoint."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "History & Binary Bisect Trace",
+    "description": "Compare Working Tree vs Index vs HEAD diffs and trace how git bisect halves a commit range.",
+    "whatYouAreSeeing": "Endpoints compared by diff commands and O(log N) binary search narrowing over commit history."
+  },
+  "experiment": {
+    "title": "Simulate git bisect Binary Search Over Commit History",
+    "instructions": "[browser] Run this Python simulation of git bisect on 16 commits to see how O(log N) binary search isolates the first failing commit. Then [local-wsl2] run the real git bisect lab in /tmp/git-lab-02.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: git bisect binary search over linear commit history\ncommits = [\n    ('c00', True), ('c01', True), ('c02', True), ('c03', True),\n    ('c04', True), ('c05', True), ('c06', True), ('c07', True),\n    ('c08', True), ('c09', False), ('c10', False), ('c11', False),\n    ('c12', False), ('c13', False), ('c14', False), ('c15', False),\n]\n\nlow, high = 0, len(commits) - 1  # low is known good, high is known bad\nsteps = 0\nwhile high - low > 1:\n    mid = (low + high) // 2\n    steps += 1\n    sha, passes = commits[mid]\n    print(f'Step {steps}: testing {sha} -> {\"good\" if passes else \"bad\"}')\n    if passes:\n        low = mid\n    else:\n        high = mid\n\nprint(f'First bad commit: {commits[high][0]} found in {steps} checks (vs {len(commits)} linear)!')\n",
+    "suggestedTweaks": [
+      "Flip ('c04', True) through ('c08', True) to False and verify bisect still finds c04 in 4 steps."
+    ],
+    "whyItHappens": "Assuming a monotonic transition from passing to failing, testing the midpoint eliminates half the remaining commits every step.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab02_bisect.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-02 && mkdir -p /tmp/git-lab-02 && cd /tmp/git-lab-02 && git init -b main",
+        "for i in 1 2 3 4 5 6 7 8; do val=$i; [ $i -ge 5 ] && val=0; printf \"x = %s\\n\" \"$val\" > app.py; git add app.py && git commit -m \"step $i\"; done",
+        "git bisect start && git bisect bad HEAD && git bisect good HEAD~7",
+        "git bisect run python3 -c \"import app; assert app.x > 0\"",
+        "git bisect reset"
+      ],
+      "comparisonNote": "The browser loop models midpoint math; the localGuide runs real git bisect run with Python exit codes on a disposable 8-commit repo."
+    }
+  },
+  "practice": [
+    {
+      "id": "git02-p1",
+      "kind": "predict-output",
+      "title": "Empty git diff Output After Staging",
+      "prompt": "You modify `parser.py` and run `git add parser.py`. Immediately afterward you run `git diff` with no flags and see zero output. Why?",
+      "options": [
+        "git add discarded your changes",
+        "git diff compares Working Tree to Index; because both now match, you need git diff --staged to compare Index to HEAD",
+        "HEAD was deleted",
+        "parser.py is listed in .gitignore"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check which two areas plain git diff compares."
+      ],
+      "explanation": "Once staged, Working Tree and Index match; use git diff --staged to inspect staged changes relative to HEAD.",
+      "objectiveIds": [
+        "git02-obj-1"
+      ]
+    },
+    {
+      "id": "git02-p2",
+      "kind": "mcq",
+      "title": "Locating Removed Code",
+      "prompt": "A helper function `normalize_tz()` disappeared from `utils.py` sometime in the last 100 commits. Which command finds the commit(s) where `normalize_tz` was added or removed?",
+      "options": [
+        "git status -v",
+        "git log -S \"normalize_tz\" -p",
+        "git diff --staged",
+        "git init --search"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Look for Git's pickaxe search flag on git log."
+      ],
+      "explanation": "git log -S \"normalize_tz\" -p searches commit history for changes in the occurrence count of that string.",
+      "objectiveIds": [
+        "git02-obj-2"
+      ]
+    },
+    {
+      "id": "git02-p3",
+      "kind": "mcq",
+      "title": "Scaling of git bisect",
+      "prompt": "A regression appeared somewhere in the last 1,024 commits. Roughly how many test runs does `git bisect` need to isolate the first bad commit?",
+      "options": [
+        "1,024 runs",
+        "512 runs",
+        "About 10 runs",
+        "1 run"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Compute log2(1024)."
+      ],
+      "explanation": "Binary search over 1,024 commits takes log2(1024) = 10 steps.",
+      "objectiveIds": [
+        "git02-obj-3"
+      ]
+    },
+    {
+      "id": "git02-p4",
+      "kind": "debugging",
+      "title": "Stuck in Detached HEAD After Bisect",
+      "prompt": "After `git bisect` prints `e4c1 is the first bad commit`, your prompt shows `(e4c1...)` instead of `(main)`. What did you forget to run?",
+      "options": [
+        "git bisect start",
+        "git bisect reset",
+        "git init",
+        "git add ."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Look for the cleanup command that exits bisect mode."
+      ],
+      "explanation": "git bisect leaves HEAD detached at the discovered commit until you run git bisect reset.",
+      "objectiveIds": [
+        "git02-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "git diff shows nothing even though you edited a file and ran git add.",
+      "cause": "Plain git diff compares Working Tree vs. Index, which are now identical.",
+      "fix": "Run git diff --staged (or git diff HEAD) to see staged changes."
+    },
+    {
+      "symptom": "git bisect run aborts immediately or marks a broken build as bad incorrectly.",
+      "cause": "An intermediate commit failed to compile/import for an unrelated reason, returning exit code 1 instead of 125.",
+      "fix": "Have your test wrapper return exit code 125 for untestable/unbuildable commits so git bisect skips them."
+    },
+    {
+      "symptom": "git blame shows a mass-formatting commit instead of the author who wrote the logic.",
+      "cause": "A code formatter touched indentation on every line.",
+      "fix": "Use git blame -w (ignore whitespace) or git blame <commit>^ -- <file> to inspect the parent commit before formatting."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Fast inspection and binary regression search save hours during incident triage and code archaeology.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Self-reviewing git diff --staged before committing to verify no secrets or debug flags slipped in."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Running git bisect run pytest to identify which commit subtly altered a rounding or date-parsing rule."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all inspection questions and implement simulate_bisect in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git02-q1",
+        "kind": "mcq",
+        "title": "Comparing Index to HEAD",
+        "prompt": "Which command shows the exact diff that `git commit` will record right now?",
+        "options": [
+          "git diff",
+          "git diff --staged",
+          "git log -n 1",
+          "git blame"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Compare HEAD against the Staging Index."
+        ],
+        "explanation": "git diff --staged (synonym --cached) compares the Staging Index against HEAD.",
+        "objectiveIds": [
+          "git02-obj-1"
+        ]
+      },
+      {
+        "id": "git02-q2",
+        "kind": "mcq",
+        "title": "Inspecting One Commit",
+        "prompt": "Which command prints both the author/message metadata AND the patch introduced by commit `a1b2c3d`?",
+        "options": [
+          "git show a1b2c3d",
+          "git status a1b2c3d",
+          "git diff",
+          "git bisect good a1b2c3d"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think of the single-commit inspection command."
+        ],
+        "explanation": "git show <commit> displays commit metadata followed by its diff against its parent.",
+        "objectiveIds": [
+          "git02-obj-2"
+        ]
+      },
+      {
+        "id": "git02-q3",
+        "kind": "mcq",
+        "title": "Skipping Unbuildable Commits in Bisect",
+        "prompt": "During `git bisect run`, which special exit code tells Git to skip the current commit without marking it good or bad?",
+        "options": [
+          "0",
+          "1",
+          "125",
+          "255"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Git reserves one specific 3-digit exit code for 'cannot test this commit'."
+        ],
+        "explanation": "Exit code 125 instructs git bisect run to skip the commit.",
+        "objectiveIds": [
+          "git02-obj-3"
+        ]
+      },
+      {
+        "id": "git02-q4",
+        "kind": "debugging",
+        "title": "When git blame Needs Context",
+        "prompt": "Why should `git blame` be paired with `git show <sha>` rather than read in isolation?",
+        "options": [
+          "git blame shows only the most recent commit touching each line; git show reveals the full commit message and surrounding multi-file context",
+          "git blame deletes old commits",
+          "git show works only on untracked files",
+          "git blame cannot inspect Python files"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about why a line changed vs. who last touched it."
+        ],
+        "explanation": "git blame gives the commit hash per line; git show <hash> explains the full rationale and sibling edits.",
+        "objectiveIds": [
+          "git02-obj-2",
+          "git02-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git02-mastery",
+      "kind": "code-challenge",
+      "title": "Automated Bisect Regression Finder",
+      "prompt": "Implement `find_first_bad_commit(commits, is_good_fn)` where `commits` is a chronological list of commit IDs (oldest first, newest last), `commits[0]` is known good, and `commits[-1]` is known bad. Using binary search, return `(first_bad_id, checks_count)` where `checks_count` counts calls to `is_good_fn(commit_id)` during the binary search loop (not re-checking endpoints).",
+      "starterCode": "def find_first_bad_commit(commits: list[str], is_good_fn) -> tuple[str, int]:\n    # Binary search between low=0 (known good) and high=len(commits)-1 (known bad)\n    pass\n",
+      "solutionCode": "def find_first_bad_commit(commits: list[str], is_good_fn) -> tuple[str, int]:\n    low = 0\n    high = len(commits) - 1\n    checks = 0\n    while high - low > 1:\n        mid = (low + high) // 2\n        checks += 1\n        if is_good_fn(commits[mid]):\n            low = mid\n        else:\n            high = mid\n    return commits[high], checks\n",
+      "pythonTestHarness": "history = [f'c{i:02d}' for i in range(16)]\nbad_from = 11\ncommit_id, checks = find_first_bad_commit(history, lambda c: int(c[1:]) < bad_from)\nassert commit_id == 'c11' and checks <= 4\nhistory2 = ['a', 'b', 'c', 'd']\ncid2, chk2 = find_first_bad_commit(history2, lambda c: c == 'a')\nassert cid2 == 'b' and chk2 <= 2\n",
+      "hints": [
+        "Initialize `low = 0` and `high = len(commits) - 1`.",
+        "Loop `while high - low > 1:`, inspect `mid = (low + high) // 2`, and increment `checks`.",
+        "If `is_good_fn(commits[mid])` is True, set `low = mid`; otherwise set `high = mid`. Return `(commits[high], checks)`."
+      ],
+      "explanation": "Binary search between known-good and known-bad endpoints guarantees O(log N) regression isolation.",
+      "objectiveIds": [
+        "git02-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

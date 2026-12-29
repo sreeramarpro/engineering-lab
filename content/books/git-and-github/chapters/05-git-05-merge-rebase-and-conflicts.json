@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-05-merge-rebase-and-conflicts",
+  "slug": "merge-rebase-and-conflicts",
+  "bookId": "git",
+  "moduleId": "git-collaboration-remotes",
+  "moduleTitle": "Module 2: Branch Integration, Remotes & Conflict Resolution",
+  "order": 5,
+  "week": 5,
+  "title": "Merge, Rebase & Conflict Resolution",
+  "shortDescription": "Compare fast-forward merges, 3-way merge commits via merge-base, and rebase commit replay; decode zdiff3 markers and the rebase ours/theirs reversal; resolve same-line, add/add, and modify/delete conflicts; and follow the Golden Rule of Rebasing.",
+  "estimatedMinutes": 100,
+  "prerequisites": [
+    "git-03-branches-head-and-detachment",
+    "git-04-undoing-reset-revert-reflog"
+  ],
+  "prerequisiteConcepts": [
+    "Commit DAG, branch pointers, and HEAD",
+    "git reflog and local history rewriting"
+  ],
+  "relatedChapters": [
+    "git-03-branches-head-and-detachment",
+    "git-04-undoing-reset-revert-reflog",
+    "git-06-remotes-tracking-and-sync"
+  ],
+  "keywords": [
+    "merge",
+    "fast-forward",
+    "3-way merge",
+    "merge-base",
+    "rebase",
+    "interactive rebase",
+    "zdiff3",
+    "ours",
+    "theirs",
+    "conflict"
+  ],
+  "commands": [
+    "git merge-base",
+    "git merge main",
+    "git merge --abort",
+    "git rebase main",
+    "git rebase -i HEAD~3",
+    "git rebase --continue",
+    "git rebase --abort",
+    "git diff --check"
+  ],
+  "objectives": [
+    "Contrast fast-forward merges, 3-way merge commits (using merge-base), and git rebase commit replay in the commit DAG.",
+    "Resolve same-line, add/add, and modify/delete conflicts accurately using zdiff3 markers while accounting for the ours/theirs reversal during rebase.",
+    "Clean up local commits with interactive rebase (git rebase -i), apply the Golden Rule of Rebasing, and abort or recover safely from broken integrations."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git05-obj-1",
+      "statement": "Contrast fast-forward merges, 3-way merge commits (using merge-base), and git rebase commit replay in the commit DAG.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git05-p1",
+        "git05-q1"
+      ]
+    },
+    {
+      "id": "git05-obj-2",
+      "statement": "Resolve same-line, add/add, and modify/delete conflicts accurately using zdiff3 markers while accounting for the ours/theirs reversal during rebase.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git05-p2",
+        "git05-p3",
+        "git05-q2",
+        "git05-q3",
+        "git05-mastery"
+      ]
+    },
+    {
+      "id": "git05-obj-3",
+      "statement": "Clean up local commits with interactive rebase (git rebase -i), apply the Golden Rule of Rebasing, and abort or recover safely from broken integrations.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "git05-p4",
+        "git05-p5",
+        "git05-q4",
+        "git05-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-05-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-05-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-05-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-05-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Fast-Forward vs. 3-Way Merge vs. Rebase Replay",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you branch "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": " off "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " at "
+        },
+        {
+          "type": "code",
+          "text": "C1"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " receives no new commits, merging "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": " into "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " is a "
+        },
+        {
+          "type": "bold",
+          "text": "fast-forward"
+        },
+        {
+          "type": "text",
+          "text": ": Git simply slides the "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " pointer forward to "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": "'s tip without creating a new commit. (Pass "
+        },
+        {
+          "type": "code",
+          "text": "--no-ff"
+        },
+        {
+          "type": "text",
+          "text": " if you want an explicit merge commit recording that a feature branch existed.)"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Once "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " advances to "
+        },
+        {
+          "type": "code",
+          "text": "C2"
+        },
+        {
+          "type": "text",
+          "text": " while "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": " advances to "
+        },
+        {
+          "type": "code",
+          "text": "F1 -> F2"
+        },
+        {
+          "type": "text",
+          "text": ", the histories have diverged. Git locates their "
+        },
+        {
+          "type": "bold",
+          "text": "common ancestor"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "git merge-base main feat"
+        },
+        {
+          "type": "text",
+          "text": " -> "
+        },
+        {
+          "type": "code",
+          "text": "C1"
+        },
+        {
+          "type": "text",
+          "text": ") and gives you two integration choices:"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "3-Way Merge ("
+          },
+          {
+            "type": "code",
+            "text": "git merge main"
+          },
+          {
+            "type": "bold",
+            "text": "):"
+          },
+          {
+            "type": "text",
+            "text": " Compares "
+          },
+          {
+            "type": "code",
+            "text": "(C1, F2, C2)"
+          },
+          {
+            "type": "text",
+            "text": " and writes a new merge commit "
+          },
+          {
+            "type": "code",
+            "text": "M"
+          },
+          {
+            "type": "text",
+            "text": " with two parents ("
+          },
+          {
+            "type": "code",
+            "text": "F2"
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "code",
+            "text": "C2"
+          },
+          {
+            "type": "text",
+            "text": "). Existing SHAs never change."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Rebase ("
+          },
+          {
+            "type": "code",
+            "text": "git rebase main"
+          },
+          {
+            "type": "bold",
+            "text": "):"
+          },
+          {
+            "type": "text",
+            "text": " Replays each commit from "
+          },
+          {
+            "type": "code",
+            "text": "C1..F2"
+          },
+          {
+            "type": "text",
+            "text": " one by one on top of "
+          },
+          {
+            "type": "code",
+            "text": "C2"
+          },
+          {
+            "type": "text",
+            "text": ", creating brand-new commits "
+          },
+          {
+            "type": "code",
+            "text": "F1'"
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "code",
+            "text": "F2'"
+          },
+          {
+            "type": "text",
+            "text": " with new SHAs and moving "
+          },
+          {
+            "type": "code",
+            "text": "feat"
+          },
+          {
+            "type": "text",
+            "text": " to "
+          },
+          {
+            "type": "code",
+            "text": "F2'"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The ours/theirs Reversal and zdiff3 Conflict Style",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "During "
+        },
+        {
+          "type": "code",
+          "text": "git merge main"
+        },
+        {
+          "type": "text",
+          "text": " (while checked out on "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "ours"
+        },
+        {
+          "type": "text",
+          "text": ") is "
+        },
+        {
+          "type": "code",
+          "text": "feat"
+        },
+        {
+          "type": "text",
+          "text": " and incoming ("
+        },
+        {
+          "type": "code",
+          "text": "theirs"
+        },
+        {
+          "type": "text",
+          "text": ") is "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": ". During "
+        },
+        {
+          "type": "code",
+          "text": "git rebase main"
+        },
+        {
+          "type": "text",
+          "text": ", Git first detaches "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " onto "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "C2"
+        },
+        {
+          "type": "text",
+          "text": ") and cherry-picks your "
+        },
+        {
+          "type": "code",
+          "text": "F1, F2"
+        },
+        {
+          "type": "text",
+          "text": " commits onto it—so "
+        },
+        {
+          "type": "bold",
+          "text": "HEAD (ours) is main"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "bold",
+          "text": "theirs is your own feature commit"
+        },
+        {
+          "type": "text",
+          "text": "! Never click Accept Current/Incoming blindly without reading the code."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Enable zdiff3 to see the common ancestor inside conflicts",
+      "code": "git config --global merge.conflictstyle zdiff3\n\n# Conflict output with zdiff3:\n<<<<<<< HEAD (ours)\nTIMEOUT = 15\n||||||| merged common ancestors\nTIMEOUT = 5\n=======\nTIMEOUT = 10\n>>>>>>> F1 (theirs)",
+      "caption": "Seeing base (TIMEOUT = 5) reveals both branches raised the timeout independently, so you can choose 15 (or max) with full context.",
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Conflict Types Beyond Same-Line Edits",
+      "section": "C"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Conflict Type",
+        "How It Happens",
+        "git status Label",
+        "Resolution"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Content (same-line)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Both branches edited overlapping lines differently"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "both modified:"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Edit file, remove all <</||/==/>> markers, run git diff --check, then git add"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Add/add"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Both branches independently created the same new file path"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "both added:"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Merge both implementations in the file, remove markers, git add"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Modify/delete"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "One branch edited a file while the other deleted or renamed it"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "deleted by them / us:"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Decide whether to keep (git add <file>) or remove (git rm <file>), porting edits if moved"
+            }
+          ]
+        ]
+      ],
+      "caption": "All three conflict families leave unmerged stages (1=base, 2=ours, 3=theirs) in .git/index until staged or removed.",
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Interactive Rebase & The Golden Rule of Rebasing",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Before opening a Pull Request, "
+        },
+        {
+          "type": "code",
+          "text": "git rebase -i main"
+        },
+        {
+          "type": "text",
+          "text": " lets you tidy unpushed local commits—rewording vague messages ("
+        },
+        {
+          "type": "code",
+          "text": "reword"
+        },
+        {
+          "type": "text",
+          "text": "), folding \"fix typo\" into its parent ("
+        },
+        {
+          "type": "code",
+          "text": "fixup"
+        },
+        {
+          "type": "text",
+          "text": " / "
+        },
+        {
+          "type": "code",
+          "text": "squash"
+        },
+        {
+          "type": "text",
+          "text": "), or removing debug commits ("
+        },
+        {
+          "type": "code",
+          "text": "drop"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "The Golden Rule of Rebasing",
+      "runs": [
+        {
+          "type": "text",
+          "text": "NEVER rebase commits that have already been pushed to a shared branch (like "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": ") that teammates pull from. Because rebase creates new commit SHAs, teammates end up with diverged duplicate commits. Rebase only your own unpushed or private feature branches—and if a merge or rebase goes wrong mid-flight, run "
+        },
+        {
+          "type": "code",
+          "text": "git merge --abort"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "git rebase --abort"
+        },
+        {
+          "type": "text",
+          "text": " (or rescue the pre-rebase tip from "
+        },
+        {
+          "type": "code",
+          "text": "git reflog"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-merge-vs-rebase.svg",
+      "title": "3-Way Merge vs. Rebase Replay & ours/theirs Reversal",
+      "altText": "Diagram comparing 2-parent merge commit M against rebase replaying F1' and F2' onto C2, showing ours/theirs reversal and zdiff3 base markers.",
+      "caption": "Merge preserves original SHAs with a 2-parent node; rebase replays commits linearly onto the new base and flips HEAD/ours.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Git integrates branches via fast-forward pointer slides (when history has not diverged), 3-way merge commits using the Lowest Common Ancestor (git merge-base), or git rebase commit replay.",
+      "Rebase does not move existing commits; it replays their patches onto a new base, producing brand-new SHAs and flipping ours (HEAD = target base) vs. theirs (your replayed commit).",
+      "Configuring merge.conflictstyle = zdiff3 reveals the common ancestor's lines inside conflict markers, helping you resolve same-line, add/add, and modify/delete conflicts accurately—and follow the Golden Rule of never rebasing shared public history."
+    ],
+    "whyItExists": "Parallel engineering requires integrating independent work without losing edits or rewriting shared history out from under teammates.",
+    "problemItSolves": "Reconciles diverged branches deterministically, flags true overlaps safely, and lets engineers clean up private commit history before review.",
+    "definitions": [
+      {
+        "term": "Merge Base",
+        "definition": "The most recent common ancestor commit shared by two diverged branches (computed by git merge-base)."
+      },
+      {
+        "term": "Rebase Replay",
+        "definition": "Re-applying commits from a branch onto a new base commit, creating new commit objects and SHAs."
+      },
+      {
+        "term": "zdiff3",
+        "definition": "Conflict marker style showing ours, the common ancestor base (|||||||), and theirs."
+      }
+    ],
+    "realWorldExamples": [
+      "Rebasing a private feat/csv-export branch onto updated origin/main and resolving a zdiff3 conflict before requesting code review.",
+      "Running git diff --check and pytest after resolving a conflict to catch leftover markers or accidentally dropped checks."
+    ],
+    "codeExamples": [
+      {
+        "title": "Rebasing a feature branch and verifying conflict resolution",
+        "language": "bash",
+        "code": "git switch feat/retry\ngit rebase main\n# Fix conflict markers in src/client.py\ngit diff --check\ngit add src/client.py\ngit rebase --continue\npytest -q",
+        "caption": "Always run git diff --check and tests before declaring a conflict resolved."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git rebase -i HEAD~3",
+        "summary": "Open an interactive todo list to reorder, reword, squash, fixup, or drop the last 3 local commits.",
+        "parts": [
+          {
+            "token": "git rebase -i",
+            "meaning": "Interactive commit-replay mode"
+          },
+          {
+            "token": "HEAD~3",
+            "meaning": "Replay the last 3 commits on top of HEAD~3"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "During git rebase main, ours (HEAD) always refers to my feature branch.",
+        "reality": "During rebase, Git checks out main first and replays your commits onto it—so HEAD (ours) is main and theirs is your feature commit."
+      },
+      {
+        "myth": "If I accidentally resolve a conflict badly and run git rebase --continue, my original commits are gone forever.",
+        "reality": "The original pre-rebase tip SHA remains in git reflog, so git reset --hard ORIG_HEAD or reflog rescue restores the exact pre-rebase state."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "During a conflict, .git/index stores up to three stage slots per conflicted path: stage 1 (common ancestor), stage 2 (ours/HEAD), and stage 3 (theirs). Staging with git add collapses the slots back to stage 0.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Merge Base Discovery",
+        "detail": "Git walks parent pointers to find the Lowest Common Ancestor (git merge-base)."
+      },
+      {
+        "step": 2,
+        "title": "3-Way Index Staging",
+        "detail": "Clean hunks auto-merge to stage 0; conflicting paths write stages 1/2/3 in .git/index and markers in the Working Tree."
+      },
+      {
+        "step": 3,
+        "title": "Complete or Abort",
+        "detail": "git add moves the resolved file to stage 0; git commit or git rebase --continue finishes, while --abort restores ORIG_HEAD."
+      }
+    ],
+    "deepDiveNote": "Inspecting git ls-files -u shows the exact stage 1/2/3 blob hashes during any merge or rebase conflict, including add/add (stages 2 and 3 only, no stage 1) and modify/delete."
+  },
+  "assets": [
+    {
+      "id": "git-merge-vs-rebase",
+      "relativePath": "assets/git-merge-vs-rebase.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "3-Way Merge vs. Rebase Replay & ours/theirs Reversal",
+      "altText": "Diagram comparing 2-parent merge commit M against rebase replaying F1' and F2' onto C2, showing ours/theirs reversal and zdiff3 base markers."
+    }
+  ],
+  "visualization": {
+    "id": "git-merge-rebase",
+    "title": "Merge vs. Rebase & zdiff3 Conflict Explorer",
+    "description": "Compare 3-way merge commits vs. rebase commit replay and trace ours/theirs reversal.",
+    "whatYouAreSeeing": "How merge creates a 2-parent commit while rebase creates new replayed SHAs and flips HEAD."
+  },
+  "experiment": {
+    "title": "Simulate 3-Way zdiff3 Merge and Rebase ours/theirs Labeling",
+    "instructions": "[browser] Run this Python simulation to see how zdiff3 exposes base lines and how merge vs. rebase flips ours/theirs labels. Then [local-wsl2] run the real conflict labs (same-line, add/add, modify/delete, and rebase) in /tmp/git-lab-05.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: 3-way zdiff3 merge & rebase label reversal (browser-only)\ndef zdiff3_merge(base: str, ours: str, theirs: str, mode: str = 'merge') -> str:\n    if ours == theirs:\n        return ours\n    if ours == base:\n        return theirs\n    if theirs == base:\n        return ours\n    head_label = 'HEAD (feat)' if mode == 'merge' else 'HEAD (main - flipped!)'\n    inc_label = 'main' if mode == 'merge' else 'feat commit (replayed)'\n    return (\n        f'<<<<<<< {head_label}\\n{ours}\\n'\n        f'||||||| base\\n{base}\\n'\n        f'=======\\n{theirs}\\n'\n        f'>>>>>>> {inc_label}'\n    )\n\nprint('--- MERGE MODE ---')\nprint(zdiff3_merge('TIMEOUT=5', 'TIMEOUT=10', 'TIMEOUT=15', mode='merge'))\nprint('\\n--- REBASE MODE ---')\nprint(zdiff3_merge('TIMEOUT=5', 'TIMEOUT=15', 'TIMEOUT=10', mode='rebase'))\n",
+    "suggestedTweaks": [
+      "Test zdiff3_merge('TIMEOUT=5', 'TIMEOUT=5', 'TIMEOUT=15') to verify clean auto-merge when only theirs changed."
+    ],
+    "whyItHappens": "Because rebase detaches HEAD onto the target branch first, HEAD (ours) is the target branch while your feature commit is applied as theirs.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab05_conflicts.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-05 && mkdir -p /tmp/git-lab-05 && cd /tmp/git-lab-05 && git init -b main",
+        "git config merge.conflictstyle zdiff3 && echo 'TIMEOUT=5' > cfg.py && git add cfg.py && git commit -m base",
+        "git switch -c feat && echo 'TIMEOUT=10' > cfg.py && echo 'a=1' > shared.py && git add . && git commit -m feat1",
+        "git switch main && echo 'TIMEOUT=15' > cfg.py && echo 'a=2' > shared.py && git add . && git commit -m main2",
+        "git switch feat && git rebase main || true",
+        "git status && cat cfg.py && git rebase --abort"
+      ],
+      "comparisonNote": "The Python simulation models zdiff3 labels; the localGuide triggers real same-line and add/add conflicts during rebase and aborts cleanly."
+    }
+  },
+  "practice": [
+    {
+      "id": "git05-p1",
+      "kind": "mcq",
+      "title": "When Fast-Forward Is Impossible",
+      "prompt": "You branch `feat` from `main` at `C1`. While you commit `F1` on `feat`, a teammate merges `C2` onto `main`. Can `git merge feat` on `main` perform a fast-forward?",
+      "options": [
+        "Yes, Git always fast-forwards",
+        "No, main is no longer an ancestor of feat, so Git must create a 3-way merge commit (or rebase feat onto C2 first)",
+        "Yes, if you delete C2",
+        "Only if zdiff3 is enabled"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Fast-forward only works when the target branch tip is a direct ancestor of the incoming branch."
+      ],
+      "explanation": "Because main moved to C2 independently, C1 is their merge-base and Git requires a 3-way merge commit (or rebasing feat onto C2 first).",
+      "objectiveIds": [
+        "git05-obj-1"
+      ]
+    },
+    {
+      "id": "git05-p2",
+      "kind": "predict-output",
+      "title": "Rebase ours/theirs Reversal",
+      "prompt": "You are on `feat` and run `git rebase main`. A conflict occurs in `app.py`. Inside the conflict markers, what does `<<<<<<< HEAD` represent?",
+      "options": [
+        "Your feat branch commit being replayed",
+        "The main branch you are rebasing onto (ours during rebase)",
+        "The common ancestor",
+        "The remote GitHub UI"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Trace what git rebase checks out before replaying your commits."
+      ],
+      "explanation": "During git rebase main, Git detaches HEAD onto main and cherry-picks feat's commits onto it, so HEAD is main.",
+      "objectiveIds": [
+        "git05-obj-2"
+      ]
+    },
+    {
+      "id": "git05-p3",
+      "kind": "debugging",
+      "title": "Resolving a Modify/Delete Conflict",
+      "prompt": "During a merge, `git status` reports `deleted by them: legacy.py`, while your branch modified `legacy.py` to fix a bug. You realize the teammate renamed `legacy.py` to `new_legacy.py`. What is the right fix?",
+      "options": [
+        "Run git add legacy.py so both legacy.py and new_legacy.py stay forever",
+        "Port your bugfix into new_legacy.py, git add new_legacy.py, and run git rm legacy.py",
+        "Run git rebase --abort and delete the repo",
+        "Leave conflict markers inside new_legacy.py"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Keep the new filename while preserving your bugfix."
+      ],
+      "explanation": "Porting the edit into the renamed file and removing the deleted path with git rm resolves modify/delete cleanly without duplicating files.",
+      "objectiveIds": [
+        "git05-obj-2"
+      ]
+    },
+    {
+      "id": "git05-p4",
+      "kind": "debugging",
+      "title": "Detecting a Badly Resolved Conflict",
+      "prompt": "After resolving a conflict and running `git commit`, your Python tests fail with `SyntaxError` on `<<<<<<< HEAD`. Which command catches leftover conflict markers BEFORE committing?",
+      "options": [
+        "git diff --check",
+        "git branch -v",
+        "git init",
+        "git config --list"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Git has a diff flag specifically for whitespace and leftover conflict markers."
+      ],
+      "explanation": "git diff --check exits non-zero and prints exact line numbers if leftover conflict markers remain in Working Tree/Index.",
+      "objectiveIds": [
+        "git05-obj-3"
+      ]
+    },
+    {
+      "id": "git05-p5",
+      "kind": "mcq",
+      "title": "Golden Rule of Rebasing",
+      "prompt": "Why must you NEVER run `git rebase` on commits already pushed to a shared `main` branch?",
+      "options": [
+        "git rebase deletes all files on disk",
+        "Rebase rewrites commit SHAs, forcing every teammate who pulled the old SHAs into diverged duplicate history",
+        "Rebase only works on Windows",
+        "GitHub blocks rebase commits"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Think about commit hash immutability and shared branches."
+      ],
+      "explanation": "Rebasing creates new commit SHAs; rewriting shared public history forces teammates' local branches out of sync.",
+      "objectiveIds": [
+        "git05-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "You are trapped halfway through a messy rebase conflict and want to return to the exact state before you started.",
+      "cause": "Multiple commits in the rebase sequence conflict with upstream changes.",
+      "fix": "Run git rebase --abort to restore your branch pointer, Index, and Working Tree cleanly."
+    },
+    {
+      "symptom": "You finished a bad rebase (--continue), noticed code went missing, and --abort no longer works.",
+      "cause": "Once rebase completes, ORIG_HEAD or git reflog still holds the pre-rebase branch tip.",
+      "fix": "Run git reflog -n 10, find the SHA just before 'rebase (start)', and run git reset --hard <pre-rebase-sha>."
+    },
+    {
+      "symptom": "Conflict markers only show ours and theirs, making it hard to tell which branch deleted a line.",
+      "cause": "Default merge.conflictstyle = merge omits the common ancestor lines.",
+      "fix": "Set git config --global merge.conflictstyle zdiff3 so ||||||| displays the ancestor lines."
+    },
+    {
+      "symptom": "git rebase --continue complains 'No changes - did you forget to use git add?'",
+      "cause": "The replayed commit's changes were already applied identically on the new base, leaving an empty diff.",
+      "fix": "Run git rebase --skip to drop the redundant commit and continue replaying remaining commits."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Clean branch integration and calm conflict triage keep multi-engineer codebases accurate and bisectable.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Using git rebase -i main to squash 4 WIP commits into 1 tested commit before opening a PR."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Using zdiff3 markers and git diff --check when reconciling concurrent schema-migration edits."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all merge/rebase/conflict questions and implement simulate_integration in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git05-q1",
+        "kind": "mcq",
+        "title": "Common Ancestor Role in 3-Way Merge",
+        "prompt": "Why does Git perform a 3-way merge using `(base, ours, theirs)` instead of just comparing `ours` and `theirs`?",
+        "options": [
+          "Without the common ancestor (base), Git cannot tell whether a line present in only one branch was newly added by that branch or deleted by the other",
+          "Because Git stores 3 copies of every file",
+          "To make commit hashes shorter",
+          "Only to support binary files"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Compare `ours != theirs` when `ours == base` vs when `theirs == base`."
+        ],
+        "explanation": "Comparing both tips against their merge-base tells Git which side actually changed relative to the shared ancestor.",
+        "objectiveIds": [
+          "git05-obj-1"
+        ]
+      },
+      {
+        "id": "git05-q2",
+        "kind": "mcq",
+        "title": "Value of zdiff3",
+        "prompt": "What extra information does `merge.conflictstyle = zdiff3` display between `|||||||` and `=======`?",
+        "options": [
+          "The remote GitHub PR comments",
+          "The common ancestor's original lines before either branch modified them",
+          "All git reflog entries",
+          "The .gitignore rules"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think of the third input to a 3-way merge."
+        ],
+        "explanation": "zdiff3 includes the merge-base lines between ||||||| and ======= so you can see how both branches diverged from the original code.",
+        "objectiveIds": [
+          "git05-obj-2"
+        ]
+      },
+      {
+        "id": "git05-q3",
+        "kind": "predict-output",
+        "title": "Add/Add Conflict Cause",
+        "prompt": "When does Git report `both added: utils.py` during a merge or rebase?",
+        "options": [
+          "Both branches independently created a new file at path utils.py with different contents since the merge-base",
+          "One branch deleted utils.py and the other left it untouched",
+          "utils.py is listed in .gitignore",
+          "Only one branch created utils.py"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "In an add/add conflict, stage 1 (base) does not exist."
+        ],
+        "explanation": "An add/add conflict occurs when neither branch had the path at merge-base (no stage 1) and both branches added different contents at the same path.",
+        "objectiveIds": [
+          "git05-obj-2"
+        ]
+      },
+      {
+        "id": "git05-q4",
+        "kind": "debugging",
+        "title": "Choosing Merge vs. Rebase on a Shared Branch",
+        "prompt": "Two engineers are actively collaborating on a shared branch `release/v2` that both push to and pull from. How should you integrate `main` fixes into `release/v2`?",
+        "options": [
+          "Run git rebase main && git push --force on release/v2",
+          "Use git merge main so shared commit SHAs on release/v2 are preserved",
+          "Run git reset --hard main",
+          "Delete release/v2"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Apply the Golden Rule of Rebasing."
+        ],
+        "explanation": "Because release/v2 is shared with another engineer, merging preserves existing SHAs instead of rewriting shared history.",
+        "objectiveIds": [
+          "git05-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git05-mastery",
+      "kind": "code-challenge",
+      "title": "3-Way Merge & Rebase Conflict Classifier",
+      "prompt": "Implement `resolve_three_way(base, ours, theirs, mode)` where `base`, `ours`, `theirs` are `str | None` (`None` means file absent) and `mode` is `'merge'` or `'rebase'`.\n- If `ours == theirs`: return `{'status': 'clean', 'content': ours}`.\n- If `base is None` and `ours is not None` and `theirs is not None`: return `{'status': 'conflict', 'kind': 'add/add', 'head_role': ...}`.\n- If `base is not None` and (`ours is None` or `theirs is None`): return `{'status': 'clean', 'content': None}` if `(ours == base and theirs is None)` or `(theirs == base and ours is None)` else `{'status': 'conflict', 'kind': 'modify/delete', 'head_role': ...}`.\n- Otherwise if `ours == base`: return `{'status': 'clean', 'content': theirs}`; if `theirs == base`: return `{'status': 'clean', 'content': ours}`; else return `{'status': 'conflict', 'kind': 'content', 'head_role': ...}`.\nSet `'head_role'` to `'current_branch'` when `mode == 'merge'` and `'target_base'` when `mode == 'rebase'`.",
+      "starterCode": "def resolve_three_way(base: str | None, ours: str | None, theirs: str | None, mode: str) -> dict:\n    # Classify clean auto-merges vs content, add/add, and modify/delete conflicts\n    pass\n",
+      "solutionCode": "def resolve_three_way(base: str | None, ours: str | None, theirs: str | None, mode: str) -> dict:\n    head_role = 'current_branch' if mode == 'merge' else 'target_base'\n    if ours == theirs:\n        return {'status': 'clean', 'content': ours}\n    if base is None and ours is not None and theirs is not None:\n        return {'status': 'conflict', 'kind': 'add/add', 'head_role': head_role}\n    if base is not None and (ours is None or theirs is None):\n        if (ours == base and theirs is None) or (theirs == base and ours is None):\n            return {'status': 'clean', 'content': None}\n        return {'status': 'conflict', 'kind': 'modify/delete', 'head_role': head_role}\n    if ours == base:\n        return {'status': 'clean', 'content': theirs}\n    if theirs == base:\n        return {'status': 'clean', 'content': ours}\n    return {'status': 'conflict', 'kind': 'content', 'head_role': head_role}\n",
+      "pythonTestHarness": "assert resolve_three_way('v1', 'v1', 'v2', 'merge') == {'status': 'clean', 'content': 'v2'}\nassert resolve_three_way(None, 'a', 'b', 'merge') == {'status': 'conflict', 'kind': 'add/add', 'head_role': 'current_branch'}\nassert resolve_three_way('v1', 'v2', None, 'rebase') == {'status': 'conflict', 'kind': 'modify/delete', 'head_role': 'target_base'}\nassert resolve_three_way('v1', 'v1', None, 'merge') == {'status': 'clean', 'content': None}\nassert resolve_three_way('v1', 'v2', 'v3', 'rebase') == {'status': 'conflict', 'kind': 'content', 'head_role': 'target_base'}\n",
+      "hints": [
+        "Set `head_role = 'current_branch' if mode == 'merge' else 'target_base'`.",
+        "Check `ours == theirs` first, then `base is None` (add/add), then `ours is None or theirs is None` (modify/delete vs clean delete).",
+        "Finally handle single-side edits (`ours == base` or `theirs == base`) vs `content` conflicts."
+      ],
+      "explanation": "Modeling stage 1 (base), stage 2 (ours), and stage 3 (theirs) explains every merge/rebase outcome, including add/add, modify/delete, and HEAD role reversal.",
+      "objectiveIds": [
+        "git05-obj-2",
+        "git05-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

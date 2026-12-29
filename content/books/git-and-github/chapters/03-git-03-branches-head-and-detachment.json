@@ -1,0 +1,723 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-03-branches-head-and-detachment",
+  "slug": "branches-head-and-detachment",
+  "bookId": "git",
+  "moduleId": "git-internals-history",
+  "moduleTitle": "Module 1: Local Git Internals & Snapshot History",
+  "order": 3,
+  "week": 4,
+  "title": "Branches, HEAD & Detached HEAD Mechanics",
+  "shortDescription": "Understand branches as mutable 41-byte commit pointers, trace how HEAD moves during git switch -c and git commit, delete branches safely (-d vs -D), and rescue orphaned commits from detached HEAD.",
+  "estimatedMinutes": 85,
+  "prerequisites": [
+    "git-01-setup-three-areas-objects"
+  ],
+  "prerequisiteConcepts": [
+    "Commit DAG and .git/objects"
+  ],
+  "relatedChapters": [
+    "git-04-undoing-reset-revert-reflog",
+    "git-05-merge-rebase-and-conflicts"
+  ],
+  "keywords": [
+    "branch",
+    "HEAD",
+    "refs/heads",
+    "git switch",
+    "git switch -c",
+    "git branch -d",
+    "detached HEAD",
+    "orphan commit"
+  ],
+  "commands": [
+    "git branch -v",
+    "git switch -c",
+    "git switch main",
+    "git branch -d",
+    "git branch -D",
+    "cat .git/HEAD"
+  ],
+  "objectives": [
+    "Explain why Git branches are lightweight mutable references (41-byte SHA files) and how symbolic HEAD advances on commit.",
+    "Create, switch, and delete branches safely using git switch (-c) and git branch (-d vs -D).",
+    "Diagnose detached HEAD state, explain why commits made there risk being orphaned, and rescue them onto a branch."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git03-obj-1",
+      "statement": "Explain why Git branches are lightweight mutable references (41-byte SHA files) and how symbolic HEAD advances on commit.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git03-p1",
+        "git03-q1"
+      ]
+    },
+    {
+      "id": "git03-obj-2",
+      "statement": "Create, switch, and delete branches safely using git switch (-c) and git branch (-d vs -D).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git03-p2",
+        "git03-q2"
+      ]
+    },
+    {
+      "id": "git03-obj-3",
+      "statement": "Diagnose detached HEAD state, explain why commits made there risk being orphaned, and rescue them onto a branch.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git03-p3",
+        "git03-p4",
+        "git03-q3",
+        "git03-q4",
+        "git03-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-03-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-03-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-03-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-03-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a Branch Actually Is: A Lightweight Movable Pointer",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In legacy version-control systems, branching meant copying an entire directory tree. In Git, a branch is just a tiny movable reference pointing to one commit. When stored as a "
+        },
+        {
+          "type": "bold",
+          "text": "loose reference"
+        },
+        {
+          "type": "text",
+          "text": " under "
+        },
+        {
+          "type": "code",
+          "text": ".git/refs/heads/"
+        },
+        {
+          "type": "text",
+          "text": " in a standard SHA-1 repository, it is typically a 41-byte text file (40 hexadecimal object-ID characters plus a newline); SHA-256 repositories use longer 64-character object IDs. Loose files are not the only storage format—Git can also consolidate many references into "
+        },
+        {
+          "type": "code",
+          "text": ".git/packed-refs"
+        },
+        {
+          "type": "text",
+          "text": "—but the mental model stays the same: creating a branch only records a pointer, and switching branches updates your Working Tree and Index in milliseconds."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": ".git/HEAD"
+        },
+        {
+          "type": "text",
+          "text": ") is Git's pointer to what you currently have checked out. Normally it is a "
+        },
+        {
+          "type": "bold",
+          "text": "symbolic reference"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "ref: refs/heads/main"
+        },
+        {
+          "type": "text",
+          "text": ". When you run "
+        },
+        {
+          "type": "code",
+          "text": "git commit"
+        },
+        {
+          "type": "text",
+          "text": ", Git creates the new commit with the current commit as its parent and automatically advances whichever branch "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " points to."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Creating, Switching, and Deleting Branches Safely",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Modern branch workflow with git switch and git branch",
+      "code": "git switch -c feat/retry-backoff   # create and switch in one step\n# ... commit work ...\ngit switch main                    # switch back to main\ngit branch -d feat/retry-backoff   # safe delete (fails if unmerged!)\ngit branch -D feat/abandoned       # force delete (even if unmerged)",
+      "caption": "Prefer git switch over legacy git checkout because git switch only switches branches and never silently overwrites files.",
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Uncommitted Edits When Switching Branches",
+      "runs": [
+        {
+          "type": "text",
+          "text": "If you have uncommitted edits that conflict with the target branch, "
+        },
+        {
+          "type": "code",
+          "text": "git switch"
+        },
+        {
+          "type": "text",
+          "text": " refuses to switch rather than overwriting your work. Either commit on a branch, or use "
+        },
+        {
+          "type": "code",
+          "text": "git stash"
+        },
+        {
+          "type": "text",
+          "text": " (Chapter 4)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Detached HEAD: Why It Happens and How to Recover",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "If you check out a raw commit hash ("
+        },
+        {
+          "type": "code",
+          "text": "git switch --detach a10f3c2"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "git checkout v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "git bisect"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "code",
+          "text": ".git/HEAD"
+        },
+        {
+          "type": "text",
+          "text": " stores the commit SHA directly instead of "
+        },
+        {
+          "type": "code",
+          "text": "ref: refs/heads/..."
+        },
+        {
+          "type": "text",
+          "text": ". That is "
+        },
+        {
+          "type": "bold",
+          "text": "detached HEAD"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Reading files in detached HEAD is completely harmless. The danger comes if you "
+        },
+        {
+          "type": "bold",
+          "text": "make new commits while detached"
+        },
+        {
+          "type": "text",
+          "text": " and then run "
+        },
+        {
+          "type": "code",
+          "text": "git switch main"
+        },
+        {
+          "type": "text",
+          "text": ": because no branch pointer tracked those new commits, they become unreachable ("
+        },
+        {
+          "type": "italic",
+          "text": "orphaned"
+        },
+        {
+          "type": "text",
+          "text": ") from every branch—recoverable only via their SHA or "
+        },
+        {
+          "type": "code",
+          "text": "git reflog"
+        },
+        {
+          "type": "text",
+          "text": " until garbage collection runs."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Rescuing commits created in detached HEAD",
+      "code": "# Case A: Still in detached HEAD -> create a branch right here!\ngit switch -c rescue-fix\n\n# Case B: Already switched back to main -> Git printed the orphaned SHA:\n# 'Warning: you are leaving 2 commits behind, not connected to any of your branches: f9e8d7a ...'\ngit switch -c rescue-fix f9e8d7a",
+      "caption": "Attaching a branch label immediately makes the orphaned commits reachable again.",
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A Git branch is a 41-byte file in .git/refs/heads/ storing one commit hash. Creating and switching branches is nearly instantaneous because commits and blobs are never duplicated.",
+      "HEAD (.git/HEAD) is normally a symbolic reference (ref: refs/heads/main) telling Git which branch to advance on git commit.",
+      "When you check out a specific commit hash or tag directly, HEAD becomes detached—storing a raw commit SHA. Any commits made while detached belong to no branch until you attach one with git switch -c <name>."
+    ],
+    "whyItExists": "Lightweight branch pointers let engineers isolate every feature or bugfix cheaply without corrupting main.",
+    "problemItSolves": "Separates parallel lines of work cleanly and explains how to inspect historical commits safely without losing new edits in detached HEAD.",
+    "definitions": [
+      {
+        "term": "Branch Reference",
+        "definition": "A mutable file in .git/refs/heads/<name> holding the commit hash of that branch's tip."
+      },
+      {
+        "term": "Symbolic HEAD",
+        "definition": "Normal state where .git/HEAD contains ref: refs/heads/<branch>."
+      },
+      {
+        "term": "Detached HEAD",
+        "definition": "State where .git/HEAD contains a raw commit hash directly rather than a branch reference."
+      }
+    ],
+    "realWorldExamples": [
+      "Using git switch -c hotfix/timeout before fixing a production bug.",
+      "Checking out tag v1.2.0 (entering detached HEAD) to reproduce a release bug, then creating git switch -c fix/v1.2.1 before committing."
+    ],
+    "codeExamples": [
+      {
+        "title": "Inspecting .git/HEAD attached vs detached",
+        "language": "bash",
+        "code": "cat .git/HEAD                 # ref: refs/heads/main\ngit switch --detach HEAD~1\ncat .git/HEAD                 # 8f3a1c... (raw SHA!)\ngit switch main",
+        "caption": "Directly observing .git/HEAD shows the exact difference between attached and detached states."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git branch -d feat/done",
+        "summary": "Safely deletes a branch pointer only if its commits are already merged into the current branch or upstream.",
+        "parts": [
+          {
+            "token": "git branch",
+            "meaning": "Manage branch pointers"
+          },
+          {
+            "token": "-d",
+            "meaning": "Safe delete: refuses if unmerged commits would become unreachable"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Detached HEAD means the repository is corrupted.",
+        "reality": "Detached HEAD is normal whenever you check out a commit hash, tag, or bisect midpoint. You just need to create a branch (git switch -c) before committing and switching away."
+      },
+      {
+        "myth": "Deleting a merged branch with git branch -d deletes all commits on that branch.",
+        "reality": "git branch -d only removes the 41-byte label; all commits remain reachable through main's merge history."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Attached HEAD resolves indirectly: HEAD -> refs/heads/main -> commit SHA. Detached HEAD skips the branch file and stores the commit SHA inside .git/HEAD itself.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Attached Commit",
+        "detail": "git commit writes new commit C4 and updates .git/refs/heads/<current-branch> to C4."
+      },
+      {
+        "step": 2,
+        "title": "Detached Checkout",
+        "detail": "git switch --detach C2 writes C2's SHA directly into .git/HEAD."
+      },
+      {
+        "step": 3,
+        "title": "Detached Rescue",
+        "detail": "git switch -c rescue writes the current detached SHA into .git/refs/heads/rescue and updates .git/HEAD to ref: refs/heads/rescue."
+      }
+    ],
+    "deepDiveNote": "Git prevents accidental loss by refusing git branch -d on unmerged branches and printing a warning with the orphaned commit SHA if you leave detached HEAD with unbranched commits."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "HEAD & Branch Pointer State Explorer",
+    "description": "Watch .git/HEAD switch between symbolic branch refs and detached commit SHAs.",
+    "whatYouAreSeeing": "How attached HEAD advances branch tips while detached HEAD leaves commits unreferenced until rescued."
+  },
+  "experiment": {
+    "title": "Simulate Attached vs. Detached HEAD Pointer Transitions",
+    "instructions": "[browser] Run this Python pointer simulation to observe how commits advance attached branches vs. detached HEAD, and how creating a rescue branch attaches orphaned commits. Then [local-wsl2] run the real detached-HEAD rescue drill in /tmp/git-lab-03.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: Attached vs Detached HEAD pointer model (browser-only)\nrefs = {'main': 'c2'}\nhead = {'type': 'symbolic', 'target': 'main'}\nparents = {'c1': None, 'c2': 'c1'}\ncounter = 2\n\ndef current_sha():\n    return refs[head['target']] if head['type'] == 'symbolic' else head['sha']\n\ndef git_commit():\n    global counter\n    counter += 1\n    new_sha = f'c{counter}'\n    parents[new_sha] = current_sha()\n    if head['type'] == 'symbolic':\n        refs[head['target']] = new_sha\n    else:\n        head['sha'] = new_sha\n    return new_sha\n\n# Enter detached HEAD at c1 and commit!\nhead = {'type': 'detached', 'sha': 'c1'}\nc3 = git_commit()\nprint('After detached commit -> HEAD:', head, '| refs:', refs)\n# Rescue by creating branch 'rescue' at current HEAD\nrefs['rescue'] = current_sha()\nhead = {'type': 'symbolic', 'target': 'rescue'}\nprint('After rescue branch   -> HEAD:', head, '| refs:', refs)\n",
+    "suggestedTweaks": [
+      "Add a second detached commit before creating 'rescue' and verify refs['main'] never moved."
+    ],
+    "whyItHappens": "Only symbolic HEAD updates a branch file on commit; detached HEAD moves only HEAD itself until you bind a branch name to that SHA.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab03_detached_head.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-03 && mkdir -p /tmp/git-lab-03 && cd /tmp/git-lab-03 && git init -b main",
+        "echo v1 > f.txt && git add f.txt && git commit -m c1 && echo v2 > f.txt && git add f.txt && git commit -m c2",
+        "git switch --detach HEAD~1 && cat .git/HEAD",
+        "echo exp > exp.txt && git add exp.txt && git commit -m 'detached experiment'",
+        "git switch -c rescue-exp && git log --oneline --graph --all"
+      ],
+      "comparisonNote": "The Python simulation models pointer updates in dicts; the localGuide inspects real .git/HEAD and rescues a real detached commit."
+    }
+  },
+  "practice": [
+    {
+      "id": "git03-p1",
+      "kind": "mcq",
+      "title": "Reading .git/HEAD",
+      "prompt": "Inside a healthy repository on branch `feat/api`, what does `cat .git/HEAD` normally contain?",
+      "options": [
+        "The full source code of all Python files",
+        "ref: refs/heads/feat/api",
+        "A list of all past commits",
+        "The remote GitHub password"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "HEAD is normally a symbolic reference to the active branch file."
+      ],
+      "explanation": "When attached to a branch, .git/HEAD contains ref: refs/heads/<branch-name>.",
+      "objectiveIds": [
+        "git03-obj-1"
+      ]
+    },
+    {
+      "id": "git03-p2",
+      "kind": "debugging",
+      "title": "git branch -d Refuses to Delete",
+      "prompt": "You run `git branch -d feat/wip` and Git refuses with `error: The branch 'feat/wip' is not fully merged.` Why does Git block `-d`?",
+      "options": [
+        "feat/wip is the current branch or has commits not reachable from HEAD/upstream, so -d protects you from orphaning unmerged work",
+        "git branch -d requires sudo",
+        "You can never delete a branch in Git",
+        "feat/wip has too many files"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Contrast -d (safe delete) vs -D (force delete)."
+      ],
+      "explanation": "git branch -d refuses to delete branches with unmerged commits; verify whether you meant to merge first or force-delete with -D.",
+      "objectiveIds": [
+        "git03-obj-2"
+      ]
+    },
+    {
+      "id": "git03-p3",
+      "kind": "predict-output",
+      "title": "Committing While Detached",
+      "prompt": "You run `git switch --detach HEAD~2`, make two commits, and then run `git switch main`. Where are those two new commits now?",
+      "options": [
+        "Automatically merged into main",
+        "Deleted permanently from disk immediately",
+        "Still in .git/objects, orphaned (unreachable from any branch), recoverable via the SHA Git printed or git reflog",
+        "Pushed to origin"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Remember that commits in .git/objects are immutable and not immediately deleted."
+      ],
+      "explanation": "Git leaves orphaned commits in .git/objects until garbage collection and prints their tip SHA so you can rescue them with git switch -c <branch> <sha>.",
+      "objectiveIds": [
+        "git03-obj-3"
+      ]
+    },
+    {
+      "id": "git03-p4",
+      "kind": "mcq",
+      "title": "Rescuing a Detached Commit",
+      "prompt": "You realize you are in detached HEAD right after making a valuable commit `7a9c11b`. What is the cleanest one-command rescue before switching away?",
+      "options": [
+        "git switch main",
+        "git switch -c rescue/my-fix",
+        "rm -rf .git",
+        "git init"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Create a new branch pointing to the current detached commit."
+      ],
+      "explanation": "git switch -c rescue/my-fix creates a branch at the current detached commit and attaches HEAD to it.",
+      "objectiveIds": [
+        "git03-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "git status reports 'HEAD detached at a10f3c2' and you are unsure if you lost work.",
+      "cause": "You checked out a commit hash, tag, or remote-tracking ref directly.",
+      "fix": "Run git log -n 3 --oneline to check if you made commits there; if yes, run git switch -c rescue-branch, otherwise git switch main."
+    },
+    {
+      "symptom": "git switch main fails with 'Your local changes to the following files would be overwritten by checkout'.",
+      "cause": "Uncommitted Working Tree edits overlap files that differ between your current commit and main.",
+      "fix": "Commit your changes on a branch (git switch -c wip && git add ... && git commit) or shelve them with git stash before switching."
+    },
+    {
+      "symptom": "git branch -d old-branch fails even though you squash-merged its PR on GitHub.",
+      "cause": "Squash-merging creates a new commit SHA on main, so Git's local ancestor check thinks old-branch's original commits are unmerged.",
+      "fix": "Verify main already contains the feature's changes, then delete the local branch explicitly with git branch -D old-branch."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Treating branches as cheap pointers removes fear around experimentation, code review, and detached HEAD states.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Checking out a production release tag (detached HEAD) to reproduce a bug, then creating a hotfix branch with git switch -c."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Isolating schema experiments on feat/new-parser while keeping main clean for scheduled runs."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all branching/HEAD questions and implement simulate_head_and_branches in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git03-q1",
+        "kind": "mcq",
+        "title": "Cost of Branch Creation",
+        "prompt": "Why is creating a new Git branch nearly instant even in a 100,000-file repository?",
+        "options": [
+          "Git writes only a 41-byte reference file pointing to an existing commit hash",
+          "Git compresses files only on main",
+          "Git delays copying files until git push",
+          "Branches are stored on GitHub's servers only"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about .git/refs/heads/."
+        ],
+        "explanation": "A branch is just a 41-byte pointer file containing a commit SHA.",
+        "objectiveIds": [
+          "git03-obj-1"
+        ]
+      },
+      {
+        "id": "git03-q2",
+        "kind": "mcq",
+        "title": "Why git switch Replaced git checkout for Branches",
+        "prompt": "What advantage does `git switch` have over legacy `git checkout` when working with branches?",
+        "options": [
+          "git switch is dedicated solely to switching/creating branches and avoids accidentally overwriting individual Working Tree files",
+          "git switch skips the Staging Index",
+          "git switch automatically pushes to GitHub",
+          "git switch works without .git/"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "git checkout was overloaded for both branches and file restoration."
+        ],
+        "explanation": "Modern Git split checkout into git switch (branches) and git restore (files) to prevent accidental file loss.",
+        "objectiveIds": [
+          "git03-obj-2"
+        ]
+      },
+      {
+        "id": "git03-q3",
+        "kind": "predict-output",
+        "title": "Identifying Detached HEAD",
+        "prompt": "If `cat .git/HEAD` outputs `9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c` (no `ref:` prefix), what state is the repository in?",
+        "options": [
+          "Attached to main",
+          "Detached HEAD pointing directly to commit 9f8e7d6...",
+          "Corrupted .git/index",
+          "Mid-bisect reset"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Compare symbolic 'ref: ...' against a raw 40-char SHA."
+        ],
+        "explanation": "A raw commit hash in .git/HEAD (without 'ref:') indicates detached HEAD.",
+        "objectiveIds": [
+          "git03-obj-3"
+        ]
+      },
+      {
+        "id": "git03-q4",
+        "kind": "debugging",
+        "title": "Recovering Unbranched Detached Commits After Leaving",
+        "prompt": "You committed `c99` while in detached HEAD, then ran `git switch main`. Now `git log` on `main` does not show `c99`. How do you restore `c99` onto a branch `rescue`?",
+        "options": [
+          "git switch -c rescue c99",
+          "git branch -D main",
+          "git add c99",
+          "Re-clone the repository"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Bind a new branch label directly to commit hash c99."
+        ],
+        "explanation": "git switch -c rescue c99 creates branch rescue pointing at c99 and checks it out.",
+        "objectiveIds": [
+          "git03-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git03-mastery",
+      "kind": "code-challenge",
+      "title": "Branch & Detached HEAD State Machine",
+      "prompt": "Implement `run_head_ops(ops)` starting from `refs = {'main': 'c1'}` and attached `HEAD -> 'main'`. Support tuples: `('switch_new', branch)`, `('switch', branch)`, `('detach', sha)`, `('commit', new_sha)`, and `('rescue', branch)` (creates `branch` at current commit and attaches HEAD to it). Return `{'refs': refs, 'head_mode': 'attached'|'detached', 'head_target': branch_or_sha}`.",
+      "starterCode": "def run_head_ops(ops: list[tuple[str, str]]) -> dict:\n    refs = {'main': 'c1'}\n    head_mode = 'attached'\n    head_target = 'main'\n    # Process each operation and return final refs, head_mode, and head_target\n    pass\n",
+      "solutionCode": "def run_head_ops(ops: list[tuple[str, str]]) -> dict:\n    refs = {'main': 'c1'}\n    head_mode = 'attached'\n    head_target = 'main'\n    for op, arg in ops:\n        if op == 'switch_new':\n            cur = refs[head_target] if head_mode == 'attached' else head_target\n            refs[arg] = cur\n            head_mode = 'attached'\n            head_target = arg\n        elif op == 'switch':\n            head_mode = 'attached'\n            head_target = arg\n        elif op == 'detach':\n            head_mode = 'detached'\n            head_target = arg\n        elif op == 'commit':\n            if head_mode == 'attached':\n                refs[head_target] = arg\n            else:\n                head_target = arg\n        elif op == 'rescue':\n            cur = refs[head_target] if head_mode == 'attached' else head_target\n            refs[arg] = cur\n            head_mode = 'attached'\n            head_target = arg\n    return {'refs': refs, 'head_mode': head_mode, 'head_target': head_target}\n",
+      "pythonTestHarness": "r1 = run_head_ops([('detach', 'c1'), ('commit', 'c2'), ('rescue', 'fix')])\nassert r1 == {'refs': {'main': 'c1', 'fix': 'c2'}, 'head_mode': 'attached', 'head_target': 'fix'}\nr2 = run_head_ops([('switch_new', 'feat'), ('commit', 'c2'), ('switch', 'main')])\nassert r2 == {'refs': {'main': 'c1', 'feat': 'c2'}, 'head_mode': 'attached', 'head_target': 'main'}\n",
+      "hints": [
+        "Helper: current commit SHA is `refs[head_target]` when `head_mode == 'attached'`, else `head_target`.",
+        "On `commit`, update `refs[head_target]` only if attached; if detached, update `head_target` directly.",
+        "On `rescue` or `switch_new`, bind `refs[arg]` to the current SHA and set `head_mode = 'attached'`, `head_target = arg`."
+      ],
+      "explanation": "Modeling attached vs. detached HEAD transitions makes it impossible to confuse moving a branch pointer with moving a detached HEAD.",
+      "objectiveIds": [
+        "git03-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

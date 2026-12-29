@@ -47,6 +47,23 @@ import linux_ch_10 from '../books/linux-engineering-fundamentals/chapters/10-lin
 import linux_ch_11 from '../books/linux-engineering-fundamentals/chapters/11-lin-11-ssh-remote-workflows.json';
 import linux_ch_12 from '../books/linux-engineering-fundamentals/chapters/12-lin-12-wsl2-troubleshooting-workflows.json';
 
+import git_book from '../books/git-and-github/book.json';
+import git_map from '../books/git-and-github/curriculum-map.json';
+import git_glossary from '../books/git-and-github/glossary.json';
+import git_refs from '../books/git-and-github/references.json';
+import git_quality from '../books/git-and-github/quality-report.json';
+import git_projects from '../books/git-and-github/projects/git-recovery-and-pr-lab.json';
+import git_ch_1 from '../books/git-and-github/chapters/01-git-01-setup-three-areas-objects.json';
+import git_ch_2 from '../books/git-and-github/chapters/02-git-02-diffs-history-and-inspection.json';
+import git_ch_3 from '../books/git-and-github/chapters/03-git-03-branches-head-and-detachment.json';
+import git_ch_4 from '../books/git-and-github/chapters/04-git-04-undoing-reset-revert-reflog.json';
+import git_ch_5 from '../books/git-and-github/chapters/05-git-05-merge-rebase-and-conflicts.json';
+import git_ch_6 from '../books/git-and-github/chapters/06-git-06-remotes-tracking-and-sync.json';
+import git_ch_7 from '../books/git-and-github/chapters/07-git-07-pull-requests-and-code-reviews.json';
+import git_ch_8 from '../books/git-and-github/chapters/08-git-08-gitignore-hygiene-and-secrets.json';
+import git_ch_9 from '../books/git-and-github/chapters/09-git-09-tags-releases-and-team-workflows.json';
+import git_ch_10 from '../books/git-and-github/chapters/10-git-10-github-actions-ci.json';
+
 export const BUILTIN_PACK_BUNDLES_RAW = [
   {
     pack: packManifest,
@@ -75,6 +92,18 @@ export const BUILTIN_PACK_BUNDLES_RAW = [
         references: linux_refs,
         qualityReport: linux_quality,
         projects: linux_projects,
+      },
+      {
+        manifest: git_book,
+        curriculumMap: git_map,
+        chapters: [
+          git_ch_1, git_ch_2, git_ch_3, git_ch_4, git_ch_5,
+          git_ch_6, git_ch_7, git_ch_8, git_ch_9, git_ch_10,
+        ],
+        glossary: git_glossary,
+        references: git_refs,
+        qualityReport: git_quality,
+        projects: git_projects,
       },
     ],
   },

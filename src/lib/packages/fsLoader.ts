@@ -160,7 +160,7 @@ export function loadPackFromDirectory(
 
   for (const ref of parsedPack.data.books) {
     const bookDir = path.resolve(packDir, ref.path);
-    if (ref.lifecycleHint === 'proposed' && !fs.existsSync(path.join(bookDir, 'book.json'))) {
+    if (ref.lifecycleHint === 'proposed') {
       continue;
     }
     const manifestRes = readJsonFile(path.join(bookDir, 'book.json'));

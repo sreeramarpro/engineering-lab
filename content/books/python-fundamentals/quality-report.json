@@ -3,7 +3,7 @@
   "bookId": "python",
   "contentVersion": "1.0.0",
   "lifecycleStatus": "published",
-  "lastUpdatedAt": "2026-12-16T18:45:00Z",
+  "lastUpdatedAt": "2026-12-26T00:00:00.000Z",
   "pedagogicalVerification": "verified",
   "reviewedBy": "Project Owner",
   "checks": [
@@ -48,5 +48,5 @@
       "notes": "Release approved and signed off by Project Owner for re-release through Programming Foundations."
     }
   ],
-  "notes": "Canonical released Python Fundamentals: Engineering Edition textbook adapted to Engineering Lab package contracts."
+  "notes": "Canonical released Python Fundamentals: Engineering Edition textbook adapted to Engineering Lab package contracts. Enhanced OOP coverage in pyf-12 (abc.ABC, typing.Protocol, collaborating-object composition, SOLID/SRP/DIP) with reinforcement in pyf-17 and pyf-21."
 }

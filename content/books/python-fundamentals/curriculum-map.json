@@ -35,7 +35,7 @@
     },
     {
       "id": "python-engineering-fundamentals-outcome-4",
-      "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
+      "statement": "Write, decompose and document functions, classes, formal abstractions (ABC, Protocol), collaborating-object compositions and data-model protocols that satisfy a written specification, including edge cases.",
       "bloomLevel": "apply",
       "assessedBy": [
         "pyf05-mastery",
@@ -550,6 +550,18 @@
       "relation": "prerequisite",
       "toConcept": "safe retries",
       "chapterId": "pyf-21-http-web-apis"
+    },
+    {
+      "fromConcept": "inheritance and composition",
+      "relation": "builds-on",
+      "toConcept": "abstract base classes (abc.ABC) and typing.Protocol",
+      "chapterId": "pyf-12-inheritance-data-model"
+    },
+    {
+      "fromConcept": "typing.Protocol and composition",
+      "relation": "builds-on",
+      "toConcept": "dependency injection and introductory SOLID (SRP, DIP)",
+      "chapterId": "pyf-12-inheritance-data-model"
     }
   ],
   "chapterOutcomes": [
@@ -714,7 +726,9 @@
         "pyf12-obj-1",
         "pyf12-obj-2",
         "pyf12-obj-3",
-        "pyf12-obj-4"
+        "pyf12-obj-4",
+        "pyf12-obj-5",
+        "pyf12-obj-6"
       ],
       "prerequisites": [
         "pyf-09-exceptions-context-managers",
@@ -992,14 +1006,16 @@
     },
     {
       "chapterId": "pyf-12-inheritance-data-model",
-      "practiceCount": 3,
-      "assessmentQuestionCount": 2,
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "pyf12-obj-1",
         "pyf12-obj-2",
         "pyf12-obj-3",
-        "pyf12-obj-4"
+        "pyf12-obj-4",
+        "pyf12-obj-5",
+        "pyf12-obj-6"
       ]
     },
     {
@@ -1052,8 +1068,8 @@
     },
     {
       "chapterId": "pyf-17-testing",
-      "practiceCount": 3,
-      "assessmentQuestionCount": 2,
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "pyf17-obj-1",
@@ -1100,8 +1116,8 @@
     },
     {
       "chapterId": "pyf-21-http-web-apis",
-      "practiceCount": 3,
-      "assessmentQuestionCount": 2,
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "pyf21-obj-1",

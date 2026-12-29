@@ -436,10 +436,20 @@ test('FIX-01: Blocks disguised SVG MIME spoofing, zero-whitespace onload, XML en
   // 5. Local File Header vs Central Directory filename mismatch -> rejected cleanly
   const validZip = zipSync({ 'book.json': enc.encode('{"ok":true}') });
   const lhMismatchZip = new Uint8Array(validZip);
+  const lhDv = new DataView(lhMismatchZip.buffer, lhMismatchZip.byteOffset, lhMismatchZip.byteLength);
+  // Validate Local File Header signature (0x04034b50) and compute filename span from header lengths
+  const lfhOffset = 0;
+  assert.equal(lhDv.getUint32(lfhOffset, true), 0x04034b50);
+  const fileNameLength = lhDv.getUint16(lfhOffset + 26, true);
+  const extraFieldLength = lhDv.getUint16(lfhOffset + 28, true);
+  const fileNameOffset = lfhOffset + 30;
+  assert.ok(fileNameOffset + fileNameLength + extraFieldLength <= lhMismatchZip.length);
+  assert.equal(
+    new TextDecoder().decode(lhMismatchZip.subarray(fileNameOffset, fileNameOffset + fileNameLength)),
+    'book.json'
+  );
   // Mutate first Local Header filename 'book.json' -> 'cook.json' while CD keeps 'book.json'
-  const lfIdx = lhMismatchZip.indexOf(0x62); // 'b' of book.json in LFH at offset 30
-  assert.equal(lfIdx, 30);
-  lhMismatchZip[lfIdx] = 0x63; // 'c'
+  lhMismatchZip[fileNameOffset] = 0x63; // 'c'
   const mismatchRes = readAndValidateZipArchive(lhMismatchZip);
   assert.equal(mismatchRes.ok, false);
   if (!mismatchRes.ok) {

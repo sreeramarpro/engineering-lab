@@ -1,0 +1,964 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-04-undoing-reset-revert-reflog",
+  "slug": "undoing-reset-revert-and-reflog",
+  "bookId": "git",
+  "moduleId": "git-internals-history",
+  "moduleTitle": "Module 1: Local Git Internals & Snapshot History",
+  "order": 4,
+  "week": 4,
+  "title": "Undoing Changes, reset vs. revert, Stashing & reflog Recovery",
+  "shortDescription": "Choose the right undo tool safely across all three areas: git restore for uncommitted edits, git commit --amend, git reset (--soft/--mixed/--hard), git revert for shared history, git stash, and git reflog recovery.",
+  "estimatedMinutes": 100,
+  "prerequisites": [
+    "git-02-diffs-history-and-inspection",
+    "git-03-branches-head-and-detachment"
+  ],
+  "prerequisiteConcepts": [
+    "Working Tree vs Index vs HEAD",
+    "Branches and HEAD pointers"
+  ],
+  "relatedChapters": [
+    "git-03-branches-head-and-detachment",
+    "git-05-merge-rebase-and-conflicts"
+  ],
+  "keywords": [
+    "git restore",
+    "git commit --amend",
+    "git reset",
+    "soft",
+    "mixed",
+    "hard",
+    "git revert",
+    "git stash",
+    "git reflog"
+  ],
+  "commands": [
+    "git restore",
+    "git restore --staged",
+    "git commit --amend",
+    "git reset --soft",
+    "git reset --mixed",
+    "git reset --hard",
+    "git revert",
+    "git stash push -m",
+    "git reflog"
+  ],
+  "objectives": [
+    "Undo Working Tree and Staging Index edits cleanly using git restore and git restore --staged, and shelf WIP work with git stash.",
+    "Contrast git commit --amend, git reset (--soft, --mixed, --hard), and git revert, choosing the safe option for local vs. shared commits.",
+    "Recover commits apparently lost to git reset --hard or detached HEAD using git reflog."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git04-obj-1",
+      "statement": "Undo Working Tree and Staging Index edits cleanly using git restore and git restore --staged, and shelf WIP work with git stash.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-p1",
+        "git04-q1"
+      ]
+    },
+    {
+      "id": "git04-obj-2",
+      "statement": "Contrast git commit --amend, git reset (--soft, --mixed, --hard), and git revert, choosing the safe option for local vs. shared commits.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git04-p2",
+        "git04-p3",
+        "git04-q2",
+        "git04-q3",
+        "git04-mastery"
+      ]
+    },
+    {
+      "id": "git04-obj-3",
+      "statement": "Recover commits apparently lost to git reset --hard or detached HEAD using git reflog.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git04-p4",
+        "git04-q4",
+        "git04-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-04-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-04-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-04-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-04-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Decision Framework: Which Undo Tool Matches Your Situation?",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Most Git panic comes from picking the wrong undo command—for example, running "
+        },
+        {
+          "type": "code",
+          "text": "git reset --hard"
+        },
+        {
+          "type": "text",
+          "text": " when you only meant to unstage a file, or rewriting pushed history instead of using "
+        },
+        {
+          "type": "code",
+          "text": "git revert"
+        },
+        {
+          "type": "text",
+          "text": ". Every undo decision reduces to two questions: "
+        },
+        {
+          "type": "bold",
+          "text": "(1) Which area holds the mistake?"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "bold",
+          "text": "(2) Has the commit already been pushed to a shared branch?"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Situation",
+        "Command",
+        "Shared-History Safe?",
+        "Effect on Working Tree / Index"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Discard unstaged Working Tree edit"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git restore <file>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "N/A (local only)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Overwrites Working Tree from Index (irreversible if never staged!)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Unstage a file (keep edits on disk)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git restore --staged <file>"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "N/A (local only)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Resets Index entry to HEAD; Working Tree untouched"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Shelve uncommitted WIP temporarily"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git stash push -m \"wip\""
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "N/A (local only)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Saves Working + Index to stash stack and cleans Working Tree"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Fix last unpushed commit message/files"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git commit --amend"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "No (rewrites SHA)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Replaces HEAD with new commit on same parent"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Undo unpushed local commits"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git reset --soft|--mixed|--hard"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "No (moves branch)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "--soft keeps Index+Work; --mixed resets Index; --hard resets both"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Undo a commit already pushed to main"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "git revert <sha>"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Yes (adds new commit)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Appends inverse commit without rewriting existing SHAs"
+            }
+          ]
+        ]
+      ],
+      "caption": "Choose the least destructive command that matches where the change lives and whether history is shared.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The Three Modes of git reset: --soft, --mixed, and --hard",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "git reset <target>"
+        },
+        {
+          "type": "text",
+          "text": " behaves differently depending on whether "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " is attached or detached: when "
+        },
+        {
+          "type": "bold",
+          "text": "attached"
+        },
+        {
+          "type": "text",
+          "text": " (a symbolic reference to a branch), reset updates that branch's referenced commit and "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " resolves to the new commit; when "
+        },
+        {
+          "type": "bold",
+          "text": "detached"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " directly names a commit SHA), reset updates "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " itself without moving any branch reference. In both cases, the mode flag controls how far downstream the reset propagates:"
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          {
+            "type": "code",
+            "text": "--soft"
+          },
+          {
+            "type": "text",
+            "text": ": Stops after updating the target reference (current branch if attached, or HEAD directly if detached). Both the Staging Index and Working Tree stay untouched—ideal for squashing your last 2 local commits into 1 clean commit."
+          }
+        ],
+        [
+          {
+            "type": "code",
+            "text": "--mixed"
+          },
+          {
+            "type": "text",
+            "text": " (the default if you omit a flag): Updates the target reference AND resets the Staging Index to match "
+          },
+          {
+            "type": "code",
+            "text": "<target>"
+          },
+          {
+            "type": "text",
+            "text": ", while leaving your Working Tree edits intact on disk."
+          }
+        ],
+        [
+          {
+            "type": "code",
+            "text": "--hard"
+          },
+          {
+            "type": "text",
+            "text": ": Updates the target reference, resets the Staging Index, AND overwrites the Working Tree. Any uncommitted edits are wiped immediately (though previously committed snapshots remain in "
+          },
+          {
+            "type": "code",
+            "text": ".git/objects"
+          },
+          {
+            "type": "text",
+            "text": " for reflog rescue)."
+          }
+        ]
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The Local Safety Net: git reflog",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Every time "
+        },
+        {
+          "type": "code",
+          "text": "HEAD"
+        },
+        {
+          "type": "text",
+          "text": " or a branch pointer moves locally—via "
+        },
+        {
+          "type": "code",
+          "text": "commit"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "switch"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "reset"
+        },
+        {
+          "type": "text",
+          "text": ", or "
+        },
+        {
+          "type": "code",
+          "text": "rebase"
+        },
+        {
+          "type": "text",
+          "text": "—Git appends an entry to "
+        },
+        {
+          "type": "code",
+          "text": ".git/logs/HEAD"
+        },
+        {
+          "type": "text",
+          "text": ". Even after "
+        },
+        {
+          "type": "code",
+          "text": "git reset --hard HEAD~2"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "git reflog"
+        },
+        {
+          "type": "text",
+          "text": " still records the previous tip SHA (for example "
+        },
+        {
+          "type": "code",
+          "text": "f9e8d7a HEAD@{1}"
+        },
+        {
+          "type": "text",
+          "text": ") until reflog expiration (default 90 days for reachable, 30 days for unreachable entries)."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "What git reflog Cannot Save",
+      "runs": [
+        {
+          "type": "code",
+          "text": "git reflog"
+        },
+        {
+          "type": "text",
+          "text": " only tracks "
+        },
+        {
+          "type": "bold",
+          "text": "committed"
+        },
+        {
+          "type": "text",
+          "text": " snapshots that HEAD/branches pointed to, and it is strictly local (never pushed to GitHub). Uncommitted Working Tree edits wiped by "
+        },
+        {
+          "type": "code",
+          "text": "git restore"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "git reset --hard"
+        },
+        {
+          "type": "text",
+          "text": " cannot be recovered from reflog."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-reset-revert-reflog.svg",
+      "title": "Git Recovery Decision Model: reset vs. revert vs. reflog",
+      "altText": "Diagram comparing git reset --soft/--mixed/--hard, git revert creating a new inverse commit, and git reflog rescuing unreachable commits.",
+      "caption": "Use git revert on shared branches; use git reset only locally; use git reflog to rescue committed snapshots.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Git provides distinct undo mechanisms for uncommitted changes (git restore, git restore --staged, git stash), unpushed local commits (git commit --amend, git reset), and shared/pushed commits (git revert).",
+      "git reset updates the active branch reference when HEAD is attached (or updates HEAD directly without touching any branch when HEAD is detached), and optionally resets the Staging Index (--mixed, default) and Working Tree (--hard), whereas --soft leaves both untouched.",
+      "Because committed objects stay in .git/objects and .git/logs/HEAD records every pointer move, git reflog can rescue commits orphaned by git reset --hard or detached HEAD—but never uncommitted edits."
+    ],
+    "whyItExists": "Mistakes happen at every stage—from an unwanted local edit to a broken commit already deployed to main.",
+    "problemItSolves": "Prevents irreversible data loss and broken teammate histories by matching each mistake to the exact non-destructive or local-only recovery operation.",
+    "definitions": [
+      {
+        "term": "git reset (--soft / --mixed / --hard)",
+        "definition": "Updates the current branch reference (when HEAD is attached) or HEAD directly (when HEAD is detached) to a target commit, and optionally resets the Index (--mixed) and Working Tree (--hard)."
+      },
+      {
+        "term": "git revert <commit>",
+        "definition": "Creates a new commit that applies the inverse diff of <commit>, preserving existing shared commit hashes."
+      },
+      {
+        "term": "git reflog",
+        "definition": "Local chronological log of HEAD and branch pointer movements used to recover orphaned commits."
+      }
+    ],
+    "realWorldExamples": [
+      "Running git revert e4c1a09 on main to roll back a buggy feature in production without force-pushing.",
+      "Recovering two hours of committed work after an accidental git reset --hard HEAD~3 using git reflog and git switch -c rescue <sha>."
+    ],
+    "codeExamples": [
+      {
+        "title": "Rescuing commits after an accidental git reset --hard",
+        "language": "bash",
+        "code": "git reflog -n 5\n# a10f3c2 HEAD@{0}: reset: moving to HEAD~2\n# f9e8d7a HEAD@{1}: commit: feat: add retry logic\ngit switch -c rescue-retry f9e8d7a",
+        "caption": "Creating a branch at HEAD@{1}'s SHA immediately restores the lost commits."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git restore --staged .env",
+        "summary": "Removes .env from the Staging Index without deleting .env from the Working Tree.",
+        "parts": [
+          {
+            "token": "git restore",
+            "meaning": "Restore files from Index or HEAD"
+          },
+          {
+            "token": "--staged",
+            "meaning": "Target only the Staging Index (leaves Working Tree intact)"
+          },
+          {
+            "token": ".env",
+            "meaning": "Path to unstage"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "git reset --hard destroys committed work forever in .git.",
+        "reality": "Committed snapshots remain in .git/objects and are listed in git reflog for ~30–90 days; only UNCOMMITTED edits are truly lost."
+      },
+      {
+        "myth": "git revert rewrites history like git reset.",
+        "reality": "git revert adds a brand-new commit on top of HEAD, making it completely safe for shared branches like main."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "When HEAD is attached, git reset updates the symbolic branch reference (stored as a loose ref under .git/refs/heads/ or in packed-refs) and optionally resets .git/index and the Working Tree; when HEAD is detached, git reset updates .git/HEAD directly without moving any branch reference. Every move is appended to .git/logs/HEAD. git revert computes the inverse 3-way diff of the target commit and records a new commit object.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Reference Update (reset)",
+        "detail": "Attached HEAD: updates the referenced branch; detached HEAD: updates HEAD directly; logs previous SHA in .git/logs/HEAD."
+      },
+      {
+        "step": 2,
+        "title": "Inverse Patch (revert)",
+        "detail": "Applies the reverse diff of target commit and creates a new child commit on HEAD."
+      },
+      {
+        "step": 3,
+        "title": "Reflog Lookup",
+        "detail": "Reads .git/logs/HEAD entries (HEAD@{n}) to locate unreachable SHAs before git gc prunes them."
+      }
+    ],
+    "deepDiveNote": "git stash actually creates two (or three with -u) commit objects—one for the Working Tree and one for the Index—and pushes a reference onto refs/stash, which is why git stash pop can produce merge conflicts!"
+  },
+  "assets": [
+    {
+      "id": "git-reset-revert-reflog",
+      "relativePath": "assets/git-reset-revert-reflog.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "Git Recovery Decision Model: reset vs. revert vs. reflog",
+      "altText": "Diagram comparing git reset --soft/--mixed/--hard, git revert creating a new inverse commit, and git reflog rescuing unreachable commits."
+    }
+  ],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "Reset, Revert & Reflog State Explorer",
+    "description": "Compare how reset --soft/--mixed/--hard, revert, and reflog rescue affect branch pointers, Index, and Working Tree.",
+    "whatYouAreSeeing": "Why revert appends a new commit while reset moves pointers backward and reflog preserves the previous tip."
+  },
+  "experiment": {
+    "title": "Simulate Reset Modes and Reflog Rescue",
+    "instructions": "[browser] Run this Python simulation to see how --soft, --mixed, and --hard affect branch pointer, Index, and Working Tree, and how reflog recovers a hard-reset commit. Then [local-wsl2] run the real reflog recovery drill in /tmp/git-lab-04.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: reset modes + reflog rescue (browser-only)\nstate = {\n    'branch_tip': 'c3',\n    'index': {'app.py': 'v3'},\n    'working': {'app.py': 'v3', 'scratch.txt': 'uncommitted'},\n    'reflog': ['c1', 'c2', 'c3'],\n}\ncommits = {'c1': {'app.py': 'v1'}, 'c2': {'app.py': 'v2'}, 'c3': {'app.py': 'v3'}}\n\ndef git_reset(mode: str, target: str):\n    state['branch_tip'] = target\n    state['reflog'].append(target)\n    if mode in ('mixed', 'hard'):\n        state['index'] = dict(commits[target])\n    if mode == 'hard':\n        state['working'] = dict(commits[target])  # wipes scratch.txt!\n\ngit_reset('hard', 'c1')\nprint('After reset --hard c1:', state)\n# Rescue c3 from reflog!\nrescued_sha = state['reflog'][-2]\nprint('Reflog previous SHA:', rescued_sha, '-> restore branch tip to', rescued_sha)\n",
+    "suggestedTweaks": [
+      "Change 'hard' to 'soft' or 'mixed' and compare what survives in index and working."
+    ],
+    "whyItHappens": "git reset --hard synchronizes branch tip, Index, and Working Tree to c1, wiping uncommitted edits while leaving c3 in reflog.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab04_reflog_recovery.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-04 && mkdir -p /tmp/git-lab-04 && cd /tmp/git-lab-04 && git init -b main",
+        "echo v1 > a.txt && git add a.txt && git commit -m c1",
+        "echo v2 > a.txt && git add a.txt && git commit -m c2",
+        "echo '--- ATTACHED HEAD RESET ---' && git symbolic-ref -q HEAD && git reset --hard HEAD~1 && git show-ref --heads && git log --oneline --decorate -n 3",
+        "git reflog -n 3 && git switch -c rescued HEAD@{1}",
+        "echo '--- DETACHED HEAD RESET ---' && git switch --detach HEAD && ! git symbolic-ref -q HEAD && git reset --hard HEAD~1 && git rev-parse HEAD && git show-ref --heads && git log --oneline --decorate -n 3"
+      ],
+      "comparisonNote": "The Python simulation models state transitions in dicts; the localGuide verifies both attached HEAD reset (branch moves) and detached HEAD reset (HEAD moves while branch refs stay unchanged) plus reflog rescue."
+    }
+  },
+  "practice": [
+    {
+      "id": "git04-p1",
+      "kind": "mcq",
+      "title": "Unstaging Without Losing Work",
+      "prompt": "You accidentally ran `git add secrets.txt` (not yet committed). How do you unstage `secrets.txt` while keeping the file on disk?",
+      "options": [
+        "git reset --hard HEAD",
+        "git restore --staged secrets.txt",
+        "git restore secrets.txt",
+        "git revert HEAD"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Target only the Staging Index."
+      ],
+      "explanation": "git restore --staged <file> resets the Index entry to HEAD while leaving the Working Tree file intact.",
+      "objectiveIds": [
+        "git04-obj-1"
+      ]
+    },
+    {
+      "id": "git04-p2",
+      "kind": "predict-output",
+      "title": "Comparing --soft vs --mixed",
+      "prompt": "You have 3 unpushed commits on `feat/x` and want to combine the last 2 into 1 clean commit without losing any code. Which command moves `feat/x` back 2 commits while keeping all changes ALREADY staged in the Index?",
+      "options": [
+        "git reset --hard HEAD~2",
+        "git reset --soft HEAD~2",
+        "git revert HEAD~2",
+        "git restore HEAD~2"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Which reset mode leaves both Index and Working Tree untouched?"
+      ],
+      "explanation": "git reset --soft HEAD~2 moves the branch pointer back 2 commits and leaves the net diff staged in the Index ready for one git commit.",
+      "objectiveIds": [
+        "git04-obj-2"
+      ]
+    },
+    {
+      "id": "git04-p3",
+      "kind": "debugging",
+      "title": "Undoing a Pushed Buggy Commit on main",
+      "prompt": "Commit `b7e21a` was already pushed to `origin/main` and pulled by three teammates, and it broke production. Which command safely undoes `b7e21a` without rewriting shared history?",
+      "options": [
+        "git reset --hard b7e21a~1 && git push --force",
+        "git revert b7e21a",
+        "git commit --amend",
+        "git stash"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Never rewrite SHAs that teammates already pulled."
+      ],
+      "explanation": "git revert b7e21a creates a new inverse commit on top of main so teammates can pull cleanly via fast-forward.",
+      "objectiveIds": [
+        "git04-obj-2"
+      ]
+    },
+    {
+      "id": "git04-p4",
+      "kind": "debugging",
+      "title": "Recovering After Accidental reset --hard",
+      "prompt": "You ran `git reset --hard HEAD~2` on a local branch and realized those 2 commits contained important tests. Where do you find the previous commit SHA to recover them?",
+      "options": [
+        "git diff --staged",
+        "git reflog",
+        "git status",
+        "git blame"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Git logs every local HEAD movement."
+      ],
+      "explanation": "git reflog lists prior HEAD positions (such as HEAD@{1}), letting you run git switch -c rescue <sha>.",
+      "objectiveIds": [
+        "git04-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "git stash pop stops with a merge conflict instead of cleanly restoring your work.",
+      "cause": "You modified the same lines after stashing (or switched to a branch where those lines differ).",
+      "fix": "Resolve the conflict markers, git add the file, and manually run git stash drop once satisfied (git stash pop does not drop the stash if conflicts occur)."
+    },
+    {
+      "symptom": "You ran git commit --amend on a branch you already pushed, and git push is rejected.",
+      "cause": "--amend replaced the old commit with a new SHA, causing your local branch and origin/<branch> to diverge.",
+      "fix": "If it is a shared branch like main, avoid --amend and use git revert instead; on a private PR branch, sync safely with --force-with-lease (covered in Chapter 6)."
+    },
+    {
+      "symptom": "You ran git reset --hard and lost uncommitted edits that were never added or committed.",
+      "cause": "Uncommitted Working Tree edits were never written to .git/objects, so neither git log nor git reflog has them.",
+      "fix": "Check your editor's local undo/timeline history (e.g., VS Code Timeline); commit or stash WIP changes frequently before running reset --hard."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Knowing when to restore, stash, reset, revert, or consult reflog turns repository emergencies into routine 30-second fixes.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Using git revert in a hotfix PR to roll back a bad migration commit on main without disrupting teammates."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Rescuing a locally committed pipeline refactor via git reflog after an accidental reset --hard."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all recovery decision questions and implement choose_recovery_command in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git04-q1",
+        "kind": "mcq",
+        "title": "git restore Without --staged",
+        "prompt": "What does `git restore app.py` (without `--staged`) do?",
+        "options": [
+          "Unstages app.py while preserving your Working Tree edits",
+          "Overwrites Working Tree app.py with the Staging Index version, discarding unstaged edits",
+          "Creates a new revert commit",
+          "Moves HEAD back one commit"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast git restore <file> with git restore --staged <file>."
+        ],
+        "explanation": "Plain git restore <file> discards unstaged Working Tree modifications by copying from the Index.",
+        "objectiveIds": [
+          "git04-obj-1"
+        ]
+      },
+      {
+        "id": "git04-q2",
+        "kind": "mcq",
+        "title": "Default Mode of git reset",
+        "prompt": "When you run `git reset HEAD~1` with no mode flag, which reset mode does Git use?",
+        "options": [
+          "--soft",
+          "--mixed",
+          "--hard",
+          "--revert"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "It resets the Index but keeps your Working Tree files intact."
+        ],
+        "explanation": "git reset defaults to --mixed: it moves the branch pointer and resets the Index while preserving Working Tree edits.",
+        "objectiveIds": [
+          "git04-obj-2"
+        ]
+      },
+      {
+        "id": "git04-q3",
+        "kind": "mcq",
+        "title": "Why git commit --amend Rewrites History",
+        "prompt": "Why does `git commit --amend` produce a brand-new commit SHA?",
+        "options": [
+          "Because commit objects in .git/objects are immutable; amending creates a new commit pointing to the same parent",
+          "Because GitHub assigns a new number on every commit",
+          "Because git stash deletes the parent",
+          "Because --amend always runs git bisect"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Remember immutability from Chapter 1."
+        ],
+        "explanation": "Commit objects cannot be edited in place; --amend writes a new commit object with updated tree/message and replaces the branch pointer.",
+        "objectiveIds": [
+          "git04-obj-2"
+        ]
+      },
+      {
+        "id": "git04-q4",
+        "kind": "predict-output",
+        "title": "Scope of git reflog",
+        "prompt": "Can a teammate run `git reflog` on their laptop to recover a commit you accidentally `reset --hard` locally and never pushed?",
+        "options": [
+          "Yes, reflog syncs automatically on git fetch",
+          "No, reflog is strictly local to each repository's .git/logs/ directory",
+          "Yes, if you use GitHub Actions",
+          "Yes, if core.autocrlf is true"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Where is .git/logs/HEAD stored?"
+        ],
+        "explanation": "Reflogs live only in your local .git/logs/ directory and are never transferred over git push/fetch.",
+        "objectiveIds": [
+          "git04-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git04-mastery",
+      "kind": "code-challenge",
+      "title": "Git Recovery Strategy & Reflog Resolver",
+      "prompt": "Implement `plan_recovery(location, is_pushed, want_keep_edits)` returning the exact strategy string:\n- If `location == 'working'`: `'git restore'` (if `not want_keep_edits`) else `'git stash'`\n- If `location == 'staged'`: `'git restore --staged'`\n- If `location == 'committed'` and `is_pushed`: `'git revert'`\n- If `location == 'committed'` and `not is_pushed`: `'git reset --soft'` if `want_keep_edits` else `'git reset --hard'`\n- If `location == 'lost_after_hard_reset'`: `'git reflog'`",
+      "starterCode": "def plan_recovery(location: str, is_pushed: bool, want_keep_edits: bool) -> str:\n    # Return the appropriate Git recovery command for each scenario\n    pass\n",
+      "solutionCode": "def plan_recovery(location: str, is_pushed: bool, want_keep_edits: bool) -> str:\n    if location == 'working':\n        return 'git stash' if want_keep_edits else 'git restore'\n    if location == 'staged':\n        return 'git restore --staged'\n    if location == 'committed':\n        if is_pushed:\n            return 'git revert'\n        return 'git reset --soft' if want_keep_edits else 'git reset --hard'\n    if location == 'lost_after_hard_reset':\n        return 'git reflog'\n    raise ValueError(f'Unknown location: {location}')\n",
+      "pythonTestHarness": "assert plan_recovery('working', False, False) == 'git restore'\nassert plan_recovery('working', False, True) == 'git stash'\nassert plan_recovery('staged', False, True) == 'git restore --staged'\nassert plan_recovery('committed', True, False) == 'git revert'\nassert plan_recovery('committed', False, True) == 'git reset --soft'\nassert plan_recovery('committed', False, False) == 'git reset --hard'\nassert plan_recovery('lost_after_hard_reset', False, True) == 'git reflog'\n",
+      "hints": [
+        "Handle `'working'`, `'staged'`, `'committed'`, and `'lost_after_hard_reset'` in clear `if` branches.",
+        "For `'committed'`, check `is_pushed` first (`'git revert'` never rewrites shared history)."
+      ],
+      "explanation": "Selecting restore, stash, reset, revert, or reflog based on area and shared-history status prevents destructive Git mistakes.",
+      "objectiveIds": [
+        "git04-obj-2",
+        "git04-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

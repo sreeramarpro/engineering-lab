@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 460" role="img" aria-label="Git 3-Way Merge vs Rebase Replay and ours/theirs Reversal">
+  <defs>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="460" rx="12" fill="#0f172a"/>
+  <text x="28" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700">3-Way Merge vs. Rebase Replay &amp; ours/theirs Reversal</text>
+  <text x="28" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Diverged history: common ancestor C1 (merge base), main at C2, feat at F1 -&gt; F2</text>
+
+  <!-- Panel 1: 3-Way Merge -->
+  <rect x="28" y="72" width="404" height="225" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="44" y="96" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">1. git switch feat &amp;&amp; git merge main</text>
+  <text x="44" y="114" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Creates 2-parent merge commit M; preserves original F1, F2 SHAs</text>
+
+  <!-- C1 (base) -->
+  <rect x="44" y="156" width="66" height="32" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="58" y="176" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11">C1 base</text>
+  <!-- C2 (main) -->
+  <line x1="150" y1="142" x2="112" y2="164" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-m)"/>
+  <rect x="152" y="126" width="76" height="32" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="164" y="146" fill="#bbf7d0" font-family="ui-monospace, monospace" font-size="11">C2 main</text>
+  <!-- F1 -> F2 -->
+  <line x1="150" y1="204" x2="112" y2="180" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-m)"/>
+  <rect x="152" y="190" width="62" height="32" rx="5" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="174" y="210" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="11">F1</text>
+  <line x1="250" y1="206" x2="216" y2="206" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-m)"/>
+  <rect x="252" y="190" width="62" height="32" rx="5" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="274" y="210" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="11">F2</text>
+
+  <!-- Merge commit M -->
+  <line x1="346" y1="166" x2="230" y2="144" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr-cyan)"/>
+  <line x1="346" y1="180" x2="316" y2="202" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arr-cyan)"/>
+  <rect x="348" y="156" width="68" height="34" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="360" y="177" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11" font-weight="700">M feat</text>
+
+  <text x="44" y="256" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">Conflict markers during merge:</text>
+  <text x="44" y="274" fill="#4ade80" font-family="ui-monospace, monospace" font-size="11">HEAD (ours) = feat (F2)  |  theirs = main (C2)</text>
+
+  <!-- Panel 2: Rebase -->
+  <rect x="448" y="72" width="404" height="225" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="464" y="96" fill="#fbbf24" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">2. git switch feat &amp;&amp; git rebase main</text>
+  <text x="464" y="114" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Replays F1, F2 onto C2 as NEW commits F1', F2' (new SHAs)</text>
+
+  <!-- C1 -> C2 -> F1' -> F2' -->
+  <rect x="464" y="144" width="54" height="32" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="482" y="164" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11">C1</text>
+  <line x1="550" y1="160" x2="520" y2="160" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-m)"/>
+  <rect x="552" y="144" width="74" height="32" rx="5" fill="#0f172a" stroke="#22c55e"/>
+  <text x="564" y="164" fill="#bbf7d0" font-family="ui-monospace, monospace" font-size="11">C2 main</text>
+  <line x1="658" y1="160" x2="628" y2="160" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr-amber)"/>
+  <rect x="660" y="144" width="66" height="32" rx="5" fill="#451a03" stroke="#fbbf24"/>
+  <text x="678" y="164" fill="#fef3c7" font-family="ui-monospace, monospace" font-size="11">F1'</text>
+  <line x1="758" y1="160" x2="728" y2="160" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr-amber)"/>
+  <rect x="760" y="144" width="76" height="32" rx="5" fill="#451a03" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="770" y="164" fill="#fef3c7" font-family="ui-monospace, monospace" font-size="11" font-weight="700">F2' feat</text>
+
+  <!-- Old F1, F2 orphaned -->
+  <rect x="552" y="196" width="54" height="26" rx="4" fill="#0f172a" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="570" y="213" fill="#64748b" font-family="ui-monospace, monospace" font-size="10">F1*</text>
+  <rect x="630" y="196" width="54" height="26" rx="4" fill="#0f172a" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="648" y="213" fill="#64748b" font-family="ui-monospace, monospace" font-size="10">F2*</text>
+  <text x="696" y="213" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">*old SHAs in reflog</text>
+
+  <text x="464" y="256" fill="#fde68a" font-family="ui-monospace, monospace" font-size="11">Conflict markers during rebase (FLIPPED!):</text>
+  <text x="464" y="274" fill="#f87171" font-family="ui-monospace, monospace" font-size="11">HEAD (ours) = main (C2)  |  theirs = your F1/F2</text>
+
+  <!-- Panel 3: zdiff3 & Golden Rule -->
+  <rect x="28" y="314" width="824" height="122" rx="8" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="338" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700">zdiff3 Conflict Markers &amp; The Golden Rule of Rebasing</text>
+  <rect x="44" y="350" width="380" height="72" rx="5" fill="#0f172a" stroke="#475569"/>
+  <text x="54" y="366" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD (ours)</text>
+  <text x="54" y="381" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10">||||||| merged common ancestors (C1 base!)</text>
+  <text x="54" y="396" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">=======</text>
+  <text x="54" y="411" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10">&gt;&gt;&gt;&gt;&gt;&gt;&gt; incoming (theirs)</text>
+
+  <text x="444" y="368" fill="#fbbf24" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Golden Rule:</text>
+  <text x="444" y="388" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">NEVER rebase commits already pushed to a shared</text>
+  <text x="444" y="405" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">branch—rewriting SHAs forces teammate divergence.</text>
+  <text x="444" y="422" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10">Escape hatches: git merge --abort | git rebase --abort</text>
+</svg>

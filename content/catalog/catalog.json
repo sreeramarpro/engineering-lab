@@ -16,7 +16,7 @@
       "packIds": [
         "programming-foundations"
       ],
-      "estimatedHours": 49
+      "estimatedHours": 50.5
     },
     {
       "id": "operating-systems",
@@ -44,7 +44,7 @@
       "packIds": [
         "programming-foundations"
       ],
-      "estimatedHours": 0
+      "estimatedHours": 14.5
     },
     {
       "id": "networking",
@@ -170,8 +170,8 @@
         "cs"
       ],
       "totalBooks": 5,
-      "totalChapters": 33,
-      "estimatedTotalHours": 79.3,
+      "totalChapters": 43,
+      "estimatedTotalHours": 95.3,
       "estimatedWeeks": 12,
       "prerequisites": [
         "Basic familiarity with variables, loops, and editing text files on Windows."
@@ -180,7 +180,9 @@
         "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
         "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
         "Linux Core: Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
-        "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions."
+        "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions.",
+        "Git & GitHub: Explain Git's three local areas (Working Tree, Staging Index, .git object database), snapshot DAG model, and symbolic HEAD / branch pointers.",
+        "Git & GitHub: Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect."
       ],
       "learningSequence": [
         {
@@ -279,8 +281,8 @@
       "packageArtifact": {
         "fileName": "programming-foundations-1.0.0.zip",
         "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-        "sizeBytes": 480595,
-        "sha256": "ba11a2e44ea277dfdb91d6e71f3d699c0e5e2bc4c2d45e8ed3d46256f76878e8",
+        "sizeBytes": 608616,
+        "sha256": "476ec3f31063028bd018fd688f45db8110602464a40e8f765388e63806413bf4",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-16T00:00:00.000Z"
@@ -441,7 +443,7 @@
         "fileName": "sql-database-engineering-1.0.0.zip",
         "downloadPath": "/downloads/sql-database-engineering-1.0.0.zip",
         "sizeBytes": 2433,
-        "sha256": "837546f61654093929d54d14b2c4dfa59d9914593af577baa0c5691535f66165",
+        "sha256": "7d791c6b8466ec504ef056e58cb4865bf4f4945265d4ebee3e2716b453fa2811",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-19T00:00:00.000Z",
@@ -600,7 +602,7 @@
         "fileName": "backend-data-ingestion-1.0.0.zip",
         "downloadPath": "/downloads/backend-data-ingestion-1.0.0.zip",
         "sizeBytes": 2490,
-        "sha256": "863e9671e982c4f9fb72b26c2939dba4043d0d6d1f9702972435d81202f52e46",
+        "sha256": "59c6a94c59b32584a6b34ab277d21a8302df71bed35f88d29be9e09622f9cde5",
         "downloadAvailable": false
       },
       "lastUpdated": "2026-12-19T00:00:00.000Z",
@@ -608,6 +610,380 @@
     }
   ],
   "books": [
+    {
+      "schemaVersion": "1.0.0",
+      "id": "git",
+      "slug": "git-and-github",
+      "title": "Git & GitHub",
+      "shortTitle": "Git & GitHub",
+      "shortDescription": "Master Git's snapshot DAG, staging index, history inspection, detached HEAD and reflog recovery, merge/rebase conflict resolution, remote syncing, Pull Requests, repository hygiene, and GitHub Actions CI.",
+      "detailedDescription": "Master Git's snapshot DAG, staging index, history inspection, detached HEAD and reflog recovery, merge/rebase conflict resolution, remote syncing, Pull Requests, repository hygiene, and GitHub Actions CI. Covers 10 structured chapters combining conceptual explanations, internal execution steps, interactive visualizations, browser/local labs, practice checks, and a mastery challenge.",
+      "subjectId": "version-control",
+      "subjectTitle": "Version Control & Collaboration",
+      "difficulty": "foundational",
+      "estimatedHours": 14.5,
+      "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
+      "prerequisites": [
+        "linux"
+      ],
+      "learningOutcomes": [
+        {
+          "id": "git-outcome-1",
+          "statement": "Explain Git's three local areas (Working Tree, Staging Index, .git object database), snapshot DAG model, and symbolic HEAD / branch pointers.",
+          "bloomLevel": "understand",
+          "assessedBy": [
+            "git01-mastery",
+            "git03-mastery"
+          ]
+        },
+        {
+          "id": "git-outcome-2",
+          "statement": "Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect.",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "git02-mastery"
+          ]
+        },
+        {
+          "id": "git-outcome-3",
+          "statement": "Recover safely from broken local states—detached HEAD, unwanted working/staged edits, bad commits (revert vs reset), and lost commits via git reflog.",
+          "bloomLevel": "apply",
+          "assessedBy": [
+            "git04-mastery"
+          ]
+        },
+        {
+          "id": "git-outcome-4",
+          "statement": "Contrast fast-forward merges, 3-way merge commits, and git rebase, resolve conflict markers accurately, and apply the Golden Rule of Rebasing.",
+          "bloomLevel": "analyze",
+          "assessedBy": [
+            "git05-mastery"
+          ]
+        },
+        {
+          "id": "git-outcome-5",
+          "statement": "Synchronize local branches with remotes (origin, upstream) via fetch, pull --ff-only/--rebase, and --force-with-lease over SSH/HTTPS.",
+          "bloomLevel": "apply",
+          "assessedBy": [
+            "git06-mastery"
+          ]
+        },
+        {
+          "id": "git-outcome-6",
+          "statement": "Execute a clean GitHub Pull Request and code-review workflow, enforce .gitignore and secret-leak hygiene, tag SemVer releases, and author a least-privilege GitHub Actions CI pipeline.",
+          "bloomLevel": "create",
+          "assessedBy": [
+            "git07-mastery",
+            "git08-mastery",
+            "git09-mastery",
+            "git10-mastery"
+          ]
+        }
+      ],
+      "chapterCount": 10,
+      "chapters": [
+        {
+          "id": "git-01-setup-three-areas-objects",
+          "slug": "setup-three-areas-and-objects",
+          "order": 1,
+          "week": 3,
+          "title": "Setup, Three Local Areas & Git's Object Database",
+          "shortDescription": "Configure Git cleanly across Windows and WSL2 (core.autocrlf, core.ignorecase, git mv), trace changes across the Working Tree, Staging Index, and .git/objects, and understand snapshot-based commit DAGs.",
+          "estimatedMinutes": 85,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate Git's Content-Addressable Blob/Tree/Commit Store",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "git config",
+            "core.autocrlf",
+            "core.ignorecase",
+            "git mv",
+            "working tree",
+            "staging index",
+            ".git/objects",
+            "blob",
+            "tree",
+            "commit",
+            "DAG"
+          ]
+        },
+        {
+          "id": "git-02-diffs-history-and-inspection",
+          "slug": "diffs-history-and-inspection",
+          "order": 2,
+          "week": 3,
+          "title": "Diffs, Commit History & Diagnostic Inspection",
+          "shortDescription": "Compare Working Tree, Staging Index, and commits with git diff and git show, filter commit history with git log, trace line origins with git blame, and isolate regressions in O(log N) steps using git bisect.",
+          "estimatedMinutes": 80,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate git bisect Binary Search Over Commit History",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "git diff",
+            "git diff --staged",
+            "git show",
+            "git log",
+            "git blame",
+            "git bisect",
+            "pickaxe",
+            "regression"
+          ]
+        },
+        {
+          "id": "git-03-branches-head-and-detachment",
+          "slug": "branches-head-and-detachment",
+          "order": 3,
+          "week": 4,
+          "title": "Branches, HEAD & Detached HEAD Mechanics",
+          "shortDescription": "Understand branches as mutable 41-byte commit pointers, trace how HEAD moves during git switch -c and git commit, delete branches safely (-d vs -D), and rescue orphaned commits from detached HEAD.",
+          "estimatedMinutes": 85,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate Attached vs. Detached HEAD Pointer Transitions",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "branch",
+            "HEAD",
+            "refs/heads",
+            "git switch",
+            "git switch -c",
+            "git branch -d",
+            "detached HEAD",
+            "orphan commit"
+          ]
+        },
+        {
+          "id": "git-04-undoing-reset-revert-reflog",
+          "slug": "undoing-reset-revert-and-reflog",
+          "order": 4,
+          "week": 4,
+          "title": "Undoing Changes, reset vs. revert, Stashing & reflog Recovery",
+          "shortDescription": "Choose the right undo tool safely across all three areas: git restore for uncommitted edits, git commit --amend, git reset (--soft/--mixed/--hard), git revert for shared history, git stash, and git reflog recovery.",
+          "estimatedMinutes": 100,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate Reset Modes and Reflog Rescue",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "git restore",
+            "git commit --amend",
+            "git reset",
+            "soft",
+            "mixed",
+            "hard",
+            "git revert",
+            "git stash",
+            "git reflog"
+          ]
+        },
+        {
+          "id": "git-05-merge-rebase-and-conflicts",
+          "slug": "merge-rebase-and-conflicts",
+          "order": 5,
+          "week": 5,
+          "title": "Merge, Rebase & Conflict Resolution",
+          "shortDescription": "Compare fast-forward merges, 3-way merge commits via merge-base, and rebase commit replay; decode zdiff3 markers and the rebase ours/theirs reversal; resolve same-line, add/add, and modify/delete conflicts; and follow the Golden Rule of Rebasing.",
+          "estimatedMinutes": 100,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate 3-Way zdiff3 Merge and Rebase ours/theirs Labeling",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "merge",
+            "fast-forward",
+            "3-way merge",
+            "merge-base",
+            "rebase",
+            "interactive rebase",
+            "zdiff3",
+            "ours",
+            "theirs",
+            "conflict"
+          ]
+        },
+        {
+          "id": "git-06-remotes-tracking-and-sync",
+          "slug": "remotes-tracking-and-sync",
+          "order": 6,
+          "week": 5,
+          "title": "Remotes, Tracking & Synchronization",
+          "shortDescription": "Master remote-tracking references (refs/remotes/*), fetch vs. pull (--ff-only and --rebase), origin vs. upstream fork workflows, SSH vs. HTTPS auth, stale branch pruning, and safe recovery from rejected pushes with --force-with-lease.",
+          "estimatedMinutes": 95,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate Remote Push Rejection & --force-with-lease Safety",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "remote",
+            "origin",
+            "upstream",
+            "git fetch",
+            "git pull",
+            "git push -u",
+            "ff-only",
+            "force-with-lease",
+            "prune",
+            "SSH"
+          ]
+        },
+        {
+          "id": "git-07-pull-requests-and-code-reviews",
+          "slug": "pull-requests-and-code-reviews",
+          "order": 7,
+          "week": 6,
+          "title": "Pull Requests & Code Reviews",
+          "shortDescription": "Run branch-based and fork-based Pull Request workflows, distinguish main...HEAD from main..HEAD diffs, respond to review feedback on the same branch, and choose between Merge, Squash, and Rebase strategies.",
+          "estimatedMinutes": 85,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate PR Lifecycle: Requested Changes, Update & Merge Gate",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "Pull Request",
+            "PR",
+            "triple-dot diff",
+            "code review",
+            "squash merge",
+            "rebase merge",
+            "branch protection",
+            "fork",
+            "draft PR"
+          ]
+        },
+        {
+          "id": "git-08-gitignore-hygiene-and-secrets",
+          "slug": "gitignore-hygiene-and-secrets",
+          "order": 8,
+          "week": 6,
+          "title": "Git Ignore, Repository Hygiene & Secret Leak Recovery",
+          "shortDescription": "Master .gitignore pattern precedence, nested/global/exclude rules, untracking accidentally committed files with git rm --cached, and executing real secret-leak incident response without destroying legitimate work.",
+          "estimatedMinutes": 85,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate .gitignore Rule Precedence & Tracked-Index Bypass",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            ".gitignore",
+            "git rm --cached",
+            "git check-ignore",
+            ".git/info/exclude",
+            ".env",
+            "secrets",
+            "incident response",
+            "pre-commit hook"
+          ]
+        },
+        {
+          "id": "git-09-tags-releases-and-team-workflows",
+          "slug": "tags-releases-and-team-workflows",
+          "order": 9,
+          "week": 7,
+          "title": "Tags, Releases & Team Branching Workflows",
+          "shortDescription": "Distinguish lightweight vs. annotated tags, apply Semantic Versioning (MAJOR.MINOR.PATCH), publish reproducible releases and hotfixes, and choose between GitHub Flow and GitFlow for real engineering teams.",
+          "estimatedMinutes": 70,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate SemVer Tagging & Workflow Selection",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "git tag",
+            "annotated tag",
+            "SemVer",
+            "GitHub Releases",
+            "GitHub Flow",
+            "GitFlow",
+            "hotfix",
+            "release branch"
+          ]
+        },
+        {
+          "id": "git-10-github-actions-ci",
+          "slug": "github-actions-and-ci",
+          "order": 10,
+          "week": 7,
+          "title": "GitHub Actions & Continuous Integration",
+          "shortDescription": "Author clean .github/workflows/ci.yml pipelines with triggers, ephemeral ubuntu-latest runners, dependency caching, matrix checks, least-privilege GITHUB_TOKEN permissions, and exit-code failure triage.",
+          "estimatedMinutes": 85,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 5,
+          "experimentTitle": "Simulate a GitHub Actions CI Runner & Exit-Code Gate",
+          "experimentRuntime": "git-sim",
+          "keywords": [
+            "GitHub Actions",
+            "CI",
+            "workflow",
+            "YAML",
+            "ubuntu-latest",
+            "GITHUB_TOKEN",
+            "permissions",
+            "caching",
+            "matrix",
+            "exit code"
+          ]
+        }
+      ],
+      "practicalExercisesCount": 43,
+      "interactiveExperimentsCount": 10,
+      "assessmentQuestionsCount": 50,
+      "glossaryTermsCount": 21,
+      "projects": [
+        {
+          "id": "git-recovery-and-pr-lab",
+          "title": "Git Recovery & Pull Request Collaboration Lab",
+          "summary": "End-to-end Git & GitHub engineering lab integrating local bare-remote workflows, git bisect regression triage, detached HEAD and reflog recovery, zdiff3 rebase conflict resolution, Pull Request self-review, .gitignore and secret hygiene, SemVer tagging, and GitHub Actions CI.",
+          "milestoneCount": 8
+        }
+      ],
+      "keywords": [
+        "git config",
+        "core.autocrlf",
+        "core.ignorecase",
+        "git mv",
+        "working tree",
+        "staging index",
+        "git diff",
+        "git diff --staged",
+        "git show",
+        "git log",
+        "git blame",
+        "git bisect",
+        "branch",
+        "HEAD",
+        "refs/heads",
+        "git switch",
+        "git switch -c",
+        "git branch -d",
+        "git restore",
+        "git commit --amend",
+        "git reset",
+        "soft",
+        "mixed",
+        "hard"
+      ],
+      "version": "1.0.0",
+      "compatibility": {
+        "minAppVersion": "1.0.0",
+        "packageSchemaVersion": "1.0.0",
+        "offlineSupported": true
+      },
+      "publicationStatus": "published",
+      "curriculumLifecycleStatus": "published",
+      "technicalVerification": "passed",
+      "pedagogicalVerification": "verified",
+      "includedInPackIds": [
+        "programming-foundations"
+      ],
+      "packageArtifact": {
+        "fileName": "git-and-github-1.0.0.zip",
+        "downloadPath": "/downloads/git-and-github-1.0.0.zip",
+        "sizeBytes": 117311,
+        "sha256": "9a87b5a0d03c21c7b6f784ad4c0f024c6d50990efedebb3c9068d198ea8d72ae",
+        "downloadAvailable": true
+      },
+      "lastUpdated": "2026-12-29T00:00:00Z"
+    },
     {
       "schemaVersion": "1.0.0",
       "id": "linux",
@@ -1058,7 +1434,7 @@
         "fileName": "linux-fundamentals-1.0.0.zip",
         "downloadPath": "/downloads/linux-fundamentals-1.0.0.zip",
         "sizeBytes": 150290,
-        "sha256": "f77f38b74e0f09b36d24d8cd38cb9d85d03cc5b99cbd5a8460b726407fbfdb8f",
+        "sha256": "b2fdc2c30fcb1dfd89dd9521c5c7d7770d8ce542800400fb1291c83c4a563a1a",
         "downloadAvailable": true
       },
       "lastUpdated": "2026-12-16T15:54:00Z"
@@ -1074,7 +1450,7 @@
       "subjectId": "programming",
       "subjectTitle": "Programming",
       "difficulty": "foundational",
-      "estimatedHours": 49,
+      "estimatedHours": 50.5,
       "intendedAudience": "Engineering students and developers transitioning from basic syntax to systems-level technical independence.",
       "prerequisites": [],
       "learningOutcomes": [
@@ -1110,7 +1486,7 @@
         },
         {
           "id": "python-engineering-fundamentals-outcome-4",
-          "statement": "Write, decompose and document functions, classes and data-model protocols that satisfy a written specification, including edge cases.",
+          "statement": "Write, decompose and document functions, classes, formal abstractions (ABC, Protocol), collaborating-object compositions and data-model protocols that satisfy a written specification, including edge cases.",
           "bloomLevel": "apply",
           "assessedBy": [
             "pyf05-mastery",
@@ -1450,10 +1826,10 @@
           "order": 12,
           "week": 9,
           "title": "Inheritance, Composition, and the Data Model",
-          "shortDescription": "Inheritance and super(), method resolution order, composition, duck typing; the special methods that make objects behave like built-ins; context managers; dataclasses.",
-          "estimatedMinutes": 165,
-          "practiceCount": 3,
-          "assessmentQuestionCount": 3,
+          "shortDescription": "Inheritance, super(), MRO, formal abstraction (abc.ABC), structural interfaces (typing.Protocol), composition with collaborating objects, introductory SOLID principles, special methods, context managers, and dataclasses.",
+          "estimatedMinutes": 225,
+          "practiceCount": 5,
+          "assessmentQuestionCount": 5,
           "experimentTitle": "MRO explorer",
           "experimentRuntime": "pyodide",
           "keywords": [
@@ -1468,7 +1844,11 @@
             "__len__",
             "__iter__",
             "context manager",
-            "dataclass"
+            "dataclass",
+            "abc",
+            "Protocol",
+            "dependency injection",
+            "SOLID"
           ]
         },
         {
@@ -1584,9 +1964,9 @@
           "week": 12,
           "title": "Testing",
           "shortDescription": "Tests as executable specifications: assert and unittest, test design from boundaries and equivalence classes, isolation and determinism, test doubles and dependency injection, and judging a test suite by the bugs it catches.",
-          "estimatedMinutes": 165,
-          "practiceCount": 3,
-          "assessmentQuestionCount": 3,
+          "estimatedMinutes": 180,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 4,
           "experimentTitle": "Mini test runner and a seeded bug",
           "experimentRuntime": "pyodide",
           "keywords": [
@@ -1601,7 +1981,9 @@
             "equivalence class",
             "TDD",
             "coverage",
-            "flaky test"
+            "flaky test",
+            "Protocol",
+            "composition"
           ]
         },
         {
@@ -1689,9 +2071,9 @@
           "week": 14,
           "title": "HTTP and Web APIs",
           "shortDescription": "Client-side HTTP: the request/response model, URLs, status codes and idempotency, timeouts, a failure taxonomy, retries with backoff, and testing network code through injected transports; with the capstone checklist.",
-          "estimatedMinutes": 165,
-          "practiceCount": 3,
-          "assessmentQuestionCount": 3,
+          "estimatedMinutes": 180,
+          "practiceCount": 4,
+          "assessmentQuestionCount": 4,
           "experimentTitle": "Scripted-server protocol simulation",
           "experimentRuntime": "network-sim",
           "keywords": [
@@ -1706,14 +2088,16 @@
             "urllib",
             "JSON API",
             "transport",
-            "test double"
+            "test double",
+            "composition",
+            "dependency injection"
           ]
         }
       ],
-      "practicalExercisesCount": 63,
+      "practicalExercisesCount": 67,
       "interactiveExperimentsCount": 21,
-      "assessmentQuestionsCount": 63,
-      "glossaryTermsCount": 144,
+      "assessmentQuestionsCount": 67,
+      "glossaryTermsCount": 147,
       "projects": [
         {
           "id": "personal-data-collector",
@@ -1764,65 +2148,11 @@
       "packageArtifact": {
         "fileName": "python-programming-1.0.0.zip",
         "downloadPath": "/downloads/python-programming-1.0.0.zip",
-        "sizeBytes": 322809,
-        "sha256": "35b5800f68124ac6a520ce39bf5ab2740b42ba8647e0363a8f05701358f588e5",
+        "sizeBytes": 332659,
+        "sha256": "db994eed4d736d8f26f9aa799616701aab3acbc83f9a74cfa5d3e246fc682118",
         "downloadAvailable": true
       },
-      "lastUpdated": "2026-12-16T18:45:00Z"
-    },
-    {
-      "schemaVersion": "1.0.0",
-      "id": "git",
-      "slug": "git-and-github",
-      "title": "Git & GitHub",
-      "shortTitle": "Git & GitHub",
-      "shortDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows.",
-      "detailedDescription": "Master snapshot DAGs, branching, merge vs rebase, conflict resolution, clean PR reviews, repository hygiene, and GitHub Actions CI workflows. Planned for future release; curriculum structure and chapters are not yet finalized.",
-      "subjectId": "version-control",
-      "subjectTitle": "Version Control & Collaboration",
-      "difficulty": "foundational",
-      "estimatedHours": 0,
-      "intendedAudience": "Engineering learners preparing for technical independence.",
-      "prerequisites": [
-        "linux"
-      ],
-      "learningOutcomes": [],
-      "chapterCount": 0,
-      "chapters": [],
-      "practicalExercisesCount": 0,
-      "interactiveExperimentsCount": 0,
-      "assessmentQuestionsCount": 0,
-      "glossaryTermsCount": 0,
-      "projects": [],
-      "keywords": [
-        "git",
-        "github",
-        "branching",
-        "rebase",
-        "merge",
-        "ci"
-      ],
-      "version": "0.1.0-roadmap",
-      "compatibility": {
-        "minAppVersion": "1.0.0",
-        "packageSchemaVersion": "1.0.0",
-        "offlineSupported": false
-      },
-      "publicationStatus": "proposed",
-      "curriculumLifecycleStatus": "proposed",
-      "technicalVerification": "passed",
-      "pedagogicalVerification": "pending_human_review",
-      "includedInPackIds": [
-        "programming-foundations"
-      ],
-      "packageArtifact": {
-        "fileName": "git-and-github-upcoming.zip",
-        "downloadPath": "/downloads/git-and-github-upcoming.zip",
-        "sizeBytes": 0,
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-        "downloadAvailable": false
-      },
-      "lastUpdated": "2026-12-16T00:00:00.000Z"
+      "lastUpdated": "2026-12-26T00:00:00.000Z"
     },
     {
       "schemaVersion": "1.0.0",

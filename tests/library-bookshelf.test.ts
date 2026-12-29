@@ -211,11 +211,11 @@ test('1. First launch starts with empty bookshelf and separates Available vs Ins
 
   assert.equal(initial.data.installedBooks.length, 0);
   const catalog = service.listCatalogBooks([]);
-  assert.equal(catalog.length, 2);
+  assert.equal(catalog.length, 3);
   assert.ok(catalog.every((b) => b.installed === false));
   assert.deepEqual(
     catalog.map((b) => b.bookId),
-    ['python', 'linux']
+    ['python', 'linux', 'git']
   );
 
   // Empty engine exposes 0 courses and 0 lessons
@@ -286,12 +286,12 @@ test('3. Duplicate installation prevention, pack install skipping, and reinstall
     assert.equal(snapAfterReinstall.data.installedBooks.length, 1);
   }
 
-  // Installing Pack skips already-installed 'python' and installs 'linux'
+  // Installing Pack skips already-installed 'python' and installs 'linux' and 'git'
   const packRes = await service.installPack('programming-foundations', [first.data.record]);
   assert.equal(packRes.ok, true);
   if (!packRes.ok) return;
   assert.deepEqual(packRes.data.alreadyInstalledBookIds, ['python']);
-  assert.deepEqual(packRes.data.installedBookIds, ['linux']);
+  assert.deepEqual(packRes.data.installedBookIds, ['linux', 'git']);
 });
 
 test('4. Uninstalling a book removes it cleanly while preserving existing localStorage learner progress, notes, and capstone', async () => {

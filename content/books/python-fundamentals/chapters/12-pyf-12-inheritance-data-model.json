@@ -8,8 +8,8 @@
   "order": 12,
   "week": 9,
   "title": "Inheritance, Composition, and the Data Model",
-  "shortDescription": "Inheritance and super(), method resolution order, composition, duck typing; the special methods that make objects behave like built-ins; context managers; dataclasses.",
-  "estimatedMinutes": 165,
+  "shortDescription": "Inheritance, super(), MRO, formal abstraction (abc.ABC), structural interfaces (typing.Protocol), composition with collaborating objects, introductory SOLID principles, special methods, context managers, and dataclasses.",
+  "estimatedMinutes": 225,
   "prerequisites": [
     "pyf-09-exceptions-context-managers",
     "pyf-10-iterators-generators",
@@ -38,13 +38,19 @@
     "__len__",
     "__iter__",
     "context manager",
-    "dataclass"
+    "dataclass",
+    "abc",
+    "Protocol",
+    "dependency injection",
+    "SOLID"
   ],
   "objectives": [
     "Use inheritance and super() correctly, and explain method resolution order.",
     "Predict method resolution in multiple inheritance and explain duck typing and polymorphism.",
     "Implement container, equality/hash, ordering and context-manager protocols with special methods, and use dataclasses.",
-    "Choose between composition and inheritance for a design scenario."
+    "Choose between composition and inheritance for a design scenario.",
+    "Define formal contracts with abc.ABC and structural interfaces with typing.Protocol, and explain when each fits better than plain inheritance.",
+    "Model systems of collaborating objects using composition, dependency injection, and introductory SOLID principles (especially SRP and DIP)."
   ],
   "learningObjectives": [
     {
@@ -81,6 +87,24 @@
       "assessedBy": [
         "pyf12-q1",
         "pyf12-mastery"
+      ]
+    },
+    {
+      "id": "pyf12-obj-5",
+      "statement": "Define formal contracts with abc.ABC and structural interfaces with typing.Protocol, and explain when each fits better than plain inheritance.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "pyf12-p4",
+        "pyf12-q3"
+      ]
+    },
+    {
+      "id": "pyf12-obj-6",
+      "statement": "Model systems of collaborating objects using composition, dependency injection, and introductory SOLID principles (especially SRP and DIP).",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "pyf12-p5",
+        "pyf12-q4"
       ]
     }
   ],
@@ -490,6 +514,384 @@
       "title": "Composition as an injected dependency",
       "caption": "Changing `Writer` later is possible because `Service` depends on the write behavior, not on a large inheritance family.",
       "expectedOutput": "wrote:report"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Formal abstraction with abc.ABC",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Ordinary inheritance lets a base class define a method that subclasses can forget to override, failing only when that method happens to be called at runtime. The "
+        },
+        {
+          "type": "code",
+          "text": "abc"
+        },
+        {
+          "type": "text",
+          "text": " module makes the contract explicit: inheriting from "
+        },
+        {
+          "type": "code",
+          "text": "abc.ABC"
+        },
+        {
+          "type": "text",
+          "text": " and marking required methods with "
+        },
+        {
+          "type": "code",
+          "text": "@abstractmethod"
+        },
+        {
+          "type": "text",
+          "text": " tells Python to reject instantiation with "
+        },
+        {
+          "type": "code",
+          "text": "TypeError"
+        },
+        {
+          "type": "text",
+          "text": " if any subclass leaves an abstract method unimplemented. Use an abstract base class when subclasses share a genuine \"is-a\" family and common base behaviour alongside required overrides."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Enforcing a contract with abc.ABC and @abstractmethod",
+      "caption": "Attempting to instantiate `BrokenBackend` fails immediately with `TypeError`, before any bad call can happen later.",
+      "section": "B",
+      "code": "from abc import ABC, abstractmethod\n\nclass StorageBackend(ABC):\n    @abstractmethod\n    def save(self, key: str, value: str) -> None:\n        ...\n\n    @abstractmethod\n    def load(self, key: str) -> str:\n        ...\n\nclass MemoryBackend(StorageBackend):\n    def __init__(self):\n        self._data: dict[str, str] = {}\n\n    def save(self, key: str, value: str) -> None:\n        self._data[key] = value\n\n    def load(self, key: str) -> str:\n        return self._data[key]\n\nclass BrokenBackend(StorageBackend):\n    def save(self, key: str, value: str) -> None:\n        pass\n\nstore = MemoryBackend()\nstore.save(\"mode\", \"local\")\nprint(store.load(\"mode\"))\ntry:\n    BrokenBackend()\nexcept TypeError as err:\n    print(\"Blocked:\", \"abstract\" in str(err))",
+      "expectedOutput": "local\nBlocked: True"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Structural interfaces with typing.Protocol",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In Python, a class often does not need to inherit from a base class at all to be interchangeable. "
+        },
+        {
+          "type": "bold",
+          "text": "Nominal inheritance"
+        },
+        {
+          "type": "text",
+          "text": " (like "
+        },
+        {
+          "type": "code",
+          "text": "ABC"
+        },
+        {
+          "type": "text",
+          "text": ") requires a class to explicitly list the base class. "
+        },
+        {
+          "type": "bold",
+          "text": "Structural typing"
+        },
+        {
+          "type": "text",
+          "text": " with "
+        },
+        {
+          "type": "code",
+          "text": "typing.Protocol"
+        },
+        {
+          "type": "text",
+          "text": " formalises duck typing: any class that implements the required methods and signatures satisfies the protocol without inheriting from it. This keeps unrelated implementations (such as a live payment gateway and a test fake) decoupled."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Interchangeable implementations via typing.Protocol",
+      "caption": "Neither `CardProcessor` nor `FakeProcessor` inherits from `PaymentProcessor`, yet both satisfy the protocol and work identically in `charge_order`.",
+      "section": "B",
+      "code": "from typing import Protocol, runtime_checkable\n\n@runtime_checkable\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass CardProcessor:\n    def charge(self, amount_cents: int) -> bool:\n        return amount_cents > 0\n\nclass FakeProcessor:\n    def __init__(self, should_succeed: bool = True):\n        self.should_succeed = should_succeed\n        self.charged: list[int] = []\n\n    def charge(self, amount_cents: int) -> bool:\n        self.charged.append(amount_cents)\n        return self.should_succeed\n\ndef charge_order(processor: PaymentProcessor, total_cents: int) -> str:\n    return \"paid\" if processor.charge(total_cents) else \"declined\"\n\nfake = FakeProcessor()\nprint(isinstance(CardProcessor(), PaymentProcessor), isinstance(fake, PaymentProcessor))\nprint(charge_order(CardProcessor(), 500), charge_order(fake, 1200), fake.charged)",
+      "expectedOutput": "True True\npaid paid [1200]"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Composition, ownership, and dependency injection",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Real systems are rarely one giant class or a deep inheritance tree. Instead, objects "
+        },
+        {
+          "type": "bold",
+          "text": "collaborate through references"
+        },
+        {
+          "type": "text",
+          "text": ": an "
+        },
+        {
+          "type": "code",
+          "text": "Order"
+        },
+        {
+          "type": "text",
+          "text": " owns its line items, an "
+        },
+        {
+          "type": "code",
+          "text": "Inventory"
+        },
+        {
+          "type": "text",
+          "text": " owns stock counts, and an "
+        },
+        {
+          "type": "code",
+          "text": "OrderService"
+        },
+        {
+          "type": "text",
+          "text": " coordinates them. Rather than constructing concrete external dependencies inside "
+        },
+        {
+          "type": "code",
+          "text": "__init__"
+        },
+        {
+          "type": "text",
+          "text": " (for example, hardcoding a live payment gateway), pass collaborators in as arguments—a simple, powerful habit called "
+        },
+        {
+          "type": "bold",
+          "text": "dependency injection"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Collaborating objects in practice: order processing",
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "An order-processing workflow with collaborating objects",
+      "caption": "Each class has one clear ownership boundary, and `OrderService` coordinates them through injected abstractions.",
+      "section": "B",
+      "code": "from dataclasses import dataclass, field\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass Product:\n    sku: str\n    price_cents: int\n\n@dataclass(frozen=True)\nclass OrderItem:\n    product: Product\n    quantity: int\n\n@dataclass\nclass Order:\n    order_id: str\n    items: list[OrderItem] = field(default_factory=list)\n    status: str = \"pending\"\n\n    def add_item(self, product: Product, quantity: int) -> None:\n        if quantity <= 0:\n            raise ValueError(\"quantity must be positive\")\n        self.items.append(OrderItem(product, quantity))\n\n    def total_cents(self) -> int:\n        return sum(i.product.price_cents * i.quantity for i in self.items)\n\nclass Inventory:\n    def __init__(self, stock: dict[str, int]):\n        self._stock = dict(stock)\n\n    def reserve(self, sku: str, quantity: int) -> bool:\n        if self._stock.get(sku, 0) < quantity:\n            return False\n        self._stock[sku] -= quantity\n        return True\n\n    def available(self, sku: str) -> int:\n        return self._stock.get(sku, 0)\n\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass OrderService:\n    def __init__(self, inventory: Inventory, payments: PaymentProcessor):\n        self._inventory = inventory\n        self._payments = payments\n\n    def place_order(self, order: Order) -> bool:\n        for item in order.items:\n            if not self._inventory.reserve(item.product.sku, item.quantity):\n                order.status = \"out_of_stock\"\n                return False\n        if not self._payments.charge(order.total_cents()):\n            order.status = \"payment_failed\"\n            return False\n        order.status = \"confirmed\"\n        return True\n\nclass AlwaysApprove:\n    def charge(self, amount_cents: int) -> bool:\n        return True\n\ninv = Inventory({\"BOOK-1\": 3})\norder = Order(\"ord-101\")\norder.add_item(Product(\"BOOK-1\", 1500), 2)\nsvc = OrderService(inv, AlwaysApprove())\nprint(svc.place_order(order), order.status, order.total_cents(), inv.available(\"BOOK-1\"))",
+      "expectedOutput": "True confirmed 3000 1"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Introductory SOLID principles",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "section": "B",
+      "runs": [
+        {
+          "type": "text",
+          "text": "SOLID is a set of five practical heuristics for keeping object-oriented designs easy to change and test. You already saw the two most important ones in the order-processing example:"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "section": "B",
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Single Responsibility Principle (SRP): "
+          },
+          {
+            "type": "text",
+            "text": "Each class owns one job and one reason to change. "
+          },
+          {
+            "type": "code",
+            "text": "Order"
+          },
+          {
+            "type": "text",
+            "text": " tracks line items and totals, "
+          },
+          {
+            "type": "code",
+            "text": "Inventory"
+          },
+          {
+            "type": "text",
+            "text": " manages stock counts, and "
+          },
+          {
+            "type": "code",
+            "text": "OrderService"
+          },
+          {
+            "type": "text",
+            "text": " coordinates checkout—so changing pricing rules does not require editing stock logic."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Dependency Inversion Principle (DIP): "
+          },
+          {
+            "type": "text",
+            "text": "High-level workflow code ("
+          },
+          {
+            "type": "code",
+            "text": "OrderService"
+          },
+          {
+            "type": "text",
+            "text": ") depends on an abstraction ("
+          },
+          {
+            "type": "code",
+            "text": "PaymentProcessor"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "Protocol"
+          },
+          {
+            "type": "text",
+            "text": "), not a concrete payment SDK. Both the service and the concrete gateway depend on the protocol."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Open/Closed Principle (OCP): "
+          },
+          {
+            "type": "text",
+            "text": "You can add a new payment method (for example, "
+          },
+          {
+            "type": "code",
+            "text": "WalletProcessor"
+          },
+          {
+            "type": "text",
+            "text": ") by writing a new class that satisfies "
+          },
+          {
+            "type": "code",
+            "text": "PaymentProcessor"
+          },
+          {
+            "type": "text",
+            "text": ", without modifying "
+          },
+          {
+            "type": "code",
+            "text": "OrderService"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Liskov Substitution Principle (LSP): "
+          },
+          {
+            "type": "text",
+            "text": "Any subtype or protocol implementation must honour the caller's contract—for example, returning a "
+          },
+          {
+            "type": "code",
+            "text": "bool"
+          },
+          {
+            "type": "text",
+            "text": " from "
+          },
+          {
+            "type": "code",
+            "text": "charge()"
+          },
+          {
+            "type": "text",
+            "text": " rather than unexpectedly raising or returning "
+          },
+          {
+            "type": "code",
+            "text": "None"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Interface Segregation Principle (ISP): "
+          },
+          {
+            "type": "text",
+            "text": "Keep protocols small and focused (a 1-method "
+          },
+          {
+            "type": "code",
+            "text": "PaymentProcessor"
+          },
+          {
+            "type": "text",
+            "text": " or "
+          },
+          {
+            "type": "code",
+            "text": "ReceiptSender"
+          },
+          {
+            "type": "text",
+            "text": ") instead of forcing every class to implement a bloated 10-method interface."
+          }
+        ]
+      ]
     },
     {
       "type": "heading",
@@ -1306,6 +1708,43 @@
       "pythonTestHarness": "a, b = Vector(1, 2), Vector(10, 20)\nc = a + b\nassert c == Vector(11, 22) and repr(c) == \"Vector(11, 22)\"\nassert a == Vector(1, 2) and a != b\nassert a is not Vector(1, 2)\nassert len({Vector(1, 2), Vector(1, 2), b}) == 2\nassert {Vector(0, 1): \"up\"}[Vector(0, 1)] == \"up\"\nassert abs(Vector(3, 4)) == 5.0 and isinstance(abs(Vector(3, 4)), float)\nassert not Vector(0, 0) and Vector(0, 1)\nassert a == Vector(1, 2) and (a + b) is not a and a.x == 1\nassert (a == \"nope\") is False",
       "solutionCode": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __eq__(self, other):\n        if not isinstance(other, Vector):\n            return NotImplemented\n        return (self.x, self.y) == (other.x, other.y)\n\n    def __hash__(self):\n        return hash((self.x, self.y))\n\n    def __abs__(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\n    def __bool__(self):\n        return bool(self.x or self.y)\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"",
       "title": "Practice 3: Write a class `Vector` with `x` and `y`"
+    },
+    {
+      "id": "pyf12-p4",
+      "kind": "predict-output",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Practice 4: What does this ABC and Protocol program print",
+      "prompt": "What does this program print?\n\n```python\nfrom abc import ABC, abstractmethod\nfrom typing import Protocol, runtime_checkable\n\nclass Exporter(ABC):\n    @abstractmethod\n    def export(self, text: str) -> str: ...\n\nclass IncompleteExporter(Exporter):\n    pass\n\n@runtime_checkable\nclass Formatter(Protocol):\n    def format(self, text: str) -> str: ...\n\nclass UpperFormatter:\n    def format(self, text: str) -> str:\n        return text.upper()\n\ntry:\n    IncompleteExporter()\n    print(\"instantiated\")\nexcept TypeError:\n    print(\"blocked\")\n\nprint(isinstance(UpperFormatter(), Formatter), UpperFormatter().format(\"ok\"))\n```",
+      "hints": [
+        "Can a subclass of `ABC` be instantiated if an `@abstractmethod` is not implemented?",
+        "Does `UpperFormatter` need to inherit from `Formatter` to satisfy `@runtime_checkable` `Protocol`?"
+      ],
+      "explanation": "`IncompleteExporter` does not implement `export`, so instantiating it raises `TypeError` and prints `blocked`. `UpperFormatter` defines `format`, so it structurally matches `Formatter` and prints `True OK`.",
+      "options": [
+        "blocked\nTrue OK",
+        "instantiated\nTrue OK",
+        "blocked\nFalse OK",
+        "TypeError on isinstance(UpperFormatter(), Formatter)"
+      ],
+      "correctAnswer": 0
+    },
+    {
+      "id": "pyf12-p5",
+      "kind": "code-challenge",
+      "questionVersion": "1.0.0",
+      "gradingMode": "auto",
+      "title": "Practice 5: Order Processing with Collaborating Objects",
+      "prompt": "Build a small collaborating-object order system:\n- `@dataclass(frozen=True) class Product(sku: str, price_cents: int)`\n- `class Inventory(stock: dict[str, int])` with `reserve(sku: str, qty: int) -> bool` (returns `False` if `qty <= 0` or insufficient stock; otherwise deducts and returns `True`) and `available(sku: str) -> int`\n- `class Order(order_id: str)` with `add_item(product: Product, qty: int)` (raises `ValueError` if `qty <= 0`), `total_cents() -> int`, and `status: str = \"pending\"`\n- `class PaymentProcessor(Protocol)` with `charge(amount_cents: int) -> bool`\n- `class OrderService(inventory: Inventory, payments: PaymentProcessor)` with `place_order(order: Order) -> bool`: reserves all items (rolling back if any item lacks stock and setting `order.status = \"out_of_stock\"`), then charges `order.total_cents()` (rolling back reserved stock if payment returns `False` and setting `order.status = \"payment_failed\"`), otherwise sets `order.status = \"confirmed\"` and returns `True`.",
+      "hints": [
+        "Track reserved `(sku, qty)` pairs in a local list inside `place_order` so you can restore stock if a later item or payment fails.",
+        "Give `Inventory` a helper or `release(sku, qty)` method, or restore stock cleanly on failure.",
+        "Depend on `PaymentProcessor` (`typing.Protocol`) in `OrderService.__init__` instead of hardcoding a concrete gateway."
+      ],
+      "explanation": "Separating `Product`, `Inventory`, `Order`, `PaymentProcessor`, and `OrderService` applies SRP and DIP: each class owns its own state, and `OrderService` coordinates them through an injected payment abstraction.",
+      "starterCode": "from dataclasses import dataclass, field\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass Product:\n    sku: str\n    price_cents: int\n\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass Inventory:\n    pass\n\nclass Order:\n    pass\n\nclass OrderService:\n    pass",
+      "pythonTestHarness": "class FakePayments:\n    def __init__(self, ok=True):\n        self.ok = ok\n        self.charges = []\n    def charge(self, amount_cents: int) -> bool:\n        self.charges.append(amount_cents)\n        return self.ok\n\np1 = Product(\"A\", 1000)\np2 = Product(\"B\", 500)\ninv = Inventory({\"A\": 2, \"B\": 1})\n\no1 = Order(\"o1\")\no1.add_item(p1, 2)\no1.add_item(p2, 1)\npay = FakePayments(True)\nsvc = OrderService(inv, pay)\nassert svc.place_order(o1) is True\nassert o1.status == \"confirmed\" and o1.total_cents() == 2500\nassert pay.charges == [2500]\nassert inv.available(\"A\") == 0 and inv.available(\"B\") == 0\n\n# Out of stock rolls back earlier reservations\ninv2 = Inventory({\"A\": 3, \"B\": 0})\no2 = Order(\"o2\")\no2.add_item(p1, 2)\no2.add_item(p2, 1)\nassert OrderService(inv2, FakePayments(True)).place_order(o2) is False\nassert o2.status == \"out_of_stock\"\nassert inv2.available(\"A\") == 3\n\n# Payment failure rolls back stock\ninv3 = Inventory({\"A\": 3})\no3 = Order(\"o3\")\no3.add_item(p1, 2)\nassert OrderService(inv3, FakePayments(False)).place_order(o3) is False\nassert o3.status == \"payment_failed\"\nassert inv3.available(\"A\") == 3",
+      "solutionCode": "from dataclasses import dataclass, field\nfrom typing import Protocol\n\n@dataclass(frozen=True)\nclass Product:\n    sku: str\n    price_cents: int\n\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass Inventory:\n    def __init__(self, stock: dict[str, int]):\n        self._stock = dict(stock)\n\n    def reserve(self, sku: str, qty: int) -> bool:\n        if qty <= 0 or self._stock.get(sku, 0) < qty:\n            return False\n        self._stock[sku] -= qty\n        return True\n\n    def release(self, sku: str, qty: int) -> None:\n        if qty > 0:\n            self._stock[sku] = self._stock.get(sku, 0) + qty\n\n    def available(self, sku: str) -> int:\n        return self._stock.get(sku, 0)\n\n@dataclass\nclass Order:\n    order_id: str\n    items: list[tuple[Product, int]] = field(default_factory=list)\n    status: str = \"pending\"\n\n    def add_item(self, product: Product, qty: int) -> None:\n        if qty <= 0:\n            raise ValueError(\"qty must be positive\")\n        self.items.append((product, qty))\n\n    def total_cents(self) -> int:\n        return sum(p.price_cents * q for p, q in self.items)\n\nclass OrderService:\n    def __init__(self, inventory: Inventory, payments: PaymentProcessor):\n        self._inventory = inventory\n        self._payments = payments\n\n    def place_order(self, order: Order) -> bool:\n        reserved: list[tuple[str, int]] = []\n        for product, qty in order.items:\n            if not self._inventory.reserve(product.sku, qty):\n                for sku, rqty in reserved:\n                    self._inventory.release(sku, rqty)\n                order.status = \"out_of_stock\"\n                return False\n            reserved.append((product.sku, qty))\n        if not self._payments.charge(order.total_cents()):\n            for sku, rqty in reserved:\n                self._inventory.release(sku, rqty)\n            order.status = \"payment_failed\"\n            return False\n        order.status = \"confirmed\"\n        return True"
     }
   ],
   "troubleshooting": [
@@ -1386,6 +1825,41 @@
         "pythonTestHarness": "assert len({Tag(\"a\"), Tag(\"a\"), Tag(\"b\")}) == 2\nassert {Tag(\"x\"): 1}[Tag(\"x\")] == 1\nassert Tag(\"a\") == Tag(\"a\") and Tag(\"a\") != Tag(\"b\")\nassert hash(Tag(\"a\")) == hash(Tag(\"a\"))\ntry:\n    Tag(\"a\").name = \"b\"\nexcept AttributeError:\n    pass\nelse:\n    raise AssertionError(\"frozen Tag must reject field assignment\")",
         "solutionCode": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Tag:\n    name: str",
         "title": "Assessment 2: Two `Tag` objects with the same name should count as one member of a set and work as..."
+      },
+      {
+        "id": "pyf12-q3",
+        "kind": "multiple-choice",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Assessment 3: Formal abstraction vs structural Protocol",
+        "prompt": "When does `typing.Protocol` fit better than `abc.ABC` for a collaborating dependency like `PaymentProcessor`?",
+        "options": [
+          "When you want unrelated classes (including test fakes) to satisfy the contract by having matching methods without inheriting from a shared base class.",
+          "When you want Python to forbid creating any instance unless the class inherits from `ABC`.",
+          "When subclasses need to inherit concrete implementation code via `super()`.",
+          "When you want to bypass method signature contracts completely."
+        ],
+        "hints": [
+          "Compare nominal inheritance (`ABC`) with structural subtyping (`Protocol`)."
+        ],
+        "explanation": "`typing.Protocol` uses structural subtyping: any class with the matching methods satisfies the interface without coupling to a base class, which keeps production code and test doubles independent.",
+        "correctAnswer": 0
+      },
+      {
+        "id": "pyf12-q4",
+        "kind": "debugging",
+        "questionVersion": "1.0.0",
+        "gradingMode": "auto",
+        "title": "Assessment 4: Decouple CheckoutService with dependency injection",
+        "prompt": "`CheckoutService` currently constructs `LiveCardGateway()` directly inside `__init__`, making it impossible to test without real charges, and it never checks `Inventory` before confirming. Fix `CheckoutService` so it accepts `inventory: Inventory` and `payments: PaymentProcessor` (`Protocol`) via `__init__` and returns `False` without charging when stock is unavailable.",
+        "hints": [
+          "Accept `inventory` and `payments` in `CheckoutService.__init__`.",
+          "Call `self._inventory.reserve(sku, qty)` before `self._payments.charge(...)`."
+        ],
+        "explanation": "Injecting `Inventory` and a `PaymentProcessor` `Protocol` applies DIP and SRP, letting tests supply a `FakePayments` double without touching `CheckoutService`.",
+        "starterCode": "from typing import Protocol\n\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass Inventory:\n    def __init__(self, stock: dict[str, int]):\n        self._stock = dict(stock)\n    def reserve(self, sku: str, qty: int) -> bool:\n        if self._stock.get(sku, 0) < qty:\n            return False\n        self._stock[sku] -= qty\n        return True\n\nclass LiveCardGateway:\n    def charge(self, amount_cents: int) -> bool:\n        raise RuntimeError(\"network call not allowed in tests\")\n\nclass CheckoutService:\n    def __init__(self):\n        self._payments = LiveCardGateway()\n\n    def checkout(self, sku: str, qty: int, price_cents: int) -> bool:\n        return self._payments.charge(qty * price_cents)",
+        "pythonTestHarness": "class FakePay:\n    def __init__(self, ok=True):\n        self.ok = ok\n        self.calls = []\n    def charge(self, amount_cents: int) -> bool:\n        self.calls.append(amount_cents)\n        return self.ok\n\ninv = Inventory({\"K1\": 2})\npay = FakePay(True)\nsvc = CheckoutService(inv, pay)\nassert svc.checkout(\"K1\", 2, 500) is True\nassert pay.calls == [1000]\nassert svc.checkout(\"K1\", 1, 500) is False\nassert pay.calls == [1000]",
+        "solutionCode": "from typing import Protocol\n\nclass PaymentProcessor(Protocol):\n    def charge(self, amount_cents: int) -> bool: ...\n\nclass Inventory:\n    def __init__(self, stock: dict[str, int]):\n        self._stock = dict(stock)\n    def reserve(self, sku: str, qty: int) -> bool:\n        if self._stock.get(sku, 0) < qty:\n            return False\n        self._stock[sku] -= qty\n        return True\n\nclass LiveCardGateway:\n    def charge(self, amount_cents: int) -> bool:\n        raise RuntimeError(\"network call not allowed in tests\")\n\nclass CheckoutService:\n    def __init__(self, inventory: Inventory, payments: PaymentProcessor):\n        self._inventory = inventory\n        self._payments = payments\n\n    def checkout(self, sku: str, qty: int, price_cents: int) -> bool:\n        if not self._inventory.reserve(sku, qty):\n            return False\n        return self._payments.charge(qty * price_cents)"
       }
     ],
     "masteryChallenge": {

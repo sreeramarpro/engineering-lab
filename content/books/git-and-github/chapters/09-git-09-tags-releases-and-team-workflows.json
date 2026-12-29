@@ -1,0 +1,785 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-09-tags-releases-and-team-workflows",
+  "slug": "tags-releases-and-team-workflows",
+  "bookId": "git",
+  "moduleId": "git-github-workflows-ci",
+  "moduleTitle": "Module 3: GitHub Workflows, Repository Hygiene & CI",
+  "order": 9,
+  "week": 7,
+  "title": "Tags, Releases & Team Branching Workflows",
+  "shortDescription": "Distinguish lightweight vs. annotated tags, apply Semantic Versioning (MAJOR.MINOR.PATCH), publish reproducible releases and hotfixes, and choose between GitHub Flow and GitFlow for real engineering teams.",
+  "estimatedMinutes": 70,
+  "prerequisites": [
+    "git-07-pull-requests-and-code-reviews"
+  ],
+  "prerequisiteConcepts": [
+    "Branches, refs, and Pull Request integration",
+    "Remotes and pushing refs"
+  ],
+  "relatedChapters": [
+    "git-07-pull-requests-and-code-reviews",
+    "git-10-github-actions-ci"
+  ],
+  "keywords": [
+    "git tag",
+    "annotated tag",
+    "SemVer",
+    "GitHub Releases",
+    "GitHub Flow",
+    "GitFlow",
+    "hotfix",
+    "release branch"
+  ],
+  "commands": [
+    "git tag -a v1.0.0 -m",
+    "git show v1.0.0",
+    "git push origin v1.0.0",
+    "git tag -d",
+    "git cherry-pick"
+  ],
+  "objectives": [
+    "Create, inspect, push, and delete lightweight and annotated Git tags following Semantic Versioning (MAJOR.MINOR.PATCH).",
+    "Execute a reproducible release and hotfix workflow from a release/main commit to a tagged patch version.",
+    "Compare GitHub Flow and GitFlow and select an appropriate branching strategy based on team size, release cadence, and deployment model."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git09-obj-1",
+      "statement": "Create, inspect, push, and delete lightweight and annotated Git tags following Semantic Versioning (MAJOR.MINOR.PATCH).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git09-p1",
+        "git09-p2",
+        "git09-q1",
+        "git09-mastery"
+      ]
+    },
+    {
+      "id": "git09-obj-2",
+      "statement": "Execute a reproducible release and hotfix workflow from a release/main commit to a tagged patch version.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git09-p3",
+        "git09-q2",
+        "git09-mastery"
+      ]
+    },
+    {
+      "id": "git09-obj-3",
+      "statement": "Compare GitHub Flow and GitFlow and select an appropriate branching strategy based on team size, release cadence, and deployment model.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "git09-p4",
+        "git09-q3",
+        "git09-q4"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-09-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-09-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-09-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-09-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Tags: Immutable Release Milestones vs. Moving Branches",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Branches are meant to move forward as new commits arrive. A "
+        },
+        {
+          "type": "bold",
+          "text": "tag"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": ".git/refs/tags/*"
+        },
+        {
+          "type": "text",
+          "text": ") pins a fixed release commit so anyone can reproduce exact deployed code months later. Distinguish three tag forms: "
+        },
+        {
+          "type": "bold",
+          "text": "lightweight tags"
+        },
+        {
+          "type": "text",
+          "text": " (a raw ref pointer for temporary local bookmarks), "
+        },
+        {
+          "type": "bold",
+          "text": "annotated tags"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "git tag -a v1.0.0 -m \"...\""
+        },
+        {
+          "type": "text",
+          "text": ", creating a full "
+        },
+        {
+          "type": "code",
+          "text": "tag"
+        },
+        {
+          "type": "text",
+          "text": " object with tagger, timestamp, and message), and "
+        },
+        {
+          "type": "bold",
+          "text": "cryptographically signed tags"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "git tag -s v1.0.0 -m \"...\""
+        },
+        {
+          "type": "text",
+          "text": ", an annotated tag carrying a GPG or SSH signature verified with "
+        },
+        {
+          "type": "code",
+          "text": "git tag -v v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": "). Crucially, annotated does not automatically mean signed—you must pass "
+        },
+        {
+          "type": "code",
+          "text": "-s"
+        },
+        {
+          "type": "text",
+          "text": " (or configure "
+        },
+        {
+          "type": "code",
+          "text": "tag.gpgSign"
+        },
+        {
+          "type": "text",
+          "text": ") to attach a cryptographic signature."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Creating, signing, verifying, pushing, and deleting release tags",
+      "code": "git tag -a v1.0.0 -m \"Release v1.0.0: initial collector\"\ngit tag -s v1.0.1 -m \"Signed patch release\"   # requires configured GPG/SSH signing key\ngit tag -v v1.0.1                                # verifies cryptographic signature\ngit show v1.0.0\ngit push origin v1.0.0\n# Delete an unpublished mistaken tag locally and on remote:\ngit tag -d v1.0.0\ngit push origin --delete v1.0.0",
+      "caption": "Note: plain git push does NOT upload tags automatically; push explicit tags or use --follow-tags.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Semantic Versioning (SemVer) and Hotfix Releases",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Semantic Versioning formats releases as "
+        },
+        {
+          "type": "code",
+          "text": "MAJOR.MINOR.PATCH"
+        },
+        {
+          "type": "text",
+          "text": ": increment "
+        },
+        {
+          "type": "bold",
+          "text": "MAJOR"
+        },
+        {
+          "type": "text",
+          "text": " for breaking API/CLI changes, "
+        },
+        {
+          "type": "bold",
+          "text": "MINOR"
+        },
+        {
+          "type": "text",
+          "text": " for backward-compatible features, and "
+        },
+        {
+          "type": "bold",
+          "text": "PATCH"
+        },
+        {
+          "type": "text",
+          "text": " for backward-compatible bugfixes (e.g., a hotfix moving "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": " -> "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.1"
+        },
+        {
+          "type": "text",
+          "text": "). On GitHub, publishing a "
+        },
+        {
+          "type": "bold",
+          "text": "GitHub Release"
+        },
+        {
+          "type": "text",
+          "text": " attaches human-readable release notes and build artifacts to an annotated tag."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "GitHub Flow vs. GitFlow: Choosing a Team Workflow",
+      "section": "C"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Dimension",
+        "GitHub Flow",
+        "GitFlow"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Long-lived branches"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "One (main) + short-lived feature/fix branches"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Two (main + develop) + release/* + hotfix/* branches"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Best suited for"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Web apps, APIs, data pipelines, continuous deployment"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Versioned libraries, mobile/desktop apps supporting multiple concurrent release lines"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Operational complexity"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Low: PRs merge to main, tag/deploy immediately"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Higher: release stabilization branches + back-merging hotfixes into both main and develop"
+            }
+          ]
+        ]
+      ],
+      "caption": "Choose the simplest workflow that matches your deployment model—most continuous-delivery teams use GitHub Flow.",
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Never Move a Published Release Tag Silently",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Once "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": " is published, never delete and re-tag a hotfix as "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": "—caches and teammates already resolved "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.0"
+        },
+        {
+          "type": "text",
+          "text": " to the old SHA. Always bump to "
+        },
+        {
+          "type": "code",
+          "text": "v1.0.1"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Tags pin immutable release commits under .git/refs/tags/. Prefer annotated tags (git tag -a) for releases because they store tagger, date, and release message metadata, unlike lightweight pointer-only tags.",
+      "Semantic Versioning (MAJOR.MINOR.PATCH) communicates compatibility guarantees clearly, and GitHub Releases pair annotated tags with changelogs and reproducible artifacts.",
+      "GitHub Flow (one main branch + PRs + frequent deploys) fits continuous-delivery web/data teams, whereas GitFlow (main, develop, release/*, hotfix/*) fits software maintaining multiple concurrent released versions."
+    ],
+    "whyItExists": "Moving branch pointers cannot answer 'exact code running in production v1.2.0'; teams also need a branching model matched to their release cadence.",
+    "problemItSolves": "Provides reproducible release identifiers, clean hotfix paths, and right-sized branching discipline.",
+    "definitions": [
+      {
+        "term": "Annotated Tag",
+        "definition": "A Git object created with git tag -a storing tagger, date, message, and target commit."
+      },
+      {
+        "term": "Semantic Versioning (SemVer)",
+        "definition": "MAJOR.MINOR.PATCH versioning: breaking changes bump MAJOR, compatible features bump MINOR, compatible fixes bump PATCH."
+      },
+      {
+        "term": "GitHub Flow",
+        "definition": "Simple workflow with a single always-deployable main branch, short-lived feature branches, and PRs."
+      }
+    ],
+    "realWorldExamples": [
+      "Tagging a passing main commit with git tag -a v1.0.0, then cherry-picking a critical fix onto a release/1.0 branch and tagging v1.0.1.",
+      "Choosing GitHub Flow for a FastAPI + data-ingestion service deployed daily rather than maintaining separate develop and main branches."
+    ],
+    "codeExamples": [
+      {
+        "title": "Releasing v1.0.0 and cutting a v1.0.1 hotfix",
+        "language": "bash",
+        "code": "git switch main\ngit tag -a v1.0.0 -m \"Initial release\"\n# Later, urgent fix lands on hotfix branch from v1.0.0:\ngit switch -c hotfix/v1.0.1 v1.0.0\n# ... fix & test ...\ngit commit -am \"fix: handle empty CSV input\"\ngit tag -a v1.0.1 -m \"Patch empty CSV crash\"",
+        "caption": "Every released artifact maps deterministically to an immutable annotated tag."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git tag -a v1.2.0 -m \"feat: add Parquet exporter\"",
+        "summary": "Create an annotated release tag at HEAD with a release message.",
+        "parts": [
+          {
+            "token": "git tag -a",
+            "meaning": "Create an annotated tag object (not lightweight)"
+          },
+          {
+            "token": "v1.2.0",
+            "meaning": "SemVer tag name"
+          },
+          {
+            "token": "-m \"...\"",
+            "meaning": "Tag annotation message"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Running git push automatically pushes all my local tags to origin.",
+        "reality": "git push ignores tags unless you explicitly run git push origin <tag> (or --follow-tags / --tags)."
+      },
+      {
+        "myth": "Every software team must use GitFlow with develop and release branches.",
+        "reality": "Continuous-delivery teams usually move faster and with fewer merge conflicts using GitHub Flow (main + short-lived PR branches)."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "A lightweight tag is just a commit SHA in .git/refs/tags/<name>. An annotated tag writes a fourth Git object type ('tag') into .git/objects/ and stores that tag object's SHA in .git/refs/tags/<name>.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Annotated Tag Object",
+        "detail": "git tag -a writes an immutable tag object containing object SHA, type commit, tagger, date, and message."
+      },
+      {
+        "step": 2,
+        "title": "Tag Push",
+        "detail": "git push origin v1.0.0 transfers the tag object and updates refs/tags/v1.0.0 on the remote."
+      },
+      {
+        "step": 3,
+        "title": "Release Checkout",
+        "detail": "Checking out v1.0.0 enters detached HEAD at that exact release commit for reproducible builds."
+      }
+    ],
+    "deepDiveNote": "git describe --tags --always generates human-readable build identifiers like v1.0.0-4-g8f3a1c2 (4 commits ahead of v1.0.0), ideal for embedding exact commit provenance in service logs."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "Release Tagging & Hotfix Branching Explorer",
+    "description": "Trace how annotated tags pin release commits and how hotfix branches patch v1.0.0 -> v1.0.1.",
+    "whatYouAreSeeing": "Immutable tag pointers vs. moving main/hotfix branches in GitHub Flow and GitFlow."
+  },
+  "experiment": {
+    "title": "Simulate SemVer Tagging & Workflow Selection",
+    "instructions": "[browser] Run this Python SemVer bumper and workflow recommender (browser-only). Then [local-wsl2] create annotated tags and cut a v1.0.1 hotfix in /tmp/git-lab-09.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: SemVer bumper + GitHub Flow vs GitFlow recommender (browser-only)\ndef bump_semver(version: str, change_kind: str) -> str:\n    major, minor, patch = (int(x) for x in version.lstrip('v').split('.'))\n    if change_kind == 'breaking':\n        return f'v{major + 1}.0.0'\n    if change_kind == 'feature':\n        return f'v{major}.{minor + 1}.0'\n    if change_kind == 'fix':\n        return f'v{major}.{minor}.{patch + 1}'\n    raise ValueError(change_kind)\n\nprint('v1.0.0 + fix     ->', bump_semver('v1.0.0', 'fix'))\nprint('v1.0.1 + feature ->', bump_semver('v1.0.1', 'feature'))\nprint('v1.1.0 + breaking->', bump_semver('v1.1.0', 'breaking'))\n",
+    "suggestedTweaks": [
+      "Test bumping from 'v2.4.9' with 'fix' and 'feature' to verify patch/minor resets."
+    ],
+    "whyItHappens": "SemVer resets lower-order digits to zero on breaking or feature bumps, while hotfixes increment only the patch digit.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab09_tags_release.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-09 && mkdir -p /tmp/git-lab-09 && cd /tmp/git-lab-09 && git init -b main",
+        "echo 'ver=1.0.0' > version.txt && git add . && git commit -m 'release 1.0.0'",
+        "git tag -a v1.0.0 -m 'Release v1.0.0' && git cat-file -t v1.0.0",
+        "git switch -c hotfix/v1.0.1 v1.0.0 && echo 'ver=1.0.1' > version.txt && git commit -am 'fix: patch' && git tag -a v1.0.1 -m 'Patch v1.0.1'",
+        "git describe --tags"
+      ],
+      "comparisonNote": "The localGuide verifies that git cat-file -t v1.0.0 reports 'tag' (an annotated tag object) rather than 'commit'."
+    }
+  },
+  "practice": [
+    {
+      "id": "git09-p1",
+      "kind": "mcq",
+      "title": "Annotated vs. Lightweight Tags",
+      "prompt": "Why should release tags (such as `v1.0.0`) use `git tag -a` instead of lightweight `git tag v1.0.0`?",
+      "options": [
+        "Annotated tags store tagger identity, timestamp, and release message as a real Git object (and support signing)",
+        "Lightweight tags cannot point to commits",
+        "Annotated tags move automatically on git commit",
+        "Lightweight tags delete branches"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Think about auditability and metadata on release milestones."
+      ],
+      "explanation": "Annotated tags create full Git tag objects with tagger, date, message, and signature support.",
+      "objectiveIds": [
+        "git09-obj-1"
+      ]
+    },
+    {
+      "id": "git09-p2",
+      "kind": "predict-output",
+      "title": "Semantic Versioning Bump",
+      "prompt": "Your library is at `v1.4.2`. You add a new optional CLI flag without breaking any existing behavior. What is the next SemVer tag?",
+      "options": [
+        "v2.0.0",
+        "v1.5.0",
+        "v1.4.3",
+        "v1.5.2"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Backward-compatible new functionality increments MINOR and resets PATCH to 0."
+      ],
+      "explanation": "Adding backward-compatible features bumps MINOR and resets PATCH to 0 -> v1.5.0.",
+      "objectiveIds": [
+        "git09-obj-1"
+      ]
+    },
+    {
+      "id": "git09-p3",
+      "kind": "debugging",
+      "title": "Tag Missing on GitHub After git push",
+      "prompt": "You ran `git tag -a v1.0.0 -m 'release'` and `git push origin main`, yet GitHub shows zero tags. Why?",
+      "options": [
+        "git push does not transfer tags by default; you must run git push origin v1.0.0 (or --follow-tags)",
+        "Annotated tags cannot be pushed",
+        "GitHub deletes tags on main",
+        "SemVer tags must start with 'r'"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Check how git push treats refs/tags/*."
+      ],
+      "explanation": "Push tags explicitly with git push origin v1.0.0 or --follow-tags.",
+      "objectiveIds": [
+        "git09-obj-2"
+      ]
+    },
+    {
+      "id": "git09-p4",
+      "kind": "mcq",
+      "title": "Selecting GitHub Flow vs. GitFlow",
+      "prompt": "A 4-person backend team deploys a single FastAPI service to production multiple times per week from `main`. Which workflow fits best?",
+      "options": [
+        "GitHub Flow (always-deployable main + short-lived feature PRs)",
+        "GitFlow with separate develop, release/1.x, release/2.x, and support branches",
+        "No branches at all; push broken code to main",
+        "Detached HEAD only"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Match workflow complexity to single-version continuous deployment."
+      ],
+      "explanation": "Continuous-deployment services with one production line benefit from GitHub Flow's simplicity over GitFlow's multi-branch overhead.",
+      "objectiveIds": [
+        "git09-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "You tagged the wrong commit as v1.0.0 locally (not pushed yet).",
+      "cause": "HEAD pointed to the wrong commit when git tag -a ran.",
+      "fix": "Delete locally with git tag -d v1.0.0, switch to the correct commit, and re-create git tag -a v1.0.0."
+    },
+    {
+      "symptom": "A hotfix was committed to a release/1.0 branch in GitFlow, and now main/develop lacks the fix.",
+      "cause": "Hotfix branches must be back-merged or cherry-picked so future releases do not reintroduce the bug.",
+      "fix": "Cherry-pick or merge the hotfix commit back into main/develop and verify with tests."
+    },
+    {
+      "symptom": "You pushed a lightweight tag by mistake and want an annotated release tag instead.",
+      "cause": "git tag v1.0.0 without -a created a lightweight ref.",
+      "fix": "Before publishing a release, delete and recreate with -a (or bump to v1.0.1 if already consumed externally)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Immutable annotated tags and right-sized branching workflows make deployments traceable and rollbacks predictable.",
+    "useCases": [
+      {
+        "role": "Release / Platform Engineer",
+        "scenario": "Triggering a release artifact build only when an annotated SemVer tag (v*) is pushed."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Shipping daily PRs via GitHub Flow while tagging weekly snapshots for incident rollbacks."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all tag/release/workflow questions and implement plan_release in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git09-q1",
+        "kind": "mcq",
+        "title": "Tag vs. Branch Behavior",
+        "prompt": "What happens to tag `v1.0.0` when you create three new commits on `main`?",
+        "options": [
+          "v1.0.0 stays pinned to the original release commit while main moves forward",
+          "v1.0.0 automatically moves to the newest commit",
+          "v1.0.0 is deleted",
+          "v1.0.0 turns into a branch"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Compare movable branch refs vs immutable release tags."
+        ],
+        "explanation": "Tags remain fixed at the tagged commit; only branch pointers advance on commit.",
+        "objectiveIds": [
+          "git09-obj-1"
+        ]
+      },
+      {
+        "id": "git09-q2",
+        "kind": "debugging",
+        "title": "Handling a Bug Found After Publishing v1.0.0",
+        "prompt": "Users report a crash in already-published `v1.0.0`. Why should you tag the fix as `v1.0.1` rather than deleting and moving `v1.0.0`?",
+        "options": [
+          "Moving a published tag breaks reproducibility and causes mismatches for caches and clones that already fetched v1.0.0",
+          "Git forbids creating v1.0.1",
+          "git tag -d only works on Windows",
+          "Moving v1.0.0 deletes .git/objects"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about downstream caches and reproducible builds."
+        ],
+        "explanation": "Published tags must remain immutable; release fixes as a new PATCH version (v1.0.1).",
+        "objectiveIds": [
+          "git09-obj-2"
+        ]
+      },
+      {
+        "id": "git09-q3",
+        "kind": "mcq",
+        "title": "When GitFlow Is Justified",
+        "prompt": "When does GitFlow's `develop` + `release/*` model make more sense than GitHub Flow?",
+        "options": [
+          "When maintaining scheduled, versioned releases or multiple supported release lines simultaneously (e.g., v1.x and v2.x)",
+          "When a solo developer deploys one static site once",
+          "When avoiding Pull Requests",
+          "When using SQLite"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Look at multi-version maintenance vs continuous deployment."
+        ],
+        "explanation": "GitFlow supports scheduled release stabilization and parallel maintenance of older major/minor lines.",
+        "objectiveIds": [
+          "git09-obj-3"
+        ]
+      },
+      {
+        "id": "git09-q4",
+        "kind": "predict-output",
+        "title": "Reading git describe --tags",
+        "prompt": "If `git describe --tags` prints `v1.0.0-3-g7a2b1c`, what does `-3-` indicate?",
+        "options": [
+          "HEAD is 3 commits ahead of tag v1.0.0",
+          "There are 3 deleted tags",
+          "3 files have conflicts",
+          "Python 3 is required"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Format is <tag>-<commits-since-tag>-g<short-sha>."
+        ],
+        "explanation": "git describe reports the most recent reachable tag, commit distance since that tag (3), and abbreviated HEAD SHA.",
+        "objectiveIds": [
+          "git09-obj-1",
+          "git09-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git09-mastery",
+      "kind": "code-challenge",
+      "title": "SemVer Release & Workflow Planner",
+      "prompt": "Implement `plan_release(current_tag, change_kind, multi_version_support)` returning `{'next_tag': str, 'tag_type': 'annotated', 'workflow': str}`:\n- Bump `current_tag` (`'vM.m.p'`) using `'breaking'` -> `v{M+1}.0.0`, `'feature'` -> `v{M}.{m+1}.0`, `'fix'` -> `v{M}.{m}.{p+1}`.\n- Set `'workflow'` to `'gitflow'` if `multi_version_support` is True else `'github-flow'`.",
+      "starterCode": "def plan_release(current_tag: str, change_kind: str, multi_version_support: bool) -> dict:\n    # Compute next SemVer tag and select 'gitflow' vs 'github-flow'\n    pass\n",
+      "solutionCode": "def plan_release(current_tag: str, change_kind: str, multi_version_support: bool) -> dict:\n    major, minor, patch = (int(x) for x in current_tag.lstrip('v').split('.'))\n    if change_kind == 'breaking':\n        next_tag = f'v{major + 1}.0.0'\n    elif change_kind == 'feature':\n        next_tag = f'v{major}.{minor + 1}.0'\n    elif change_kind == 'fix':\n        next_tag = f'v{major}.{minor}.{patch + 1}'\n    else:\n        raise ValueError(f'Unknown change_kind: {change_kind}')\n    return {\n        'next_tag': next_tag,\n        'tag_type': 'annotated',\n        'workflow': 'gitflow' if multi_version_support else 'github-flow',\n    }\n",
+      "pythonTestHarness": "assert plan_release('v1.0.0', 'fix', False) == {'next_tag': 'v1.0.1', 'tag_type': 'annotated', 'workflow': 'github-flow'}\nassert plan_release('v1.2.4', 'feature', True) == {'next_tag': 'v1.3.0', 'tag_type': 'annotated', 'workflow': 'gitflow'}\nassert plan_release('v1.3.0', 'breaking', False) == {'next_tag': 'v2.0.0', 'tag_type': 'annotated', 'workflow': 'github-flow'}\n",
+      "hints": [
+        "Strip `'v'` and split on `'.'` to parse `(major, minor, patch)` ints.",
+        "Reset lower version digits to `0` on `'breaking'` and `'feature'` bumps."
+      ],
+      "explanation": "Deterministic SemVer bumping paired with workflow selection reinforces reproducible release engineering.",
+      "objectiveIds": [
+        "git09-obj-1",
+        "git09-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

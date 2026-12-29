@@ -1,0 +1,941 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "git-06-remotes-tracking-and-sync",
+  "slug": "remotes-tracking-and-sync",
+  "bookId": "git",
+  "moduleId": "git-collaboration-remotes",
+  "moduleTitle": "Module 2: Branch Integration, Remotes & Conflict Resolution",
+  "order": 6,
+  "week": 5,
+  "title": "Remotes, Tracking & Synchronization",
+  "shortDescription": "Master remote-tracking references (refs/remotes/*), fetch vs. pull (--ff-only and --rebase), origin vs. upstream fork workflows, SSH vs. HTTPS auth, stale branch pruning, and safe recovery from rejected pushes with --force-with-lease.",
+  "estimatedMinutes": 95,
+  "prerequisites": [
+    "git-05-merge-rebase-and-conflicts"
+  ],
+  "prerequisiteConcepts": [
+    "Fast-forward vs. 3-way merge vs. rebase",
+    "Branch pointers and git reflog"
+  ],
+  "relatedChapters": [
+    "git-05-merge-rebase-and-conflicts",
+    "lin-11-ssh-remote-workflows"
+  ],
+  "keywords": [
+    "remote",
+    "origin",
+    "upstream",
+    "git fetch",
+    "git pull",
+    "git push -u",
+    "ff-only",
+    "force-with-lease",
+    "prune",
+    "SSH"
+  ],
+  "commands": [
+    "git remote -v",
+    "git fetch --prune",
+    "git branch -vv",
+    "git pull --ff-only",
+    "git pull --rebase",
+    "git push -u origin",
+    "git push --force-with-lease",
+    "ssh -T git@github.com"
+  ],
+  "objectives": [
+    "Distinguish local branches (refs/heads/*) from read-only remote-tracking references (refs/remotes/*) and explain how git fetch differs from git pull (--ff-only vs --rebase).",
+    "Configure upstream tracking branches, synchronize a fork (origin) with an upstream repository, and prune stale remote-tracking references.",
+    "Diagnose non-fast-forward push rejections, choose safely between merge/rebase and --force-with-lease (vs --force), and configure SSH vs HTTPS remote authentication."
+  ],
+  "learningObjectives": [
+    {
+      "id": "git06-obj-1",
+      "statement": "Distinguish local branches (refs/heads/*) from read-only remote-tracking references (refs/remotes/*) and explain how git fetch differs from git pull (--ff-only vs --rebase).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "git06-p1",
+        "git06-q1",
+        "git06-mastery"
+      ]
+    },
+    {
+      "id": "git06-obj-2",
+      "statement": "Configure upstream tracking branches, synchronize a fork (origin) with an upstream repository, and prune stale remote-tracking references.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "git06-p2",
+        "git06-p3",
+        "git06-q2"
+      ]
+    },
+    {
+      "id": "git06-obj-3",
+      "statement": "Diagnose non-fast-forward push rejections, choose safely between merge/rebase and --force-with-lease (vs --force), and configure SSH vs HTTPS remote authentication.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "git06-p4",
+        "git06-p5",
+        "git06-q3",
+        "git06-q4",
+        "git06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "git-06-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-06-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "git-06-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "git-06-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Remote-Tracking References: Your Local Mirror of the Server",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Git is distributed: "
+        },
+        {
+          "type": "code",
+          "text": "origin/main"
+        },
+        {
+          "type": "text",
+          "text": " is NOT a live network query—it is a local, read-only reference stored under "
+        },
+        {
+          "type": "code",
+          "text": ".git/refs/remotes/origin/main"
+        },
+        {
+          "type": "text",
+          "text": " recording where "
+        },
+        {
+          "type": "code",
+          "text": "main"
+        },
+        {
+          "type": "text",
+          "text": " pointed on "
+        },
+        {
+          "type": "code",
+          "text": "origin"
+        },
+        {
+          "type": "text",
+          "text": " the last time you synced. That is why "
+        },
+        {
+          "type": "code",
+          "text": "git status"
+        },
+        {
+          "type": "text",
+          "text": " can say \"Your branch is up to date with origin/main\" even while teammates have already pushed five new commits to GitHub."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Command",
+        "Network I/O?",
+        "Updates refs/remotes/*?",
+        "Touches Local Branch / Working Tree?"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "git fetch origin"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (downloads objects)"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "No (completely safe)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git pull --ff-only"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (fetch)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Only if fast-forward; aborts safely if diverged"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git pull --rebase"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (fetch)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Replays unpushed local commits onto origin/<branch>"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "git push -u origin feat"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (uploads objects)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (updates origin/feat)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Records upstream tracking link in .git/config"
+            }
+          ]
+        ]
+      ],
+      "caption": "git fetch is always non-destructive; git pull combines fetch with an integration step.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Tracking Branches, Stale Refs, and Fork Syncing (origin vs. upstream)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When you run "
+        },
+        {
+          "type": "code",
+          "text": "git push -u origin feat/api"
+        },
+        {
+          "type": "text",
+          "text": " (or "
+        },
+        {
+          "type": "code",
+          "text": "git switch feat/api"
+        },
+        {
+          "type": "text",
+          "text": " when "
+        },
+        {
+          "type": "code",
+          "text": "origin/feat/api"
+        },
+        {
+          "type": "text",
+          "text": " exists), Git links your local branch to its upstream tracking branch. Inspecting "
+        },
+        {
+          "type": "code",
+          "text": "git branch -vv"
+        },
+        {
+          "type": "text",
+          "text": " reveals ahead/behind counts—or "
+        },
+        {
+          "type": "code",
+          "text": "[origin/feat/api: gone]"
+        },
+        {
+          "type": "text",
+          "text": " after a PR branch is deleted on GitHub and you prune stale local mirrors with "
+        },
+        {
+          "type": "code",
+          "text": "git fetch --prune"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Fork-and-upstream synchronization workflow",
+      "code": "git remote add upstream https://github.com/org/project.git\ngit remote -v\ngit fetch upstream --prune\ngit switch main\ngit merge --ff-only upstream/main\ngit push origin main",
+      "caption": "In fork workflows, origin is your writable fork and upstream is the canonical team repository.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Push Rejections and --force-with-lease vs. --force",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "By default, a remote server only accepts a "
+        },
+        {
+          "type": "code",
+          "text": "git push"
+        },
+        {
+          "type": "text",
+          "text": " if the update is a "
+        },
+        {
+          "type": "bold",
+          "text": "fast-forward"
+        },
+        {
+          "type": "text",
+          "text": " (the remote's current tip is an ancestor of your pushed commit). If someone else pushed first, or if you rebased/amended an already-pushed branch, Git rejects the push with "
+        },
+        {
+          "type": "code",
+          "text": "[rejected] ... (non-fast-forward)"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "--force-with-lease vs. --force (Default vs. Explicit Expected-SHA Lease)",
+      "runs": [
+        {
+          "type": "code",
+          "text": "git push --force"
+        },
+        {
+          "type": "text",
+          "text": " unconditionally overwrites the remote branch, silently erasing any teammate commits pushed since your last sync. "
+        },
+        {
+          "type": "code",
+          "text": "git push --force-with-lease"
+        },
+        {
+          "type": "text",
+          "text": " is safer, though not universally risk-free: by default, it checks that the server's branch tip still matches your local "
+        },
+        {
+          "type": "code",
+          "text": "origin/<branch>"
+        },
+        {
+          "type": "text",
+          "text": " tracking ref. If a background "
+        },
+        {
+          "type": "code",
+          "text": "git fetch"
+        },
+        {
+          "type": "text",
+          "text": " (or IDE auto-fetch) updates "
+        },
+        {
+          "type": "code",
+          "text": "origin/<branch>"
+        },
+        {
+          "type": "text",
+          "text": " right before you push without you inspecting it, the default lease will still match the new commit and overwrite it! To guard against that, pass an "
+        },
+        {
+          "type": "bold",
+          "text": "explicit expected-SHA lease"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "git push --force-with-lease=feat/retry:a10f3c2 origin feat/retry"
+        },
+        {
+          "type": "text",
+          "text": "), which pins the exact remote commit you last reviewed/rebased against regardless of background fetches."
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "SSH vs. HTTPS Authentication",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Remotes use either "
+        },
+        {
+          "type": "bold",
+          "text": "SSH"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "git@github.com:user/repo.git"
+        },
+        {
+          "type": "text",
+          "text": ", verified via Ed25519 keypairs and "
+        },
+        {
+          "type": "code",
+          "text": "ssh-agent"
+        },
+        {
+          "type": "text",
+          "text": " from Linux Chapter 11) or "
+        },
+        {
+          "type": "bold",
+          "text": "HTTPS"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "https://github.com/user/repo.git"
+        },
+        {
+          "type": "text",
+          "text": ", authenticated with a scoped Personal Access Token stored in a credential helper, never a plain password). Test SSH connectivity cleanly with "
+        },
+        {
+          "type": "code",
+          "text": "ssh -T git@github.com"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/git-remotes-tracking.svg",
+      "title": "Remotes, Remote-Tracking Refs & Fork Synchronization",
+      "altText": "Diagram showing local refs/heads, read-only refs/remotes mirrors, origin fork, upstream canonical repo, fetch/pull/push flows, and --force-with-lease safety.",
+      "caption": "fetch updates refs/remotes/* safely; origin vs upstream separates your writable fork from the canonical repository.",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Remote-tracking branches (refs/remotes/origin/*) are read-only local snapshots updated by git fetch and git push. git fetch downloads objects and updates remote-tracking refs without altering your local branches or Working Tree, whereas git pull runs fetch followed by fast-forward merge (--ff-only) or rebase (--rebase).",
+      "In fork workflows, origin points to your writable fork and upstream points to the canonical repository; git fetch --prune cleans stale tracking refs after remote branches are deleted.",
+      "When a push is rejected as non-fast-forward, shared branches should integrate remote commits via pull --rebase/merge, while private rebased PR branches should use git push --force-with-lease instead of blind --force."
+    ],
+    "whyItExists": "Distributed teams work offline and concurrently, so Git separates fetching remote state from integrating it into local branches.",
+    "problemItSolves": "Prevents silent overwrites of teammates' work, keeps fork branches synced with upstream, and clarifies SSH vs HTTPS credential errors.",
+    "definitions": [
+      {
+        "term": "Remote-Tracking Branch",
+        "definition": "Read-only local ref under refs/remotes/<remote>/<branch> mirroring where the remote branch pointed at the last sync."
+      },
+      {
+        "term": "origin vs. upstream",
+        "definition": "Conventional names where origin is your clone/fork target and upstream is the canonical source repository."
+      },
+      {
+        "term": "--force-with-lease",
+        "definition": "Safe force push that aborts if the remote branch advanced beyond your local remote-tracking ref."
+      }
+    ],
+    "realWorldExamples": [
+      "Setting git config --global pull.ff only (or pull.rebase true) to avoid accidental merge bubbles on every git pull.",
+      "Using a local bare repository (git init --bare) in /tmp to test divergent pushes and --force-with-lease safely offline."
+    ],
+    "codeExamples": [
+      {
+        "title": "Diagnosing diverged branches and stale tracking refs",
+        "language": "bash",
+        "code": "git fetch origin --prune\ngit branch -vv\ngit log --oneline --graph HEAD origin/main\ngit pull --rebase origin main",
+        "caption": "Inspect divergence with fetch + log before integrating."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "git push --force-with-lease origin feat/retry",
+        "summary": "Updates a rebased feature branch on origin ONLY if origin/feat/retry still matches your last seen remote SHA.",
+        "parts": [
+          {
+            "token": "git push",
+            "meaning": "Send local commits to remote"
+          },
+          {
+            "token": "--force-with-lease",
+            "meaning": "Reject overwrite if remote moved unexpectedly"
+          },
+          {
+            "token": "origin feat/retry",
+            "meaning": "Remote name and branch"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "git status checks GitHub over the network to tell me if origin/main has new commits.",
+        "reality": "git status only compares your branch against your local refs/remotes/origin/main; you must run git fetch first to refresh it."
+      },
+      {
+        "myth": "git push --force-with-lease is dangerous in the exact same way as git push --force.",
+        "reality": "--force-with-lease refuses to overwrite unseen remote commits unless you blindly ran git fetch right before without checking."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Remotes live in .git/config ([remote \"origin\"] with url and fetch refspec +refs/heads/*:refs/remotes/origin/*). Upstream tracking links branch.<name>.remote and branch.<name>.merge.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Fetch Refspec",
+        "detail": "git fetch downloads missing pack objects and updates refs/remotes/<remote>/* (removing deleted remote refs if --prune is passed)."
+      },
+      {
+        "step": 2,
+        "title": "Pull Integration",
+        "detail": "git pull invokes fetch, then merges (--ff-only or 3-way) or rebases (--rebase) onto the fetched remote-tracking ref."
+      },
+      {
+        "step": 3,
+        "title": "Push Fast-Forward Check",
+        "detail": "Remote server verifies its current ref is an ancestor of the pushed SHA unless --force-with-lease (expected old OID matches) or --force is supplied."
+      }
+    ],
+    "deepDiveNote": "If you accidentally rewrote local history (e.g., reset --hard or bad rebase) and have not force-pushed yet, origin/<branch> still holds the exact pre-rewrite remote SHA locally—so git reset --hard origin/<branch> or git reflog recovers immediately."
+  },
+  "assets": [
+    {
+      "id": "git-remotes-tracking",
+      "relativePath": "assets/git-remotes-tracking.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "Remotes, Remote-Tracking Refs & Fork Synchronization",
+      "altText": "Diagram showing local refs/heads, read-only refs/remotes mirrors, origin fork, upstream canonical repo, fetch/pull/push flows, and --force-with-lease safety."
+    }
+  ],
+  "visualization": {
+    "id": "git-commit-dag",
+    "title": "Local vs. Remote-Tracking Ref Explorer",
+    "description": "Trace how fetch, pull, push, and --force-with-lease update local branches, refs/remotes/*, and remote tips.",
+    "whatYouAreSeeing": "How refs/remotes/origin/* acts as the local lease checkpoint between your branch and the remote server."
+  },
+  "experiment": {
+    "title": "Simulate Remote Push Rejection & --force-with-lease Safety",
+    "instructions": "[browser] Run this Python simulation to see when standard push rejects, when --force-with-lease blocks an unsafe overwrite, and when it succeeds. Then [local-wsl2] run the full bare-remote divergence, fork sync, and stale-branch pruning lab in /tmp/git-lab-06.",
+    "runtime": "git-sim",
+    "starterCode": "# SIMULATION: Remote push, --force-with-lease, and divergence (browser-only)\ndef try_push(local_tip: str, local_ancestors: set[str], tracking_ref: str, remote_tip: str, mode: str = 'normal') -> str:\n    if mode == 'normal':\n        if remote_tip in local_ancestors:\n            return f'OK (fast-forward): remote updated {remote_tip} -> {local_tip}'\n        return f'REJECTED (non-fast-forward): {remote_tip} is not an ancestor of {local_tip}'\n    if mode == 'force-with-lease':\n        if remote_tip == tracking_ref:\n            return f'OK (lease matched {tracking_ref}): remote updated -> {local_tip}'\n        return f'REJECTED (stale info): remote is at {remote_tip}, expected {tracking_ref}!'\n    return f'OVERWRITTEN (--force): remote forced to {local_tip} (may erase {remote_tip}!)'\n\n# Scenario 1: You rebased F1 -> F1_rebased locally; teammate did NOT push\nprint('Private rebase, lease:', try_push('F1_rebased', {'C1', 'C2', 'F1_rebased'}, 'F1', 'F1', 'force-with-lease'))\n# Scenario 2: Teammate pushed F2 to remote while you rebased locally!\nprint('Teammate pushed F2, lease:', try_push('F1_rebased', {'C1', 'C2', 'F1_rebased'}, 'F1', 'F2', 'force-with-lease'))\nprint('Teammate pushed F2, --force:', try_push('F1_rebased', {'C1', 'C2', 'F1_rebased'}, 'F1', 'F2', 'force'))\n",
+    "suggestedTweaks": [
+      "Test normal mode when remote_tip='C1' and local_ancestors={'C1', 'C2'} to observe a clean fast-forward push."
+    ],
+    "whyItHappens": "--force-with-lease compares the server's actual tip against your local remote-tracking ref (your last observed server state), catching unseen teammate pushes.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Ubuntu 24.04 WSL2 or terminal",
+      "filename": "lab06_remotes_bare.sh",
+      "terminalCommands": [
+        "rm -rf /tmp/git-lab-06 && mkdir -p /tmp/git-lab-06 && cd /tmp/git-lab-06",
+        "git init --bare origin.git && git clone origin.git dev1 && git clone origin.git dev2",
+        "git -C dev1 switch -c main && echo v1 > app.py && git -C dev1 add . && git -C dev1 commit -m c1 && git -C dev1 push -u origin main",
+        "git -C dev2 fetch && git -C dev2 switch main && echo v2 > b.py && git -C dev2 add . && git -C dev2 commit -m dev2 && git -C dev2 push",
+        "echo v3 > c.py && git -C dev1 add . && git -C dev1 commit -m dev1 && git -C dev1 push || echo 'Rejected as expected!'",
+        "git -C dev1 pull --rebase origin main && git -C dev1 push && git -C dev1 fetch --prune"
+      ],
+      "comparisonNote": "The Python model simulates lease checks; the localGuide creates a real bare remote with two clones (dev1 and dev2) to experience a real rejected push and rebase recovery."
+    }
+  },
+  "practice": [
+    {
+      "id": "git06-p1",
+      "kind": "mcq",
+      "title": "Why git fetch Is Safe Anytime",
+      "prompt": "What does `git fetch origin` modify in your local repository?",
+      "options": [
+        "It immediately merges origin/main into your Working Tree",
+        "It downloads new objects and updates refs/remotes/origin/* without touching your local branches, Index, or Working Tree",
+        "It deletes uncommitted edits",
+        "It pushes your local commits to GitHub"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Separate updating refs/remotes/* from integrating into refs/heads/*."
+      ],
+      "explanation": "git fetch only updates remote-tracking refs (refs/remotes/origin/*) and downloads objects, leaving local branches and Working Tree untouched.",
+      "objectiveIds": [
+        "git06-obj-1"
+      ]
+    },
+    {
+      "id": "git06-p2",
+      "kind": "mcq",
+      "title": "origin vs. upstream in a Fork Workflow",
+      "prompt": "You forked `org/collector` to `you/collector` and cloned your fork. Which remote should `upstream` point to, and why?",
+      "options": [
+        "upstream points to org/collector so you can fetch canonical main commits and keep your fork current",
+        "upstream points to your local /tmp folder",
+        "origin and upstream must always be identical URLs",
+        "upstream is only for deleting branches"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Remember which repo you pull canonical updates from vs push PR branches to."
+      ],
+      "explanation": "origin is your writable fork; upstream is the canonical org repository you fetch from to stay in sync.",
+      "objectiveIds": [
+        "git06-obj-2"
+      ]
+    },
+    {
+      "id": "git06-p3",
+      "kind": "debugging",
+      "title": "Cleaning Stale [gone] Remote-Tracking Branches",
+      "prompt": "Your PR branch `feat/old` was deleted on GitHub after merging, yet `git branch -a` still shows `remotes/origin/feat/old`. Which command removes stale remote-tracking refs that no longer exist on `origin`?",
+      "options": [
+        "git fetch origin --prune",
+        "git push --force",
+        "git reset --hard HEAD",
+        "git init"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Look for the fetch flag that prunes deleted remote refs."
+      ],
+      "explanation": "git fetch --prune (or git remote prune origin) deletes local refs/remotes/origin/* entries whose branches were removed on the server.",
+      "objectiveIds": [
+        "git06-obj-2"
+      ]
+    },
+    {
+      "id": "git06-p4",
+      "kind": "debugging",
+      "title": "Rejected Push After Teammate Pushed to main",
+      "prompt": "You commit locally on `main` and `git push` fails with `! [rejected] main -> main (non-fast-forward)`. You have NOT rewritten any shared commits; a teammate simply pushed one commit ahead of you. What is the cleanest fix?",
+      "options": [
+        "git push --force",
+        "git pull --rebase (or git fetch && git merge), verify tests, then git push",
+        "rm -rf .git",
+        "git branch -D main"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Integrate the teammate's commit onto main cleanly before pushing."
+      ],
+      "explanation": "Use git pull --rebase (or merge) to place your local unpushed commit on top of the fetched remote tip, then push cleanly.",
+      "objectiveIds": [
+        "git06-obj-3"
+      ]
+    },
+    {
+      "id": "git06-p5",
+      "kind": "predict-output",
+      "title": "Recovering From an Accidental Local Rewrite",
+      "prompt": "You accidentally ran `git reset --hard HEAD~3` on `main`, wiping 3 local commits that were ALREADY pushed to `origin/main` yesterday. You have not pushed since. What is the fastest recovery?",
+      "options": [
+        "git reset --hard origin/main (because local refs/remotes/origin/main still points to the pushed tip)",
+        "git push --force",
+        "Re-type all 3 commits manually",
+        "Run git fetch --prune"
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Where does your local mirror of origin/main still point?"
+      ],
+      "explanation": "Your local remote-tracking ref origin/main still points to the pushed commit (and reflog has it too), so git reset --hard origin/main restores it immediately.",
+      "objectiveIds": [
+        "git06-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "git pull fails with 'fatal: Not possible to fast-forward, aborting' when pull.ff=only is set.",
+      "cause": "Your local branch and origin/<branch> have diverged (both have unique commits).",
+      "fix": "Inspect git log --oneline --graph HEAD origin/<branch>, then run git pull --rebase (for unpushed local commits) or git merge origin/<branch>."
+    },
+    {
+      "symptom": "git push fails with 'fatal: The current branch feat/x has no upstream branch.'",
+      "cause": "You created feat/x locally and have not linked it to a remote branch yet.",
+      "fix": "Run git push -u origin feat/x (or enable git config --global push.autoSetupRemote true)."
+    },
+    {
+      "symptom": "git push to GitHub fails with 'Permission denied (publickey)' over SSH.",
+      "cause": "No SSH key is loaded in ssh-agent or the public key is not registered in your GitHub account.",
+      "fix": "Verify ssh-add -l and ssh -T git@github.com (using the SSH key workflow from Linux Chapter 11)."
+    },
+    {
+      "symptom": "git push --force-with-lease is rejected with '(stale info)' even though you thought no one touched your PR branch.",
+      "cause": "Someone (a teammate or CI bot) pushed a new commit to the remote branch since your last fetch.",
+      "fix": "Run git fetch origin, inspect git log --oneline origin/<branch>, and integrate or confirm before pushing."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding remote-tracking refs, fetch vs pull, and --force-with-lease eliminates forced-push disasters and keeps multi-repo forks clean.",
+    "useCases": [
+      {
+        "role": "Software Engineer",
+        "scenario": "Rebasing a private PR branch against updated origin/main and updating the PR safely with git push --force-with-lease."
+      },
+      {
+        "role": "Open-Source Contributor",
+        "scenario": "Keeping a personal GitHub fork's main aligned with upstream/main via git fetch upstream && git merge --ff-only upstream/main."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Answer all remote/tracking questions and implement evaluate_sync_action in the mastery challenge.",
+    "questions": [
+      {
+        "id": "git06-q1",
+        "kind": "mcq",
+        "title": "git pull --ff-only vs. --rebase",
+        "prompt": "Why do many engineering teams prefer `git pull --ff-only` (or `--rebase`) over plain `git pull` on `main`?",
+        "options": [
+          "Plain git pull creates unnecessary merge commits whenever local main diverged slightly, whereas --ff-only aborts safely and --rebase linearizes unpushed local commits",
+          "git pull --ff-only skips authentication",
+          "Plain git pull deletes .git/refs/remotes",
+          "--rebase pushes commits automatically"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about accidental merge commits when pulling onto local commits."
+        ],
+        "explanation": "--ff-only fails safely on divergence instead of creating surprise merge commits; --rebase replays local unpushed commits cleanly on top of upstream.",
+        "objectiveIds": [
+          "git06-obj-1"
+        ]
+      },
+      {
+        "id": "git06-q2",
+        "kind": "mcq",
+        "title": "What git push -u Does",
+        "prompt": "What extra configuration does `-u` (`--set-upstream`) record in `.git/config` when running `git push -u origin feat/x`?",
+        "options": [
+          "It links local feat/x to origin/feat/x so future git status, git pull, and git push work without extra arguments",
+          "It locks feat/x on GitHub",
+          "It converts HTTPS to SSH",
+          "It deletes main"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Think about upstream tracking metadata."
+        ],
+        "explanation": "-u records branch.feat/x.remote and branch.feat/x.merge so Git knows which remote-tracking branch to compare against.",
+        "objectiveIds": [
+          "git06-obj-2"
+        ]
+      },
+      {
+        "id": "git06-q3",
+        "kind": "mcq",
+        "title": "Lease Safety Hazard",
+        "prompt": "Why should you avoid running `git fetch` blindly immediately before `git push --force-with-lease` without inspecting the fetched commits?",
+        "options": [
+          "git fetch deletes your local branch",
+          "git fetch updates your local remote-tracking ref to the newest server commit, defeating the stale-lease check",
+          "git fetch converts --force-with-lease into --ff-only",
+          "git fetch disables SSH keys"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall what --force-with-lease compares the server tip against."
+        ],
+        "explanation": "Because --force-with-lease checks against your local refs/remotes/origin/<branch>, fetching blindly updates that ref to the unseen commit before you inspect it.",
+        "objectiveIds": [
+          "git06-obj-3"
+        ]
+      },
+      {
+        "id": "git06-q4",
+        "kind": "debugging",
+        "title": "HTTPS Authentication Failure on GitHub",
+        "prompt": "A learner clones via `https://github.com/user/repo.git` and tries to push using their GitHub account password, which fails. What should they use instead?",
+        "options": [
+          "A scoped Personal Access Token (stored via credential helper) or an SSH keypair with git@github.com",
+          "Their Windows login PIN",
+          "git push --force",
+          "core.autocrlf = true"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Modern GitHub HTTPS rejects account passwords for Git operations."
+        ],
+        "explanation": "GitHub requires either a scoped Personal Access Token over HTTPS or an SSH keypair over SSH.",
+        "objectiveIds": [
+          "git06-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "git06-mastery",
+      "kind": "code-challenge",
+      "title": "Remote Synchronization & Push Safety Evaluator",
+      "prompt": "Implement `evaluate_push(local_ancestors, remote_tip, tracking_tip, is_shared_branch)` returning:\n- `'fast-forward-ok'` if `remote_tip in local_ancestors`\n- `'pull-rebase-required'` if `remote_tip not in local_ancestors` and `is_shared_branch` is `True`\n- `'force-with-lease-ok'` if `remote_tip not in local_ancestors`, `not is_shared_branch`, and `remote_tip == tracking_tip`\n- `'fetch-and-inspect-first'` otherwise (remote moved past `tracking_tip` on a non-shared branch).",
+      "starterCode": "def evaluate_push(local_ancestors: set[str], remote_tip: str, tracking_tip: str, is_shared_branch: bool) -> str:\n    # Return the safe synchronization decision for the current local/remote state\n    pass\n",
+      "solutionCode": "def evaluate_push(local_ancestors: set[str], remote_tip: str, tracking_tip: str, is_shared_branch: bool) -> str:\n    if remote_tip in local_ancestors:\n        return 'fast-forward-ok'\n    if is_shared_branch:\n        return 'pull-rebase-required'\n    if remote_tip == tracking_tip:\n        return 'force-with-lease-ok'\n    return 'fetch-and-inspect-first'\n",
+      "pythonTestHarness": "assert evaluate_push({'c1', 'c2'}, 'c1', 'c1', True) == 'fast-forward-ok'\nassert evaluate_push({'c1', 'c3'}, 'c2', 'c1', True) == 'pull-rebase-required'\nassert evaluate_push({'c1', 'c2', 'f1_new'}, 'f1_old', 'f1_old', False) == 'force-with-lease-ok'\nassert evaluate_push({'c1', 'c2', 'f1_new'}, 'f2_unseen', 'f1_old', False) == 'fetch-and-inspect-first'\n",
+      "hints": [
+        "Check `remote_tip in local_ancestors` first for standard fast-forward pushes.",
+        "If diverged and `is_shared_branch` is True, never force-push (`'pull-rebase-required'`).",
+        "On a private branch, compare `remote_tip == tracking_tip` to decide between `'force-with-lease-ok'` and `'fetch-and-inspect-first'`."
+      ],
+      "explanation": "Evaluating fast-forward ancestry, shared-branch status, and tracking-ref lease matching captures the exact safety rules for git push.",
+      "objectiveIds": [
+        "git06-obj-1",
+        "git06-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published"
+}

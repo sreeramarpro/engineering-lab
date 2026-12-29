@@ -1,0 +1,175 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "git",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-working-tree",
+      "term": "Working Tree",
+      "courseId": "git",
+      "shortDef": "The checked-out directory of files on your filesystem where you edit code.",
+      "engineeringContext": "Unstaged edits live only in the Working Tree until staged with git add or discarded with git restore.",
+      "relatedLessonId": "git-01-setup-three-areas-objects"
+    },
+    {
+      "id": "g-staging-index",
+      "term": "Staging Area (Index)",
+      "courseId": "git",
+      "shortDef": "The binary .git/index file holding the exact tree snapshot queued for the next commit.",
+      "engineeringContext": "Allows crafting focused, atomic commits (including partial hunk staging with git add -p) even when unrelated edits remain in the Working Tree.",
+      "relatedLessonId": "git-01-setup-three-areas-objects"
+    },
+    {
+      "id": "g-blob-tree-commit",
+      "term": "Blob, Tree, and Commit Objects",
+      "courseId": "git",
+      "shortDef": "Content-addressable objects stored under .git/objects/: blobs hold file bytes, trees map filenames to blobs/subtrees, and commits pair a root tree with parent hashes and metadata.",
+      "engineeringContext": "Because objects are keyed by cryptographic hash of their content, identical files across commits share one stored blob.",
+      "relatedLessonId": "git-01-setup-three-areas-objects"
+    },
+    {
+      "id": "g-dag",
+      "term": "Commit DAG",
+      "courseId": "git",
+      "shortDef": "Directed Acyclic Graph where each Git commit points backward to zero, one, or more parent commit hashes.",
+      "engineeringContext": "Commits are immutable; changing history creates new commit objects rather than mutating existing ones in place.",
+      "relatedLessonId": "git-01-setup-three-areas-objects"
+    },
+    {
+      "id": "g-git-bisect",
+      "term": "git bisect",
+      "courseId": "git",
+      "shortDef": "Binary search over commit history between a known good commit and a known bad commit to pinpoint the first failing commit in O(log N) steps.",
+      "engineeringContext": "Can be automated with git bisect run pytest to find regressions across hundreds of commits without manual guessing.",
+      "relatedLessonId": "git-02-diffs-history-and-inspection"
+    },
+    {
+      "id": "g-head",
+      "term": "HEAD",
+      "courseId": "git",
+      "shortDef": "The .git/HEAD pointer identifying your current checkout—normally a symbolic reference (ref: refs/heads/main) to a branch.",
+      "engineeringContext": "Every new commit updates the branch that HEAD points to, advancing that branch pointer to the new commit.",
+      "relatedLessonId": "git-03-branches-head-and-detachment"
+    },
+    {
+      "id": "g-detached-head",
+      "term": "Detached HEAD",
+      "courseId": "git",
+      "shortDef": "State where .git/HEAD contains a raw commit hash directly instead of a symbolic branch reference.",
+      "engineeringContext": "Commits made while detached are not attached to any branch; switching away without creating a branch leaves them reachable only via reflog.",
+      "relatedLessonId": "git-03-branches-head-and-detachment"
+    },
+    {
+      "id": "g-reset-vs-revert",
+      "term": "Reset vs. Revert",
+      "courseId": "git",
+      "shortDef": "git reset updates the current branch pointer when HEAD is attached—or HEAD directly when detached—(rewriting local history); git revert creates a new inverse commit (preserving shared history).",
+      "engineeringContext": "Use git revert on commits already pushed to shared branches; reserve git reset for unpushed local cleanup.",
+      "relatedLessonId": "git-04-undoing-reset-revert-reflog"
+    },
+    {
+      "id": "g-reflog",
+      "term": "Reflog",
+      "courseId": "git",
+      "shortDef": "A local, per-repository chronological log (.git/logs/HEAD) recording every time HEAD or a branch pointer moved.",
+      "engineeringContext": "Acts as a local safety net to recover commits orphaned by git reset --hard, detached HEAD, or a botched rebase.",
+      "relatedLessonId": "git-04-undoing-reset-revert-reflog"
+    },
+    {
+      "id": "g-stash",
+      "term": "git stash",
+      "courseId": "git",
+      "shortDef": "Temporarily shelves uncommitted Working Tree and Index changes as hidden commit objects so you can switch context cleanly.",
+      "engineeringContext": "Prefer named stashes (git stash push -m \"...\") or a WIP commit on a temporary branch when switching tasks for more than a few minutes.",
+      "relatedLessonId": "git-04-undoing-reset-revert-reflog"
+    },
+    {
+      "id": "g-merge-base",
+      "term": "Merge Base (Common Ancestor)",
+      "courseId": "git",
+      "shortDef": "The most recent common ancestor commit shared by two diverged branches in the commit DAG.",
+      "engineeringContext": "Git computes 3-way merges by comparing (merge-base, ours, theirs) rather than only comparing the two branch tips.",
+      "relatedLessonId": "git-05-merge-rebase-and-conflicts"
+    },
+    {
+      "id": "g-rebase-vs-merge",
+      "term": "Merge vs. Rebase",
+      "courseId": "git",
+      "shortDef": "Merge creates a two-parent commit preserving branch topology; rebase replays commits onto a new base commit, generating brand-new commit SHAs.",
+      "engineeringContext": "Follow the Golden Rule of Rebasing: never rebase commits already pushed to a shared branch because rewriting SHAs forces teammate history divergence.",
+      "relatedLessonId": "git-05-merge-rebase-and-conflicts"
+    },
+    {
+      "id": "g-zdiff3",
+      "term": "zdiff3 Conflict Style",
+      "courseId": "git",
+      "shortDef": "A merge conflict marker format (merge.conflictstyle = zdiff3) that includes the common ancestor's original lines between ||||||| and =======.",
+      "engineeringContext": "Seeing the base lines lets you tell whether a side added, modified, or deleted a line instead of guessing from ours vs theirs alone.",
+      "relatedLessonId": "git-05-merge-rebase-and-conflicts"
+    },
+    {
+      "id": "g-remote-tracking-branch",
+      "term": "Remote-Tracking Branch",
+      "courseId": "git",
+      "shortDef": "A read-only local reference under refs/remotes/<remote>/<branch> (such as origin/main) recording where a remote branch pointed at the last fetch or push.",
+      "engineeringContext": "git fetch updates remote-tracking refs safely without modifying your local branches or Working Tree.",
+      "relatedLessonId": "git-06-remotes-tracking-and-sync"
+    },
+    {
+      "id": "g-force-with-lease",
+      "term": "--force-with-lease",
+      "courseId": "git",
+      "shortDef": "A guarded force-push option that refuses to overwrite the remote branch if its tip no longer matches your local remote-tracking ref.",
+      "engineeringContext": "Prevents accidentally wiping a teammate's newly pushed commits after a local rebase, unlike blind git push --force.",
+      "relatedLessonId": "git-06-remotes-tracking-and-sync"
+    },
+    {
+      "id": "g-origin-vs-upstream",
+      "term": "origin vs. upstream",
+      "courseId": "git",
+      "shortDef": "Conventional remote names in fork workflows: origin points to your writable fork, while upstream points to the canonical repository.",
+      "engineeringContext": "Fetch upstream/main to stay current, rebase your feature branch, and push to origin before opening a Pull Request.",
+      "relatedLessonId": "git-06-remotes-tracking-and-sync"
+    },
+    {
+      "id": "g-triple-dot-diff",
+      "term": "Triple-Dot Diff (main...HEAD)",
+      "courseId": "git",
+      "shortDef": "Computes changes from merge-base(main, HEAD) to HEAD, isolating only what the feature branch introduced.",
+      "engineeringContext": "GitHub Pull Requests use triple-dot diffing so unrelated commits merged to main do not pollute your PR diff.",
+      "relatedLessonId": "git-07-pull-requests-and-code-reviews"
+    },
+    {
+      "id": "g-squash-merge",
+      "term": "Squash and Merge",
+      "courseId": "git",
+      "shortDef": "Combines all commits from a PR branch into a single clean commit on the base branch.",
+      "engineeringContext": "Keeps main bisectable when feature branches contain WIP or review-fixup commits.",
+      "relatedLessonId": "git-07-pull-requests-and-code-reviews"
+    },
+    {
+      "id": "g-gitignore",
+      "term": ".gitignore and git rm --cached",
+      "courseId": "git",
+      "shortDef": ".gitignore excludes untracked paths from staging; git rm --cached removes an already-tracked path from .git/index while keeping it on disk.",
+      "engineeringContext": "Because .gitignore skips tracked files, you must untrack accidentally committed .env or artifact files and rotate any leaked secrets.",
+      "relatedLessonId": "git-08-gitignore-hygiene-and-secrets"
+    },
+    {
+      "id": "g-annotated-tag",
+      "term": "Annotated Tag vs. Lightweight Tag",
+      "courseId": "git",
+      "shortDef": "A lightweight tag is a raw commit pointer; an annotated tag (git tag -a) is a full Git object storing tagger, date, message, and optional GPG/SSH signature.",
+      "engineeringContext": "Use annotated tags for Semantic Versioning releases (v1.0.0) so release metadata is preserved.",
+      "relatedLessonId": "git-09-tags-releases-and-team-workflows"
+    },
+    {
+      "id": "g-ci-runner",
+      "term": "Ephemeral CI Runner",
+      "courseId": "git",
+      "shortDef": "A clean virtual machine (e.g., ubuntu-latest) provisioned per GitHub Actions job and destroyed afterward.",
+      "engineeringContext": "Because runners start empty, workflows must explicitly run actions/checkout, install dependencies, and fail on non-zero exit codes.",
+      "relatedLessonId": "git-10-github-actions-ci"
+    }
+  ]
+}

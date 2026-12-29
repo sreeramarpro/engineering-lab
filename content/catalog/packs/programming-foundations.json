@@ -31,8 +31,8 @@
     "cs"
   ],
   "totalBooks": 5,
-  "totalChapters": 33,
-  "estimatedTotalHours": 79.3,
+  "totalChapters": 43,
+  "estimatedTotalHours": 95.3,
   "estimatedWeeks": 12,
   "prerequisites": [
     "Basic familiarity with variables, loops, and editing text files on Windows."
@@ -41,7 +41,9 @@
     "Python Core: Explain, with a step-by-step trace, how CPython compiles and executes a program and how names, objects, frames and namespaces interact.",
     "Python Core: Predict and diagnose the behaviour of programs involving mutability, aliasing, scope, closures, exceptions and generators, distinguishing language guarantees from CPython details.",
     "Linux Core: Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
-    "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions."
+    "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions.",
+    "Git & GitHub: Explain Git's three local areas (Working Tree, Staging Index, .git object database), snapshot DAG model, and symbolic HEAD / branch pointers.",
+    "Git & GitHub: Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect."
   ],
   "learningSequence": [
     {
@@ -140,8 +142,8 @@
   "packageArtifact": {
     "fileName": "programming-foundations-1.0.0.zip",
     "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-    "sizeBytes": 480595,
-    "sha256": "ba11a2e44ea277dfdb91d6e71f3d699c0e5e2bc4c2d45e8ed3d46256f76878e8",
+    "sizeBytes": 608616,
+    "sha256": "476ec3f31063028bd018fd688f45db8110602464a40e8f765388e63806413bf4",
     "downloadAvailable": false
   },
   "lastUpdated": "2026-12-16T00:00:00.000Z"

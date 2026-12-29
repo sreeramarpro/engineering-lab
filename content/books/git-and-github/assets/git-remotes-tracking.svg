@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" role="img" aria-label="Git Remotes, Tracking Branches, Fetch vs Pull, and Fork Workflow">
+  <defs>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arr-r-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-r-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="420" rx="12" fill="#0f172a"/>
+  <text x="28" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700">Remotes, Remote-Tracking Refs &amp; Fork Synchronization</text>
+  <text x="28" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">git fetch updates refs/remotes/* safely without altering local branches or Working Tree</text>
+
+  <!-- Local Repo -->
+  <rect x="28" y="76" width="380" height="220" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="44" y="100" fill="#38bdf8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Local Repository (.git)</text>
+
+  <rect x="44" y="116" width="166" height="90" rx="6" fill="#0f172a" stroke="#22c55e"/>
+  <text x="54" y="136" fill="#4ade80" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Local Branches</text>
+  <text x="54" y="154" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">refs/heads/main</text>
+  <text x="54" y="170" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">refs/heads/feat/x</text>
+  <text x="54" y="192" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">HEAD -&gt; feat/x</text>
+
+  <rect x="226" y="116" width="166" height="90" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+  <text x="236" y="136" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Remote-Tracking</text>
+  <text x="236" y="154" fill="#fde68a" font-family="ui-monospace, monospace" font-size="10">refs/remotes/origin/main</text>
+  <text x="236" y="170" fill="#fde68a" font-family="ui-monospace, monospace" font-size="10">refs/remotes/upstream/main</text>
+  <text x="236" y="192" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">(read-only mirrors!)</text>
+
+  <text x="44" y="232" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">git pull --ff-only = fetch + fast-forward</text>
+  <text x="44" y="250" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">git pull --rebase  = fetch + replay local commits</text>
+  <text x="44" y="274" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10">git fetch --prune removes stale [gone] tracking refs</text>
+
+  <!-- Remote: origin (fork) -->
+  <rect x="520" y="76" width="332" height="100" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="536" y="100" fill="#4ade80" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">origin (Your Fork / Team Remote)</text>
+  <text x="536" y="120" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">git@github.com:you/project.git (SSH)</text>
+  <text x="536" y="142" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">push -u origin feat/x | --force-with-lease</text>
+  <text x="536" y="160" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">Checks remote-tracking ref before overwriting!</text>
+
+  <!-- Remote: upstream -->
+  <rect x="520" y="196" width="332" height="100" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="536" y="220" fill="#d8b4fe" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">upstream (Canonical Repo)</text>
+  <text x="536" y="240" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">https://github.com/org/project.git</text>
+  <text x="536" y="262" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">git fetch upstream &amp;&amp; git rebase upstream/main</text>
+  <text x="536" y="280" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">Read-only pull source; PRs target upstream/main</text>
+
+  <!-- Arrows -->
+  <line x1="516" y1="112" x2="412" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-r-blue)"/>
+  <text x="424" y="108" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10">fetch</text>
+  <line x1="412" y1="154" x2="516" y2="140" stroke="#4ade80" stroke-width="2" marker-end="url(#arr-r-green)"/>
+  <text x="426" y="166" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10">push</text>
+  <line x1="516" y1="236" x2="412" y2="180" stroke="#d8b4fe" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="418" y="224" fill="#d8b4fe" font-family="ui-monospace, monospace" font-size="10">fetch upstream</text>
+
+  <!-- Bottom: Rejected Push & Lease -->
+  <rect x="28" y="314" width="824" height="84" rx="8" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="338" fill="#f87171" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700">Non-Fast-Forward Push Rejection &amp; Safe Recovery</text>
+  <text x="44" y="360" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">1. Shared branch (main): git fetch origin &amp;&amp; git pull --rebase (or merge), then git push</text>
+  <text x="44" y="380" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11">2. Private PR branch after rebase: git push --force-with-lease (never blind --force!)</text>
+</svg>
