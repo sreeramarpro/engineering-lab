@@ -445,6 +445,7 @@ test('Upcoming books: proposed books appear in roadmap discovery, cannot be down
     'data-ingestion-engineering',
     'data-modelling-warehousing',
     'data-pipeline-quality-formats',
+    'dsa',
     'fastapi-backend-engineering',
     'networking',
     'postgresql-internals-performance',
@@ -469,16 +470,19 @@ test('Upcoming books: proposed books appear in roadmap discovery, cannot be down
     assert.equal(b.publicationStatus, 'proposed');
     assert.equal(b.curriculumLifecycleStatus, 'proposed');
     assert.equal(b.chapters.length, 0);
+    assert.ok(b.estimatedHours > 0, `${b.id} should expose blueprint estimatedHours`);
+    assert.ok((b.proposedChapters?.length ?? 0) >= 6, `${b.id} should expose proposedChapters`);
+    assert.equal(b.chapterCount, b.proposedChapters?.length ?? 0);
+    assert.ok(b.learningOutcomes.length >= 5, `${b.id} should expose learningOutcomes`);
     if (pack02And03Ids.has(b.id)) {
-      assert.ok(b.estimatedHours > 0, `${b.id} should expose blueprint estimatedHours`);
-      assert.ok((b.proposedChapters?.length ?? 0) >= 7, `${b.id} should expose proposedChapters`);
-      assert.equal(b.chapterCount, b.proposedChapters?.length ?? 0);
-      assert.ok(b.learningOutcomes.length >= 5, `${b.id} should expose learningOutcomes`);
       assert.ok((b.topicCoverage?.length ?? 0) >= 6, `${b.id} should expose topicCoverage`);
+      assert.ok((b.proposedChapters?.length ?? 0) >= 7, `${b.id} should expose >=7 proposedChapters`);
       assert.ok(b.projectRelationship, `${b.id} should expose projectRelationship`);
     } else {
-      assert.equal(b.chapterCount, 0);
-      assert.equal(b.estimatedHours, 0);
+      assert.ok((b.topicCoverage?.length ?? 0) >= 3, `${b.id} should expose topicCoverage`);
+      assert.ok(b.practicalLearningApproach?.length, `${b.id} should expose practicalLearningApproach`);
+      assert.ok(b.assessmentApproach?.length, `${b.id} should expose assessmentApproach`);
+      assert.ok(b.scopeBoundaries?.inScope.length, `${b.id} should expose scopeBoundaries`);
     }
     // 2. Proposed books cannot be downloaded or installed
     assert.equal(b.packageArtifact.downloadAvailable, false);
@@ -547,6 +551,30 @@ test('Public pack discovery: Programming Foundations, Pack 02, and Pack 03 are d
     membership.upcoming.map((b) => b.id).sort(),
     ['cs', 'networking']
   );
+
+  // Verify enriched Pack 01 upcoming book previews, prerequisite fix, and standalone DSA
+  const upcomingMap = new Map(service.getUpcomingBooks().map((b) => [b.id, b]));
+  const csBook = upcomingMap.get('cs');
+  const netBook = upcomingMap.get('networking');
+  const dsaBook = upcomingMap.get('dsa');
+  assert.ok(csBook && netBook && dsaBook);
+  assert.equal(csBook.proposedChapters?.length, 9);
+  assert.equal(csBook.estimatedHours, 21.5);
+  assert.ok(csBook.scopeBoundaries?.inScope.length);
+  assert.ok(csBook.proposedChapters?.[0]?.concepts?.length);
+  assert.ok(csBook.proposedChapters?.[0]?.practicalApplication);
+  assert.deepEqual(netBook.prerequisites, []);
+  assert.equal(netBook.proposedChapters?.length, 6);
+  assert.equal(netBook.estimatedHours, 12);
+  assert.deepEqual(dsaBook.includedInPackIds, []);
+  assert.deepEqual(dsaBook.prerequisites, ['python']);
+  assert.equal(dsaBook.proposedModules?.length, 10);
+  assert.equal(dsaBook.proposedChapters?.length, 28);
+  assert.equal(dsaBook.proposedCapstone?.title, 'Algorithmic Route, Index & Dependency Engine');
+  assert.equal(dsaBook.proposedCapstone?.estimatedHours, 5);
+  assert.equal(dsaBook.planningStatusTitle, 'Upcoming Book — Academic Planning Completed');
+  assert.equal(dsaBook.estimatedHours, 96);
+  assert.ok(dsaBook.scopeBoundaries?.outOfScope.length);
 
   // Pack 02: SQL & Database Engineering
   const pack02 = service.getDiscoverablePackById('sql-database-engineering');

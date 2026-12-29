@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" role="img" aria-label="HTTP/1.1 Sequential/Pipelined vs HTTP/2 over TCP vs HTTP/3 over QUIC/UDP Comparison">
+  <rect x="0" y="0" width="900" height="450" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2" />
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">HTTP Protocol Evolution: HTTP/1.1 vs. HTTP/2 (TCP) vs. HTTP/3 (QUIC / UDP)</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Comparing HTTP/1.1 pipelined FIFO blocking, HTTP/2 TCP HoL blocking, and HTTP/3 independent QUIC streams under loss</text>
+
+  <!-- Lane 1: HTTP/1.1 -->
+  <rect x="20" y="72" width="860" height="100" rx="8" fill="#1e293b" stroke="#475569" />
+  <text x="34" y="96" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="12" font-weight="700">HTTP/1.1 (RFC 9112) — Sequential or Pipelined FIFO Order per TCP Connection</text>
+  <rect x="34" y="108" width="218" height="32" rx="4" fill="#7f1d1d" stroke="#f87171" />
+  <text x="42" y="128" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10">Pipelined Req A: Slow / Lost</text>
+  <rect x="262" y="108" width="186" height="32" rx="4" fill="#334155" stroke="#94a3b8" />
+  <text x="272" y="128" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">Resp B stalled (FIFO)</text>
+  <rect x="458" y="108" width="186" height="32" rx="4" fill="#334155" stroke="#94a3b8" />
+  <text x="468" y="128" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">Resp C stalled (FIFO)</text>
+  <text x="656" y="128" fill="#fca5a5" font-family="ui-sans-serif, sans-serif" font-size="10.5">HTTP FIFO HoL + TCP HoL</text>
+  <text x="34" y="158" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Pipelining sends requests back-to-back, yet responses must return strictly in request order; clients use parallel TCP sockets or HTTP/2.</text>
+
+  <!-- Lane 2: HTTP/2 -->
+  <rect x="20" y="184" width="860" height="106" rx="8" fill="#1e293b" stroke="#38bdf8" />
+  <text x="34" y="208" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">HTTP/2 (RFC 9113) — Binary Stream Multiplexing + HPACK over ONE TCP Connection</text>
+  <rect x="34" y="220" width="82" height="32" rx="4" fill="#7f1d1d" stroke="#f87171" />
+  <text x="42" y="240" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10">A1 (LOST)</text>
+  <rect x="122" y="220" width="66" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="132" y="240" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="10">Frame B</text>
+  <rect x="194" y="220" width="66" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="204" y="240" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="10">Frame C</text>
+  <rect x="266" y="220" width="66" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="276" y="240" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="10">Frame B</text>
+
+  <rect x="348" y="220" width="516" height="32" rx="4" fill="#451a03" stroke="#fbbf24" />
+  <text x="360" y="240" fill="#fde68a" font-family="ui-monospace, monospace" font-size="10.5">TCP Kernel HoL Stall: OS holds B and C until A1's TCP segment retransmits!</text>
+  <text x="34" y="274" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Eliminates HTTP/1.1 FIFO response-order blocking, yet ALL streams still share one ordered TCP byte stream.</text>
+
+  <!-- Lane 3: HTTP/3 -->
+  <rect x="20" y="302" width="860" height="106" rx="8" fill="#1e293b" stroke="#34d399" />
+  <text x="34" y="326" fill="#34d399" font-family="ui-monospace, monospace" font-size="12" font-weight="700">HTTP/3 (RFC 9114) — Independent Streams over QUIC (RFC 9000 / UDP) + TLS 1.3</text>
+  <rect x="34" y="338" width="218" height="32" rx="4" fill="#7f1d1d" stroke="#f87171" />
+  <text x="42" y="358" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.5">QUIC Stream A: waits for A1 retry</text>
+  <rect x="260" y="338" width="234" height="32" rx="4" fill="#064e3b" stroke="#34d399" />
+  <text x="268" y="358" fill="#d1fae5" font-family="ui-monospace, monospace" font-size="9.5">QUIC Stream B: Delivers immediately!</text>
+  <rect x="502" y="338" width="234" height="32" rx="4" fill="#064e3b" stroke="#34d399" />
+  <text x="510" y="358" fill="#d1fae5" font-family="ui-monospace, monospace" font-size="9.5">QUIC Stream C: Delivers immediately!</text>
+  <text x="744" y="358" fill="#6ee7b7" font-family="ui-sans-serif, sans-serif" font-size="10.5">No Cross-Stream HoL</text>
+  <text x="34" y="392" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Independent stream recovery, yet streams STILL share connection congestion control (cwnd) &amp; capacity; falls back if UDP/443 blocked.</text>
+
+  <!-- Footer -->
+  <text x="24" y="432" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="11">All three versions share RFC 9110 semantics; HTTP/3 prevents cross-stream HoL, not propagation delay or shared congestion backoff.</text>
+</svg>

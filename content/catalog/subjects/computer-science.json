@@ -1,8 +1,8 @@
 {
   "id": "computer-science",
   "slug": "computer-science",
-  "title": "Data Structures, Algorithms & Computer Systems",
-  "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
+  "title": "Computer Systems, OS & Complexity Foundations",
+  "description": "Computer architecture and cache/memory hierarchy, operating systems (processes, threads, synchronization, virtual memory, syscalls), and asymptotic/amortized complexity.",
   "order": 5,
   "bookIds": [
     "cs"
@@ -10,5 +10,5 @@
   "packIds": [
     "programming-foundations"
   ],
-  "estimatedHours": 0
+  "estimatedHours": 21.5
 }

@@ -81,17 +81,26 @@ export default async function BookDetailPage({
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               All Catalog Books
             </Link>
-            {parentPacks.map((pack) => (
-              <Link
-                key={pack.id}
-                href={`/catalog/packs/${pack.id}`}
-                className="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs transition-colors hover:bg-[var(--bg-elevated)]"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            {parentPacks.length > 0 ? (
+              parentPacks.map((pack) => (
+                <Link
+                  key={pack.id}
+                  href={`/catalog/packs/${pack.id}`}
+                  className="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs transition-colors hover:bg-[var(--bg-elevated)]"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                >
+                  <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Pack: {pack.title}</span>
+                </Link>
+              ))
+            ) : (
+              <span
+                className="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
               >
-                <Package className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Pack: {pack.title}</span>
-              </Link>
-            ))}
+                Standalone Book
+              </span>
+            )}
           </div>
 
           <header className="space-y-3 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -117,10 +126,22 @@ export default async function BookDetailPage({
                   <span>~{book.estimatedHours}h</span>
                 </>
               )}
+              {book.proposedModules && book.proposedModules.length > 0 && (
+                <>
+                  <span>·</span>
+                  <span>{book.proposedModules.length} modules</span>
+                </>
+              )}
               {book.proposedChapters && book.proposedChapters.length > 0 && (
                 <>
                   <span>·</span>
                   <span>{book.proposedChapters.length} planned chapters</span>
+                </>
+              )}
+              {book.proposedCapstone && (
+                <>
+                  <span>·</span>
+                  <span>1 planned capstone</span>
                 </>
               )}
             </div>
@@ -140,13 +161,17 @@ export default async function BookDetailPage({
             }}
           >
             <h2 id="upcoming-status-heading" className="text-sm font-semibold">
-              Blueprint Preview — Not Yet Available for Installation
+              {book.planningStatusTitle ?? 'Blueprint Preview — Not Yet Available for Installation'}
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              This Book is currently in <code className="font-mono">proposed</code> lifecycle status.
-              Its academic blueprint, learning outcomes, and chapter outline are published for
-              inspection, while interactive lessons, exercises, and installable packages are still in
-              development.
+              {book.planningStatusDescription ?? (
+                <>
+                  This Book is currently in <code className="font-mono">proposed</code> lifecycle status.
+                  Its academic blueprint, learning outcomes, and chapter outline are published for
+                  inspection, while interactive lessons, exercises, and installable packages are still in
+                  development.
+                </>
+              )}
             </p>
           </section>
 
@@ -230,41 +255,230 @@ export default async function BookDetailPage({
                 </section>
               )}
 
-              {/* Proposed Chapter Outline */}
-              {book.proposedChapters && book.proposedChapters.length > 0 && (
-                <section className="space-y-3">
-                  <h2 className="text-lg font-semibold">
-                    Proposed Chapter Outline ({book.proposedChapters.length})
-                  </h2>
-                  <div
-                    className="divide-y rounded-lg border"
-                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
-                  >
-                    {book.proposedChapters.map((ch, idx) => (
-                      <div key={ch.id} className="space-y-1.5 p-4">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <div className="flex items-baseline gap-2.5">
+              {/* Full Modular Academic Roadmap (when proposedModules is present) */}
+              {book.proposedModules && book.proposedModules.length > 0 && book.proposedChapters ? (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-lg font-semibold">
+                      Academic Roadmap ({book.proposedModules.length} Modules · {book.proposedChapters.length} Chapters)
+                    </h2>
+                    <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      Planned progression · Not yet available
+                    </span>
+                  </div>
+                  <div className="space-y-4">
+                    {(() => {
+                      const chapterById = new Map(book.proposedChapters.map((c, idx) => [c.id, { ...c, num: idx + 1 }]));
+                      return book.proposedModules.map((mod) => (
+                        <div
+                          key={mod.id}
+                          className="overflow-hidden rounded-lg border"
+                          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                        >
+                          <div
+                            className="space-y-2 border-b p-4"
+                            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <h3 className="text-sm font-semibold">{mod.title}</h3>
+                              <span
+                                className="inline-flex items-center gap-1 font-mono text-xs"
+                                style={{ color: 'var(--text-secondary)' }}
+                              >
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                ~{mod.estimatedHours}h · {mod.chapterIds.length} chapters
+                              </span>
+                            </div>
+                            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              {mod.overview}
+                            </p>
+                            {mod.mainConcepts.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                {mod.mainConcepts.map((mc) => (
+                                  <span
+                                    key={mc}
+                                    className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                                    style={{
+                                      borderColor: 'var(--border-strong)',
+                                      backgroundColor: 'var(--bg-surface)',
+                                      color: 'var(--text-primary)',
+                                    }}
+                                  >
+                                    {mc}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                            {mod.chapterIds.map((cid) => {
+                              const ch = chapterById.get(cid);
+                              if (!ch) return null;
+                              return (
+                                <div key={ch.id} className="space-y-1.5 p-4">
+                                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                    <div className="flex items-baseline gap-2.5">
+                                      <span
+                                        className="font-mono text-xs font-semibold"
+                                        style={{ color: 'var(--text-secondary)' }}
+                                      >
+                                        {String(ch.num).padStart(2, '0')}
+                                      </span>
+                                      <h4 className="text-sm font-semibold">{ch.title}</h4>
+                                    </div>
+                                    <span
+                                      className="inline-flex items-center gap-1 font-mono text-xs"
+                                      style={{ color: 'var(--text-secondary)' }}
+                                    >
+                                      <Clock className="h-3 w-3" aria-hidden="true" />
+                                      ~{ch.estimatedHours}h
+                                    </span>
+                                  </div>
+                                  <p className="pl-6 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                    {ch.description}
+                                  </p>
+                                  {ch.concepts && ch.concepts.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 pl-6 pt-0.5">
+                                      {ch.concepts.map((concept) => (
+                                        <span
+                                          key={concept}
+                                          className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                                          style={{
+                                            borderColor: 'var(--border-subtle)',
+                                            backgroundColor: 'var(--bg-elevated)',
+                                            color: 'var(--text-secondary)',
+                                          }}
+                                        >
+                                          {concept}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {ch.practicalApplication && (
+                                    <p className="pl-6 text-xs" style={{ color: 'var(--text-primary)' }}>
+                                      <span className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                                        Planned Practical:{' '}
+                                      </span>
+                                      {ch.practicalApplication}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </section>
+              ) : (
+                book.proposedChapters &&
+                book.proposedChapters.length > 0 && (
+                  <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">
+                      Proposed Chapter Outline ({book.proposedChapters.length})
+                    </h2>
+                    <div
+                      className="divide-y rounded-lg border"
+                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                    >
+                      {book.proposedChapters.map((ch, idx) => (
+                        <div key={ch.id} className="space-y-1.5 p-4">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <div className="flex items-baseline gap-2.5">
+                              <span
+                                className="font-mono text-xs font-semibold"
+                                style={{ color: 'var(--text-secondary)' }}
+                              >
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <h3 className="text-sm font-semibold">{ch.title}</h3>
+                            </div>
                             <span
-                              className="font-mono text-xs font-semibold"
+                              className="inline-flex items-center gap-1 font-mono text-xs"
                               style={{ color: 'var(--text-secondary)' }}
                             >
-                              {String(idx + 1).padStart(2, '0')}
+                              <Clock className="h-3 w-3" aria-hidden="true" />
+                              ~{ch.estimatedHours}h
                             </span>
-                            <h3 className="text-sm font-semibold">{ch.title}</h3>
                           </div>
-                          <span
-                            className="inline-flex items-center gap-1 font-mono text-xs"
-                            style={{ color: 'var(--text-secondary)' }}
-                          >
-                            <Clock className="h-3 w-3" aria-hidden="true" />
-                            ~{ch.estimatedHours}h
-                          </span>
+                          <p className="pl-6 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                            {ch.description}
+                          </p>
+                          {ch.concepts && ch.concepts.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pl-6 pt-1">
+                              {ch.concepts.map((concept) => (
+                                <span
+                                  key={concept}
+                                  className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                                  style={{
+                                    borderColor: 'var(--border-subtle)',
+                                    backgroundColor: 'var(--bg-elevated)',
+                                    color: 'var(--text-secondary)',
+                                  }}
+                                >
+                                  {concept}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {ch.practicalApplication && (
+                            <p className="pl-6 text-xs" style={{ color: 'var(--text-primary)' }}>
+                              <span className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
+                                Practical:{' '}
+                              </span>
+                              {ch.practicalApplication}
+                            </p>
+                          )}
                         </div>
-                        <p className="pl-6 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                          {ch.description}
-                        </p>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                  </section>
+                )
+              )}
+
+              {/* Planned Capstone Preview */}
+              {book.proposedCapstone && (
+                <section
+                  aria-labelledby="planned-capstone-heading"
+                  className="space-y-3 rounded-lg border p-5"
+                  style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                      <h2 id="planned-capstone-heading" className="text-base font-semibold">
+                        Capstone Preview: {book.proposedCapstone.title}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2 font-mono text-xs">
+                      <span
+                        className="rounded border px-1.5 py-0.5 text-[10px] uppercase"
+                        style={{
+                          borderColor: 'var(--border-strong)',
+                          backgroundColor: 'var(--bg-elevated)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        Planned · Not Yet Available
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        ~{book.proposedCapstone.estimatedHours}h
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {book.proposedCapstone.summary}
+                  </p>
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      Planned Subsystems & Integrations
+                    </div>
+                    <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {book.proposedCapstone.plannedIntegrations.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
                   </div>
                 </section>
               )}
@@ -280,7 +494,7 @@ export default async function BookDetailPage({
                     >
                       <div className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
                         <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Practical Learning</span>
+                        <span>Planned Practical Learning</span>
                       </div>
                       <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                         {book.practicalLearningApproach.map((item, idx) => (
@@ -296,7 +510,7 @@ export default async function BookDetailPage({
                     >
                       <div className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
                         <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Assessment Approach</span>
+                        <span>Planned Assessment Direction</span>
                       </div>
                       <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                         {book.assessmentApproach.map((item, idx) => (
@@ -305,6 +519,38 @@ export default async function BookDetailPage({
                       </ul>
                     </div>
                   )}
+                </section>
+              )}
+
+              {/* Scope Boundaries */}
+              {book.scopeBoundaries && (
+                <section className="grid gap-4 sm:grid-cols-2">
+                  <div
+                    className="space-y-2 rounded-lg border p-4"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                  >
+                    <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      In Scope for This Book
+                    </h2>
+                    <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {book.scopeBoundaries.inScope.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div
+                    className="space-y-2 rounded-lg border p-4"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                  >
+                    <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                      Covered Elsewhere / Out of Scope
+                    </h2>
+                    <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {book.scopeBoundaries.outOfScope.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </section>
               )}
             </div>
@@ -323,6 +569,30 @@ export default async function BookDetailPage({
                     <dt style={{ color: 'var(--text-secondary)' }}>Status</dt>
                     <dd className="font-mono font-semibold">Upcoming (Proposed)</dd>
                   </div>
+                  <div className="flex justify-between gap-2">
+                    <dt style={{ color: 'var(--text-secondary)' }}>Pack Membership</dt>
+                    <dd className="font-mono">
+                      {book.includedInPackIds.length > 0 ? `${book.includedInPackIds.length} Pack(s)` : 'Standalone (None)'}
+                    </dd>
+                  </div>
+                  {book.proposedModules && book.proposedModules.length > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Modules</dt>
+                      <dd className="font-mono">{book.proposedModules.length} modules</dd>
+                    </div>
+                  )}
+                  {book.proposedChapters && book.proposedChapters.length > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Chapters</dt>
+                      <dd className="font-mono">{book.proposedChapters.length} chapters</dd>
+                    </div>
+                  )}
+                  {book.proposedCapstone && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Capstone</dt>
+                      <dd className="font-mono">1 planned (~{book.proposedCapstone.estimatedHours}h)</dd>
+                    </div>
+                  )}
                   {book.estimatedHours > 0 && (
                     <div className="flex justify-between gap-2">
                       <dt style={{ color: 'var(--text-secondary)' }}>Estimated Study</dt>

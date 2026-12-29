@@ -395,7 +395,7 @@ export default function PublicCatalogHomePage() {
                           color: 'var(--text-primary)',
                         }}
                       >
-                        Upcoming
+                        {book.includedInPackIds.length === 0 ? 'Standalone · Upcoming' : 'Upcoming'}
                       </span>
                     </div>
                     <h3 className="text-base font-semibold">
@@ -406,6 +406,12 @@ export default function PublicCatalogHomePage() {
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                       {book.shortDescription}
                     </p>
+                    {book.estimatedHours > 0 && (
+                      <div className="font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                        ~{book.estimatedHours}h
+                        {book.proposedChapters?.length ? ` · ${book.proposedChapters.length} planned chapters` : ''}
+                      </div>
+                    )}
                   </div>
                   <div className="border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
                     <Link

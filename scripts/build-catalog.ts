@@ -66,7 +66,26 @@ interface ProposedBookStub {
     title: string;
     description: string;
     estimatedHours: number;
+    concepts?: string[];
+    practicalApplication?: string;
   }[];
+  proposedModules?: {
+    id: string;
+    title: string;
+    estimatedHours: number;
+    overview: string;
+    mainConcepts: string[];
+    chapterIds: string[];
+  }[];
+  proposedCapstone?: {
+    id: string;
+    title: string;
+    estimatedHours: number;
+    summary: string;
+    plannedIntegrations: string[];
+  };
+  planningStatusTitle?: string;
+  planningStatusDescription?: string;
   practicalLearningApproach?: string[];
   assessmentApproach?: string[];
   supportedCompetencies?: {
@@ -75,6 +94,10 @@ interface ProposedBookStub {
   }[];
   projectRelationship?: string;
   difficultyProgression?: string;
+  scopeBoundaries?: {
+    inScope: string[];
+    outOfScope: string[];
+  };
   keywords: string[];
   includedInPackIds?: string[];
 }
@@ -413,6 +436,12 @@ function main() {
         ...(u.purpose ? { purpose: u.purpose } : {}),
         ...(u.topicCoverage ? { topicCoverage: u.topicCoverage } : {}),
         ...(u.proposedChapters ? { proposedChapters: u.proposedChapters } : {}),
+        ...(u.proposedModules ? { proposedModules: u.proposedModules } : {}),
+        ...(u.proposedCapstone ? { proposedCapstone: u.proposedCapstone } : {}),
+        ...(u.planningStatusTitle ? { planningStatusTitle: u.planningStatusTitle } : {}),
+        ...(u.planningStatusDescription
+          ? { planningStatusDescription: u.planningStatusDescription }
+          : {}),
         ...(u.practicalLearningApproach
           ? { practicalLearningApproach: u.practicalLearningApproach }
           : {}),
@@ -420,6 +449,7 @@ function main() {
         ...(u.supportedCompetencies ? { supportedCompetencies: u.supportedCompetencies } : {}),
         ...(u.projectRelationship ? { projectRelationship: u.projectRelationship } : {}),
         ...(u.difficultyProgression ? { difficultyProgression: u.difficultyProgression } : {}),
+        ...(u.scopeBoundaries ? { scopeBoundaries: u.scopeBoundaries } : {}),
       };
     });
 

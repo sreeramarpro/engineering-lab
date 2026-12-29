@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" role="img" aria-label="Encapsulation Stack and L2 Switch vs L3 Router Hop Behavior">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="420" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2" />
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Encapsulation Stack &amp; Switch (L2) vs. Router (L3) Boundaries</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">End-to-end IP addresses stay intact; Ethernet MAC headers are stripped and rewritten at each router hop</text>
+
+  <!-- Legend -->
+  <rect x="24" y="68" width="14" height="14" rx="2" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="44" y="79" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">App Payload</text>
+  <rect x="144" y="68" width="14" height="14" rx="2" fill="#312e81" stroke="#a78bfa" />
+  <text x="164" y="79" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">L4 Transport Hdr</text>
+  <rect x="294" y="68" width="14" height="14" rx="2" fill="#064e3b" stroke="#34d399" />
+  <text x="314" y="79" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">L3 IP (End-to-End)</text>
+  <rect x="456" y="68" width="14" height="14" rx="2" fill="#7c2d12" stroke="#fb923c" />
+  <text x="476" y="79" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">L2 Frame (Per-Hop)</text>
+  <rect x="668" y="66" width="192" height="20" rx="4" fill="#1e293b" stroke="#475569" />
+  <text x="678" y="80" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10">Max L3 Packet: 1500 B MTU</text>
+
+  <!-- Sender Stack (Left) -->
+  <rect x="20" y="102" width="218" height="236" rx="8" fill="#1e293b" stroke="#475569" />
+  <text x="34" y="124" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">1. SENDER (IP_A, MAC_A)</text>
+
+  <rect x="34" y="138" width="190" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="68" y="158" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="10.5">PDU: App Data</text>
+
+  <line x1="129" y1="170" x2="129" y2="184" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="34" y="186" width="190" height="32" rx="4" fill="#312e81" stroke="#a78bfa" />
+  <text x="42" y="206" fill="#ede9fe" font-family="ui-monospace, monospace" font-size="9.5">[L4 Hdr | App Data] Segment</text>
+
+  <line x1="129" y1="218" x2="129" y2="232" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="34" y="234" width="190" height="34" rx="4" fill="#064e3b" stroke="#34d399" />
+  <text x="41" y="255" fill="#d1fae5" font-family="ui-monospace, monospace" font-size="9.5">[IP_A-&gt;IP_B | L4+Data] Packet</text>
+
+  <line x1="129" y1="268" x2="129" y2="282" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="34" y="284" width="190" height="40" rx="4" fill="#7c2d12" stroke="#fb923c" />
+  <text x="41" y="301" fill="#ffedd5" font-family="ui-monospace, monospace" font-size="9.5">[MAC_A-&gt;MAC_R1_in | IP...]</text>
+  <text x="41" y="316" fill="#fdba74" font-family="ui-monospace, monospace" font-size="9">Ethernet Frame + FCS</text>
+
+  <!-- Switch (Center-Left) -->
+  <rect x="270" y="170" width="154" height="122" rx="8" fill="#1e293b" stroke="#fb923c" />
+  <text x="284" y="194" fill="#fdba74" font-family="ui-monospace, monospace" font-size="12" font-weight="700">2. L2 SWITCH</text>
+  <text x="284" y="216" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="11">Reads Dest MAC only</text>
+  <text x="284" y="234" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="11">Checks CAM MAC table</text>
+  <rect x="282" y="248" width="130" height="30" rx="4" fill="#0f172a" stroke="#475569" />
+  <text x="290" y="267" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">Does NOT inspect IP</text>
+
+  <!-- Wire: Sender -> Switch -->
+  <line x1="238" y1="304" x2="268" y2="255" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)" />
+
+  <!-- Router (Center-Right) -->
+  <rect x="460" y="142" width="174" height="176" rx="8" fill="#1e293b" stroke="#34d399" />
+  <text x="472" y="166" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="12" font-weight="700">3. L3 ROUTER (R1)</text>
+  <text x="472" y="188" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9.5">1. Strip MAC_A-&gt;MAC_R1_in</text>
+  <text x="472" y="208" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9.5">2. Inspect Dst IP_B</text>
+  <text x="472" y="228" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9.5">3. Re-wrap NEW L2:</text>
+  <rect x="472" y="242" width="150" height="36" rx="4" fill="#7c2d12" stroke="#fb923c" />
+  <text x="478" y="258" fill="#ffedd5" font-family="ui-monospace, monospace" font-size="9.5">MAC_R1_out -&gt; MAC_B</text>
+  <text x="478" y="272" fill="#34d399" font-family="ui-monospace, monospace" font-size="9">IP_A -&gt; IP_B unchanged</text>
+  <text x="472" y="302" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">Check MTU &lt;= 1500 B</text>
+
+  <!-- Wire: Switch -> Router -->
+  <line x1="424" y1="232" x2="458" y2="232" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)" />
+
+  <!-- Receiver Stack (Right) -->
+  <rect x="668" y="102" width="192" height="236" rx="8" fill="#1e293b" stroke="#475569" />
+  <text x="680" y="124" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">4. RECEIVER (IP_B)</text>
+
+  <rect x="680" y="284" width="168" height="40" rx="4" fill="#7c2d12" stroke="#fb923c" />
+  <text x="686" y="301" fill="#ffedd5" font-family="ui-monospace, monospace" font-size="9.5">[MAC_R1_out-&gt;MAC_B | ...]</text>
+  <text x="686" y="316" fill="#fdba74" font-family="ui-monospace, monospace" font-size="9">Verify FCS, strip L2</text>
+
+  <line x1="764" y1="284" x2="764" y2="270" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="680" y="234" width="168" height="34" rx="4" fill="#064e3b" stroke="#34d399" />
+  <text x="690" y="255" fill="#d1fae5" font-family="ui-monospace, monospace" font-size="10">[IP_A-&gt;IP_B] Strip L3</text>
+
+  <line x1="764" y1="234" x2="764" y2="220" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="680" y="186" width="168" height="32" rx="4" fill="#312e81" stroke="#a78bfa" />
+  <text x="690" y="206" fill="#ede9fe" font-family="ui-monospace, monospace" font-size="10">[L4 Hdr] Strip L4</text>
+
+  <line x1="764" y1="186" x2="764" y2="172" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+  <rect x="680" y="138" width="168" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" />
+  <text x="700" y="158" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="11">App Receives Data</text>
+
+  <!-- Wire: Router -> Receiver -->
+  <line x1="634" y1="258" x2="666" y2="300" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)" />
+
+  <!-- Bottom note -->
+  <rect x="20" y="356" width="840" height="44" rx="6" fill="#111827" stroke="#334155" />
+  <text x="34" y="375" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="11">Encapsulation flows DOWN at sender (App -&gt; L4 -&gt; L3 IP -&gt; L2 Frame). Decapsulation flows UP at receiver.</text>
+  <text x="34" y="391" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="11">TCP/IP maps L5-L7 inside App libraries; OSI separates Session (L5) and Presentation (L6) conceptually for fault isolation.</text>
+</svg>

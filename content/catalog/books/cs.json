@@ -4,16 +4,47 @@
   "slug": "computer-science-fundamentals",
   "title": "Computer Science Fundamentals",
   "shortTitle": "Computer Science",
-  "shortDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
-  "detailedDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism. Planned for future release; curriculum structure and chapters are not yet finalized.",
+  "shortDescription": "Build deep systems intuition across computer architecture, operating systems (processes, threads, synchronization, virtual memory, syscalls), computational complexity (Big-O/Omega/Theta, recurrences, amortized analysis), and foundational memory layouts.",
+  "detailedDescription": "Strengthens core computer science foundations for systems engineering and technical interviews—covering hardware-to-software execution, operating systems internals (scheduling, concurrency, deadlocks, virtual memory, file systems), rigorous complexity analysis, and conceptual data-structure memory layouts.",
   "subjectId": "computer-science",
-  "subjectTitle": "Data Structures, Algorithms & Computer Systems",
+  "subjectTitle": "Computer Systems, OS & Complexity Foundations",
   "difficulty": "foundational",
-  "estimatedHours": 0,
-  "intendedAudience": "Engineering learners preparing for technical independence.",
+  "estimatedHours": 21.5,
+  "intendedAudience": "Engineering students preparing for technical interviews and systems-heavy tracks who want deep understanding of how operating systems, memory, hardware, and complexity bounds govern software.",
   "prerequisites": [],
-  "learningOutcomes": [],
-  "chapterCount": 0,
+  "learningOutcomes": [
+    {
+      "id": "cs-lo-1",
+      "statement": "Explain how CPU registers, L1/L2/L3 caches, RAM, storage, stack vs. heap allocation, and address spaces govern program execution.",
+      "bloomLevel": "understand",
+      "assessedBy": []
+    },
+    {
+      "id": "cs-lo-2",
+      "statement": "Analyze operating system virtual memory mechanics including page tables, paging, segmentation, and memory protection.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "cs-lo-3",
+      "statement": "Contrast processes and threads, process lifecycles, CPU scheduling, and context switching overhead.",
+      "bloomLevel": "analyze",
+      "assessedBy": []
+    },
+    {
+      "id": "cs-lo-4",
+      "statement": "Diagnose concurrency hazards—race conditions, critical sections, mutexes, semaphores, and deadlock conditions.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    },
+    {
+      "id": "cs-lo-5",
+      "statement": "Evaluate algorithms using Big-O, Big-Omega, Big-Theta, best/average/worst cases, recurrence relations, and amortized analysis.",
+      "bloomLevel": "evaluate",
+      "assessedBy": []
+    }
+  ],
+  "chapterCount": 9,
   "chapters": [],
   "practicalExercisesCount": 0,
   "interactiveExperimentsCount": 0,
@@ -21,11 +52,13 @@
   "glossaryTermsCount": 0,
   "projects": [],
   "keywords": [
-    "data-structures",
-    "algorithms",
+    "operating-systems",
+    "virtual-memory",
+    "concurrency",
+    "deadlocks",
+    "architecture",
     "big-o",
-    "memory",
-    "concurrency"
+    "amortized-analysis"
   ],
   "version": "0.1.0-roadmap",
   "compatibility": {
@@ -47,5 +80,152 @@
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "downloadAvailable": false
   },
-  "lastUpdated": "2026-12-16T00:00:00.000Z"
+  "lastUpdated": "2026-12-16T00:00:00.000Z",
+  "purpose": "Bridges high-level Python code and the underlying machine and operating system. Equips internship-ready engineers to reason about CPU caches, virtual memory, synchronization hazards, and mathematical time/space complexity without duplicating the dedicated Data Structures & Algorithms implementation course.",
+  "topicCoverage": [
+    "Computer Architecture & Memory: CPU, RAM, L1/L2/L3 cache, storage hierarchy, stack vs. heap, address spaces, memory protection.",
+    "Operating Systems — Execution: processes, threads, process lifecycle, CPU scheduling, and context switching.",
+    "Operating Systems — Synchronization: concurrency vs. parallelism, race conditions, critical sections, mutexes, semaphores, locks, and deadlocks.",
+    "Operating Systems — Memory & I/O: virtual memory, paging, segmentation, file systems, and system calls.",
+    "Computational Complexity Foundations: Big-O, Big-Omega, Big-Theta, time/space complexity, best/average/worst cases, recurrence relations, amortized analysis.",
+    "Data Structures Foundations: conceptual memory layouts and trade-offs of arrays, hash tables, stacks, and queues."
+  ],
+  "proposedChapters": [
+    {
+      "id": "cs-01-architecture-cpu-cache-memory",
+      "title": "Computer Architecture: CPU, Cache, RAM & Storage",
+      "description": "How software executes on hardware: CPU registers, L1/L2/L3 cache lines, RAM, storage hierarchy, and locality of reference.",
+      "estimatedHours": 2,
+      "concepts": [
+        "CPU registers",
+        "Cache hierarchy",
+        "RAM vs SSD",
+        "Spatial locality"
+      ],
+      "practicalApplication": "Compare sequential vs strided memory access costs and explain why cache locality dominates raw instruction counts."
+    },
+    {
+      "id": "cs-02-memory-layout-stack-heap-protection",
+      "title": "Memory Layout, Stack vs. Heap & Address Spaces",
+      "description": "Process memory segments, stack frames vs. dynamic heap allocation, address spaces, and hardware memory protection.",
+      "estimatedHours": 2,
+      "concepts": [
+        "Stack vs Heap",
+        "Address spaces",
+        "Memory protection",
+        "Allocation"
+      ],
+      "practicalApplication": "Trace stack frame growth, heap pointers, and segmentation/protection boundaries."
+    },
+    {
+      "id": "cs-03-virtual-memory-paging-segmentation",
+      "title": "Virtual Memory, Paging & Segmentation",
+      "description": "How the OS and MMU translate virtual addresses to physical frames, page tables, page faults, TLB, and segmentation vs. paging.",
+      "estimatedHours": 2.5,
+      "concepts": [
+        "Virtual memory",
+        "Paging",
+        "Segmentation",
+        "Page faults"
+      ],
+      "practicalApplication": "Trace virtual-to-physical address translation and diagnose thrashing / high page-fault workloads."
+    },
+    {
+      "id": "cs-04-processes-threads-scheduling",
+      "title": "Processes, Threads, Lifecycle & CPU Scheduling",
+      "description": "Isolated process address spaces vs. shared-memory threads, process states, context switching, and scheduling policies.",
+      "estimatedHours": 2.5,
+      "concepts": [
+        "Processes vs Threads",
+        "Context switching",
+        "CPU scheduling",
+        "Process lifecycle"
+      ],
+      "practicalApplication": "Evaluate scheduling latency vs throughput and model context-switch overhead."
+    },
+    {
+      "id": "cs-05-synchronization-locks-deadlocks",
+      "title": "Concurrency, Synchronization & Deadlocks",
+      "description": "Race conditions, critical sections, mutexes, semaphores, condition locks, Coffman deadlock conditions, and prevention strategies.",
+      "estimatedHours": 3,
+      "concepts": [
+        "Race conditions",
+        "Critical sections",
+        "Mutexes & Semaphores",
+        "Deadlocks"
+      ],
+      "practicalApplication": "Identify unsafe interleavings, fix race conditions with locks, and break circular-wait deadlocks."
+    },
+    {
+      "id": "cs-06-filesystems-and-system-calls",
+      "title": "Operating System File Systems & System Calls",
+      "description": "User-kernel mode transitions via system calls, file descriptors, inodes, directories, and buffered vs. durable writes.",
+      "estimatedHours": 2,
+      "concepts": [
+        "System calls",
+        "File descriptors",
+        "VFS & Inodes",
+        "User vs Kernel mode"
+      ],
+      "practicalApplication": "Trace open/read/write/fsync syscalls and explain how OS page caching affects durability."
+    },
+    {
+      "id": "cs-07-asymptotic-complexity-foundations",
+      "title": "Asymptotic Complexity: Big-O, Big-Omega & Big-Theta",
+      "description": "Formal upper, lower, and tight bounds; time vs. space complexity; and best, average, and worst-case reasoning.",
+      "estimatedHours": 2.5,
+      "concepts": [
+        "Big-O / Omega / Theta",
+        "Time vs Space",
+        "Best/Avg/Worst case"
+      ],
+      "practicalApplication": "Classify algorithm growth rates and justify tight Theta bounds on realistic inputs."
+    },
+    {
+      "id": "cs-08-recurrences-and-amortized-analysis",
+      "title": "Recurrence Relations & Amortized Analysis",
+      "description": "Solving divide-and-conquer recurrences (recursion trees, Master theorem intuition) and aggregate/accounting amortized analysis.",
+      "estimatedHours": 2.5,
+      "concepts": [
+        "Recurrence relations",
+        "Master theorem",
+        "Amortized analysis"
+      ],
+      "practicalApplication": "Prove O(1) amortized append cost for geometric dynamic arrays and solve merge-style recurrences."
+    },
+    {
+      "id": "cs-09-foundational-structures-memory-tradeoffs",
+      "title": "Conceptual Data Structure Layouts & Memory Trade-Offs",
+      "description": "How contiguous arrays, hash-table buckets, and LIFO/FIFO buffers map onto memory and cache—preparing for full implementation in the DSA Book.",
+      "estimatedHours": 2.5,
+      "concepts": [
+        "Contiguous arrays",
+        "Hash buckets",
+        "Stacks & Queues",
+        "Cache trade-offs"
+      ],
+      "practicalApplication": "Compare contiguous array vs hash-table memory overhead and lookup trade-offs conceptually."
+    }
+  ],
+  "practicalLearningApproach": [
+    "Hardware/memory-hierarchy latency and cache-locality experiments.",
+    "Virtual memory address-translation and concurrency interleaving/deadlock trace labs.",
+    "Asymptotic bound, recurrence-tree, and amortized-cost analysis drills."
+  ],
+  "assessmentApproach": [
+    "OS scheduling, paging, and synchronization-trace diagnostic questions.",
+    "Formal complexity proofs (Big-O/Omega/Theta, recurrences, amortized cost) and conceptual trade-off evaluations."
+  ],
+  "difficultyProgression": "Hardware & memory layout -> virtual memory & OS execution -> synchronization & syscalls -> formal asymptotic & amortized complexity -> conceptual data-structure trade-offs.",
+  "scopeBoundaries": {
+    "inScope": [
+      "Computer architecture, cache/RAM/storage hierarchy, stack vs. heap, and address spaces.",
+      "OS processes, threads, scheduling, synchronization, deadlocks, virtual memory, and system calls.",
+      "Mathematical complexity foundations (Big-O/Omega/Theta, recurrences, amortized analysis) and conceptual memory layouts."
+    ],
+    "outOfScope": [
+      "Systematic Python implementation of trees, heaps, graphs, backtracking, and dynamic programming (covered in Data Structures & Algorithms).",
+      "Practical Linux CLI administration and systemd/WSL2 operations (covered in Linux Engineering Fundamentals)."
+    ]
+  }
 }

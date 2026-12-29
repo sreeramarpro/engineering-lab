@@ -107,9 +107,34 @@ export const CatalogBookEntrySchema = z.object({
         title: z.string().min(1),
         description: z.string().min(1),
         estimatedHours: z.number().positive(),
+        concepts: z.array(z.string().min(1)).optional(),
+        practicalApplication: z.string().min(1).optional(),
       })
     )
     .optional(),
+  proposedModules: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        estimatedHours: z.number().positive(),
+        overview: z.string().min(1),
+        mainConcepts: z.array(z.string().min(1)),
+        chapterIds: z.array(z.string().min(1)),
+      })
+    )
+    .optional(),
+  proposedCapstone: z
+    .object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      estimatedHours: z.number().positive(),
+      summary: z.string().min(1),
+      plannedIntegrations: z.array(z.string().min(1)),
+    })
+    .optional(),
+  planningStatusTitle: z.string().min(1).optional(),
+  planningStatusDescription: z.string().min(1).optional(),
   practicalLearningApproach: z.array(z.string().min(1)).optional(),
   assessmentApproach: z.array(z.string().min(1)).optional(),
   supportedCompetencies: z
@@ -122,6 +147,12 @@ export const CatalogBookEntrySchema = z.object({
     .optional(),
   projectRelationship: z.string().min(1).optional(),
   difficultyProgression: z.string().min(1).optional(),
+  scopeBoundaries: z
+    .object({
+      inScope: z.array(z.string().min(1)),
+      outOfScope: z.array(z.string().min(1)),
+    })
+    .optional(),
 }).superRefine((val, ctx) => {
   if (val.publicationStatus === 'proposed') {
     if (val.curriculumLifecycleStatus !== 'proposed') {

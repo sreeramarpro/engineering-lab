@@ -12,27 +12,27 @@
     "programming",
     "operating-systems",
     "version-control",
-    "networking",
-    "computer-science"
+    "computer-science",
+    "networking"
   ],
   "subjectTitles": [
     "Programming",
     "Operating Systems & Shell Engineering",
     "Version Control & Collaboration",
-    "Computer Networks & Web Protocols",
-    "Data Structures, Algorithms & Computer Systems"
+    "Computer Systems, OS & Complexity Foundations",
+    "Computer Networks & Web Protocols"
   ],
   "difficulty": "foundational",
   "bookIds": [
     "python",
     "linux",
     "git",
-    "networking",
-    "cs"
+    "cs",
+    "networking"
   ],
   "totalBooks": 5,
-  "totalChapters": 43,
-  "estimatedTotalHours": 95.3,
+  "totalChapters": 61,
+  "estimatedTotalHours": 134.6,
   "estimatedWeeks": 12,
   "prerequisites": [
     "Basic familiarity with variables, loops, and editing text files on Windows."
@@ -43,7 +43,11 @@
     "Linux Core: Trace how userspace commands invoke kernel services via system calls, /proc, and /sys, and explain how WSL2's utility VM differs from bare-metal Linux.",
     "Linux Core: Predict exact Bash 5.2 quoting, expansion, and command-search behavior, distinguishing POSIX sh (dash) from Bash extensions.",
     "Git & GitHub: Explain Git's three local areas (Working Tree, Staging Index, .git object database), snapshot DAG model, and symbolic HEAD / branch pointers.",
-    "Git & GitHub: Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect."
+    "Git & GitHub: Inspect repository history, diffs, authorship, and regressions using git diff, git log, git blame, and git bisect.",
+    "Computer Science: Explain how CPU registers, L1/L2/L3 caches, RAM, storage, stack vs. heap allocation, and address spaces govern program execution.",
+    "Computer Science: Analyze operating system virtual memory mechanics including page tables, paging, segmentation, and memory protection.",
+    "Networking: Explain packet switching, TCP/IP and OSI layering, PDU encapsulation, link MTU limits, and L2 switch vs. L3 router boundaries.",
+    "Networking: Perform IPv4 binary/CIDR subnet calculations across /8–/32 (including RFC 3021 /31 and /32), classify private/loopback/link-local ranges, and design non-overlapping subnet allocations."
   ],
   "learningSequence": [
     {
@@ -142,8 +146,8 @@
   "packageArtifact": {
     "fileName": "programming-foundations-1.0.0.zip",
     "downloadPath": "/downloads/programming-foundations-1.0.0.zip",
-    "sizeBytes": 608616,
-    "sha256": "476ec3f31063028bd018fd688f45db8110602464a40e8f765388e63806413bf4",
+    "sizeBytes": 608617,
+    "sha256": "b24246ee8d6bb12db8d6141234fd89c2ec40422ecb69e69a0f44568ce0284669",
     "downloadAvailable": false
   },
   "lastUpdated": "2026-12-16T00:00:00.000Z"

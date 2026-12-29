@@ -17,6 +17,8 @@ import {
   FaqAccordion,
   LandingHeader,
 } from '@/components/landing/LandingInteractive';
+import { CertificationTracksSection } from '@/components/certifications/CertificationTracksSection';
+import { CERTIFICATION_LAB_VISION } from '@/data/certificationPreview';
 
 function ImpactBadge({ impact }: { impact: 'Safe' | 'Caution' | 'Destructive' | 'Separate' | 'Temporary' }) {
   const styles: Record<typeof impact, { border: string; bg: string; fg: string }> = {
@@ -237,6 +239,45 @@ print(inspect_binding("port", 8080))`}</code>
           </div>
         </section>
 
+        {/* 3. CERTIFICATION LAB & CERTIFICATION TRACKS PREVIEW */}
+        <section
+          id="certification-lab"
+          className="border-b py-12"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="mx-auto max-w-5xl space-y-6 px-4 sm:px-6">
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  {CERTIFICATION_LAB_VISION.eyebrow}
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    Introducing {CERTIFICATION_LAB_VISION.title}:
+                  </strong>{' '}
+                  {CERTIFICATION_LAB_VISION.independenceNote}
+                </p>
+              </div>
+              <Link
+                href="/certifications"
+                className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs font-semibold underline-offset-4 hover:underline"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <span>View Certification Lab preview</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <CertificationTracksSection cardHref="/certifications" />
+          </div>
+        </section>
+
         {/* 3. YOUR DATA & HOW TO PROTECT IT */}
         <section
           id="data-protection"
@@ -371,6 +412,9 @@ print(inspect_binding("port", 8080))`}</code>
             </Link>
             <Link href="/catalog/packs" className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
               Packs
+            </Link>
+            <Link href="/certifications" className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
+              Certifications
             </Link>
             <Link href="/projects" className="hover:underline" style={{ color: 'var(--text-secondary)' }}>
               Projects

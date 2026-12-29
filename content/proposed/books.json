@@ -20,11 +20,119 @@
       "title": "Networking Fundamentals",
       "shortTitle": "Networking",
       "shortDescription": "Understand how bytes cross the wire: IPv4/CIDR subnetting, TCP handshakes vs UDP datagrams, DNS resolution, HTTP semantics, TLS encryption, and reverse proxies.",
+      "detailedDescription": "A first-principles systems tour of how networked software communicates over IP, TCP/UDP, DNS, HTTP, TLS, and reverse proxies—equipping engineers to debug real connectivity, latency, and security failures rather than treating the network as magic.",
+      "purpose": "Every backend, distributed pipeline, and cloud deployment depends on networking. This Book builds a concrete mental model of packets, sockets, name resolution, transport reliability, TLS trust, and traffic routing so learners can diagnose real-world connection failures independently.",
+      "intendedAudience": "Engineering students and developers who can use a terminal and want to understand how applications communicate across local and public networks. Independently accessible without prior Computer Science Fundamentals.",
       "subjectId": "networking",
       "subjectTitle": "Computer Networks & Web Protocols",
       "difficulty": "foundational",
-      "prerequisites": ["cs"],
-      "keywords": ["tcp", "udp", "dns", "http", "tls", "subnetting"],
+      "estimatedHours": 12,
+      "prerequisites": [],
+      "learningOutcomes": [
+        {
+          "id": "net-lo-1",
+          "statement": "Calculate IPv4 CIDR subnets, distinguish private, loopback, and public addresses, and map services to TCP/UDP ports.",
+          "bloomLevel": "apply"
+        },
+        {
+          "id": "net-lo-2",
+          "statement": "Contrast TCP's reliable ordered byte stream (3-way handshake, ACKs, flow control) with UDP's connectionless datagrams.",
+          "bloomLevel": "analyze"
+        },
+        {
+          "id": "net-lo-3",
+          "statement": "Trace hierarchical DNS resolution across stub, recursive, root, TLD, and authoritative servers, including A, AAAA, CNAME, and TTL caching.",
+          "bloomLevel": "understand"
+        },
+        {
+          "id": "net-lo-4",
+          "statement": "Inspect raw HTTP wire messages, choose idempotent vs non-idempotent methods, and diagnose 2xx/3xx/4xx/5xx responses.",
+          "bloomLevel": "analyze"
+        },
+        {
+          "id": "net-lo-5",
+          "statement": "Explain how TLS combines X.509 certificate verification with symmetric encryption, and how firewalls, reverse proxies, and load balancers route traffic.",
+          "bloomLevel": "understand"
+        }
+      ],
+      "topicCoverage": [
+        "IPv4 addressing, loopback (127.0.0.1), private ranges, TCP/UDP ports (0-65535), and CIDR subnet masks.",
+        "TCP 3-way handshake, sequence numbers, ACKs, retransmissions, flow control vs UDP datagrams.",
+        "Hierarchical DNS resolution, record types (A, AAAA, CNAME, TXT), and TTL caching.",
+        "HTTP request/response wire format, methods (GET, POST, PUT, PATCH, DELETE), headers, and status families.",
+        "HTTPS/TLS handshake, asymmetric vs symmetric cryptography, and X.509 certificate trust chains.",
+        "Stateful firewalls (ufw), forward vs reverse proxies (Nginx), and health-checked load balancers."
+      ],
+      "proposedChapters": [
+        {
+          "id": "net-01-ip-ports-subnetting",
+          "title": "IP Addresses, Ports and Subnetting",
+          "description": "IPv4 32-bit addresses, private vs public ranges, loopback (127.0.0.1), TCP/UDP ports (0-65535), and CIDR subnet masks.",
+          "estimatedHours": 2.0,
+          "concepts": ["IPv4", "CIDR", "Loopback", "Ports"],
+          "practicalApplication": "Compute subnet ranges and audit listening sockets and local port bindings."
+        },
+        {
+          "id": "net-02-tcp-vs-udp",
+          "title": "TCP versus UDP",
+          "description": "Contrast TCP's reliable, ordered byte stream (3-way handshake, ACKs, retransmissions, flow control) with UDP's low-latency datagrams.",
+          "estimatedHours": 2.0,
+          "concepts": ["3-way handshake", "ACKs", "Flow control", "Datagrams"],
+          "practicalApplication": "Trace packet loss and handshake timeouts between local client and server sockets."
+        },
+        {
+          "id": "net-03-dns-resolution",
+          "title": "DNS and Domain Resolution",
+          "description": "Trace hierarchical DNS resolution from stub resolver -> recursive resolver -> Root -> TLD -> Authoritative nameserver, record types (A, AAAA, CNAME), and TTL caching.",
+          "estimatedHours": 2.0,
+          "concepts": ["Recursive resolver", "A/AAAA/CNAME", "TTL caching"],
+          "practicalApplication": "Diagnose stale DNS caches and misconfigured domain records with dig/nslookup."
+        },
+        {
+          "id": "net-04-http-methods-status",
+          "title": "HTTP Methods and Status Codes",
+          "description": "Read raw HTTP request/response wire messages, choose GET/POST/PUT/PATCH/DELETE properly, and decode 2xx/3xx/4xx/5xx status families.",
+          "estimatedHours": 2.0,
+          "concepts": ["Wire format", "HTTP methods", "Status codes", "Headers"],
+          "practicalApplication": "Inspect raw HTTP exchanges and select safe retry semantics for client requests."
+        },
+        {
+          "id": "net-05-https-tls-certs",
+          "title": "HTTPS, TLS and Certificates",
+          "description": "Understand why plaintext HTTP leaks tokens, how TLS combines asymmetric certificates with fast symmetric encryption, and how X.509 trust chains verify servers.",
+          "estimatedHours": 2.0,
+          "concepts": ["TLS handshake", "X.509 certificates", "Trust chains"],
+          "practicalApplication": "Verify certificate chains and diagnose common TLS expiry or hostname-mismatch errors."
+        },
+        {
+          "id": "net-06-firewalls-proxies-lb",
+          "title": "Firewalls, Proxies and Load Balancing",
+          "description": "Control traffic with stateful firewalls (ufw), contrast forward proxies vs reverse proxies (Nginx), and distribute traffic across backends with health-checked load balancers.",
+          "estimatedHours": 2.0,
+          "concepts": ["Stateful firewalls", "Reverse proxy", "Load balancing"],
+          "practicalApplication": "Design a reverse-proxy routing and health-check configuration for backend services."
+        }
+      ],
+      "practicalLearningApproach": [
+        "Interactive CIDR, handshake, and DNS resolution trace drills.",
+        "Raw HTTP wire-message inspection and status-code debugging labs.",
+        "TLS trust-chain and firewall/reverse-proxy configuration scenarios."
+      ],
+      "assessmentApproach": [
+        "Protocol-trace and packet-flow prediction questions.",
+        "Diagnostic troubleshooting scenarios for DNS, TLS, and port/firewall failures."
+      ],
+      "scopeBoundaries": {
+        "inScope": [
+          "IPv4/CIDR, TCP/UDP, DNS, HTTP wire semantics, TLS/X.509, and firewalls/proxies/load balancers."
+        ],
+        "outOfScope": [
+          "Python HTTP client programming and FastAPI services (covered in Python and Pack 03).",
+          "OS kernel process scheduling and virtual memory (covered in Computer Science Fundamentals)."
+        ]
+      },
+      "difficultyProgression": "Addressing & ports -> transport reliability -> DNS resolution -> HTTP wire contracts -> TLS security -> edge proxies & load balancing.",
+      "keywords": ["tcp", "udp", "dns", "http", "tls", "subnetting", "reverse-proxy"],
       "includedInPackIds": ["programming-foundations"]
     },
     {
@@ -32,13 +140,548 @@
       "slug": "computer-science-fundamentals",
       "title": "Computer Science Fundamentals",
       "shortTitle": "Computer Science",
-      "shortDescription": "Memory layouts, hash tables, stacks and queues, recursion, Big-O analysis, CPU/RAM/storage hierarchy, and concurrency vs parallelism.",
+      "shortDescription": "Build deep systems intuition across computer architecture, operating systems (processes, threads, synchronization, virtual memory, syscalls), computational complexity (Big-O/Omega/Theta, recurrences, amortized analysis), and foundational memory layouts.",
+      "detailedDescription": "Strengthens core computer science foundations for systems engineering and technical interviews—covering hardware-to-software execution, operating systems internals (scheduling, concurrency, deadlocks, virtual memory, file systems), rigorous complexity analysis, and conceptual data-structure memory layouts.",
+      "purpose": "Bridges high-level Python code and the underlying machine and operating system. Equips internship-ready engineers to reason about CPU caches, virtual memory, synchronization hazards, and mathematical time/space complexity without duplicating the dedicated Data Structures & Algorithms implementation course.",
+      "intendedAudience": "Engineering students preparing for technical interviews and systems-heavy tracks who want deep understanding of how operating systems, memory, hardware, and complexity bounds govern software.",
       "subjectId": "computer-science",
-      "subjectTitle": "Data Structures, Algorithms & Computer Systems",
+      "subjectTitle": "Computer Systems, OS & Complexity Foundations",
       "difficulty": "foundational",
+      "estimatedHours": 21.5,
       "prerequisites": [],
-      "keywords": ["data-structures", "algorithms", "big-o", "memory", "concurrency"],
+      "learningOutcomes": [
+        {
+          "id": "cs-lo-1",
+          "statement": "Explain how CPU registers, L1/L2/L3 caches, RAM, storage, stack vs. heap allocation, and address spaces govern program execution.",
+          "bloomLevel": "understand"
+        },
+        {
+          "id": "cs-lo-2",
+          "statement": "Analyze operating system virtual memory mechanics including page tables, paging, segmentation, and memory protection.",
+          "bloomLevel": "analyze"
+        },
+        {
+          "id": "cs-lo-3",
+          "statement": "Contrast processes and threads, process lifecycles, CPU scheduling, and context switching overhead.",
+          "bloomLevel": "analyze"
+        },
+        {
+          "id": "cs-lo-4",
+          "statement": "Diagnose concurrency hazards—race conditions, critical sections, mutexes, semaphores, and deadlock conditions.",
+          "bloomLevel": "evaluate"
+        },
+        {
+          "id": "cs-lo-5",
+          "statement": "Evaluate algorithms using Big-O, Big-Omega, Big-Theta, best/average/worst cases, recurrence relations, and amortized analysis.",
+          "bloomLevel": "evaluate"
+        }
+      ],
+      "topicCoverage": [
+        "Computer Architecture & Memory: CPU, RAM, L1/L2/L3 cache, storage hierarchy, stack vs. heap, address spaces, memory protection.",
+        "Operating Systems — Execution: processes, threads, process lifecycle, CPU scheduling, and context switching.",
+        "Operating Systems — Synchronization: concurrency vs. parallelism, race conditions, critical sections, mutexes, semaphores, locks, and deadlocks.",
+        "Operating Systems — Memory & I/O: virtual memory, paging, segmentation, file systems, and system calls.",
+        "Computational Complexity Foundations: Big-O, Big-Omega, Big-Theta, time/space complexity, best/average/worst cases, recurrence relations, amortized analysis.",
+        "Data Structures Foundations: conceptual memory layouts and trade-offs of arrays, hash tables, stacks, and queues."
+      ],
+      "proposedChapters": [
+        {
+          "id": "cs-01-architecture-cpu-cache-memory",
+          "title": "Computer Architecture: CPU, Cache, RAM & Storage",
+          "description": "How software executes on hardware: CPU registers, L1/L2/L3 cache lines, RAM, storage hierarchy, and locality of reference.",
+          "estimatedHours": 2.0,
+          "concepts": ["CPU registers", "Cache hierarchy", "RAM vs SSD", "Spatial locality"],
+          "practicalApplication": "Compare sequential vs strided memory access costs and explain why cache locality dominates raw instruction counts."
+        },
+        {
+          "id": "cs-02-memory-layout-stack-heap-protection",
+          "title": "Memory Layout, Stack vs. Heap & Address Spaces",
+          "description": "Process memory segments, stack frames vs. dynamic heap allocation, address spaces, and hardware memory protection.",
+          "estimatedHours": 2.0,
+          "concepts": ["Stack vs Heap", "Address spaces", "Memory protection", "Allocation"],
+          "practicalApplication": "Trace stack frame growth, heap pointers, and segmentation/protection boundaries."
+        },
+        {
+          "id": "cs-03-virtual-memory-paging-segmentation",
+          "title": "Virtual Memory, Paging & Segmentation",
+          "description": "How the OS and MMU translate virtual addresses to physical frames, page tables, page faults, TLB, and segmentation vs. paging.",
+          "estimatedHours": 2.5,
+          "concepts": ["Virtual memory", "Paging", "Segmentation", "Page faults"],
+          "practicalApplication": "Trace virtual-to-physical address translation and diagnose thrashing / high page-fault workloads."
+        },
+        {
+          "id": "cs-04-processes-threads-scheduling",
+          "title": "Processes, Threads, Lifecycle & CPU Scheduling",
+          "description": "Isolated process address spaces vs. shared-memory threads, process states, context switching, and scheduling policies.",
+          "estimatedHours": 2.5,
+          "concepts": ["Processes vs Threads", "Context switching", "CPU scheduling", "Process lifecycle"],
+          "practicalApplication": "Evaluate scheduling latency vs throughput and model context-switch overhead."
+        },
+        {
+          "id": "cs-05-synchronization-locks-deadlocks",
+          "title": "Concurrency, Synchronization & Deadlocks",
+          "description": "Race conditions, critical sections, mutexes, semaphores, condition locks, Coffman deadlock conditions, and prevention strategies.",
+          "estimatedHours": 3.0,
+          "concepts": ["Race conditions", "Critical sections", "Mutexes & Semaphores", "Deadlocks"],
+          "practicalApplication": "Identify unsafe interleavings, fix race conditions with locks, and break circular-wait deadlocks."
+        },
+        {
+          "id": "cs-06-filesystems-and-system-calls",
+          "title": "Operating System File Systems & System Calls",
+          "description": "User-kernel mode transitions via system calls, file descriptors, inodes, directories, and buffered vs. durable writes.",
+          "estimatedHours": 2.0,
+          "concepts": ["System calls", "File descriptors", "VFS & Inodes", "User vs Kernel mode"],
+          "practicalApplication": "Trace open/read/write/fsync syscalls and explain how OS page caching affects durability."
+        },
+        {
+          "id": "cs-07-asymptotic-complexity-foundations",
+          "title": "Asymptotic Complexity: Big-O, Big-Omega & Big-Theta",
+          "description": "Formal upper, lower, and tight bounds; time vs. space complexity; and best, average, and worst-case reasoning.",
+          "estimatedHours": 2.5,
+          "concepts": ["Big-O / Omega / Theta", "Time vs Space", "Best/Avg/Worst case"],
+          "practicalApplication": "Classify algorithm growth rates and justify tight Theta bounds on realistic inputs."
+        },
+        {
+          "id": "cs-08-recurrences-and-amortized-analysis",
+          "title": "Recurrence Relations & Amortized Analysis",
+          "description": "Solving divide-and-conquer recurrences (recursion trees, Master theorem intuition) and aggregate/accounting amortized analysis.",
+          "estimatedHours": 2.5,
+          "concepts": ["Recurrence relations", "Master theorem", "Amortized analysis"],
+          "practicalApplication": "Prove O(1) amortized append cost for geometric dynamic arrays and solve merge-style recurrences."
+        },
+        {
+          "id": "cs-09-foundational-structures-memory-tradeoffs",
+          "title": "Conceptual Data Structure Layouts & Memory Trade-Offs",
+          "description": "How contiguous arrays, hash-table buckets, and LIFO/FIFO buffers map onto memory and cache—preparing for full implementation in the DSA Book.",
+          "estimatedHours": 2.5,
+          "concepts": ["Contiguous arrays", "Hash buckets", "Stacks & Queues", "Cache trade-offs"],
+          "practicalApplication": "Compare contiguous array vs hash-table memory overhead and lookup trade-offs conceptually."
+        }
+      ],
+      "practicalLearningApproach": [
+        "Hardware/memory-hierarchy latency and cache-locality experiments.",
+        "Virtual memory address-translation and concurrency interleaving/deadlock trace labs.",
+        "Asymptotic bound, recurrence-tree, and amortized-cost analysis drills."
+      ],
+      "assessmentApproach": [
+        "OS scheduling, paging, and synchronization-trace diagnostic questions.",
+        "Formal complexity proofs (Big-O/Omega/Theta, recurrences, amortized cost) and conceptual trade-off evaluations."
+      ],
+      "scopeBoundaries": {
+        "inScope": [
+          "Computer architecture, cache/RAM/storage hierarchy, stack vs. heap, and address spaces.",
+          "OS processes, threads, scheduling, synchronization, deadlocks, virtual memory, and system calls.",
+          "Mathematical complexity foundations (Big-O/Omega/Theta, recurrences, amortized analysis) and conceptual memory layouts."
+        ],
+        "outOfScope": [
+          "Systematic Python implementation of trees, heaps, graphs, backtracking, and dynamic programming (covered in Data Structures & Algorithms).",
+          "Practical Linux CLI administration and systemd/WSL2 operations (covered in Linux Engineering Fundamentals)."
+        ]
+      },
+      "difficultyProgression": "Hardware & memory layout -> virtual memory & OS execution -> synchronization & syscalls -> formal asymptotic & amortized complexity -> conceptual data-structure trade-offs.",
+      "keywords": ["operating-systems", "virtual-memory", "concurrency", "deadlocks", "architecture", "big-o", "amortized-analysis"],
       "includedInPackIds": ["programming-foundations"]
+    },
+    {
+      "id": "dsa",
+      "slug": "data-structures-and-algorithms",
+      "title": "Data Structures & Algorithms",
+      "shortTitle": "DSA",
+      "shortDescription": "A comprehensive standalone Python curriculum progressing from algorithmic invariants and complexity analysis through linear structures, hashing, sorting, recursion/backtracking, trees, graphs, greedy algorithms, and dynamic programming.",
+      "detailedDescription": "An independent, academically rigorous Data Structures & Algorithms Book implemented in Python. Learners build every core structure from first principles before comparing with Python built-ins, derive loop invariants and tight asymptotic/amortized bounds, and progress through 10 modules (28 chapters) plus an integrated Algorithmic Route, Index & Dependency Engine capstone.",
+      "purpose": "Develops durable algorithmic problem-solving capability rather than pattern memorization. Learners implement data structures from scratch in Python, reason formally about correctness and complexity trade-offs, and synthesize multi-structure solutions for real engineering and technical-interview problems.",
+      "intendedAudience": "Engineering students and developers who know Python fundamentals and OOP and want deep, standalone mastery of data structures, algorithm design, and complexity reasoning.",
+      "subjectId": "dsa",
+      "subjectTitle": "Data Structures & Algorithms",
+      "difficulty": "intermediate",
+      "estimatedHours": 96,
+      "prerequisites": ["python"],
+      "learningOutcomes": [
+        {
+          "id": "dsa-lo-1",
+          "statement": "Formulate loop and structural invariants, prove termination and correctness intuitively, and derive tight worst-, average-, and amortized-case bounds (O, Omega, Theta).",
+          "bloomLevel": "analyze"
+        },
+        {
+          "id": "dsa-lo-2",
+          "statement": "Implement dynamic arrays, linked lists, stacks, queues, hash tables, binary/balanced trees, heaps, tries, Fenwick/Segment trees, and Disjoint Set Union from first principles in Python.",
+          "bloomLevel": "apply"
+        },
+        {
+          "id": "dsa-lo-3",
+          "statement": "Evaluate trade-offs between custom implementations and Python built-ins (list, dict, set, deque, heapq) across time, memory overhead, stability, and adversarial worst cases.",
+          "bloomLevel": "evaluate"
+        },
+        {
+          "id": "dsa-lo-4",
+          "statement": "Design recursive, divide-and-conquer, backtracking, two-pointer, sliding-window, greedy, and bit-manipulation algorithms with explicit pruning and edge-case safety.",
+          "bloomLevel": "create"
+        },
+        {
+          "id": "dsa-lo-5",
+          "statement": "Model complex systems as graphs and apply BFS, DFS, topological sort, Union-Find, Dijkstra, Bellman-Ford, Prim, and Kruskal appropriately.",
+          "bloomLevel": "create"
+        },
+        {
+          "id": "dsa-lo-6",
+          "statement": "Formulate 1D, 2D, knapsack, subsequence, interval, tree, and bitmask Dynamic Programming solutions and integrate multiple structures into a benchmarked capstone engine.",
+          "bloomLevel": "create"
+        }
+      ],
+      "topicCoverage": [
+        "Module 1 (Algorithmic Foundations): invariants, correctness intuition, O/Omega/Theta, best/average/worst case, recurrences, amortized analysis, empirical benchmarking & Python built-in costs.",
+        "Module 2-3 (Linear & Hash Structures): dynamic arrays, strings, 2D matrices, singly/doubly/circular linked lists, stacks, queues, deques, monotonic structures, hash functions, chaining/open addressing, LRU Cache.",
+        "Module 4-5 (Searching, Sorting, Linear Patterns & Recursion): binary search & parametric answer spaces, elementary/merge/quicksort/quickselect, heap/counting/radix sort, two pointers, sliding window, prefix sums, recursion & backtracking.",
+        "Module 6-7 (Trees & Graphs): binary trees, traversals, LCA, BSTs, AVL/Red-Black concepts, heaps, tries, Fenwick & Segment trees, BFS/DFS, cycle detection, topological sort, DSU, Dijkstra, Bellman-Ford, Prim & Kruskal.",
+        "Module 8-10 (Patterns, Dynamic Programming & Integration): greedy exchange arguments, sweep-line, bit manipulation, 1D/2D/knapsack/LCS/LIS/interval/tree/bitmask DP, KMP & Rabin-Karp, randomized algorithms, and trade-off synthesis."
+      ],
+      "proposedChapters": [
+        {
+          "id": "dsa-01",
+          "title": "Algorithms, Invariants & Correctness Reasoning",
+          "description": "Algorithm contracts, problem decomposition, loop invariants (initialization, maintenance, termination), and proof/counterexample intuition.",
+          "estimatedHours": 2.5,
+          "concepts": ["Loop invariants", "Pre/postconditions", "Termination", "Proof intuition"],
+          "practicalApplication": "Trace loop invariants and construct counterexamples for subtle off-by-one and termination bugs."
+        },
+        {
+          "id": "dsa-02",
+          "title": "Asymptotic Analysis & Empirical Performance",
+          "description": "Formal O, Omega, and Theta bounds, best/average/worst-case analysis, and empirical benchmarking in Python.",
+          "estimatedHours": 3.0,
+          "concepts": ["Big-O/Omega/Theta", "Worst vs average case", "Empirical benchmarking"],
+          "practicalApplication": "Derive tight loop bounds and benchmark O(n^2) vs O(n log n) vs O(n) growth with operation counters."
+        },
+        {
+          "id": "dsa-03",
+          "title": "Recurrence Relations, Amortized Analysis & Python Costs",
+          "description": "Recursion trees, Master Theorem intuition, aggregate/accounting/potential amortized analysis, and Python built-in operation costs.",
+          "estimatedHours": 3.0,
+          "concepts": ["Recurrences", "Amortized analysis", "Python list/dict/str costs"],
+          "practicalApplication": "Solve divide-and-conquer recurrences and eliminate hidden O(n^2) Python string/list anti-patterns."
+        },
+        {
+          "id": "dsa-04",
+          "title": "Static/Dynamic Arrays, Strings & 2D Matrices",
+          "description": "Contiguous memory, capacity-doubling DynamicArray from scratch, string immutability, and in-place 2D matrix transformations.",
+          "estimatedHours": 3.0,
+          "concepts": ["DynamicArray", "Amortized O(1) append", "Strings", "2D matrices"],
+          "practicalApplication": "Implement DynamicArray with resize/shrink thresholds and solve in-place O(1)-space matrix problems."
+        },
+        {
+          "id": "dsa-05",
+          "title": "Linked Lists: Singly, Doubly & Circular",
+          "description": "Node references, sentinel nodes, singly/doubly/circular linked lists, in-place reversal, and Floyd's cycle detection.",
+          "estimatedHours": 3.0,
+          "concepts": ["Singly/Doubly/Circular lists", "Sentinel nodes", "Floyd's cycle"],
+          "practicalApplication": "Implement SinglyLinkedList and DoublyLinkedList from scratch and debug pointer-manipulation invariants."
+        },
+        {
+          "id": "dsa-06",
+          "title": "Stacks, Queues, Deques & Monotonic Structures",
+          "description": "LIFO/FIFO ADTs, circular ring buffers, collections.deque internals, monotonic stacks, and monotonic deques.",
+          "estimatedHours": 3.5,
+          "concepts": ["Ring buffer", "Deque", "Monotonic stack", "Monotonic deque"],
+          "practicalApplication": "Build a fixed-capacity ring buffer and MinStack, and solve next-greater/sliding-max problems in O(n)."
+        },
+        {
+          "id": "dsa-07",
+          "title": "Hash Functions, Collisions & Hash Tables",
+          "description": "Python __hash__/__eq__ contract, load factor, separate chaining vs open addressing, tombstones, and dict/set internals.",
+          "estimatedHours": 3.5,
+          "concepts": ["Chaining", "Open addressing", "Load factor", "Python dict internals"],
+          "practicalApplication": "Implement HashMap from scratch with both chaining and linear probing and measure probe lengths."
+        },
+        {
+          "id": "dsa-08",
+          "title": "Hashing Patterns: Frequency Maps, Sets & Lookup Design",
+          "description": "Frequency counting, complement lookups, grouping, prefix-hash lookups, and composite O(1) structures like LRU Cache.",
+          "estimatedHours": 2.5,
+          "concepts": ["Frequency maps", "Composite O(1) design", "LRU Cache"],
+          "practicalApplication": "Implement an LRUCache from scratch using a doubly linked list and hash map without OrderedDict."
+        },
+        {
+          "id": "dsa-09",
+          "title": "Linear Search, Binary Search & Search on Answer Spaces",
+          "description": "Binary search invariants (lo <= hi vs lo < hi), lower/upper bound, rotated arrays, and parametric binary search on answer spaces.",
+          "estimatedHours": 3.0,
+          "concepts": ["Binary search invariants", "Lower/upper bound", "Search on answer"],
+          "practicalApplication": "Implement lower_bound/upper_bound without bisect and solve monotonic capacity-allocation problems."
+        },
+        {
+          "id": "dsa-10",
+          "title": "Elementary & Divide-and-Conquer Sorting",
+          "description": "Stability, bubble/selection/insertion sort, merge sort, Lomuto/Hoare/randomized quicksort, 3-way partition, and Quickselect.",
+          "estimatedHours": 3.5,
+          "concepts": ["Stability", "Merge sort", "Randomized quicksort", "Quickselect"],
+          "practicalApplication": "Implement Merge Sort, Randomized Quicksort, and O(n)-expected Quickselect."
+        },
+        {
+          "id": "dsa-11",
+          "title": "Heap Sort, Linear-Time Sorts & Sorting Trade-Offs",
+          "description": "Comparison lower bound Omega(n log n), heap sort, counting sort, LSD radix sort, bucket sort, and Timsort overview.",
+          "estimatedHours": 3.0,
+          "concepts": ["Heap sort", "Counting/Radix sort", "Omega(n log n) lower bound", "Timsort"],
+          "practicalApplication": "Implement Counting Sort and Radix Sort and select optimal sorts under memory/key constraints."
+        },
+        {
+          "id": "dsa-12",
+          "title": "Two Pointers, Sliding Window, Prefix Sums & Difference Arrays",
+          "description": "Opposite/same-direction two pointers, fixed/variable sliding windows, 1D/2D prefix sums, and O(1) range-update difference arrays.",
+          "estimatedHours": 3.0,
+          "concepts": ["Two pointers", "Sliding window", "Prefix sums", "Difference arrays"],
+          "practicalApplication": "Solve variable-window substring and 2D prefix-sum/range-update problems cleanly."
+        },
+        {
+          "id": "dsa-13",
+          "title": "Recursive Thinking, Call Stacks & Divide and Conquer",
+          "description": "Call stack mechanics, base cases, iterative stack conversion, fast exponentiation, and divide-and-conquer inversion counting.",
+          "estimatedHours": 3.0,
+          "concepts": ["Call stack", "Explicit-stack conversion", "Divide and conquer"],
+          "practicalApplication": "Convert recursive traversals to explicit stacks and implement an O(n log n) inversion counter."
+        },
+        {
+          "id": "dsa-14",
+          "title": "Backtracking, State-Space Exploration & Pruning",
+          "description": "Decision trees, choose-explore-unchoose invariant, subsets, permutations, combinations, and constraint pruning.",
+          "estimatedHours": 3.5,
+          "concepts": ["Backtracking", "Permutations/Subsets", "Constraint pruning"],
+          "practicalApplication": "Build backtracking solvers for N-Queens, grid word search, and duplicate-safe combinations."
+        },
+        {
+          "id": "dsa-15",
+          "title": "Binary Trees, Traversals & Tree Construction",
+          "description": "Tree properties, recursive/iterative pre/in/postorder, BFS level-order, tree reconstruction, and Lowest Common Ancestor.",
+          "estimatedHours": 3.5,
+          "concepts": ["Tree traversals", "Iterative postorder", "Reconstruction", "LCA"],
+          "practicalApplication": "Implement iterative traversals, serialize/reconstruct trees, and compute diameter and LCA."
+        },
+        {
+          "id": "dsa-16",
+          "title": "Binary Search Trees & Balanced Tree Concepts (AVL & Red-Black)",
+          "description": "BST search/insert/delete, skew degeneration, tree rotations, AVL balance factors, and Red-Black tree invariants.",
+          "estimatedHours": 3.5,
+          "concepts": ["BST operations", "Tree rotations", "AVL", "Red-Black invariants"],
+          "practicalApplication": "Implement BST delete and AVL rotations and verify O(log n) height on skewed insertions."
+        },
+        {
+          "id": "dsa-17",
+          "title": "Heaps, Priority Queues & Top-K Patterns",
+          "description": "Binary heap array indexing, sift_up/sift_down, Floyd's O(n) heapify, Python heapq, k-way merge, and two-heaps median.",
+          "estimatedHours": 3.0,
+          "concepts": ["MinHeap", "O(n) heapify", "heapq", "Two-heaps median"],
+          "practicalApplication": "Implement MinHeap from scratch and solve streaming median and k-way sorted merge."
+        },
+        {
+          "id": "dsa-18",
+          "title": "Tries & Range-Query Structures (Fenwick & Segment Trees)",
+          "description": "Prefix trees (Tries), Fenwick Trees (Binary Indexed Trees), and Segment Trees for dynamic range queries.",
+          "estimatedHours": 3.5,
+          "concepts": ["Trie", "Fenwick Tree", "Segment Tree", "Dynamic range queries"],
+          "practicalApplication": "Implement Trie, FenwickTree, and SegmentTree and compare against static prefix sums."
+        },
+        {
+          "id": "dsa-19",
+          "title": "Graph Representations, BFS, DFS & Connectivity",
+          "description": "Adjacency lists/matrices/edge lists, BFS shortest unweighted path, multi-source BFS, bipartite checks, and DFS components.",
+          "estimatedHours": 3.5,
+          "concepts": ["Graph representations", "BFS", "DFS", "Bipartite & components"],
+          "practicalApplication": "Implement graph traversals and model grid and state-transition problems as graphs."
+        },
+        {
+          "id": "dsa-20",
+          "title": "Cycles, Topological Sort & Disjoint Set Union (Union-Find)",
+          "description": "Undirected/directed cycle detection (3-color DFS), Kahn's & DFS topological sort, and DSU with path compression and rank.",
+          "estimatedHours": 3.5,
+          "concepts": ["Cycle detection", "Topological sort", "Union-Find (DSU)"],
+          "practicalApplication": "Implement DisjointSet with path compression/rank and build a cycle-safe dependency orderer."
+        },
+        {
+          "id": "dsa-21",
+          "title": "Shortest Paths (Dijkstra, Bellman-Ford) & MSTs (Prim, Kruskal)",
+          "description": "Edge relaxation, Dijkstra (non-negative weights), Bellman-Ford (negative cycles), and Kruskal/Prim Minimum Spanning Trees.",
+          "estimatedHours": 4.0,
+          "concepts": ["Dijkstra", "Bellman-Ford", "Kruskal", "Prim"],
+          "practicalApplication": "Implement shortest-path and MST algorithms and diagnose negative-edge failures."
+        },
+        {
+          "id": "dsa-22",
+          "title": "Greedy Algorithms, Intervals & Sweep-Line Techniques",
+          "description": "Greedy choice property, exchange arguments, counterexamples where greedy fails, interval scheduling, and sweep-line events.",
+          "estimatedHours": 3.0,
+          "concepts": ["Greedy exchange proof", "Intervals", "Sweep-line"],
+          "practicalApplication": "Solve interval/sweep-line problems and construct counterexamples for flawed greedy heuristics."
+        },
+        {
+          "id": "dsa-23",
+          "title": "Bit Manipulation & Mathematical / Combinatorial Techniques",
+          "description": "Bitmasks, XOR properties, Kernighan's bit count, Euclidean GCD, Sieve of Eratosthenes, fast modular power, and nCr mod p.",
+          "estimatedHours": 2.5,
+          "concepts": ["Bitmasks", "XOR", "Sieve & GCD", "Modular combinatorics"],
+          "practicalApplication": "Implement bitmask subset iteration and fast modular exponentiation."
+        },
+        {
+          "id": "dsa-24",
+          "title": "DP Foundations: Overlapping Subproblems, Memoization & Tabulation",
+          "description": "Optimal substructure, top-down memoization vs bottom-up tabulation, state/transition design, and 1D space optimization.",
+          "estimatedHours": 3.5,
+          "concepts": ["Memoization", "Tabulation", "State transitions", "Space optimization"],
+          "practicalApplication": "Convert exponential recursion into linear-space DP and contrast greedy failure vs DP."
+        },
+        {
+          "id": "dsa-25",
+          "title": "Classic 2D DP: Knapsack, Subsequences & Grid Problems",
+          "description": "0/1 & Unbounded Knapsack, Longest Common Subsequence, Edit Distance, O(n log n) LIS, and 2D Grid DP.",
+          "estimatedHours": 4.0,
+          "concepts": ["Knapsack", "LCS & Edit Distance", "LIS", "Grid DP"],
+          "practicalApplication": "Implement 2D DP tables, 1D knapsack space optimization, and optimal path reconstruction."
+        },
+        {
+          "id": "dsa-26",
+          "title": "Structural DP: Partition, Interval, Tree & Bitmask DP",
+          "description": "Partition/interval DP, Tree DP (subtree aggregation), Bitmask DP for small-N subsets, and when not to use DP.",
+          "estimatedHours": 4.0,
+          "concepts": ["Interval DP", "Tree DP", "Bitmask DP", "DP applicability"],
+          "practicalApplication": "Solve interval, tree, and bitmask DP problems with explicit state-space bounds."
+        },
+        {
+          "id": "dsa-27",
+          "title": "String Algorithms & Advanced Graph/Tree Techniques",
+          "description": "KMP prefix function, Rabin-Karp rolling hash, Floyd-Warshall all-pairs shortest paths, SCC intuition, and binary lifting LCA.",
+          "estimatedHours": 3.5,
+          "concepts": ["KMP", "Rabin-Karp", "Floyd-Warshall", "Binary lifting"],
+          "practicalApplication": "Implement KMP LPS matching and Floyd-Warshall with rolling-hash collision checks."
+        },
+        {
+          "id": "dsa-28",
+          "title": "Randomized Algorithms, Algorithm Selection & Trade-Off Synthesis",
+          "description": "Las Vegas vs Monte Carlo algorithms, Reservoir Sampling, Bloom filter intuition, and multi-constraint trade-off synthesis.",
+          "estimatedHours": 3.0,
+          "concepts": ["Randomized algorithms", "Reservoir sampling", "Trade-off synthesis"],
+          "practicalApplication": "Implement Reservoir Sampling and justify multi-structure designs across competing constraints."
+        }
+      ],
+      "planningStatusTitle": "Upcoming Book — Academic Planning Completed",
+      "planningStatusDescription": "The curriculum architecture, 10-module / 28-chapter academic roadmap, assessment strategy, and 5-hour capstone design have been completed and independently reviewed. Detailed lessons, interactive exercises, and automated assessments are planned for a future development cycle and are not yet available for installation.",
+      "proposedModules": [
+        {
+          "id": "dsa-m1",
+          "title": "Module 1: Algorithmic Foundations & Complexity Reasoning",
+          "estimatedHours": 8.5,
+          "overview": "Establishes algorithm contracts, loop invariants, formal O/Omega/Theta bounds, recurrences, amortized analysis, and Python built-in operation costs.",
+          "mainConcepts": ["Loop invariants", "O / Omega / Theta", "Recurrences", "Amortized analysis", "Python container costs"],
+          "chapterIds": ["dsa-01", "dsa-02", "dsa-03"]
+        },
+        {
+          "id": "dsa-m2",
+          "title": "Module 2: Linear Data Structures",
+          "estimatedHours": 9.5,
+          "overview": "Builds dynamic arrays, strings, 2D matrices, singly/doubly/circular linked lists, stacks, queues, ring buffers, and monotonic structures from first principles.",
+          "mainConcepts": ["DynamicArray", "Linked lists", "Floyd's cycle", "Ring buffers", "Monotonic stack & deque"],
+          "chapterIds": ["dsa-04", "dsa-05", "dsa-06"]
+        },
+        {
+          "id": "dsa-m3",
+          "title": "Module 3: Hash-Based Structures",
+          "estimatedHours": 6.0,
+          "overview": "Explores hash functions, collision resolution (chaining vs. open addressing), Python dict/set internals, and composite O(1) lookup structures.",
+          "mainConcepts": ["Hash contracts", "Chaining & probing", "Load factor", "Frequency maps", "LRU Cache"],
+          "chapterIds": ["dsa-07", "dsa-08"]
+        },
+        {
+          "id": "dsa-m4",
+          "title": "Module 4: Searching, Sorting & Linear Patterns",
+          "estimatedHours": 12.5,
+          "overview": "Covers invariant-safe binary search, parametric search on answer spaces, comparison & linear-time sorts, and core linear array/string patterns.",
+          "mainConcepts": ["Binary search invariants", "Merge/Quick/Radix sort", "Two pointers", "Sliding window", "Prefix sums & diff arrays"],
+          "chapterIds": ["dsa-09", "dsa-10", "dsa-11", "dsa-12"]
+        },
+        {
+          "id": "dsa-m5",
+          "title": "Module 5: Recursion, Divide & Conquer & Backtracking",
+          "estimatedHours": 6.5,
+          "overview": "Connects call-stack mechanics and explicit-stack conversion to divide-and-conquer algorithms and pruned state-space backtracking.",
+          "mainConcepts": ["Call stacks", "Divide & conquer", "Decision trees", "Backtracking", "Pruning"],
+          "chapterIds": ["dsa-13", "dsa-14"]
+        },
+        {
+          "id": "dsa-m6",
+          "title": "Module 6: Trees & Hierarchical Structures",
+          "estimatedHours": 13.5,
+          "overview": "Progresses from binary trees and traversals to BSTs, AVL/Red-Black balance concepts, heaps/priority queues, Tries, Fenwick Trees, and Segment Trees.",
+          "mainConcepts": ["Tree traversals & LCA", "BST & AVL rotations", "MinHeap & heapq", "Tries", "Fenwick & Segment trees"],
+          "chapterIds": ["dsa-15", "dsa-16", "dsa-17", "dsa-18"]
+        },
+        {
+          "id": "dsa-m7",
+          "title": "Module 7: Graphs",
+          "estimatedHours": 11.0,
+          "overview": "Teaches graph representations, BFS/DFS connectivity, cycle detection, topological sorting, Union-Find (DSU), shortest paths, and Minimum Spanning Trees.",
+          "mainConcepts": ["BFS & DFS", "Topological sort", "Disjoint Set Union", "Dijkstra & Bellman-Ford", "Prim & Kruskal"],
+          "chapterIds": ["dsa-19", "dsa-20", "dsa-21"]
+        },
+        {
+          "id": "dsa-m8",
+          "title": "Module 8: Greedy, Intervals & Bit/Math Techniques",
+          "estimatedHours": 5.5,
+          "overview": "Develops greedy exchange proofs and counterexamples, interval & sweep-line techniques, bit manipulation, and modular number-theory tools.",
+          "mainConcepts": ["Greedy exchange proofs", "Sweep-line", "Bitmasks & XOR", "Sieve & GCD", "Modular combinatorics"],
+          "chapterIds": ["dsa-22", "dsa-23"]
+        },
+        {
+          "id": "dsa-m9",
+          "title": "Module 9: Dynamic Programming",
+          "estimatedHours": 11.5,
+          "overview": "Builds DP mastery from memoization vs. tabulation and 1D space optimization through Knapsack, LCS/LIS, Grid DP, Interval DP, Tree DP, and Bitmask DP.",
+          "mainConcepts": ["Memoization & tabulation", "Knapsack", "LCS & LIS", "Interval & Tree DP", "Bitmask DP"],
+          "chapterIds": ["dsa-24", "dsa-25", "dsa-26"]
+        },
+        {
+          "id": "dsa-m10",
+          "title": "Module 10: Advanced Problem-Solving & Integration",
+          "estimatedHours": 6.5,
+          "overview": "Synthesizes string matching (KMP, Rabin-Karp), Floyd-Warshall, binary lifting LCA, randomized algorithms, and multi-constraint trade-off selection.",
+          "mainConcepts": ["KMP & Rabin-Karp", "Floyd-Warshall", "Binary lifting", "Randomized algorithms", "Trade-off synthesis"],
+          "chapterIds": ["dsa-27", "dsa-28"]
+        }
+      ],
+      "proposedCapstone": {
+        "id": "dsa-capstone",
+        "title": "Algorithmic Route, Index & Dependency Engine",
+        "estimatedHours": 5,
+        "summary": "A planned, integrated local Python capstone where learners combine multiple custom data structures and graph algorithms into a single benchmarked engine (planned; not yet available).",
+        "plannedIntegrations": [
+          "Trie and MinHeap-based frequency-ranked prefix autocomplete",
+          "O(1) LRU Cache (Doubly Linked List + Hash Map)",
+          "Directed-graph cycle detection and Kahn's topological dependency planning",
+          "Weighted shortest-path routing (Dijkstra) and Disjoint Set Union connectivity",
+          "Empirical complexity benchmark suite comparing naive vs. optimized paths"
+        ]
+      },
+      "practicalLearningApproach": [
+        "Planned: From-scratch Python implementations of every core structure before introducing built-ins (list, dict, set, deque, heapq).",
+        "Planned: Step-by-step algorithm walkthroughs, invariant traces, complexity analysis, and debugging/edge-case investigation.",
+        "Planned: Guided and independent problem-solving exercises across a 7-stage ladder (tracing -> implementation -> application -> pattern recognition -> multi-concept synthesis -> optimization -> independent challenge).",
+        "Planned: Cumulative assessments and practical implementation challenges culminating in the integrated capstone."
+      ],
+      "assessmentApproach": [
+        "Planned: Algorithm tracing (predict-output), complexity and invariant questions, step ordering, and realistic debugging challenges.",
+        "Planned: From-scratch Python code implementation exercises with hidden corner-case suites and scaled complexity enforcement in Pyodide 3.12.7.",
+        "Planned: Four cumulative cross-module checkpoints (after Modules 3, 5, 7, and 9) plus the 5-hour integrated capstone project."
+      ],
+      "scopeBoundaries": {
+        "inScope": [
+          "Systematic Python implementation of core and advanced data structures from first principles.",
+          "Algorithm design paradigms, loop invariants, asymptotic/amortized analysis, and multi-structure problem solving."
+        ],
+        "outOfScope": [
+          "Core Python syntax, object model, and OOP design (covered in Python Fundamentals: Engineering Edition).",
+          "OS kernels, virtual memory, CPU caches, and concurrency locks (covered in Computer Science Fundamentals)."
+        ]
+      },
+      "difficultyProgression": "Progressive: Foundational (Modules 1-2) -> Intermediate (Modules 3-8) -> Advanced (Modules 6, 7, 9, 10 & Integrated Capstone).",
+      "keywords": ["dsa", "data-structures", "algorithms", "invariants", "trees", "graphs", "dynamic-programming", "heaps", "tries", "backtracking", "binary-search", "python"],
+      "includedInPackIds": []
     },
     {
       "id": "sql-foundations",

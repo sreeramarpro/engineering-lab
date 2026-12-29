@@ -1,0 +1,379 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "networking-outcome-1",
+      "statement": "Explain packet switching, TCP/IP and OSI layering, PDU encapsulation, link MTU limits, and L2 switch vs. L3 router boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-2",
+      "statement": "Perform IPv4 binary/CIDR subnet calculations across /8–/32 (including RFC 3021 /31 and /32), classify private/loopback/link-local ranges, and design non-overlapping subnet allocations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-3",
+      "statement": "Trace multi-hop forwarding via longest-prefix routing tables, default gateways, ARP, Basic IP NAT, IPv4 fragmentation/PMTUD, ICMP diagnostics, and compressed IPv6 notation.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net03-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-4",
+      "statement": "Bind and inspect transport-layer sockets (127.0.0.1 vs. 0.0.0.0, 5-tuple multiplexing, ss), contrast UDP datagrams with TCP handshake/teardown lifecycles (FIN, TIME-WAIT, RST -> CLOSED), and model NAPT port translation.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-5",
+      "statement": "Reason about TCP byte-stream framing, sequence/acknowledgement arithmetic, retransmission and Head-of-Line blocking, rwnd vs. cwnd window constraints, and latency/throughput/BDP trade-offs.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-6",
+      "statement": "Trace hierarchical DNS resolution (stub recursive queries vs. iterative Root/TLD/Authoritative referrals), interpret core DNS record types, and diagnose TTL/negative caching, NXDOMAIN, and UDP/TCP fallback.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-7",
+      "statement": "Parse HTTP/1.1 UTF-8 octet framing (RFC 9112), apply RFC 9110 stateless/session models and defensible retry policies (Idempotency-Key, retry budgets, 429 Retry-After), configure RFC 9111 caching (Vary, private/public, no-cache vs. no-store, ETag/304), and contrast HTTP/1.1 pipelining, HTTP/2 (TCP), and HTTP/3 (QUIC).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net07-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-8",
+      "statement": "Model protocol threats and spoofing limits, explain TLS 1.3 (RFC 8446) ECDHE Forward Secrecy vs. PSK-only/PSK+ECDHE and 0-RTT risks, validate X.509 paths (RFC 5280) and RFC 9525 SAN wildcards with CRL/OCSP caveats, and separate OpenSSL checks from educational simulations.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "net08-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-9",
+      "statement": "Design stateful vs. stateless default-deny firewalls, separate L4 vs. L7 criteria and Least-Connections vs. Least-Requests (HTTP/2 skew), sanitize Forwarded/X-Forwarded-For, diagnose 502/503/504 timeouts, and distinguish VPC public-subnet routing from host reachability.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net09-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": [],
+  "conceptDependencies": [
+    {
+      "fromConcept": "net-01-models-layers-encapsulation",
+      "toConcept": "net-02-ipv4-cidr-subnetting",
+      "relation": "prerequisite",
+      "chapterId": "net-02-ipv4-cidr-subnetting"
+    },
+    {
+      "fromConcept": "net-02-ipv4-cidr-subnetting",
+      "toConcept": "net-03-routing-arp-nat-icmp-ipv6",
+      "relation": "prerequisite",
+      "chapterId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "fromConcept": "net-03-routing-arp-nat-icmp-ipv6",
+      "toConcept": "net-04-ports-sockets-tcp-udp",
+      "relation": "prerequisite",
+      "chapterId": "net-04-ports-sockets-tcp-udp"
+    },
+    {
+      "fromConcept": "net-04-ports-sockets-tcp-udp",
+      "toConcept": "net-05-tcp-reliability-flow-congestion",
+      "relation": "prerequisite",
+      "chapterId": "net-05-tcp-reliability-flow-congestion"
+    },
+    {
+      "fromConcept": "net-04-ports-sockets-tcp-udp",
+      "toConcept": "net-06-dns-hierarchy-records-caching",
+      "relation": "prerequisite",
+      "chapterId": "net-06-dns-hierarchy-records-caching"
+    },
+    {
+      "fromConcept": "net-05-tcp-reliability-flow-congestion",
+      "toConcept": "net-07-http-semantics-and-evolution",
+      "relation": "prerequisite",
+      "chapterId": "net-07-http-semantics-and-evolution"
+    },
+    {
+      "fromConcept": "net-06-dns-hierarchy-records-caching",
+      "toConcept": "net-07-http-semantics-and-evolution",
+      "relation": "prerequisite",
+      "chapterId": "net-07-http-semantics-and-evolution"
+    },
+    {
+      "fromConcept": "net-07-http-semantics-and-evolution",
+      "toConcept": "net-08-https-tls-pki-network-security",
+      "relation": "prerequisite",
+      "chapterId": "net-08-https-tls-pki-network-security"
+    },
+    {
+      "fromConcept": "net-02-ipv4-cidr-subnetting",
+      "toConcept": "net-09-proxies-load-balancing-cloud",
+      "relation": "prerequisite",
+      "chapterId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "fromConcept": "net-07-http-semantics-and-evolution",
+      "toConcept": "net-09-proxies-load-balancing-cloud",
+      "relation": "prerequisite",
+      "chapterId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "fromConcept": "net-08-https-tls-pki-network-security",
+      "toConcept": "net-09-proxies-load-balancing-cloud",
+      "relation": "prerequisite",
+      "chapterId": "net-09-proxies-load-balancing-cloud"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "net-01-models-layers-encapsulation",
+      "order": 1,
+      "objectiveIds": [
+        "net01-obj-1",
+        "net01-obj-2",
+        "net01-obj-3",
+        "net01-obj-4"
+      ],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "net-02-ipv4-cidr-subnetting",
+      "order": 2,
+      "objectiveIds": [
+        "net02-obj-1",
+        "net02-obj-2",
+        "net02-obj-3"
+      ],
+      "prerequisites": [
+        "net-01-models-layers-encapsulation"
+      ]
+    },
+    {
+      "chapterId": "net-03-routing-arp-nat-icmp-ipv6",
+      "order": 3,
+      "objectiveIds": [
+        "net03-obj-1",
+        "net03-obj-2",
+        "net03-obj-3"
+      ],
+      "prerequisites": [
+        "net-02-ipv4-cidr-subnetting"
+      ]
+    },
+    {
+      "chapterId": "net-04-ports-sockets-tcp-udp",
+      "order": 4,
+      "objectiveIds": [
+        "net04-obj-1",
+        "net04-obj-2",
+        "net04-obj-3"
+      ],
+      "prerequisites": [
+        "net-03-routing-arp-nat-icmp-ipv6"
+      ]
+    },
+    {
+      "chapterId": "net-05-tcp-reliability-flow-congestion",
+      "order": 5,
+      "objectiveIds": [
+        "net05-obj-1",
+        "net05-obj-2",
+        "net05-obj-3"
+      ],
+      "prerequisites": [
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "chapterId": "net-06-dns-hierarchy-records-caching",
+      "order": 6,
+      "objectiveIds": [
+        "net06-obj-1",
+        "net06-obj-2",
+        "net06-obj-3"
+      ],
+      "prerequisites": [
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "chapterId": "net-07-http-semantics-and-evolution",
+      "order": 7,
+      "objectiveIds": [
+        "net07-obj-1",
+        "net07-obj-2",
+        "net07-obj-3"
+      ],
+      "prerequisites": [
+        "net-05-tcp-reliability-flow-congestion",
+        "net-06-dns-hierarchy-records-caching"
+      ]
+    },
+    {
+      "chapterId": "net-08-https-tls-pki-network-security",
+      "order": 8,
+      "objectiveIds": [
+        "net08-obj-1",
+        "net08-obj-2",
+        "net08-obj-3"
+      ],
+      "prerequisites": [
+        "net-07-http-semantics-and-evolution"
+      ]
+    },
+    {
+      "chapterId": "net-09-proxies-load-balancing-cloud",
+      "order": 9,
+      "objectiveIds": [
+        "net09-obj-1",
+        "net09-obj-2",
+        "net09-obj-3"
+      ],
+      "prerequisites": [
+        "net-02-ipv4-cidr-subnetting",
+        "net-07-http-semantics-and-evolution",
+        "net-08-https-tls-pki-network-security"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "net-01-models-layers-encapsulation",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net01-obj-1",
+        "net01-obj-2",
+        "net01-obj-3",
+        "net01-obj-4"
+      ]
+    },
+    {
+      "chapterId": "net-02-ipv4-cidr-subnetting",
+      "practiceCount": 3,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net02-obj-1",
+        "net02-obj-2",
+        "net02-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-03-routing-arp-nat-icmp-ipv6",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net03-obj-1",
+        "net03-obj-2",
+        "net03-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-04-ports-sockets-tcp-udp",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net04-obj-1",
+        "net04-obj-2",
+        "net04-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-05-tcp-reliability-flow-congestion",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net05-obj-1",
+        "net05-obj-2",
+        "net05-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-06-dns-hierarchy-records-caching",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net06-obj-1",
+        "net06-obj-2",
+        "net06-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-07-http-semantics-and-evolution",
+      "practiceCount": 6,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net07-obj-1",
+        "net07-obj-2",
+        "net07-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-08-https-tls-pki-network-security",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net08-obj-1",
+        "net08-obj-2",
+        "net08-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-09-proxies-load-balancing-cloud",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 4,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net09-obj-1",
+        "net09-obj-2",
+        "net09-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Trace layered encapsulation across Ethernet frames, IP packets, switches, and routers within link MTU bounds.",
+    "Design non-overlapping IPv4 CIDR allocations (including /31 and /32) and evaluate longest-prefix routing, ARP, Basic NAT, ICMP, and IPv6 addresses.",
+    "Inspect live socket bindings (127.0.0.1 vs. 0.0.0.0), model NAPT 5-tuple mappings, trace TCP handshake/teardown lifecycles, and analyze TCP byte-stream reliability and rwnd/cwnd bottlenecks.",
+    "Trace stub recursive vs. iterative DNS resolution, interpret core DNS record types, and diagnose TTL/negative caching, NXDOMAIN, and UDP/TCP fallback.",
+    "Parse HTTP/1.1 framing, apply idempotency/caching rules (ETag/304, 429 vs. POST timeout), and contrast HTTP/1.1, HTTP/2, and HTTP/3 (QUIC).",
+    "Explain TLS 1.3 ECDHE Forward Secrecy and validate X.509 certificate chains and RFC 9525 SAN wildcards cleanly with OpenSSL and programmatic checks.",
+    "Design ordered default-deny firewall rules, operate reverse proxies and L4/L7 load balancers safely (XFF trust, 502/503/504, timeout budgets), and reason about cloud VPCs."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Chapter reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

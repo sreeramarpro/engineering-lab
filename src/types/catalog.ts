@@ -58,6 +58,30 @@ export interface CatalogProposedChapterOutline {
   title: string;
   description: string;
   estimatedHours: number;
+  concepts?: string[];
+  practicalApplication?: string;
+}
+
+export interface CatalogProposedModule {
+  id: string;
+  title: string;
+  estimatedHours: number;
+  overview: string;
+  mainConcepts: string[];
+  chapterIds: string[];
+}
+
+export interface CatalogProposedCapstone {
+  id: string;
+  title: string;
+  estimatedHours: number;
+  summary: string;
+  plannedIntegrations: string[];
+}
+
+export interface CatalogScopeBoundaries {
+  inScope: string[];
+  outOfScope: string[];
 }
 
 export interface CatalogSupportedCompetency {
@@ -100,11 +124,16 @@ export interface CatalogBookEntry {
   purpose?: string;
   topicCoverage?: string[];
   proposedChapters?: CatalogProposedChapterOutline[];
+  proposedModules?: CatalogProposedModule[];
+  proposedCapstone?: CatalogProposedCapstone;
+  planningStatusTitle?: string;
+  planningStatusDescription?: string;
   practicalLearningApproach?: string[];
   assessmentApproach?: string[];
   supportedCompetencies?: CatalogSupportedCompetency[];
   projectRelationship?: string;
   difficultyProgression?: string;
+  scopeBoundaries?: CatalogScopeBoundaries;
 }
 
 export interface CatalogPackEntry {

@@ -74,7 +74,7 @@ test('1. Canonical manifests, source-of-truth, and dependency graph', () => {
   if (!packRes.ok) return;
 
   const bookIds = packRes.bundle.pack.books.map((b) => b.bookId);
-  assert.deepEqual(bookIds, ['python', 'linux', 'git', 'networking', 'cs']);
+  assert.deepEqual(bookIds, ['python', 'linux', 'git', 'cs', 'networking']);
 
   const catalogPack = defaultPublicCatalog.getDiscoverablePackById('programming-foundations');
   assert.ok(catalogPack);
@@ -344,7 +344,7 @@ test('6. Competency evidence & Pack progression aggregation', () => {
   });
   assert.equal(summary.isExpanding, true);
   assert.deepEqual(summary.installedBookIds, ['python']);
-  assert.deepEqual(summary.upcomingProposedBookIds, ['git', 'networking', 'cs']);
+  assert.deepEqual(summary.upcomingProposedBookIds, ['git', 'cs', 'networking']);
   assert.equal(summary.achievedCompetencyCount, 1);
 });
 

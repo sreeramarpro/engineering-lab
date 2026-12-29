@@ -1,0 +1,306 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-rfc-1122",
+      "title": "RFC 1122 — Requirements for Internet Hosts: Communication Layers",
+      "url": "https://www.rfc-editor.org/rfc/rfc1122",
+      "kind": "specification",
+      "notes": "Defines the four-layer Internet protocol suite architecture (Link, Internet, Transport, Application) and Section 3.2.1.3 loopback address rules (127.0.0.0/8).",
+      "chapterIds": [
+        "net-01-models-layers-encapsulation",
+        "net-02-ipv4-cidr-subnetting",
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-4632",
+      "title": "RFC 4632 — Classless Inter-domain Routing (CIDR)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4632",
+      "kind": "specification",
+      "notes": "Sections 3.1–3.2 specify variable-length CIDR prefix notation, subnet aggregation, and longest-prefix matching.",
+      "chapterIds": [
+        "net-02-ipv4-cidr-subnetting",
+        "net-03-routing-arp-nat-icmp-ipv6"
+      ]
+    },
+    {
+      "id": "ref-rfc-3021",
+      "title": "RFC 3021 — Using 31-Bit Prefixes on IPv4 Point-to-Point Links",
+      "url": "https://www.rfc-editor.org/rfc/rfc3021",
+      "kind": "specification",
+      "notes": "Section 2 defines /31 point-to-point subnet usage with two directly assignable host addresses.",
+      "chapterIds": [
+        "net-02-ipv4-cidr-subnetting"
+      ]
+    },
+    {
+      "id": "ref-rfc-1918",
+      "title": "RFC 1918 — Address Allocation for Private Internets",
+      "url": "https://www.rfc-editor.org/rfc/rfc1918",
+      "kind": "specification",
+      "notes": "Section 3 reserves 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16 for private internets (including cloud VPC/VNet CIDR blocks).",
+      "chapterIds": [
+        "net-02-ipv4-cidr-subnetting",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    },
+    {
+      "id": "ref-rfc-3927",
+      "title": "RFC 3927 — Dynamic Configuration of IPv4 Link-Local Addresses",
+      "url": "https://www.rfc-editor.org/rfc/rfc3927",
+      "kind": "specification",
+      "notes": "Reserves 169.254.0.0/16 for self-assigned link-local (APIPA) networking when DHCP is unavailable.",
+      "chapterIds": [
+        "net-02-ipv4-cidr-subnetting"
+      ]
+    },
+    {
+      "id": "ref-rfc-5737",
+      "title": "RFC 5737 — IPv4 Address Blocks Reserved for Documentation",
+      "url": "https://www.rfc-editor.org/rfc/rfc5737",
+      "kind": "specification",
+      "notes": "Reserves 192.0.2.0/24 (TEST-NET-1), 198.51.100.0/24 (TEST-NET-2), and 203.0.113.0/24 (TEST-NET-3) for examples and documentation.",
+      "chapterIds": [
+        "net-02-ipv4-cidr-subnetting",
+        "net-03-routing-arp-nat-icmp-ipv6"
+      ]
+    },
+    {
+      "id": "ref-rfc-826",
+      "title": "RFC 826 — An Ethernet Address Resolution Protocol (ARP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc826",
+      "kind": "specification",
+      "notes": "Specifies Ethernet link-layer IPv4-to-MAC resolution and address caching.",
+      "chapterIds": [
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-3022",
+      "title": "RFC 3022 — Traditional IP Network Address Translator (Traditional NAT)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3022",
+      "kind": "specification",
+      "notes": "Defines Basic NAT (IP header translation) and Network Address Port Translation (NAPT) at private/public boundaries.",
+      "chapterIds": [
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-792",
+      "title": "RFC 792 — Internet Control Message Protocol (ICMP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc792",
+      "kind": "specification",
+      "notes": "Defines ICMP control and error messages including Echo Request/Reply, Time Exceeded, and Destination Unreachable.",
+      "chapterIds": [
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-4291-8200",
+      "title": "RFC 4291, RFC 5952 & RFC 8200 — IPv6 Addressing, Canonical Text & Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200",
+      "kind": "specification",
+      "notes": "RFC 4291 §§2.2, 2.5 define IPv6 compression and unicast scopes (::1, fe80::); RFC 5952 defines canonical text formatting; RFC 8200 §§4.5, 5 define sender-only fragmentation and 1280-byte minimum MTU.",
+      "chapterIds": [
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-linux-iproute2-man",
+      "title": "Linux Manual Pages: ip(8), ping(8), traceroute(8)",
+      "url": "https://www.man7.org/linux/man-pages/man8/ip.8.html",
+      "kind": "official-docs",
+      "notes": "Authoritative man-page behavior for ip link/address/route/neigh, ICMP ping probes, and UDP-default traceroute.",
+      "chapterIds": [
+        "net-01-models-layers-encapsulation",
+        "net-02-ipv4-cidr-subnetting",
+        "net-03-routing-arp-nat-icmp-ipv6"
+      ]
+    },
+    {
+      "id": "ref-rfc-768",
+      "title": "RFC 768 — User Datagram Protocol (UDP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc768",
+      "kind": "specification",
+      "notes": "Defines the 8-byte UDP header (Source Port, Destination Port, Length, Checksum) and connectionless, unreliable datagram semantics.",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-9293",
+      "title": "RFC 9293 — Transmission Control Protocol (TCP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293",
+      "kind": "specification",
+      "notes": "Consolidated TCP specification covering connection state transitions (CLOSED, LISTEN, SYN-SENT, ESTABLISHED, TIME-WAIT, RST -> CLOSED), byte-stream sequence/ACK numbers, and rwnd flow control.",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp",
+        "net-05-tcp-reliability-flow-congestion"
+      ]
+    },
+    {
+      "id": "ref-rfc-6335",
+      "title": "RFC 6335 — IANA Procedures for the Management of the Service Name and Transport Protocol Port Number Registry",
+      "url": "https://www.rfc-editor.org/rfc/rfc6335",
+      "kind": "specification",
+      "notes": "Section 6 defines the IANA port-range categories: System Ports (0-1023), User Ports (1024-49151), and Dynamic/Private Ports (49152-65535).",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-6056",
+      "title": "RFC 6056 — Recommendations for Transport-Protocol Port Randomization",
+      "url": "https://www.rfc-editor.org/rfc/rfc6056",
+      "kind": "specification",
+      "notes": "Recommends randomized ephemeral source-port selection algorithms for client connections to mitigate blind spoofing; actual selection ranges vary across operating systems.",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp"
+      ]
+    },
+    {
+      "id": "ref-rfc-6298",
+      "title": "RFC 6298 — Computing TCP's Retransmission Timer",
+      "url": "https://www.rfc-editor.org/rfc/rfc6298",
+      "kind": "specification",
+      "notes": "Specifies smoothed RTT estimation and exponential backoff for TCP retransmission timeouts (RTO).",
+      "chapterIds": [
+        "net-05-tcp-reliability-flow-congestion"
+      ]
+    },
+    {
+      "id": "ref-rfc-5681",
+      "title": "RFC 5681 — TCP Congestion Control",
+      "url": "https://www.rfc-editor.org/rfc/rfc5681",
+      "kind": "specification",
+      "notes": "Defines slow start, congestion avoidance, fast retransmit, and cwnd backoff semantics in standard TCP congestion control.",
+      "chapterIds": [
+        "net-05-tcp-reliability-flow-congestion"
+      ]
+    },
+    {
+      "id": "ref-rfc-1034-1035",
+      "title": "RFC 1034 & RFC 1035 — Domain Names: Concepts, Facilities & Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035",
+      "kind": "specification",
+      "notes": "Defines DNS zone delegation, recursive vs. iterative resolution, core resource records (A, CNAME, NS, MX, TXT, PTR, SOA), TTL caching, and UDP/TCP port 53 fallback.",
+      "chapterIds": [
+        "net-06-dns-hierarchy-records-caching"
+      ]
+    },
+    {
+      "id": "ref-rfc-2308",
+      "title": "RFC 2308 — Negative Caching of DNS Queries",
+      "url": "https://www.rfc-editor.org/rfc/rfc2308",
+      "kind": "specification",
+      "notes": "Specifies caching of NXDOMAIN and NODATA negative responses with negative caching TTL = min(SOA.TTL, SOA.MINIMUM).",
+      "chapterIds": [
+        "net-06-dns-hierarchy-records-caching"
+      ]
+    },
+    {
+      "id": "ref-rfc-6891",
+      "title": "RFC 6891 — Extension Mechanisms for DNS (EDNS(0))",
+      "url": "https://www.rfc-editor.org/rfc/rfc6891",
+      "kind": "specification",
+      "notes": "Extends DNS UDP payload capability beyond the classic 512-byte limit while preserving TCP fallback on truncation.",
+      "chapterIds": [
+        "net-06-dns-hierarchy-records-caching"
+      ]
+    },
+    {
+      "id": "ref-linux-ss-dig-man",
+      "title": "Linux & BIND Manual Pages: ss(8), socket(7), getent(1), dig(1)",
+      "url": "https://www.man7.org/linux/man-pages/man8/ss.8.html",
+      "kind": "official-docs",
+      "notes": "Authoritative man-page behavior for inspecting listening/established sockets (ss -tulnp, ss -tan), Linux SO_REUSEADDR vs. SO_REUSEPORT (socket(7)), NSS/hosts lookup (getent hosts), and DNS queries (dig).",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp",
+        "net-06-dns-hierarchy-records-caching",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    },
+    {
+      "id": "ref-rfc-9110-9111-9112",
+      "title": "RFC 9110, RFC 9111 & RFC 9112 — HTTP Semantics, HTTP Caching & HTTP/1.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "kind": "specification",
+      "notes": "Core IETF HTTP specifications defining safe/idempotent methods, status codes (1xx-5xx), Vary, private/public/no-cache/no-store caching, ETag/304 validation (RFC 9111), and HTTP/1.1 framing, Keep-Alive, and FIFO pipelining (RFC 9112).",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    },
+    {
+      "id": "ref-rfc-6585",
+      "title": "RFC 6585 — Additional HTTP Status Codes (429 Too Many Requests)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6585",
+      "kind": "specification",
+      "notes": "Defines HTTP 429 Too Many Requests for rate limiting alongside Retry-After semantics (RFC 9110).",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution"
+      ]
+    },
+    {
+      "id": "ref-rfc-9113-9114-9000",
+      "title": "RFC 9113 (HTTP/2), RFC 9114 (HTTP/3) & RFC 9000 / RFC 9001 (QUIC + TLS)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114",
+      "kind": "specification",
+      "notes": "Specifies HTTP/2 binary framing and HPACK over TCP (RFC 9113) alongside HTTP/3 independent multiplexed streams over QUIC/UDP sharing connection congestion control (RFC 9000/9001/9114).",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution",
+        "net-08-https-tls-pki-network-security"
+      ]
+    },
+    {
+      "id": "ref-rfc-8446-5869",
+      "title": "RFC 8446 (TLS 1.3) & RFC 5869 (HKDF Key Derivation)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446",
+      "kind": "specification",
+      "notes": "Specifies the TLS 1.3 1-RTT handshake, ECDHE Forward Secrecy, PSK+(EC)DHE vs. PSK-only resumption, encrypted Server Certificate/CertificateVerify, HKDF key schedule (RFC 5869), and 0-RTT early-data replay considerations.",
+      "chapterIds": [
+        "net-08-https-tls-pki-network-security"
+      ]
+    },
+    {
+      "id": "ref-rfc-5280-9525-6066",
+      "title": "RFC 5280 (X.509 PKI), RFC 9525 (Service Identity in TLS) & RFC 6066 (SNI)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9525",
+      "kind": "specification",
+      "notes": "Defines X.509 certificate chains, Basic Constraints, CRLs, and validity verification (RFC 5280), strict SAN DNS/IP matching and single-label wildcard rules deprecating CN fallback (RFC 9525, obsoleting RFC 6125), and SNI (RFC 6066).",
+      "chapterIds": [
+        "net-08-https-tls-pki-network-security"
+      ]
+    },
+    {
+      "id": "ref-rfc-7239",
+      "title": "RFC 7239 — Forwarded HTTP Extension",
+      "url": "https://www.rfc-editor.org/rfc/rfc7239",
+      "kind": "specification",
+      "notes": "Standardizes the HTTP Forwarded header for reverse proxies and load balancers passing originating client metadata safely.",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    },
+    {
+      "id": "ref-curl-openssl-docs",
+      "title": "Official Tool Documentation: curl(1), openssl-x509(1), openssl-s_client(1) & nftables/ufw",
+      "url": "https://www.openssl.org/docs/man3.0/man1/openssl-x509.html",
+      "kind": "official-docs",
+      "notes": "Official CLI documentation for HTTP wire/header inspection (curl -i/-v), local X.509 certificate inspection (OpenSSL 3), and Linux host firewall concepts (nftables / Ubuntu ufw).",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution",
+        "net-08-https-tls-pki-network-security",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    }
+  ]
+}

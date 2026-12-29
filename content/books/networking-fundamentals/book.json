@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "networking",
+  "slug": "networking-fundamentals",
+  "title": "Networking Fundamentals",
+  "shortTitle": "Networking",
+  "description": "First-principles computer networking for software, backend, and data engineers: layered encapsulation, Ethernet/MACs, IPv4/CIDR subnetting, longest-prefix routing, ARP, NAT, ICMP, IPv6, transport sockets, DNS, HTTP/1.1–3, TLS, edge proxies, and packet-capture diagnostics.",
+  "accentLabel": "NET / IP",
+  "iconKey": "globe",
+  "contentVersion": "1.0.0",
+  "subject": "Computer Networks & Web Protocols",
+  "difficulty": "foundational",
+  "estimatedHours": 17.75,
+  "prerequisites": [],
+  "learningOutcomes": [
+    {
+      "id": "networking-outcome-1",
+      "statement": "Explain packet switching, TCP/IP and OSI layering, PDU encapsulation, link MTU limits, and L2 switch vs. L3 router boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net01-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-2",
+      "statement": "Perform IPv4 binary/CIDR subnet calculations across /8–/32 (including RFC 3021 /31 and /32), classify private/loopback/link-local ranges, and design non-overlapping subnet allocations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-3",
+      "statement": "Trace multi-hop forwarding via longest-prefix routing tables, default gateways, ARP, Basic IP NAT, IPv4 fragmentation/PMTUD, ICMP diagnostics, and compressed IPv6 notation.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net03-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-4",
+      "statement": "Bind and inspect transport-layer sockets (127.0.0.1 vs. 0.0.0.0, 5-tuple multiplexing, ss), contrast UDP datagrams with TCP handshake/teardown lifecycles (FIN, TIME-WAIT, RST -> CLOSED), and model NAPT port translation.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net04-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-5",
+      "statement": "Reason about TCP byte-stream framing, sequence/acknowledgement arithmetic, retransmission and Head-of-Line blocking, rwnd vs. cwnd window constraints, and latency/throughput/BDP trade-offs.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-6",
+      "statement": "Trace hierarchical DNS resolution (stub recursive queries vs. iterative Root/TLD/Authoritative referrals), interpret core DNS record types, and diagnose TTL/negative caching, NXDOMAIN, and UDP/TCP fallback.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net06-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-7",
+      "statement": "Parse HTTP/1.1 UTF-8 octet framing (RFC 9112), apply RFC 9110 stateless/session models and defensible retry policies (Idempotency-Key, retry budgets, 429 Retry-After), configure RFC 9111 caching (Vary, private/public, no-cache vs. no-store, ETag/304), and contrast HTTP/1.1 pipelining, HTTP/2 (TCP), and HTTP/3 (QUIC).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net07-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-8",
+      "statement": "Model protocol threats and spoofing limits, explain TLS 1.3 (RFC 8446) ECDHE Forward Secrecy vs. PSK-only/PSK+ECDHE and 0-RTT risks, validate X.509 paths (RFC 5280) and RFC 9525 SAN wildcards with CRL/OCSP caveats, and separate OpenSSL checks from educational simulations.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "net08-mastery"
+      ]
+    },
+    {
+      "id": "networking-outcome-9",
+      "statement": "Design stateful vs. stateless default-deny firewalls, separate L4 vs. L7 criteria and Least-Connections vs. Least-Requests (HTTP/2 skew), sanitize Forwarded/X-Forwarded-For, diagnose 502/503/504 timeouts, and distinguish VPC public-subnet routing from host reachability.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net09-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "net-m1-foundations-addressing",
+      "title": "Module 1: Networking Foundations and Addressing",
+      "description": "Establish how packet-switched hosts encapsulate data into Ethernet frames, structure IPv4 CIDR networks, and route packets across gateways, ARP, NAT, ICMP, and IPv6.",
+      "chapterIds": [
+        "net-01-models-layers-encapsulation",
+        "net-02-ipv4-cidr-subnetting",
+        "net-03-routing-arp-nat-icmp-ipv6"
+      ]
+    },
+    {
+      "id": "net-m2-transport-dns",
+      "title": "Module 2: Transport Layer and Name Resolution",
+      "description": "Master Layer 4 ports, socket binding, 5-tuple multiplexing, NAPT, UDP vs. TCP lifecycles, reliable ordered byte-stream delivery (seq/ack, rwnd, cwnd, HoL blocking), and hierarchical DNS resolution and caching.",
+      "chapterIds": [
+        "net-04-ports-sockets-tcp-udp",
+        "net-05-tcp-reliability-flow-congestion",
+        "net-06-dns-hierarchy-records-caching"
+      ]
+    },
+    {
+      "id": "net-m3-web-security-infra",
+      "title": "Module 3: Web Networking, Security and Infrastructure",
+      "description": "Connect HTTP/1.1–HTTP/3 semantics and caching with TLS 1.3 authentication, X.509 PKI validation, stateful firewalls, reverse proxies, load balancers, timeout coordination, and cloud VPCs.",
+      "chapterIds": [
+        "net-07-http-semantics-and-evolution",
+        "net-08-https-tls-pki-network-security",
+        "net-09-proxies-load-balancing-cloud"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-net-01-models-layers-encapsulation.json",
+    "chapters/02-net-02-ipv4-cidr-subnetting.json",
+    "chapters/03-net-03-routing-arp-nat-icmp-ipv6.json",
+    "chapters/04-net-04-ports-sockets-tcp-udp.json",
+    "chapters/05-net-05-tcp-reliability-flow-congestion.json",
+    "chapters/06-net-06-dns-hierarchy-records-caching.json",
+    "chapters/07-net-07-http-semantics-and-evolution.json",
+    "chapters/08-net-08-https-tls-pki-network-security.json",
+    "chapters/09-net-09-proxies-load-balancing-cloud.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "draft"
+}

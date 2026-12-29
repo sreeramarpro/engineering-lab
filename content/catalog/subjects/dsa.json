@@ -1,0 +1,12 @@
+{
+  "id": "dsa",
+  "slug": "data-structures-and-algorithms",
+  "title": "Data Structures & Algorithms",
+  "description": "Systematic Python implementation and complexity analysis of arrays, linked lists, stacks, queues, hash tables, trees, heaps, graphs, recursion/backtracking, sorting, and dynamic programming.",
+  "order": 10,
+  "bookIds": [
+    "dsa"
+  ],
+  "packIds": [],
+  "estimatedHours": 96
+}

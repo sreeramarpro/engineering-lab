@@ -1,0 +1,720 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-02-ipv4-cidr-subnetting",
+  "slug": "ipv4-cidr-and-subnetting",
+  "bookId": "networking",
+  "moduleId": "net-m1-foundations-addressing",
+  "moduleTitle": "Module 1: Networking Foundations and Addressing",
+  "order": 2,
+  "week": 1,
+  "title": "IPv4 Addressing, CIDR, and Subnetting",
+  "shortDescription": "Master 32-bit binary IPv4 addresses, decimal-to-binary octet conversion, bitwise AND netmasks, CIDR prefix arithmetic (/8 to /32 including RFC 3021 /31 and /32 host routes), VLSM alignment, special RFC ranges, and subnet-mismatch debugging.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "net-01-models-layers-encapsulation"
+  ],
+  "prerequisiteConcepts": [
+    "Layer 2 MAC addresses vs. Layer 3 IP addresses",
+    "Encapsulation and packet vs. frame roles"
+  ],
+  "relatedChapters": [
+    "net-01-models-layers-encapsulation",
+    "net-03-routing-arp-nat-icmp-ipv6"
+  ],
+  "keywords": [
+    "IPv4",
+    "CIDR",
+    "RFC 4632",
+    "subnet mask",
+    "bitwise AND",
+    "VLSM",
+    "RFC 3021",
+    "RFC 1918",
+    "RFC 3927",
+    "RFC 5737",
+    "loopback",
+    "link-local",
+    "APIPA",
+    "broadcast address"
+  ],
+  "commands": [
+    "ip -br addr",
+    "ip addr show dev eth0"
+  ],
+  "objectives": [
+    "Convert between dotted-decimal IPv4 masks, 32-bit binary representations, and CIDR prefix lengths (/n) without relying on legacy classful boundaries.",
+    "Calculate network addresses, broadcast addresses, usable host counts (including /31 and /32 edge cases), and valid non-overlapping VLSM subnet allocations.",
+    "Classify special-purpose and private IPv4 ranges (RFC 1918, loopback, link-local, documentation) and diagnose subnet-mask mismatch failures."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net02-obj-1",
+      "statement": "Convert between dotted-decimal IPv4 masks, 32-bit binary representations, and CIDR prefix lengths (/n) without relying on legacy classful boundaries.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-p1",
+        "net02-p3",
+        "net02-q1",
+        "net02-q2"
+      ]
+    },
+    {
+      "id": "net02-obj-2",
+      "statement": "Calculate network addresses, broadcast addresses, usable host counts (including /31 and /32 edge cases), and valid non-overlapping VLSM subnet allocations.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net02-p2",
+        "net02-p3",
+        "net02-q3",
+        "net02-mastery"
+      ]
+    },
+    {
+      "id": "net02-obj-3",
+      "statement": "Classify special-purpose and private IPv4 ranges (RFC 1918, loopback, link-local, documentation) and diagnose subnet-mask mismatch failures.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net02-q4",
+        "net02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "net-02-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "net-02-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true
+    },
+    {
+      "id": "net-02-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false
+    },
+    {
+      "id": "net-02-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why IPv4 Addresses Need Masks (32 Bits and Octet Binary)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Every IPv4 address is a single " },
+        { "type": "bold", "text": "32-bit unsigned integer" },
+        { "type": "text", "text": " (giving 2^32 = 4,294,967,296 total addresses) split into a " },
+        { "type": "bold", "text": "network prefix" },
+        { "type": "text", "text": " and a " },
+        { "type": "bold", "text": "host identifier" },
+        { "type": "text", "text": ". Seeing " },
+        { "type": "code", "text": "172.31.251.67" },
+        { "type": "text", "text": " alone never reveals where that split occurs; an IPv4 address defines subnet boundaries only when paired with a network mask or CIDR prefix length, such as " },
+        { "type": "code", "text": "172.31.251.67/20" },
+        { "type": "text", "text": "." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Because 32 raw bits are unreadable, we break them into four 8-bit " },
+        { "type": "bold", "text": "octets" },
+        { "type": "text", "text": " (0–255). From left to right inside any 8-bit octet, the bit weights are powers of 2: " },
+        { "type": "code", "text": "128, 64, 32, 16, 8, 4, 2, 1" },
+        { "type": "text", "text": ". To convert " },
+        { "type": "bold", "text": "binary -> decimal" },
+        { "type": "text", "text": ", sum the weights where the bit is 1 (e.g., " },
+        { "type": "code", "text": "11110000" },
+        { "type": "text", "text": " = 128 + 64 + 32 + 16 = 240). To convert " },
+        { "type": "bold", "text": "decimal -> binary" },
+        { "type": "text", "text": ", greedily subtract each power of 2 from 128 down to 1: let us trace " },
+        { "type": "code", "text": "192.168.1.42" },
+        { "type": "text", "text": " in full:" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Decimal-to-Binary Walkthrough for 192.168.1.42",
+      "code": "Weights:       128  64  32  16   8   4   2   1\n192 -> 192-128=64; 64-64=0                   => 1 1 0 0 0 0 0 0 (11000000)\n168 -> 168-128=40; 40-32=8; 8-8=0            => 1 0 1 0 1 0 0 0 (10101000)\n  1 -> only weight 1 fits                    => 0 0 0 0 0 0 0 1 (00000001)\n 42 -> 42-32=10; 10-8=2; 2-2=0               => 0 0 1 0 1 0 1 0 (00101010)\nFull 32-bit string: 11000000.10101000.00000001.00101010",
+      "caption": "Any valid octet mask built from contiguous leading 1s can only take nine decimal values: 0, 128, 192, 224, 240, 248, 252, 254, 255.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "CIDR Prefix Notation (RFC 4632) and Bitwise AND",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Legacy 1980s addressing locked organizations into fixed Class A (/8), B (/16), or C (/24) sizes, wasting millions of addresses. " },
+        { "type": "bold", "text": "Classless Inter-Domain Routing (CIDR)" },
+        { "type": "text", "text": " (RFC 4632 §§3.1–3.2) replaced fixed classes with an explicit prefix length " },
+        { "type": "code", "text": "/n" },
+        { "type": "text", "text": " (0–32). The top " },
+        { "type": "code", "text": "n" },
+        { "type": "text", "text": " bits of the mask are 1 (identifying the network), and the bottom " },
+        { "type": "code", "text": "32 - n" },
+        { "type": "text", "text": " bits are 0 (identifying hosts). Computing bitwise " },
+        { "type": "code", "text": "IP AND Mask" },
+        { "type": "text", "text": " zeroes out the host bits to yield the subnet's network address." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "CIDR Prefix",
+        "Dotted-Decimal Mask",
+        "Host Bits (32 - n)",
+        "Total Addresses",
+        "Usable Host Addresses"
+      ],
+      "rows": [
+        [
+          [{ "type": "code", "text": "/20" }],
+          [{ "type": "code", "text": "255.255.240.0" }],
+          [{ "type": "text", "text": "12" }],
+          [{ "type": "text", "text": "4,096" }],
+          [{ "type": "text", "text": "4,094" }]
+        ],
+        [
+          [{ "type": "code", "text": "/24" }],
+          [{ "type": "code", "text": "255.255.255.0" }],
+          [{ "type": "text", "text": "8" }],
+          [{ "type": "text", "text": "256" }],
+          [{ "type": "text", "text": "254 (standard RFC); provider VPCs vary (e.g. AWS 251)" }]
+        ],
+        [
+          [{ "type": "code", "text": "/26" }],
+          [{ "type": "code", "text": "255.255.255.192" }],
+          [{ "type": "text", "text": "6" }],
+          [{ "type": "text", "text": "64" }],
+          [{ "type": "text", "text": "62" }]
+        ],
+        [
+          [{ "type": "code", "text": "/28" }],
+          [{ "type": "code", "text": "255.255.255.240" }],
+          [{ "type": "text", "text": "4" }],
+          [{ "type": "text", "text": "16" }],
+          [{ "type": "text", "text": "14" }]
+        ],
+        [
+          [{ "type": "code", "text": "/30" }],
+          [{ "type": "code", "text": "255.255.255.252" }],
+          [{ "type": "text", "text": "2" }],
+          [{ "type": "text", "text": "4" }],
+          [{ "type": "text", "text": "2 (traditional P2P)" }]
+        ],
+        [
+          [{ "type": "code", "text": "/31" }],
+          [{ "type": "code", "text": "255.255.255.254" }],
+          [{ "type": "text", "text": "1" }],
+          [{ "type": "text", "text": "2" }],
+          [{ "type": "text", "text": "2 (RFC 3021 P2P)" }]
+        ],
+        [
+          [{ "type": "code", "text": "/32" }],
+          [{ "type": "code", "text": "255.255.255.255" }],
+          [{ "type": "text", "text": "0" }],
+          [{ "type": "text", "text": "1" }],
+          [{ "type": "text", "text": "1 (Single host route)" }]
+        ]
+      ],
+      "caption": "Common CIDR prefixes, dotted-decimal masks, and usable host counts.",
+      "section": "B"
+    },
+    {
+      "type": "math",
+      "tex": "\\text{Total Addresses} = 2^{32 - n}, \\qquad \\text{Usable Hosts } (n \\le 30) = 2^{32 - n} - 2",
+      "display": true,
+      "caption": "Standard subnet capacity formula before /31 (RFC 3021) and /32 exceptions.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The /31 (RFC 3021), /32 Host Routes, and Cloud VPC Reservations",
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          { "type": "bold", "text": "Standard subnets (/0 through /30):" },
+          { "type": "text", "text": " The all-zeros host address identifies the network itself and the all-ones host address serves as the subnet broadcast, leaving 2^(32-n) - 2 usable host endpoints." }
+        ],
+        [
+          { "type": "bold", "text": "/31 point-to-point links (RFC 3021 §2):" },
+          { "type": "text", "text": " On a direct point-to-point link between two routers, RFC 3021 specifies that BOTH addresses in a /31 prefix are usable endpoints—neither address is reserved as a network-only or broadcast address, yielding 2 usable endpoints per /31 and cutting transit IP usage in half compared to /30." }
+        ],
+        [
+          { "type": "bold", "text": "/32 single-host prefixes:" },
+          { "type": "text", "text": " Zero host bits specify 1 exact IPv4 address (no broadcast address; seen on loopback interfaces like WSL2's 10.255.255.254/32 and firewall allowlists)." }
+        ],
+        [
+          { "type": "bold", "text": "Total vs. usable addresses & provider-specific cloud VPC reservations:" },
+          { "type": "text", "text": " Always separate total block size (2^(32-n)) from usable host addresses. Standard RFC subnetting yields 2^(32-n) - 2 usable hosts, whereas cloud providers reserve additional infrastructure IPs using provider-specific rules—for example, in an AWS VPC IPv4 subnet (such as a /24 with 256 total addresses), AWS reserves 5 addresses (the first four: .0 network, .1 VPC router, .2 AmazonProvidedDNS, .3 future use, plus .255 broadcast), leaving 251 usable IPs in that AWS VPC subnet. By contrast, GCP VPC primary subnet ranges reserve 4 addresses (.0 network, .1 gateway, second-to-last .254, and .255 broadcast, leaving 252 usable IPs in a /24), while Azure VNet subnets also reserve 5 addresses (first four + last). Never treat 251 usable IPs per /24 as a universal rule across all cloud platforms." }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Common Misconceptions: Legacy Address Classes & /31 Capacity",
+      "runs": [
+        { "type": "text", "text": "1) Modern stacks NEVER guess masks from the first octet (e.g., 192.168.x.x is NOT always /24 and 10.x.x.x is NOT always /8—always read the explicit /n prefix). 2) A /31 prefix does NOT have zero hosts in real router deployments: RFC 3021 explicitly allocates both endpoints for point-to-point links." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "VLSM Alignment, Special IPv4 Ranges & Live `ip -br addr` Output",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Every valid " },
+        { "type": "code", "text": "/n" },
+        { "type": "text", "text": " network address must have all " },
+        { "type": "code", "text": "32 - n" },
+        { "type": "text", "text": " host bits equal to 0, meaning its base integer address must be an exact multiple of its block size " },
+        { "type": "code", "text": "2^(32-n)" },
+        { "type": "text", "text": ". For instance, " },
+        { "type": "code", "text": "10.0.1.0/23" },
+        { "type": "text", "text": " is NOT a valid /23 network boundary—a /23 block steps by 2 in octet 3, so " },
+        { "type": "code", "text": "10.0.1.0" },
+        { "type": "text", "text": " sits inside " },
+        { "type": "code", "text": "10.0.0.0/23" },
+        { "type": "text", "text": " (10.0.0.0–10.0.1.255). When slicing a parent prefix via Variable-Length Subnet Masking (VLSM), allocate subnets from largest block to smallest so every cursor position stays aligned." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Special-Purpose IPv4 Ranges & Real `ip -br addr` Output",
+      "runs": [
+        { "type": "text", "text": "RFC 1918 §3 Private blocks: 10.0.0.0/8, 172.16.0.0/12 (172.16.x.x–172.31.x.x, including WSL2's 172.31.240.0/20), and 192.168.0.0/16. Loopback: 127.0.0.0/8 (RFC 1122). Link-local / APIPA: 169.254.0.0/16 (RFC 3927, assigned when DHCP fails or for cloud metadata 169.254.169.254). Documentation examples: 192.0.2.0/24, 198.51.100.0/24, and 203.0.113.0/24 (RFC 5737)." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Inspecting real interface CIDR prefixes on Ubuntu WSL2 (`ip -br addr`)",
+      "code": "lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128 \neth0             UP             172.31.251.67/20 fe80::215:5dff:fe66:883d/64",
+      "caption": "Notice `127.0.0.1/8` (RFC 1122 loopback), `10.255.255.254/32` (RFC 1918 single-host loopback), and `172.31.251.67/20` (inside RFC 1918 172.16.0.0/12).",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Examples: /20 Dissection, /25 Host Split, and VLSM Slicing",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 1: Dissecting WSL2 172.31.251.67/20 & Checking Peers",
+      "code": "Address:   172.31.251.67   -> 10101100.00011111.1111|1011.01000011\nMask /20:  255.255.240.0   -> 11111111.11111111.1111|0000.00000000\n---------------------------------------------------------------------\nNetwork:   172.31.240.0    -> 10101100.00011111.1111|0000.00000000\nBroadcast: 172.31.255.255  -> 10101100.00011111.1111|1111.11111111\nUsable:    172.31.240.1 .. 172.31.255.254  (2^12 - 2 = 4,094 hosts)\n\nIs 172.31.240.1 local?     YES (same 172.31.240.0/20 subnet)\nIs 172.31.239.254 local?   NO  (octet 3 = 239 = 11101111 -> precedes .240 in 172.31.224.0/20)",
+      "caption": "Octet 3 splits at bit 4 (step size 2^4 = 16: ..., 224, 240).",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 2: Why 198.51.100.10/25 and 198.51.100.200/25 Are on Different Subnets",
+      "code": "Under /25 (mask 255.255.255.128, step size 2^(32-25) = 128 in octet 4):\n- Block A: 198.51.100.0/25   (Network .0,   Broadcast .127, Usable .1 - .126)\n- Block B: 198.51.100.128/25 (Network .128, Broadcast .255, Usable .129 - .254)\nResult: .10 AND .128 -> .0 (Block A); .200 AND .128 -> .128 (Block B). They cannot talk directly on L2!",
+      "caption": "Sharing the first three octets (`198.51.100`) does NOT imply sharing a subnet when prefix > /24.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 3: Overlap-Free VLSM Allocation Out of 198.51.100.0/24",
+      "code": "Sorted largest -> smallest:\n1. Engineering (50 hosts -> /26, size 64): 198.51.100.0/26   (.0   - .63,  usable .1  - .62)\n2. Staging     (20 hosts -> /27, size 32): 198.51.100.64/27  (.64  - .95,  usable .65 - .94)\n3. Management  (10 hosts -> /28, size 16): 198.51.100.96/28  (.96  - .111, usable .97 - .110)\n4. Router P2P  (2 endpoints -> /31, sz 2): 198.51.100.112/31 (.112 - .113, both usable via RFC 3021)",
+      "caption": "Every starting offset (0, 64, 96, 112) is an exact multiple of its block size (64, 32, 16, 2).",
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Self-Contained Python `ipaddress` API Primer for Coding Labs",
+      "runs": [
+        { "type": "text", "text": "No prior Python is needed for the CIDR exercises: Python's built-in `ipaddress` module handles binary/CIDR math directly. Four idioms power every lab: 1) `iface = ipaddress.IPv4Interface('172.31.251.67/20')` stores host+prefix, and `iface.network` gives its `IPv4Network` (`network_address`, `broadcast_address`, `netmask`, `prefixlen`, `num_addresses`); 2) `ipaddress.IPv4Network(cidr, strict=True)` raises `ValueError` if host bits are non-zero; 3) `ipaddress.IPv4Network((int_ip, prefix))` builds a subnet from an integer base + prefix; 4) `2**(32 - prefix)` or `1 << (32 - prefix)` computes block size, and `int(ip_obj)` converts an IPv4 address to/from a 32-bit integer." }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Worked Python Snippet: Checking Subnet Math & Same-Subnet Membership",
+      "code": "import ipaddress\n\niface = ipaddress.IPv4Interface('172.31.251.67/20')\nnet = iface.network\nprint('Network:', net.network_address, 'Broadcast:', net.broadcast_address)\nprint('Gateway in net?', ipaddress.IPv4Address('172.31.240.1') in net)\nprint('Preceding /20 in net?', ipaddress.IPv4Address('172.31.239.254') in net)\nprint('Integer cursor +32 ->', ipaddress.IPv4Network((int(ipaddress.IPv4Address('198.51.100.64')), 27)))",
+      "caption": "Shows integer-based subnet construction (`(int_ip, prefix)`) used in VLSM planning.",
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "IPv4 addresses are 32-bit integers formatted as four decimal octets. Pairing an address with `/n` (CIDR, RFC 4632) assigns `n` bits to the network prefix and `32 - n` bits to hosts.",
+      "Computing `IP AND Mask` isolates the network boundary, and usable hosts are `2^(32-n) - 2`—with explicit exceptions for `/31` point-to-point links (RFC 3021, 2 usable hosts) and `/32` host routes (1 address).",
+      "VLSM slices parent blocks from largest requirement to smallest so every child block sits on an aligned power-of-two boundary with zero overlap."
+    ],
+    "whyItExists": "Flat 32-bit addresses cannot scale Internet routing tables, and rigid Class A/B/C boundaries wasted huge blocks of IPv4 space.",
+    "problemItSolves": "CIDR and VLSM allow networks of exact power-of-two sizes while enabling routers to aggregate contiguous blocks cleanly.",
+    "definitions": [
+      {
+        "term": "CIDR (Classless Inter-Domain Routing)",
+        "definition": "RFC 4632 addressing system using variable `/n` prefix lengths instead of fixed Class A/B/C boundaries."
+      },
+      {
+        "term": "Network / Broadcast Address",
+        "definition": "In a standard `/n` (`n <= 30`) subnet, the all-zeros host address identifies the block and the all-ones host address sends to every host on that link."
+      },
+      {
+        "term": "VLSM (Variable-Length Subnet Masking)",
+        "definition": "Partitioning one parent CIDR block into child subnets of differing prefix lengths aligned on block-size boundaries."
+      }
+    ],
+    "realWorldExamples": [
+      "Cloud VPC design: splitting `10.20.0.0/16` into `/20` or `/24` subnets across availability zones without overlapping pod CIDRs.",
+      "WSL2 virtual networking: `ip -br addr` assigning `172.31.251.67/20` on `eth0` (`4,096` addresses) alongside `10.255.255.254/32` on `lo`."
+    ],
+    "codeExamples": [
+      {
+        "title": "Checking CIDR math and subnet membership with Python ipaddress",
+        "language": "python",
+        "code": "import ipaddress\n\niface = ipaddress.IPv4Interface('172.31.251.67/20')\nnet = iface.network\nprint('Network:', net.network_address, 'Broadcast:', net.broadcast_address)\nprint('Gateway in net?', ipaddress.IPv4Address('172.31.240.1') in net)\nprint('Remote in net?', ipaddress.IPv4Address('172.31.239.254') in net)",
+        "caption": "Confirms that 172.31.240.1 shares 172.31.240.0/20 while 172.31.239.254 does not."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ip -br addr",
+        "summary": "Show brief interface states and assigned CIDR addresses.",
+        "parts": [
+          { "token": "ip", "meaning": "Linux iproute2 networking utility" },
+          { "token": "-br", "meaning": "Brief tabular output one line per interface" },
+          { "token": "addr", "meaning": "Inspect IPv4 and IPv6 addresses and prefix lengths" }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Every IP starting with `192.168.` automatically uses a `/24` mask, and every `10.` address uses `/8`.",
+        "reality": "Modern CIDR stacks never infer masks from the first octet; `10.0.0.0/24` and `192.168.0.0/22` are completely routine."
+      },
+      {
+        "myth": "A `/31` subnet has zero usable host addresses (`2^1 - 2 = 0`).",
+        "reality": "RFC 3021 allows both addresses of a `/31` prefix to be assigned on point-to-point router links without broadcast overhead."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Kernel IP stacks store each interface address alongside an integer bitmask and test whether `(dst_ip & mask) == (src_ip & mask)` before deciding whether a destination sits on the local link.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Build 32-Bit Mask from /n",
+        "detail": "Shift 32 ones right/left so the upper `n` bits are 1 and lower `32 - n` bits are 0."
+      },
+      {
+        "step": 2,
+        "title": "Compute Local Network Base",
+        "detail": "Bitwise AND the interface IP with its mask to establish the local connected prefix (e.g. `172.31.240.0/20`)."
+      },
+      {
+        "step": 3,
+        "title": "Evaluate Same-Subnet Membership",
+        "detail": "Mask any candidate target IP; if its network prefix matches the interface's prefix, it is reachable directly on Layer 2."
+      }
+    ],
+    "deepDiveNote": "On modern CPUs, testing subnet membership is a single bitwise AND and equality instruction—which is why CIDR enforces contiguous leading 1-bits."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-ip-subnet",
+    "title": "IPv4 CIDR & Subnet Boundary Explorer",
+    "description": "Explore 32-bit binary network/host boundaries, RFC range classification, usable host ranges, and /31 or /32 edge cases.",
+    "whatYouAreSeeing": "How moving the `/n` slider shifts the boundary inside octets and changes total vs. usable addresses exponentially."
+  },
+  "experiment": {
+    "title": "Subnet Bitwise Dissector & Prefix Edge-Case Lab",
+    "instructions": "[browser] Run Python's standard-library `ipaddress` module to compare `/20`, `/26`, `/31` (public vs. RFC 5737 doc space), and `/32` networks. Notice how `is_global` separates true public space (`93.184.216.10/31`) from RFC 1918 private (`172.31.x.x`) and RFC 5737 documentation (`198.51.100.x`, where Python's `is_private` reports True because it is non-global). Then [local-wsl2] inspect live interface prefixes with `ip -br addr`.",
+    "runtime": "network-sim",
+    "starterCode": "import ipaddress\n\n# Compare RFC 1918 private, RFC 5737 documentation, public (93.184.216.x), and /32 loopback\nsamples = [\n    ('RFC 1918 WSL2', '172.31.251.67/20'),\n    ('RFC 5737 Doc',  '198.51.100.42/26'),\n    ('RFC 3021 /31',  '93.184.216.10/31'),\n    ('Host /32',      '10.255.255.254/32'),\n]\n\nfor label, raw in samples:\n    iface = ipaddress.IPv4Interface(raw)\n    net = iface.network\n    hosts = list(net.hosts())\n    first_u = str(hosts[0]) if hosts else str(net.network_address)\n    last_u = str(hosts[-1]) if hosts else str(net.network_address)\n    bcast_desc = 'none (RFC 3021 P2P)' if net.prefixlen == 31 else ('none (/32 host)' if net.prefixlen == 32 else str(net.broadcast_address))\n    print(f'{label:14} {raw:18} -> base={net.network_address} bcast={bcast_desc} usable={len(hosts)} [{first_u}..{last_u}] global={net.is_global} private={net.is_private}')\n",
+    "suggestedTweaks": [
+      "Add ('APIPA', '169.254.169.254/16') and observe net.is_link_local and net.is_global.",
+      "Replace '198.51.100.42/26' with '198.51.100.200/25' and verify its aligned network becomes .128."
+    ],
+    "whyItHappens": "Python's IPv4Network.hosts() implements RFC 3021 /31 (both addresses usable endpoints, no broadcast address) and /32 (1 host). Because Python's `net.broadcast_address` still returns the top numeric IP even on `/31`, our script explicitly marks `/31` and `/32` as having no broadcast address. Also note `net.is_private` checks IANA non-global space (so RFC 5737 documentation ranges report `global=False, private=True`, while public `93.184.216.10/31` reports `global=True, private=False`).",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Linux / WSL2 terminal (Windows: ipconfig | macOS: ifconfig)",
+      "filename": "lab02_cidrs.sh",
+      "terminalCommands": [
+        "ip -br addr",
+        "ip addr show dev eth0"
+      ],
+      "comparisonNote": "Expect output like `eth0 UP 172.31.251.67/20` and `lo UNKNOWN 127.0.0.1/8 10.255.255.254/32` (your local IP and prefix may differ). Windows `ipconfig` prints dotted-decimal masks (`255.255.240.0`); macOS `ifconfig` prints hex masks (`0xfffff000`)."
+    }
+  },
+  "practice": [
+    {
+      "id": "net02-p1",
+      "kind": "mcq",
+      "title": "Non-Octet Boundary Dissection",
+      "prompt": "A cloud VPC uses 10.24.19.200/21. What are its network address, broadcast address, and usable host count?",
+      "options": [
+        "Network 10.24.19.0, Broadcast 10.24.19.255, Usable hosts 254",
+        "Network 10.24.16.0, Broadcast 10.24.24.0, Usable hosts 2048",
+        "Network 10.24.16.0, Broadcast 10.24.23.255, Usable hosts 2046",
+        "Network 10.24.18.0, Broadcast 10.24.25.255, Usable hosts 2046"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Compute the step size in the 3rd octet via 2^(24 - 21).",
+        "Find the largest multiple of 8 less than or equal to 19."
+      ],
+      "explanation": "/21 leaves 3 host bits in octet 3, so subnets step by 2^3 = 8 (0, 8, 16, 24). 19 falls in [16, 23]. Total host bits = 11 -> 2^11 = 2,048 total and 2,046 usable hosts.",
+      "objectiveIds": [
+        "net02-obj-1"
+      ]
+    },
+    {
+      "id": "net02-p2",
+      "kind": "ordering",
+      "title": "Trace Same-Subnet Verification Step by Step",
+      "prompt": "You want to determine whether 198.51.100.200/26 and 198.51.100.130/26 share the same local subnet. Arrange the diagnostic steps from FIRST to LAST.",
+      "orderingItems": [
+        { "id": "s3", "text": "Compute each host's aligned network base via bitwise AND (192 for .200 vs 128 for .130)" },
+        { "id": "s1", "text": "Count the host bits from the /26 prefix (32 - 26 = 6 host bits in octet 4)" },
+        { "id": "s4", "text": "Conclude they occupy distinct /26 subnets (.192/26 vs .128/26) and require a router" },
+        { "id": "s2", "text": "Calculate the block increment in octet 4 (2^6 = 64 -> boundaries 0, 64, 128, 192)" }
+      ],
+      "correctOrder": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "hints": [
+        "You must extract host bits and block step size before locating the aligned network base for each IP."
+      ],
+      "explanation": "First determine host bits (6), then block increment (64), then find the aligned network base for each address (.192 vs .128), and finally conclude they sit on different subnets.",
+      "objectiveIds": [
+        "net02-obj-2"
+      ]
+    },
+    {
+      "id": "net02-p3",
+      "kind": "code-challenge",
+      "title": "Build a CIDR Subnet Analyzer",
+      "prompt": "Write analyze_cidr(cidr_str) using Python's ipaddress.IPv4Interface to return a dict with keys: network (str), broadcast (str or None), netmask (str), prefix_len (int), total_addresses (int), usable_hosts (int), and is_private (bool). Under RFC 3021, /31 has NO broadcast address (broadcast=None) and usable_hosts=2; /32 also has broadcast=None and usable_hosts=1.",
+      "starterCode": "import ipaddress\n\ndef analyze_cidr(cidr_str: str) -> dict:\n    # 1. iface = ipaddress.IPv4Interface(cidr_str); net = iface.network\n    # 2. For /31 (RFC 3021) and /32, set broadcast = None and usable_hosts = 2 or 1\n    # 3. For <= /30, set broadcast = str(net.broadcast_address) and usable_hosts = net.num_addresses - 2\n    pass\n",
+      "solutionCode": "import ipaddress\n\ndef analyze_cidr(cidr_str: str) -> dict:\n    iface = ipaddress.IPv4Interface(cidr_str)\n    net = iface.network\n    if net.prefixlen == 32:\n        usable = 1\n        bcast = None\n    elif net.prefixlen == 31:\n        usable = 2\n        bcast = None\n    else:\n        usable = net.num_addresses - 2\n        bcast = str(net.broadcast_address)\n    return {\n        'network': str(net.network_address),\n        'broadcast': bcast,\n        'netmask': str(net.netmask),\n        'prefix_len': net.prefixlen,\n        'total_addresses': net.num_addresses,\n        'usable_hosts': usable,\n        'is_private': net.is_private,\n    }\n",
+      "pythonTestHarness": "res_20 = analyze_cidr('172.31.251.67/20')\nassert res_20 == {'network': '172.31.240.0', 'broadcast': '172.31.255.255', 'netmask': '255.255.240.0', 'prefix_len': 20, 'total_addresses': 4096, 'usable_hosts': 4094, 'is_private': True}\nres_31 = analyze_cidr('93.184.216.10/31')\nassert res_31['network'] == '93.184.216.10' and res_31['broadcast'] is None and res_31['usable_hosts'] == 2 and res_31['is_private'] is False\nres_32 = analyze_cidr('10.255.255.254/32')\nassert res_32['broadcast'] is None and res_32['usable_hosts'] == 1 and res_32['total_addresses'] == 1 and res_32['is_private'] is True\nres_26 = analyze_cidr('192.168.1.200/26')\nassert res_26['network'] == '192.168.1.192' and res_26['broadcast'] == '192.168.1.255' and res_26['usable_hosts'] == 62\n",
+      "hints": [
+        "Access iface.network for the aligned CIDR network object.",
+        "Return broadcast=None for prefixlen 31 (RFC 3021 P2P) and 32 (single host) so neither /31 endpoint is treated as broadcast."
+      ],
+      "explanation": "IPv4Interface preserves both host IP and prefix length while exposing .network; explicitly returning broadcast=None on /31 avoids labeling the second P2P endpoint as a broadcast address.",
+      "objectiveIds": [
+        "net02-obj-1",
+        "net02-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "A statically configured host (`172.31.251.67/24`) fails to reach peer `172.31.245.10` or gateway `172.31.240.1` on the same virtual switch.",
+      "cause": "The `/24` mask narrows the host's assumed subnet to `172.31.251.0/24`, treating both `172.31.245.10` and its own gateway `172.31.240.1` as unreachable off-subnet peers.",
+      "fix": "Set the interface prefix length to `/20` (`255.255.240.0`) matching the gateway and subnet `172.31.240.0/20`."
+    },
+    {
+      "symptom": "A cloud VPC configuration rejects `10.10.1.0/23` alongside `10.10.0.0/24` as invalid or overlapping.",
+      "cause": "`10.10.1.0` sets a host bit under a `/23` mask (step size 2 in octet 3), so its aligned base is `10.10.0.0/23`, overlapping `10.10.0.0/24`.",
+      "fix": "Use an even 3rd-octet boundary such as `10.10.2.0/23` (`10.10.2.0`–`10.10.3.255`)."
+    },
+    {
+      "symptom": "A laptop or Linux host reports an IP address like `169.254.42.19/16` (`ip -br addr`) and can reach nothing beyond its own wire.",
+      "cause": "DHCP timed out without assigning an address, so the OS fell back to RFC 3927 Link-Local / APIPA (`169.254.0.0/16`), which routers never forward.",
+      "fix": "Check L2 connectivity (`ip link show`), switch port/VLAN membership, and whether a DHCP server is reachable on the broadcast domain before renewing the lease."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Exact CIDR arithmetic prevents overlapping cloud VPC allocations, unaligned firewall rules, APIPA/DHCP traps, and silent LAN mask mismatches.",
+    "useCases": [
+      {
+        "role": "Cloud / Data Engineer",
+        "scenario": "Carving non-overlapping RFC 1918 subnets across VPC availability zones, accounting for provider-reserved IPs alongside Kubernetes pods and databases."
+      },
+      {
+        "role": "Systems / Network Engineer",
+        "scenario": "Diagnosing static-IP mask typos (`/24` vs `/20`) and conserving router transit IPs with RFC 3021 `/31` prefixes."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Score full marks on CIDR arithmetic and range classification, and pass all assertions in split_and_allocate_subnets.",
+    "questions": [
+      {
+        "id": "net02-q1",
+        "kind": "mcq",
+        "title": "Prefix to Netmask Conversion",
+        "prompt": "Which dotted-decimal netmask corresponds to a /22 CIDR prefix?",
+        "options": [
+          "255.255.254.0",
+          "255.255.252.0",
+          "255.255.248.0",
+          "255.255.240.0"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "/22 leaves 24 - 22 = 2 host bits in the 3rd octet."
+        ],
+        "explanation": "6 leading 1-bits in octet 3 (11111100) equal 128 + 64 + 32 + 16 + 8 + 4 = 252.",
+        "objectiveIds": [
+          "net02-obj-1"
+        ]
+      },
+      {
+        "id": "net02-q2",
+        "kind": "mcq",
+        "title": "Aligned /27 Network Boundary",
+        "prompt": "Which IPv4 address represents a valid network boundary for a /27 subnet?",
+        "options": [
+          "198.51.100.80/27",
+          "198.51.100.112/27",
+          "198.51.100.48/27",
+          "198.51.100.96/27"
+        ],
+        "correctAnswer": 3,
+        "hints": [
+          "Compute block size 2^(32 - 27)."
+        ],
+        "explanation": "Block size is 2^5 = 32; only 96 is divisible by 32.",
+        "objectiveIds": [
+          "net02-obj-1"
+        ]
+      },
+      {
+        "id": "net02-q3",
+        "kind": "numerical",
+        "title": "Usable Hosts in /27",
+        "prompt": "How many usable host addresses exist in a standard /27 IPv4 subnet (excluding cloud-provider extra reservations)?",
+        "correctNumber": 30,
+        "tolerance": 0,
+        "hints": [
+          "Compute 2^(32 - 27) - 2."
+        ],
+        "explanation": "32 total addresses minus network (.0 offset) and broadcast (.31 offset) leaves 30 usable hosts.",
+        "objectiveIds": [
+          "net02-obj-2"
+        ]
+      },
+      {
+        "id": "net02-q4",
+        "kind": "mcq",
+        "title": "Private IPv4 & /32 Classification",
+        "prompt": "On WSL2, ip -br addr reports 10.255.255.254/32 on lo and 172.31.251.67/20 on eth0. Which classification of BOTH addresses is accurate?",
+        "options": [
+          "10.255.255.254/32 is an RFC 1122 loopback range (127.0.0.0/8), and 172.31.251.67/20 is link-local.",
+          "Both lie in RFC 1918 private blocks; /32 identifies a single host IP while /20 spans 4,096 addresses (4,094 usable).",
+          "172.31.251.67 is public because RFC 1918 ends at 172.30.255.255.",
+          "/32 has 0 usable hosts."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check RFC 1918 boundaries: 10.0.0.0/8 and 172.16.0.0/12."
+        ],
+        "explanation": "10.255.255.254 lies in 10.0.0.0/8, 172.31.251.67 lies in 172.16.0.0/12 (172.16–172.31), and /32 represents a 1-address host route.",
+        "objectiveIds": [
+          "net02-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net02-mastery",
+      "kind": "code-challenge",
+      "title": "Deterministic VLSM Subnet Planner",
+      "prompt": "Implement split_and_allocate_subnets(base_cidr, requests). Each item in requests is a dict {'name': str, 'hosts': int, 'p2p': bool}:\n1. Allocate requests from largest block size to smallest (break ties by preserving original input order).\n2. When p2p is True and hosts <= 2, allocate a /31 block (RFC 3021): BOTH addresses are usable endpoints with no broadcast address (usable_hosts = 2, broadcast = None, first_host = str(IPv4Address(cursor)), last_host = str(IPv4Address(subnet_end))). Otherwise select the longest prefix <= 30 with 2**(32 - prefix) - 2 >= hosts and broadcast = str(net.broadcast_address).\n3. Raise ValueError if any hosts < 1, if base_cidr has host bits set (use strict=True), or if space is exhausted.\n4. Return a list of dicts in allocation order containing name, cidr, network, broadcast, usable_hosts, first_host, and last_host.",
+      "starterCode": "import ipaddress\n\ndef split_and_allocate_subnets(base_cidr: str, requests: list[dict]) -> list[dict]:\n    \"\"\"Allocate non-overlapping aligned VLSM subnets from base_cidr.\"\"\"\n    # Hint: base_net = ipaddress.IPv4Network(base_cidr, strict=True)\n    # Hint: for prefix == 31 (RFC 3021), set broadcast=None and return both endpoints in first_host/last_host\n    pass\n",
+      "solutionCode": "import ipaddress\n\ndef _select_prefix(hosts: int, p2p: bool) -> int:\n    if hosts < 1:\n        raise ValueError('hosts must be >= 1')\n    if p2p and hosts <= 2:\n        return 31\n    for prefix in range(30, -1, -1):\n        if (1 << (32 - prefix)) - 2 >= hosts:\n            return prefix\n    raise ValueError('hosts exceed IPv4 capacity')\n\ndef split_and_allocate_subnets(base_cidr: str, requests: list[dict]) -> list[dict]:\n    base_net = ipaddress.IPv4Network(base_cidr, strict=True)\n    prepared = []\n    for idx, req in enumerate(requests):\n        p2p = bool(req.get('p2p', False))\n        hosts = int(req['hosts'])\n        prefix = _select_prefix(hosts, p2p)\n        block_size = 1 << (32 - prefix)\n        prepared.append((-block_size, idx, req['name'], prefix, block_size))\n    prepared.sort()\n    cursor = int(base_net.network_address)\n    base_end = int(base_net.broadcast_address)\n    allocated = []\n    for _, _, name, prefix, block_size in prepared:\n        if cursor % block_size != 0:\n            cursor = ((cursor // block_size) + 1) * block_size\n        subnet_end = cursor + block_size - 1\n        if subnet_end > base_end:\n            raise ValueError(f'Insufficient space in {base_cidr} for {name}')\n        net = ipaddress.IPv4Network((cursor, prefix))\n        if prefix == 31:\n            usable = 2\n            bcast = None\n            first_host = str(ipaddress.IPv4Address(cursor))\n            last_host = str(ipaddress.IPv4Address(subnet_end))\n        else:\n            usable = block_size - 2\n            bcast = str(net.broadcast_address)\n            first_host = str(ipaddress.IPv4Address(cursor + 1))\n            last_host = str(ipaddress.IPv4Address(subnet_end - 1))\n        allocated.append({\n            'name': name,\n            'cidr': str(net),\n            'network': str(net.network_address),\n            'broadcast': bcast,\n            'usable_hosts': usable,\n            'first_host': first_host,\n            'last_host': last_host,\n        })\n        cursor = subnet_end + 1\n    return allocated\n",
+      "pythonTestHarness": "reqs = [\n    {'name': 'p2p-core', 'hosts': 2, 'p2p': True},\n    {'name': 'mgmt', 'hosts': 10, 'p2p': False},\n    {'name': 'eng', 'hosts': 50, 'p2p': False},\n    {'name': 'staging', 'hosts': 20, 'p2p': False},\n]\nout = split_and_allocate_subnets('198.51.100.0/24', reqs)\nassert [x['name'] for x in out] == ['eng', 'staging', 'mgmt', 'p2p-core'], out\nassert out[0]['cidr'] == '198.51.100.0/26' and out[0]['broadcast'] == '198.51.100.63' and out[0]['first_host'] == '198.51.100.1' and out[0]['last_host'] == '198.51.100.62'\nassert out[1]['cidr'] == '198.51.100.64/27'\nassert out[2]['cidr'] == '198.51.100.96/28'\nassert out[3]['cidr'] == '198.51.100.112/31' and out[3]['broadcast'] is None and out[3]['usable_hosts'] == 2 and out[3]['first_host'] == '198.51.100.112' and out[3]['last_host'] == '198.51.100.113'\n# RFC 3021 /31 regression: two /31 transit links pack into a /30 cleanly with broadcast=None\np2p_pair = split_and_allocate_subnets('192.0.2.0/30', [{'name': 'r1-r2', 'hosts': 2, 'p2p': True}, {'name': 'r2-r3', 'hosts': 2, 'p2p': True}])\nassert [x['cidr'] for x in p2p_pair] == ['192.0.2.0/31', '192.0.2.2/31'] and all(x['broadcast'] is None and x['usable_hosts'] == 2 for x in p2p_pair)\nties = split_and_allocate_subnets('10.0.0.0/28', [{'name': 'a', 'hosts': 5, 'p2p': False}, {'name': 'b', 'hosts': 6, 'p2p': False}])\nassert [x['cidr'] for x in ties] == ['10.0.0.0/29', '10.0.0.8/29']\nfor bad_args in [\n    ('10.0.0.0/28', [{'name': 'too-big', 'hosts': 20, 'p2p': False}]),\n    ('10.0.0.0/28', [{'name': 'zero', 'hosts': 0, 'p2p': False}]),\n    ('10.0.0.1/24', [{'name': 'unaligned', 'hosts': 2, 'p2p': False}]),\n]:\n    try:\n        split_and_allocate_subnets(*bad_args)\n        raise AssertionError(f'Expected ValueError for {bad_args}')\n    except ValueError:\n        pass\n",
+      "hints": [
+        "Sort by (-block_size, original_index) so equal-sized blocks preserve input order.",
+        "On RFC 3021 /31 links, return broadcast=None and set first_host/last_host directly from cursor and subnet_end."
+      ],
+      "explanation": "Allocating largest-to-smallest with power-of-two cursor alignment avoids fragmentation gaps while accurately treating RFC 3021 /31 point-to-point endpoints as having no broadcast address.",
+      "objectiveIds": [
+        "net02-obj-2",
+        "net02-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "draft",
+  "pedagogicalVerification": "pending_human_review"
+}

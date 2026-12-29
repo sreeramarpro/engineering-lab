@@ -1,0 +1,287 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-packet-switching",
+      "term": "Packet Switching",
+      "courseId": "networking",
+      "shortDef": "Breaking communication messages into small bounded chunks (packets) transmitted independently across shared network links rather than reserving a dedicated end-to-end circuit.",
+      "engineeringContext": "Enables statistical multiplexing across shared routers and resilient rerouting when individual links fail.",
+      "relatedLessonId": "net-01-models-layers-encapsulation"
+    },
+    {
+      "id": "g-pdu-encapsulation",
+      "term": "PDU & Encapsulation",
+      "courseId": "networking",
+      "shortDef": "A Protocol Data Unit (PDU) is a layer's formatted unit (Segment/Datagram, Packet, Frame); encapsulation wraps upper-layer data in lower-layer headers as it moves down the stack.",
+      "engineeringContext": "Every added header consumes bytes out of the link's MTU budget (typically 1500 bytes for standard Ethernet L3 payload).",
+      "relatedLessonId": "net-01-models-layers-encapsulation"
+    },
+    {
+      "id": "g-mac-address",
+      "term": "MAC Address",
+      "courseId": "networking",
+      "shortDef": "A 48-bit link-layer hardware identifier (written in colon-separated hex, e.g. 00:15:5d:35:78:40) used to deliver Ethernet frames across a local LAN segment.",
+      "engineeringContext": "Switches learn MACs on ports to forward LAN frames; routers strip and rewrite Ethernet MAC headers at every hop.",
+      "relatedLessonId": "net-01-models-layers-encapsulation"
+    },
+    {
+      "id": "g-switch-vs-router",
+      "term": "L2 Switch vs. L3 Router",
+      "courseId": "networking",
+      "shortDef": "An L2 switch forwards Ethernet frames inside the relevant VLAN or local broadcast domain using learned MAC addresses (CAM table); an L3 router interconnects distinct subnets using IP routing tables and constructs a new L2 frame for each outgoing link.",
+      "engineeringContext": "Switches flood unknown-unicast MACs within the same VLAN/broadcast domain; routers block L2 broadcasts and ordinarily preserve source/destination IP addresses unless NAT is involved.",
+      "relatedLessonId": "net-01-models-layers-encapsulation"
+    },
+    {
+      "id": "g-link-mtu",
+      "term": "Link MTU",
+      "courseId": "networking",
+      "shortDef": "Maximum Transmission Unit—the largest Network-layer packet payload a single link-layer frame can carry without splitting (1500 bytes on standard Ethernet).",
+      "engineeringContext": "Assuming a 1500-byte IP MTU and optionless 20-byte IPv4 + 20-byte TCP headers gives 1460 bytes of payload; TCP options, IPv6's 40-byte header, or VPN tunnels reduce payload budget.",
+      "relatedLessonId": "net-01-models-layers-encapsulation"
+    },
+    {
+      "id": "g-subnet-mask",
+      "term": "Subnet Mask",
+      "courseId": "networking",
+      "shortDef": "A contiguous 32-bit mask of leading 1s and trailing 0s (e.g. 255.255.240.0 for /20) applied via bitwise AND to separate the network prefix from host bits.",
+      "engineeringContext": "Host stacks compute (IP AND Mask) to test whether a destination shares the local link or requires a router.",
+      "relatedLessonId": "net-02-ipv4-cidr-subnetting"
+    },
+    {
+      "id": "g-cidr",
+      "term": "CIDR Prefix (/N)",
+      "courseId": "networking",
+      "shortDef": "Classless Inter-Domain Routing notation (e.g. 192.168.1.0/24) specifying how many leading bits identify the network prefix versus host bits.",
+      "engineeringContext": "Increasing /N shrinks block size by half per bit: /24 has 256 total (254 standard RFC usable hosts), /26 has 62 usable, RFC 3021 /31 designates both addresses as usable P2P endpoints with no broadcast address, and /32 is 1 host.",
+      "relatedLessonId": "net-02-ipv4-cidr-subnetting"
+    },
+    {
+      "id": "g-vlsm",
+      "term": "VLSM (Variable-Length Subnet Masking)",
+      "courseId": "networking",
+      "shortDef": "Partitioning one parent CIDR block into child subnets of different sizes (/26, /27, /28, /31) on aligned power-of-two boundaries.",
+      "engineeringContext": "Allocating requirements from largest block size down to smallest prevents overlaps and stranded unaligned space.",
+      "relatedLessonId": "net-02-ipv4-cidr-subnetting"
+    },
+    {
+      "id": "g-rfc1918",
+      "term": "RFC 1918 Private Space",
+      "courseId": "networking",
+      "shortDef": "The three private IPv4 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) reserved for internal networks and never routed globally on the public Internet.",
+      "engineeringContext": "Used across office LANs, Docker bridges, WSL2 virtual networks, and cloud VPC subnets.",
+      "relatedLessonId": "net-02-ipv4-cidr-subnetting"
+    },
+    {
+      "id": "g-lpm-routing",
+      "term": "Longest-Prefix Match (LPM)",
+      "courseId": "networking",
+      "shortDef": "The kernel and router rule that picks the matching route with the largest CIDR prefix length (e.g. /26 over /20 over default 0.0.0.0/0).",
+      "engineeringContext": "Allows specific local or peered subnets to override a catch-all default gateway route regardless of table display order.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-default-gateway",
+      "term": "Default Gateway",
+      "courseId": "networking",
+      "shortDef": "The next-hop router paired with catch-all route 0.0.0.0/0 (or ::/0 in IPv6), used when no more-specific connected or static route matches a destination.",
+      "engineeringContext": "Without a default route, hosts can still reach local LAN neighbors via scope link routes but fail with Network is unreachable for remote IPs.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-arp",
+      "term": "ARP (Address Resolution Protocol)",
+      "courseId": "networking",
+      "shortDef": "IPv4 protocol (RFC 826) that uses broadcast ARP Request and unicast ARP Reply messages on a local LAN to resolve a next-hop IPv4 address into its link-layer MAC address.",
+      "engineeringContext": "Linux ip neigh displays kernel neighbour entries for both IPv4 (ARP) and IPv6 (NDP) along with kernel NUD reachability states (such as REACHABLE or STALE) governed by confirmation and aging timers.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-nat",
+      "term": "Basic IP NAT",
+      "courseId": "networking",
+      "shortDef": "Network Address Translation (RFC 3022) rewriting private RFC 1918 source/destination IP headers to public addresses at a network gateway boundary.",
+      "engineeringContext": "Basic NAT models simplified 1-to-1 IP translation without ports (one of several NAT forms); port-shared 1-to-N translation (NAPT) builds on transport ports in Chapter 4.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-icmp",
+      "term": "ICMP",
+      "courseId": "networking",
+      "shortDef": "Internet Control Message Protocol (RFC 792) used by routers and hosts to report network errors (Destination Unreachable, Time Exceeded) and Echo diagnostics (ping).",
+      "engineeringContext": "Many firewalls drop ICMP Echo requests for security policy, so a failed ping does not prove application services on that host are offline.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-pmtud",
+      "term": "Path MTU Discovery & IP Fragmentation",
+      "courseId": "networking",
+      "shortDef": "Discovering the smallest link MTU along an end-to-end route using ICMP Fragmentation Needed (IPv4 with DF=1) or ICMPv6 Packet Too Big (RFC 8200).",
+      "engineeringContext": "IPv6 mandates at least a 1280-byte link MTU and forbids intermediate router fragmentation; firewalls blocking ICMPv6 Packet Too Big cause silent blackholes.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-ipv6-addressing",
+      "term": "IPv6 Addressing",
+      "courseId": "networking",
+      "shortDef": "128-bit Internet Protocol version 6 addresses written as eight 16-bit colon-separated hex groups with single :: zero compression on the longest (or leftmost tie-broken) zero run (e.g. ::1 loopback, fe80:: link-local, /64 LANs).",
+      "engineeringContext": "Eliminates IPv4 address exhaustion and drops broadcast completely.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-ndp",
+      "term": "NDP (Neighbor Discovery Protocol)",
+      "courseId": "networking",
+      "shortDef": "ICMPv6-based IPv6 protocol suite replacing IPv4 ARP with multicast Neighbor Solicitation and Neighbor Advertisement messages plus Neighbour Unreachability Detection (NUD).",
+      "engineeringContext": "Linux ip neigh displays neighbour entries for both IPv4 (ARP) and IPv6 (NDP) along with kernel NUD states such as REACHABLE and STALE.",
+      "relatedLessonId": "net-03-routing-arp-nat-icmp-ipv6"
+    },
+    {
+      "id": "g-socket-five-tuple",
+      "term": "Socket & 5-Tuple",
+      "courseId": "networking",
+      "shortDef": "A socket endpoint pairs an IP address, transport protocol, and 16-bit port (0-65535); the OS distinguishes concurrent established flows by their unique 5-tuple (protocol, src_ip, src_port, dst_ip, dst_port).",
+      "engineeringContext": "Allows one listening server socket on 0.0.0.0:443 to serve thousands of concurrent clients simultaneously.",
+      "relatedLessonId": "net-04-ports-sockets-tcp-udp"
+    },
+    {
+      "id": "g-napt",
+      "term": "NAPT / PAT (Port-Overloaded NAT)",
+      "courseId": "networking",
+      "shortDef": "Network Address and Port Translation (RFC 3022) rewriting both the private source IP and source port into a unique public IP:port mapping so many internal hosts share one public IPv4 address.",
+      "engineeringContext": "Home routers and cloud NAT gateways maintain stateful translation tables keyed by 5-tuple to demultiplex return traffic.",
+      "relatedLessonId": "net-04-ports-sockets-tcp-udp"
+    },
+    {
+      "id": "g-time-wait-rst",
+      "term": "TIME-WAIT & TCP RST",
+      "courseId": "networking",
+      "shortDef": "After graceful FIN exchange, the endpoint sending the final ACK normally enters TIME-WAIT (or both endpoints on simultaneous close) so delayed segments cannot corrupt a new connection; RST immediately aborts directly to CLOSED (no 'RESET' state exists).",
+      "engineeringContext": "On Linux, rapid server restarts with lingering TIME-WAIT sockets can hit EADDRINUSE unless SO_REUSEADDR is set (distinct from SO_REUSEPORT, which lets multiple sockets of the same UID load-balance one port).",
+      "relatedLessonId": "net-04-ports-sockets-tcp-udp"
+    },
+    {
+      "id": "g-tcp-byte-stream",
+      "term": "TCP Byte Stream & Framing",
+      "courseId": "networking",
+      "shortDef": "TCP delivers an ordered, reliable byte stream without preserving application write boundaries—meaning applications must loop on partial writes (send) and partial reads (recv) and add length-prefix, delimiter, or fixed-size framing.",
+      "engineeringContext": "A single 1000-byte write may accept fewer bytes on send() under buffer pressure and arrive across multiple partial recv() calls.",
+      "relatedLessonId": "net-05-tcp-reliability-flow-congestion"
+    },
+    {
+      "id": "g-rwnd-cwnd",
+      "term": "Flow Control (rwnd) vs. Congestion Control (cwnd)",
+      "courseId": "networking",
+      "shortDef": "rwnd (receive window) is advertised by the receiver to protect its buffer capacity; cwnd (congestion window) is maintained by the sender (via slow start and loss backoff) to avoid overloading network links. In-flight data cannot exceed min(rwnd, cwnd).",
+      "engineeringContext": "Effective single-stream TCP throughput is bounded by min(rwnd, cwnd) / RTT.",
+      "relatedLessonId": "net-05-tcp-reliability-flow-congestion"
+    },
+    {
+      "id": "g-hol-blocking",
+      "term": "Head-of-Line (HoL) Blocking",
+      "courseId": "networking",
+      "shortDef": "Condition where a single lost TCP segment forces the receiver kernel to buffer later out-of-order segments instead of releasing them to the application until the missing byte range arrives.",
+      "engineeringContext": "Preserves strict in-order byte delivery at the cost of tail-latency spikes when packets drop.",
+      "relatedLessonId": "net-05-tcp-reliability-flow-congestion"
+    },
+    {
+      "id": "g-dns-resolution",
+      "term": "Recursive vs. Iterative DNS Resolution",
+      "courseId": "networking",
+      "shortDef": "Stub clients send a recursive query to a recursive resolver asking for the final answer; on a cache miss, the resolver performs iterative queries to Root (.), TLD, and Authoritative nameservers following NS referrals.",
+      "engineeringContext": "Root and TLD servers return referrals without performing recursion themselves, keeping the global hierarchy scalable.",
+      "relatedLessonId": "net-06-dns-hierarchy-records-caching"
+    },
+    {
+      "id": "g-dns-caching-nxdomain",
+      "term": "DNS Caching, NXDOMAIN & NODATA",
+      "courseId": "networking",
+      "shortDef": "Resolvers cache positive answers up to their TTL (bounded across CNAME chains by alias/target TTLs) and negatively cache NXDOMAIN (non-existent name) or NODATA (name exists, requested RR type absent: NOERROR + empty answer) for min(SOA.TTL, SOA.MINIMUM) per RFC 2308.",
+      "engineeringContext": "Stale positive or negative caches explain why DNS edits or newly created hostnames do not propagate instantaneously.",
+      "relatedLessonId": "net-06-dns-hierarchy-records-caching"
+    },
+    {
+      "id": "g-http-idempotency",
+      "term": "HTTP Safe, Idempotent & Defensible Retries",
+      "courseId": "networking",
+      "shortDef": "Safe methods (GET, HEAD, OPTIONS, TRACE) do not request state changes; idempotent methods (GET, HEAD, PUT, DELETE, OPTIONS, TRACE) specify repeatable effects by RFC 9110 contract. HTTP 429/503 alone never proves zero execution occurred—non-idempotent POST retries require an application Idempotency-Key plus retry budget and jittered backoff.",
+      "engineeringContext": "Prevents duplicate writes when timeouts or rate-limit errors occur over unreliable networks.",
+      "relatedLessonId": "net-07-http-semantics-and-evolution"
+    },
+    {
+      "id": "g-http-caching-etag",
+      "term": "HTTP Cache-Control (private/public/no-cache/no-store), Vary & ETag",
+      "courseId": "networking",
+      "shortDef": "no-store forbids caching anywhere; private limits storage to single-user browser caches; public allows shared CDNs; no-cache permits storage yet mandates revalidation (If-None-Match / ETag -> 304); Vary splits shared cache keys by headers like Accept-Encoding.",
+      "engineeringContext": "Separates cache audience, freshness lifetime (max-age), secondary keying (Vary), and validation.",
+      "relatedLessonId": "net-07-http-semantics-and-evolution"
+    },
+    {
+      "id": "g-http2-vs-http3",
+      "term": "HTTP/1.1 Pipelining vs. HTTP/2 (TCP) vs. HTTP/3 (QUIC)",
+      "courseId": "networking",
+      "shortDef": "HTTP/1.1 pipelining permits sending multiple requests on one TCP socket but requires FIFO response order (HTTP HoL); HTTP/2 (RFC 9113) removes HTTP FIFO blocking over TCP while keeping TCP HoL on packet loss; HTTP/3 (RFC 9114) runs independent QUIC/UDP streams that still share connection-level congestion control and link capacity.",
+      "engineeringContext": "QUIC stops cross-stream stalling on loss, though propagation delay, shared cwnd backoff, and UDP/443 blocks still matter.",
+      "relatedLessonId": "net-07-http-semantics-and-evolution"
+    },
+    {
+      "id": "g-tls13-forward-secrecy",
+      "term": "TLS 1.3 Forward Secrecy (ECDHE vs. PSK-Only)",
+      "courseId": "networking",
+      "shortDef": "TLS 1.3 (RFC 8446) separates long-term certificate authentication keys from per-session ephemeral ECDHE traffic secrets. Full ECDHE and PSK+(EC)DHE (psk_dhe_ke) provide Forward Secrecy for new keys; PSK-only (psk_ke) and 0-RTT early data do not (and 0-RTT is replayable).",
+      "engineeringContext": "Later compromise of the server's long-term authentication key cannot decrypt earlier ECDHE sessions.",
+      "relatedLessonId": "net-08-https-tls-pki-network-security"
+    },
+    {
+      "id": "g-pki-rfc9525-san",
+      "term": "X.509 PKI, RFC 9525 SANs & Revocation Caveats",
+      "courseId": "networking",
+      "shortDef": "Validates Root -> Intermediate -> Leaf linkage, CA Basic Constraints, validity dates, and RFC 9525 SAN identities (single-label DNS wildcards only; CN fallback deprecated). CRLs, OCSP, and OCSP stapling check revocation, though enforcement varies and clients often soft-fail.",
+      "engineeringContext": "Educational Python path simulations omit signature crypto, policy OIDs, and live OCSP; use OpenSSL for cryptographic checks.",
+      "relatedLessonId": "net-08-https-tls-pki-network-security"
+    },
+    {
+      "id": "g-tls-sni",
+      "term": "SNI (Server Name Indication)",
+      "courseId": "networking",
+      "shortDef": "TLS ClientHello extension (RFC 6066) carrying the requested hostname so shared servers select the matching certificate—visible in plaintext unless Encrypted Client Hello (ECH) is negotiated.",
+      "engineeringContext": "Always supply -servername when testing virtual hosts with openssl s_client.",
+      "relatedLessonId": "net-08-https-tls-pki-network-security"
+    },
+    {
+      "id": "g-stateful-firewall",
+      "term": "Stateful vs. Stateless Firewall (DROP vs. REJECT)",
+      "courseId": "networking",
+      "shortDef": "Stateless filters evaluate packets independently and require explicit bidirectional rules including ephemeral return ports; stateful firewalls track 5-tuple connections in conntrack to permit matched return traffic (subject to conntrack table and asymmetric routing limits). DROP silently times out; REJECT replies with RST/ICMP.",
+      "engineeringContext": "Cloud Security Groups are stateful whereas Network ACLs are stateless.",
+      "relatedLessonId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "id": "g-reverse-proxy-xff",
+      "term": "Reverse Proxy & Forwarded / X-Forwarded-For",
+      "courseId": "networking",
+      "shortDef": "Edge proxy terminating client TCP/TLS and forwarding separate HTTP requests to private backends while conveying client IP via RFC 7239 Forwarded or X-Forwarded-For.",
+      "engineeringContext": "Backends must accept forwarding headers only from trusted edge proxies because unauthenticated clients can spoof X-Forwarded-For.",
+      "relatedLessonId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "id": "g-least-conns-vs-reqs",
+      "term": "Least-Connections vs. Least-Requests Load Balancing",
+      "courseId": "networking",
+      "shortDef": "Least-Connections chooses the healthy backend with fewest open transport connections (skewed by idle Keep-Alive or HTTP/2 multiplexed sockets carrying many concurrent streams), whereas Least-Requests counts active in-flight application requests directly.",
+      "engineeringContext": "L4 vs. L7 balancing is defined by which layer's metadata makes routing choices, not solely whether connections terminate.",
+      "relatedLessonId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "id": "g-vpc-subnets-gateways",
+      "term": "VPC Public Subnet Routing vs. Public Reachability",
+      "courseId": "networking",
+      "shortDef": "A public subnet routes 0.0.0.0/0 to an Internet Gateway (IGW), yet actual host reachability also requires a public IP, permissive bidirectional stateless NACLs, stateful Security Group, host firewall, and 0.0.0.0 bind; private subnets use NAT Gateways for outbound-only access.",
+      "engineeringContext": "Distinguishes routing topology from end-to-end host exposure across cloud providers.",
+      "relatedLessonId": "net-09-proxies-load-balancing-cloud"
+    }
+  ]
+}

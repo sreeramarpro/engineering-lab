@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/catalog`, lastModified, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${BASE_URL}/catalog/packs`, lastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE_URL}/catalog/books`, lastModified, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/certifications`, lastModified, changeFrequency: 'weekly', priority: 0.85 },
   ];
 
   const packRoutes: MetadataRoute.Sitemap = defaultPublicCatalog.getPublishedPacks().map((p) => ({

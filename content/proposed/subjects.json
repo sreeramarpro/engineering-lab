@@ -34,8 +34,8 @@
     {
       "id": "computer-science",
       "slug": "computer-science",
-      "title": "Data Structures, Algorithms & Computer Systems",
-      "description": "Memory layouts, hash tables, stacks/queues, recursion, Big-O analysis, and concurrency vs parallelism.",
+      "title": "Computer Systems, OS & Complexity Foundations",
+      "description": "Computer architecture and cache/memory hierarchy, operating systems (processes, threads, synchronization, virtual memory, syscalls), and asymptotic/amortized complexity.",
       "order": 5
     },
     {
@@ -65,6 +65,13 @@
       "title": "Data Ingestion, Contracts & Storage Formats",
       "description": "Multi-source ETL/ELT extraction, incremental watermarks and checkpoints, schema contracts, dead-letter quarantine, Apache Parquet, and data lineage.",
       "order": 9
+    },
+    {
+      "id": "dsa",
+      "slug": "data-structures-and-algorithms",
+      "title": "Data Structures & Algorithms",
+      "description": "Systematic Python implementation and complexity analysis of arrays, linked lists, stacks, queues, hash tables, trees, heaps, graphs, recursion/backtracking, sorting, and dynamic programming.",
+      "order": 10
     }
   ]
 }

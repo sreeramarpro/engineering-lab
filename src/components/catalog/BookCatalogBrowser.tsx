@@ -287,7 +287,7 @@ export function BookCatalogBrowser() {
                         color: 'var(--text-primary)',
                       }}
                     >
-                      Upcoming
+                      {book.includedInPackIds.length === 0 ? 'Standalone · Upcoming' : 'Upcoming'}
                     </span>
                   </div>
                   <h3 className="text-sm font-semibold">
@@ -298,6 +298,12 @@ export function BookCatalogBrowser() {
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     {book.shortDescription}
                   </p>
+                  {book.estimatedHours > 0 && (
+                    <div className="font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                      ~{book.estimatedHours}h
+                      {book.proposedChapters?.length ? ` · ${book.proposedChapters.length} planned chapters` : ''}
+                    </div>
+                  )}
                 </div>
                 <Link
                   href={`/catalog/books/${book.id}`}

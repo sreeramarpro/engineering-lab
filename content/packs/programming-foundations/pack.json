@@ -52,18 +52,18 @@
       "lifecycleHint": "published"
     },
     {
-      "bookId": "networking",
-      "slug": "networking-fundamentals",
-      "path": "../../books/networking-fundamentals",
+      "bookId": "cs",
+      "slug": "computer-science-fundamentals",
+      "path": "../../books/computer-science-fundamentals",
       "versionConstraint": "^1.0.0",
       "required": false,
       "order": 4,
       "lifecycleHint": "proposed"
     },
     {
-      "bookId": "cs",
-      "slug": "computer-science-fundamentals",
-      "path": "../../books/computer-science-fundamentals",
+      "bookId": "networking",
+      "slug": "networking-fundamentals",
+      "path": "../../books/networking-fundamentals",
       "versionConstraint": "^1.0.0",
       "required": false,
       "order": 5,

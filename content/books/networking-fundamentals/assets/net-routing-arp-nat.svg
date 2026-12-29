@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" role="img" aria-label="Longest-Prefix Routing, ARP Resolution and Basic IP NAT Flow">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="430" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2" />
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Routing Decision (LPM), ARP Lookup &amp; Basic IP NAT Boundary</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Routing picks next-hop IP via LPM; ARP resolves that immediate next-hop IP to a local MAC; NAT translates private IP at WAN edge</text>
+
+  <!-- Host Box -->
+  <rect x="20" y="76" width="256" height="270" rx="8" fill="#1e293b" stroke="#475569" />
+  <text x="34" y="98" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">HOST (172.31.251.67/20)</text>
+
+  <!-- 1. Kernel Routing Table -->
+  <rect x="32" y="110" width="232" height="96" rx="6" fill="#0f172a" stroke="#38bdf8" />
+  <text x="42" y="128" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">1. Kernel Routing Table (LPM)</text>
+  <text x="42" y="146" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">172.31.240.0/20 -&gt; scope link</text>
+  <text x="42" y="162" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">0.0.0.0/0 -&gt; via 172.31.240.1</text>
+  <text x="42" y="181" fill="#34d399" font-family="ui-monospace, monospace" font-size="9">Local (/20): next-hop = Dst IP</text>
+  <text x="42" y="196" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="9">Remote (/0): next-hop = .240.1</text>
+
+  <!-- Routing -> ARP vertical step arrow -->
+  <line x1="148" y1="206" x2="148" y2="226" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <!-- 2. ARP & Linux Kernel Neighbour Cache -->
+  <rect x="32" y="228" width="232" height="106" rx="6" fill="#0f172a" stroke="#fb923c" />
+  <text x="42" y="246" fill="#fb923c" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">2. ARP (RFC 826) &amp; ip neigh</text>
+  <text x="42" y="263" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9">ARP Req/Reply resolves IPv4-&gt;MAC</text>
+  <text x="42" y="279" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9">Rep: .240.1 -&gt; 00:15:5d:35:78:40</text>
+  <text x="42" y="298" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.8">Linux NUD state: REACHABLE / STALE</text>
+  <text x="42" y="314" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.8">ip neigh holds IPv4(ARP) &amp; IPv6(NDP)</text>
+
+  <!-- Path A: Local LAN Peer (exits from ARP cache after resolving peer MAC) -->
+  <rect x="336" y="76" width="232" height="96" rx="8" fill="#1e293b" stroke="#34d399" />
+  <text x="350" y="100" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="12" font-weight="700">SAME SUBNET (/20)</text>
+  <text x="350" y="120" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">Dst: 172.31.245.10 (scope link)</text>
+  <text x="350" y="138" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">ARPs peer IP -&gt; peer MAC</text>
+  <text x="350" y="156" fill="#34d399" font-family="ui-monospace, monospace" font-size="10">No gateway or NAT needed</text>
+
+  <path d="M 264 252 L 304 252 L 304 124 L 334 124" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)" />
+
+  <!-- Path B: Default Gateway + Basic NAT Router (also resolves gateway MAC via ARP) -->
+  <rect x="336" y="198" width="232" height="148" rx="8" fill="#1e293b" stroke="#fbbf24" />
+  <text x="350" y="222" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="12" font-weight="700">GATEWAY + NAT ROUTER</text>
+  <text x="350" y="242" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">LAN IP: 172.31.240.1</text>
+  <text x="350" y="258" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">WAN IP: 203.0.113.9 (Public)</text>
+  <rect x="346" y="270" width="212" height="62" rx="4" fill="#0f172a" stroke="#fbbf24" />
+  <text x="354" y="288" fill="#fde68a" font-family="ui-monospace, monospace" font-size="10" font-weight="700">Basic IP NAT (RFC 3022)</text>
+  <text x="354" y="305" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Src 172.31.251.67 -&gt; 203.0.113.9</text>
+  <text x="354" y="321" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9">Strips LAN MAC; sends over WAN</text>
+
+  <line x1="264" y1="274" x2="334" y2="274" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+  <!-- Remote Destination (Right) -->
+  <rect x="622" y="198" width="238" height="148" rx="8" fill="#1e293b" stroke="#60a5fa" />
+  <text x="636" y="222" fill="#93c5fd" font-family="ui-monospace, monospace" font-size="12" font-weight="700">REMOTE HOST</text>
+  <text x="636" y="242" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">Dst IP: 198.51.100.10</text>
+  <text x="636" y="262" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10">Sees Src: 203.0.113.9</text>
+  <rect x="634" y="276" width="214" height="56" rx="4" fill="#0f172a" stroke="#475569" />
+  <text x="642" y="294" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10">ICMP / PMTUD Checks:</text>
+  <text x="642" y="310" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9">TTL=0 -&gt; ICMP Time Exceeded</text>
+  <text x="642" y="324" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9">DF=1 &amp; Oversize -&gt; Frag Needed</text>
+
+  <line x1="568" y1="260" x2="620" y2="260" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+  <!-- Bottom Legend Bar -->
+  <rect x="20" y="364" width="840" height="48" rx="6" fill="#111827" stroke="#334155" />
+  <text x="34" y="384" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="11">1. LPM picks route (/20 beats /0).  2. BOTH local-subnet and gateway paths resolve their next-hop MAC via ARP.</text>
+  <text x="34" y="400" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="11">3. NAT gateway rewrites non-routable RFC 1918 source IP to public IP (port-shared NAPT covered in Ch 4).</text>
+</svg>

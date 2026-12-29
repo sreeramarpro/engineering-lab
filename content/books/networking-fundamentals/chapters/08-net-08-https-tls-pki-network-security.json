@@ -1,0 +1,702 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-08-https-tls-pki-network-security",
+  "slug": "https-tls-pki-and-network-security",
+  "bookId": "networking",
+  "moduleId": "net-m3-web-security-infra",
+  "moduleTitle": "Module 3: Web Networking, Security and Infrastructure",
+  "order": 8,
+  "week": 3,
+  "title": "HTTPS, TLS 1.3, X.509 PKI, Service Identity, and Protocol Threat Models",
+  "shortDescription": "Secure communications with Confidentiality, Integrity, and Authentication: analyze eavesdropping, MITM, ARP/DNS spoofing limits, and SYN floods; trace TLS 1.3 (RFC 8446) ECDHE Forward Secrecy vs. PSK-only and PSK+(EC)DHE resumption; validate X.509 chains (RFC 5280), RFC 9525 SANs, and revocation caveats; and compare real OpenSSL checks with simplified simulations.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "net-07-http-semantics-and-evolution"
+  ],
+  "prerequisiteConcepts": [
+    "TCP 3-way handshake",
+    "HTTP request/response headers and credentials"
+  ],
+  "relatedChapters": [
+    "net-03-routing-arp-nat-icmp-ipv6",
+    "net-04-ports-sockets-tcp-udp",
+    "net-06-dns-hierarchy-records-caching",
+    "net-07-http-semantics-and-evolution",
+    "net-09-proxies-load-balancing-cloud"
+  ],
+  "keywords": [
+    "HTTPS",
+    "TLS 1.3",
+    "RFC 8446",
+    "ECDHE",
+    "Forward Secrecy",
+    "PSK resumption",
+    "psk_dhe_ke",
+    "X.509",
+    "RFC 5280",
+    "SAN",
+    "RFC 9525",
+    "SNI",
+    "PKI",
+    "CRL",
+    "OCSP stapling",
+    "MITM",
+    "SYN flood",
+    "0-RTT replay",
+    "openssl"
+  ],
+  "commands": [
+    "openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/lab.key -out /tmp/lab.pem -days 7 -subj /CN=lab.local -addext subjectAltName=DNS:lab.local,DNS:*.lab.local",
+    "openssl x509 -in /tmp/lab.pem -noout -subject -issuer -dates -ext subjectAltName",
+    "curl -v https://example.com"
+  ],
+  "objectives": [
+    "Model network threats (eavesdropping, active MITM, ARP/DNS spoofing boundaries, SYN floods / DoS) and explain why Confidentiality, Integrity, and Authentication are all mandatory—and why TLS never replaces application AuthN/AuthZ or encryption at rest.",
+    "Trace the TLS 1.3 (RFC 8446) 1-RTT handshake, distinguish long-term authentication keys from ephemeral ECDHE traffic keys (Forward Secrecy), contrast PSK-only vs. PSK+(EC)DHE resumption, and explain 0-RTT replay restrictions.",
+    "Validate X.509 PKI chains (RFC 5280: Root, Intermediate, Leaf, CA constraints, validity dates), RFC 9525 SAN identities (single-label wildcards vs. deprecated CN fallback), CRL/OCSP stapling caveats, and the exact scope differences between OpenSSL and simplified educational validators."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net08-obj-1",
+      "statement": "Model network threats (eavesdropping, active MITM, ARP/DNS spoofing boundaries, SYN floods / DoS) and explain why Confidentiality, Integrity, and Authentication are all mandatory—and why TLS never replaces application AuthN/AuthZ or encryption at rest.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net08-p2",
+        "net08-p3",
+        "net08-q3"
+      ]
+    },
+    {
+      "id": "net08-obj-2",
+      "statement": "Trace the TLS 1.3 (RFC 8446) 1-RTT handshake, distinguish long-term authentication keys from ephemeral ECDHE traffic keys (Forward Secrecy), contrast PSK-only vs. PSK+(EC)DHE resumption, and explain 0-RTT replay restrictions.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net08-p1",
+        "net08-p5",
+        "net08-q1",
+        "net08-q2",
+        "net08-q3"
+      ]
+    },
+    {
+      "id": "net08-obj-3",
+      "statement": "Validate X.509 PKI chains (RFC 5280: Root, Intermediate, Leaf, CA constraints, validity dates), RFC 9525 SAN identities (single-label wildcards vs. deprecated CN fallback), CRL/OCSP stapling caveats, and the exact scope differences between OpenSSL and simplified educational validators.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "net08-p3",
+        "net08-p4",
+        "net08-q4",
+        "net08-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    { "id": "net-08-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
+    { "id": "net-08-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
+    { "id": "net-08-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
+    { "id": "net-08-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
+    { "id": "net-08-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
+    { "id": "net-08-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
+    { "id": "net-08-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
+    { "id": "net-08-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
+    { "id": "net-08-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Network Threat Modeling: Plaintext HTTP, Spoofing Boundaries & TLS Guarantees",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Plaintext HTTP passes through Wi-Fi access points, ISP routers, and corporate switches completely readable. Threat modeling evaluates what an adversary on the path can observe or manipulate across layers:" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          { "type": "bold", "text": "Passive Eavesdropping:" },
+          { "type": "text", "text": " Reading packets off shared links to capture " },
+          { "type": "code", "text": "Authorization" },
+          { "type": "text", "text": " tokens, session cookies, and JSON payloads without altering bytes." }
+        ],
+        [
+          { "type": "bold", "text": "Active Interception & Man-in-the-Middle (MITM):" },
+          { "type": "text", "text": " Intercepting connections to inject or modify bytes. Crucially, encryption ALONE (with an unverified public key) is useless if an attacker intercepts the handshake, terminates your TLS session with their fake key, reads secrets, and opens a second TLS session upstream!" }
+        ],
+        [
+          { "type": "bold", "text": "ARP & DNS Spoofing vs. TLS Verification:" },
+          { "type": "text", "text": " Forged ARP replies redirect local LAN traffic through an attacker's MAC (Chapter 3), while poisoned DNS replies direct clients to an attacker-controlled IP address (Chapter 6). Neither ARP nor IP detects this redirection automatically. Properly configured TLS certificate validation—including strict " },
+          { "type": "bold", "text": "RFC 9525 hostname verification" },
+          { "type": "text", "text": "—prevents silent impersonation ONLY when the attacker lacks a trusted certificate matching the requested hostname AND the client refuses invalid certificates. Compromised trusted CAs, compromised origin private keys, or disabled client verification (" },
+          { "type": "code", "text": "verify=False" },
+          { "type": "text", "text": ") still create severe risk." }
+        ],
+        [
+          { "type": "bold", "text": "SYN Flood & Denial of Service (DoS):" },
+          { "type": "text", "text": " Exhausting a server's " },
+          { "type": "code", "text": "SYN-RECEIVED" },
+          { "type": "text", "text": " queue or link capacity with spoofed TCP SYN packets before TLS even starts. Mitigations rely on SYN cookies, rate limiting, and upstream filtering rather than TLS." }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "HTTPS" },
+        { "type": "text", "text": " layers HTTP over " },
+        { "type": "bold", "text": "TLS (Transport Layer Security)" },
+        { "type": "text", "text": " using two sub-protocols: the " },
+        { "type": "bold", "text": "TLS Handshake" },
+        { "type": "text", "text": " (negotiates parameters, verifies peer identity, and derives symmetric traffic keys) and the " },
+        { "type": "bold", "text": "TLS Record Layer" },
+        { "type": "text", "text": " (encrypts and integrity-protects HTTP application bytes). Together they provide " },
+        { "type": "bold", "text": "Confidentiality" },
+        { "type": "text", "text": " (encryption), " },
+        { "type": "bold", "text": "Integrity" },
+        { "type": "text", "text": " (AEAD tags reject tampering), and " },
+        { "type": "bold", "text": "Authentication" },
+        { "type": "text", "text": " (proving the peer genuinely represents the requested DNS hostname or IP)." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. TLS 1.3 (RFC 8446): 1-RTT Handshake, Forward Secrecy & PSK Resumption",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Unlike older TLS 1.2 handshakes (which required 2 RTTs, transmitted server certificates in plaintext, and permitted non-forward-secret static RSA key transport), " },
+        { "type": "bold", "text": "TLS 1.3 (RFC 8446)" },
+        { "type": "text", "text": " completes full authenticated key establishment in " },
+        { "type": "bold", "text": "1 RTT" },
+        { "type": "text", "text": " and removes static RSA key transport completely:" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        [
+          { "type": "bold", "text": "ClientHello (Plaintext Wire):" },
+          { "type": "text", "text": " Client sends supported versions (" },
+          { "type": "code", "text": "TLS 1.3" },
+          { "type": "text", "text": "), cipher suites, an ephemeral " },
+          { "type": "bold", "text": "ECDHE key_share" },
+          { "type": "text", "text": ", and the " },
+          { "type": "bold", "text": "SNI (Server Name Indication, RFC 6066)" },
+          { "type": "text", "text": " extension naming " },
+          { "type": "code", "text": "api.lab.dev" },
+          { "type": "text", "text": " so shared servers pick the matching certificate. Note: conventional " },
+          { "type": "code", "text": "ClientHello" },
+          { "type": "text", "text": " SNI stays visible in plaintext to passive observers unless Encrypted Client Hello (ECH) is negotiated." }
+        ],
+        [
+          { "type": "bold", "text": "ServerHello (Plaintext) -> Derived Handshake Keys:" },
+          { "type": "text", "text": " Server replies with its chosen cipher suite and its own fresh ephemeral ECDHE " },
+          { "type": "code", "text": "key_share" },
+          { "type": "text", "text": ". Both peers immediately combine both ephemeral shares via HKDF (" },
+          { "type": "code", "text": "RFC 5869" },
+          { "type": "text", "text": ") to derive temporary handshake encryption keys—every handshake message after " },
+          { "type": "code", "text": "ServerHello" },
+          { "type": "text", "text": " is encrypted!" }
+        ],
+        [
+          { "type": "bold", "text": "Server {EncryptedExtensions, Certificate, CertificateVerify, Finished} (Encrypted):" },
+          { "type": "text", "text": " Protected under handshake keys, the server sends its X.509 chain, proves possession of its long-term authentication private key by signing the handshake transcript (" },
+          { "type": "code", "text": "CertificateVerify" },
+          { "type": "text", "text": "), and emits a " },
+          { "type": "code", "text": "Finished" },
+          { "type": "text", "text": " MAC." }
+        ],
+        [
+          { "type": "bold", "text": "Client Validation & {Finished} -> Application Traffic Keys:" },
+          { "type": "text", "text": " Client validates the certificate chain, RFC 9525 SAN hostname, dates, and " },
+          { "type": "code", "text": "CertificateVerify" },
+          { "type": "text", "text": " signature, sends client " },
+          { "type": "code", "text": "{Finished}" },
+          { "type": "text", "text": ", and switches to fast symmetric AEAD traffic keys (" },
+          { "type": "code", "text": "AES-256-GCM" },
+          { "type": "text", "text": " or " },
+          { "type": "code", "text": "ChaCha20-Poly1305" },
+          { "type": "text", "text": ") for HTTP data." }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "PSK Resumption Modes, Forward Secrecy & 0-RTT Replay Risks (RFC 8446 §2.2 / §2.3): " },
+        { "type": "text", "text": "Not every TLS 1.3 handshake shares the exact same forward-secrecy property! Separate the three modes carefully:" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": ["TLS 1.3 Handshake Mode", "Key Agreement Mechanism", "Forward Secrecy Property & Caveats"],
+      "rows": [
+        [
+          [{ "type": "bold", "text": "Full 1-RTT Handshake ((EC)DHE)" }],
+          [{ "type": "text", "text": "Fresh ephemeral ECDHE shares + long-term cert signature authentication" }],
+          [{ "type": "text", "text": "Full Forward Secrecy against later compromise of long-term authentication keys." }]
+        ],
+        [
+          [{ "type": "bold", "text": "PSK with (EC)DHE (psk_dhe_ke, standard)" }],
+          [{ "type": "text", "text": "Pre-Shared Key resumption ticket PLUS fresh ephemeral ECDHE exchange" }],
+          [{ "type": "text", "text": "Provides Forward Secrecy for newly derived 1-RTT traffic keys (ephemeral secrets discarded after handshake)." }]
+        ],
+        [
+          [{ "type": "bold", "text": "PSK-Only Resumption (psk_ke)" }],
+          [{ "type": "text", "text": "Derives traffic keys solely from cached PSK without fresh (EC)DHE exchange" }],
+          [{ "type": "text", "text": "Does NOT provide the same forward-secrecy protection—anyone later compromising the PSK / ticket key can derive that session's keys." }]
+        ],
+        [
+          [{ "type": "bold", "text": "0-RTT Early Data (optional PSK)" }],
+          [{ "type": "text", "text": "Encrypted app bytes sent inside first flight using cached PSK before ServerHello completes" }],
+          [{ "type": "text", "text": "NOT forward-secret before ServerHello ECDHE AND NOT replay-protected across connections—servers must reject or isolate non-idempotent POST writes in 0-RTT!" }]
+        ]
+      ],
+      "caption": "Distinguishing full (EC)DHE, PSK+(EC)DHE, and PSK-only resumption prevents overclaiming universal Forward Secrecy across every TLS 1.3 connection.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. X.509 PKI, RFC 9525 Service Identity & Certificate Revocation",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "How does a client trust that a server's public authentication key truly represents " },
+        { "type": "code", "text": "api.lab.dev" },
+        { "type": "text", "text": "? Through " },
+        { "type": "bold", "text": "X.509 Public Key Infrastructure (PKI, RFC 5280)" },
+        { "type": "text", "text": ". Each certificate binds a " },
+        { "type": "code", "text": "Subject" },
+        { "type": "text", "text": ", " },
+        { "type": "code", "text": "Public Key" },
+        { "type": "text", "text": ", " },
+        { "type": "code", "text": "Validity (notBefore..notAfter)" },
+        { "type": "text", "text": ", " },
+        { "type": "code", "text": "Basic Constraints (is_ca)" },
+        { "type": "text", "text": ", and " },
+        { "type": "bold", "text": "Subject Alternative Name (SAN)" },
+        { "type": "text", "text": " signed by an " },
+        { "type": "code", "text": "Issuer" },
+        { "type": "text", "text": " Certificate Authority (CA). Operating systems, browsers, and Python's " },
+        { "type": "code", "text": "certifi" },
+        { "type": "text", "text": " bundle ship pre-installed " },
+        { "type": "bold", "text": "Root CAs" },
+        { "type": "text", "text": ". Root CAs sign " },
+        { "type": "bold", "text": "Intermediate CAs" },
+        { "type": "text", "text": ", which sign server " },
+        { "type": "bold", "text": "Leaf certificates" },
+        { "type": "text", "text": ". Servers normally send " },
+        { "type": "code", "text": "Leaf + Intermediate(s)" },
+        { "type": "text", "text": " on the wire; strict clients like " },
+        { "type": "code", "text": "curl" },
+        { "type": "text", "text": " and Python reject chains missing the Intermediate CA." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Certificate Revocation (CRLs, OCSP & OCSP Stapling — Plus Honest Caveats): " },
+        { "type": "text", "text": "What if a server's private key leaks weeks BEFORE " },
+        { "type": "code", "text": "notAfter" },
+        { "type": "text", "text": " expires? CAs publish " },
+        { "type": "bold", "text": "CRLs (Certificate Revocation Lists)" },
+        { "type": "text", "text": " of revoked serial numbers or run " },
+        { "type": "bold", "text": "OCSP (Online Certificate Status Protocol)" },
+        { "type": "text", "text": " responders; with " },
+        { "type": "bold", "text": "OCSP stapling" },
+        { "type": "text", "text": ", the web server fetches a fresh CA-signed OCSP timestamped assertion itself and attaches it during the TLS handshake (avoiding client-to-CA latency and tracking). Crucially, however, " },
+        { "type": "bold", "text": "revocation checking is NOT universally enforced or guaranteed" },
+        { "type": "text", "text": ": browsers use varied proprietary lists (CRLite/CRLSets/OneCRL), many CLI/Python libraries skip live OCSP by default, and \"soft-fail\" timeouts treat unreachable OCSP responders as pass. An unexpired certificate does NOT unconditionally guarantee it has never been compromised or revoked—short-lived automated certificates (ACME) shrink that exposure window." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": ["Validation Check / Failure", "What Client Verifies", "Engineering Consequence"],
+      "rows": [
+        [
+          [{ "type": "bold", "text": "Trust Store & Untrusted CA" }],
+          [{ "type": "text", "text": "Chain must anchor in a Root CA present in OS / browser / certifi trust store" }],
+          [{ "type": "text", "text": "Self-signed certs or corporate MITM roots missing from trust store fail verification." }]
+        ],
+        [
+          [{ "type": "bold", "text": "Missing Intermediate & CA Constraints" }],
+          [{ "type": "text", "text": "Issuer->Subject chain links continuously and every non-leaf issuer carries Basic Constraints CA=True" }],
+          [{ "type": "text", "text": "Omitting Intermediate breaks curl/Python; leaf certs cannot lawfully act as CAs." }]
+        ],
+        [
+          [{ "type": "bold", "text": "RFC 9525 SAN Matching" }],
+          [{ "type": "text", "text": "Target DNS/IP must match SAN; legacy Subject CN alone is NOT sufficient" }],
+          [{ "type": "text", "text": "Wildcard *.a.b matches exactly 1 subdomain label (api.a.b, NOT x.y.a.b or bare a.b)." }]
+        ],
+        [
+          [{ "type": "bold", "text": "Validity & Revocation" }],
+          [{ "type": "text", "text": "notBefore <= now <= notAfter on EVERY cert; CRL/OCSP/stapling where checked" }],
+          [{ "type": "text", "text": "Expired intermediate breaks valid leaf; soft-fail OCSP limits mean revocation is never 100% uniform." }]
+        ]
+      ],
+      "caption": "Under RFC 9525 (obsoleting RFC 6125), modern TLS clients strictly validate SAN entries rather than falling back to Subject Common Name (CN).",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Security Boundaries: What TLS Does NOT Do",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "TLS protects data " },
+        { "type": "bold", "text": "in transit" },
+        { "type": "text", "text": " across the network pipe. It does NOT replace " },
+        { "type": "bold", "text": "application authentication or authorization" },
+        { "type": "text", "text": " (any attacker can open a valid HTTPS socket to " },
+        { "type": "code", "text": "/admin" },
+        { "type": "text", "text": " if your API skips bearer tokens or RBAC), does NOT encrypt data " },
+        { "type": "bold", "text": "at rest" },
+        { "type": "text", "text": " once written to plaintext databases or logs, and does NOT replace network firewalls and rate limiters (Chapter 9)." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Common Misconceptions: verify=False / curl -k & RSA Bulk Encryption",
+      "runs": [
+        { "type": "text", "text": "1) Setting verify=False or curl -k disables PKI Authentication—an active MITM attacker simply presents their own certificate, decrypts your passwords, and re-encrypts upstream! 2) TLS does NOT encrypt every HTTP byte with RSA; RSA/ECDSA only authenticates the handshake while fast symmetric AEAD ciphers (AES-GCM/ChaCha20) protect HTTP traffic." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Examples: Forward Secrecy Scenario, Chain Triage & Real OpenSSL vs. Simulation",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 1: Forward Secrecy Step-by-Step (Authentication Keys vs. Traffic Keys)",
+      "code": "TUESDAY (Live TLS 1.3 Connection recorded passively by an attacker):\n  1. Long-term server authentication key (ECDSA private key K_auth) signs CertificateVerify.\n  2. Client & Server generate fresh ephemeral ECDHE private keys (e_c, e_s) and exchange public shares.\n  3. Both compute shared ephemeral ECDHE secret S_ephem = ECDHE(e_c, pub_s) = ECDHE(e_s, pub_c).\n  4. HKDF derives session traffic keys (K_traffic_c, K_traffic_s) from S_ephem, then both DESTROY (e_c, e_s, S_ephem) when the session ends.\n\nFRIDAY (Attacker compromises the server disk and steals K_auth):\n  5. Stealing K_auth lets an attacker impersonate future sessions until revoked, YET K_auth CANNOT recompute\n     S_ephem or decrypt Tuesday's recorded ciphertext—authentication keys !== ephemeral traffic keys!",
+      "caption": "Contrast this with TLS 1.3 PSK-only resumption (no fresh ECDHE) or legacy static RSA: compromising that single shared secret unlocks the captured traffic.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 2: Realistic Chain & Hostname Mismatch Triage",
+      "code": "Case A — Missing Intermediate Bundle:\n  Server sends [Leaf(sub=api.lab.dev, iss=InterCA)] only; Trust store holds [RootCA].\n  curl cannot bridge Leaf -> RootCA because InterCA was omitted -> SSL: CERTIFICATE_VERIFY_FAILED.\n  Fix: Configure server certificate bundle as Leaf + InterCA (client supplies RootCA from trust store).\n\nCase B — RFC 9525 SAN Mismatch Diagnostics:\n  Cert SAN = [\"DNS:*.api.lab.dev\"]\n  - https://v1.api.lab.dev      -> MATCH (1 leftmost label 'v1' matches '*')\n  - https://edge.v1.api.lab.dev -> MISMATCH ('*' cannot cross 2 labels 'edge.v1')\n  - https://198.51.100.10       -> MISMATCH (raw IP needs IP SAN, not DNS wildcard)\n  - Cert with CN='api.lab.dev' and SAN=['other.lab.dev'] -> MISMATCH (CN fallback ignored under RFC 9525)",
+      "caption": "Always supply -servername with openssl s_client so SNI selects the exact virtual host certificate.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Worked Example 3: Real OpenSSL 3 CLI Verification vs. Educational Python Simulator",
+      "code": "$ openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/lab.key -out /tmp/lab.pem -days 7 \\\n    -subj '/CN=lab.local' -addext 'subjectAltName=DNS:lab.local,DNS:*.lab.local'\n$ openssl x509 -in /tmp/lab.pem -noout -subject -issuer -dates -ext subjectAltName\nsubject=CN=lab.local\nissuer=CN=lab.local\nnotBefore=Dec 29 19:00:00 2026 GMT\nnotAfter=Jan  5 19:00:00 2027 GMT\nX509v3 Subject Alternative Name:\n    DNS:lab.local, DNS:*.lab.local\n\n# Real OpenSSL 3 / OS TLS vs. Chapter 08 Educational Simulator:\n#  - Real OpenSSL verifies cryptographic RSA/ECDSA signatures, Basic Constraints (CA/pathlen), Key Usage,\n#    key sizes, certificate policies, and OCSP stapling / CRLs when enabled.\n#  - Browser Python simulations check simplified dict fields (issuer==subject, is_ca, dates, SAN, anchor) ONLY.",
+      "caption": "Never implement your own crypto primitives or pass educational validators off as real TLS verification.",
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "HTTPS provides Confidentiality, Integrity, and Authentication over TLS 1.3 (RFC 8446); full ECDHE and PSK+(EC)DHE provide Forward Secrecy for new traffic keys, whereas PSK-only resumption and 0-RTT early data do not (and 0-RTT risks replay).",
+      "X.509 validation (RFC 5280) verifies complete Leaf -> Intermediate -> Trusted Root chains, CA constraints, and validity dates alongside RFC 9525 SAN matching (single-label wildcards, no CN fallback), while CRL/OCSP stapling caveats mean revocation checks are not universally hard-enforced.",
+      "Proper TLS + hostname checks stop silent MITM/DNS/ARP spoofing only when clients enforce verification and trust anchors remain uncompromised—and TLS never replaces app AuthN/AuthZ or encryption at rest."
+    ],
+    "whyItExists": "Plaintext HTTP exposes secrets and permits silent tampering; encryption without PKI authentication lets MITM proxies read everything cleanly.",
+    "problemItSolves": "Establishes authentic server identity, separates long-term authentication keys from ephemeral traffic keys, and frames operational revocation and simulator limits honestly.",
+    "definitions": [
+      { "term": "Forward Secrecy (ECDHE vs. PSK-Only)", "definition": "Generating fresh ephemeral ECDHE secrets per session so later theft of long-term auth keys cannot decrypt past captures; PSK-only resumption without ECDHE lacks this property." },
+      { "term": "OCSP Stapling & Revocation Limits", "definition": "Server attaches a signed CA timestamp proving its certificate was unrevoked at fetch time, avoiding client-to-CA queries—though client enforcement differs across browsers and CLI stacks." },
+      { "term": "RFC 9525 Service Identity", "definition": "Strict SAN matching permitting single-label wildcards on DNS names and forbidding fallback to Subject Common Name (CN) when SAN fails." }
+    ],
+    "realWorldExamples": [
+      "Forgetting the Intermediate CA in Nginx's certificate chain works in cached desktop browsers while crashing strict Python workers and curl with CERTIFICATE_VERIFY_FAILED.",
+      "Allowing POST /transfer inside TLS 1.3 0-RTT early data lets a network attacker replay the first flight packet and duplicate transfers before the handshake even finishes."
+    ],
+    "codeExamples": [
+      {
+        "title": "Conceptual Single-Label Wildcard Check (Educational Simulation)",
+        "language": "python",
+        "code": "# SIMULATION ONLY: illustrates RFC 9525 single-label DNS wildcard splitting\npattern, host = '*.lab.dev', 'api.lab.dev'\nprint(host.count('.') == pattern.count('.') and host.split('.', 1)[1] == pattern.split('.', 1)[1])",
+        "caption": "Both names share the exact same tail labels after dropping one leading DNS label."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "openssl x509 -in /tmp/lab.pem -noout -subject -dates -ext subjectAltName",
+        "summary": "Inspect X.509 subject, validity window, and SAN extensions using real OpenSSL.",
+        "parts": [
+          { "token": "-noout -dates", "meaning": "Print notBefore and notAfter timestamps cleanly" },
+          { "token": "-ext subjectAltName", "meaning": "Verify authorized DNS/IP SAN identities" }
+        ]
+      }
+    ],
+    "misconceptions": [
+      { "myth": "Every TLS 1.3 session resumption mode guarantees Forward Secrecy.", "reality": "Full ECDHE and PSK+(EC)DHE provide Forward Secrecy for new keys, whereas PSK-only resumption without fresh ECDHE does not." },
+      { "myth": "Unexpired certificates are guaranteed trustworthy and automatically revocation-checked everywhere.", "reality": "CRL/OCSP checking differs by client (many CLI tools skip or soft-fail it); an unexpired cert can still be revoked or compromised." }
+    ]
+  },
+  "internals": {
+    "summary": "TLS 1.3 overlaps ECDHE key agreement inside the first RTT, signs the transcript with long-term auth keys inside encrypted records, and delegates path/SAN/revocation checks to the client before HTTP data flows.",
+    "mechanismSteps": [
+      { "step": 1, "title": "1-RTT ECDHE Key Agreement", "detail": "ClientHello (plaintext SNI unless ECH) and ServerHello exchange ephemeral ECDHE key_share values and derive handshake keys via HKDF." },
+      { "step": 2, "title": "Encrypted Chain Authentication", "detail": "Server sends encrypted Certificate + CertificateVerify signed with its long-term auth key (which never directly encrypts HTTP bytes)." },
+      { "step": 3, "title": "PKI, CA Constraints & RFC 9525 Validation", "detail": "Client verifies Root -> Intermediate -> Leaf linkage, CA Basic Constraints, dates, SAN identity, and optional revocation status." }
+    ],
+    "deepDiveNote": "SIMULATION LIMITATION: Python functions in this chapter verify simplified dict metadata ONLY (issuer->subject, is_ca, dates, SAN, optional revoked_serials) and DO NOT check cryptographic signatures, full multi-path graph construction, pathlen, Key Usage, policy OIDs, key lengths, or live OCSP/CRL responders."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-tls",
+    "title": "TLS 1.3 1-RTT Handshake & X.509 Validation Explorer",
+    "description": "Step through TLS 1.3 ClientHello (plaintext SNI) -> ServerHello -> encrypted Certificate verification across Valid, Expired, SAN Mismatch, Untrusted CA, and Missing Intermediate scenarios.",
+    "whatYouAreSeeing": "Notice plaintext SNI vs. encrypted Certificate, the separation between long-term authentication keys and ephemeral ECDHE traffic keys, and what real OpenSSL checks beyond this UI simulation."
+  },
+  "experiment": {
+    "title": "Simulate TLS 1.3 Forward Secrecy Modes & X.509 Chain Limitations",
+    "instructions": "[browser] Run this deterministic Python simulation comparing TLS 1.3 full ECDHE vs. PSK+(EC)DHE vs. PSK-only forward secrecy, plus simplified certificate checks (valid wire [leaf, intermediate], missing_intermediate, non_ca_intermediate, untrusted_ca, revoked). (# SIMULATION ONLY: does NOT verify signatures, Key Usage, policies, or live OCSP/CRLs—use real OpenSSL in localGuide for cryptographic verification.) Then [local-wsl2] run OpenSSL 3.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION (browser-only): Simplified TLS 1.3 Forward Secrecy modes & X.509 path check\n# Does NOT perform real cryptography, signature checks, Key Usage, pathlen, or live CRL/OCSP.\ndef handshake_fs_summary(mode: str) -> str:\n    modes = {\n        'full_ecdhe': 'Full 1-RTT ECDHE: Forward-secret against later theft of long-term auth key.',\n        'psk_dhe_ke': 'PSK + fresh ECDHE: Forward-secret for newly derived 1-RTT traffic keys.',\n        'psk_ke': 'PSK-only (no ECDHE): NOT forward-secret if cached PSK is later compromised!',\n        '0rtt_early': '0-RTT early data: Replays possible across connections; reject unsafe POST mutations!',\n    }\n    return modes[mode]\n\nfor m in ['full_ecdhe', 'psk_dhe_ke', 'psk_ke', '0rtt_early']:\n    print('MODE', m, '->', handshake_fs_summary(m))\n\ndef simulate_tls13(target_host: str, wire_chain: list[dict], trusted_roots: set[str], now_day: int, revoked_serials: set[str] | None = None):\n    revoked = revoked_serials or set()\n    if not wire_chain:\n        return 'ABORT: empty_chain'\n    for idx, c in enumerate(wire_chain):\n        if not (c['not_before'] <= now_day <= c['not_after']):\n            return f'ABORT: expired cert {c[\"subject\"]}'\n        if c.get('serial') in revoked:\n            return f'ABORT: revoked cert serial {c.get(\"serial\")}'\n        if idx > 0 and not c.get('is_ca', True):\n            return f'ABORT: intermediate {c[\"subject\"]} lacks CA constraint'\n    for i in range(len(wire_chain) - 1):\n        if wire_chain[i]['issuer'] != wire_chain[i + 1]['subject']:\n            return 'ABORT: broken_chain (missing_intermediate)'\n    tail = wire_chain[-1]\n    anchor = tail['subject'] if tail['issuer'] == tail['subject'] else tail['issuer']\n    if anchor not in trusted_roots:\n        return f'ABORT: untrusted_root ({anchor})'\n    if target_host not in wire_chain[0]['san']:\n        return 'ABORT: hostname_mismatch'\n    return 'VERIFIED (simplified simulation passed -> AES-256-GCM active)'\n\nchain = [\n    {'subject': 'api.lab.dev', 'issuer': 'InterCA', 'not_before': 1, 'not_after': 100, 'san': ['api.lab.dev'], 'serial': 's1', 'is_ca': False},\n    {'subject': 'InterCA', 'issuer': 'TrustedRoot', 'not_before': 1, 'not_after': 500, 'san': [], 'serial': 's2', 'is_ca': True},\n]\nprint('Wire valid ->', simulate_tls13('api.lab.dev', chain, {'TrustedRoot'}, 50))\nprint('Leaf-only ->', simulate_tls13('api.lab.dev', [chain[0]], {'TrustedRoot'}, 50))\nprint('Revoked ->', simulate_tls13('api.lab.dev', chain, {'TrustedRoot'}, 50, {'s1'}))\n",
+    "suggestedTweaks": [
+      "Flip chain[1]['is_ca'] = False and confirm the intermediate fails Basic Constraints CA validation.",
+      "Compare this metadata simulator against real cryptographic inspection via openssl x509 / openssl s_client."
+    ],
+    "whyItHappens": "Seeing PSK-only vs. PSK+ECDHE side-by-side and modeling CA constraints and simplified revocation clarifies both real PKI guarantees and where toy checks stop short of OpenSSL.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Linux / WSL2 / macOS OpenSSL 3 CLI",
+      "filename": "lab08_openssl_cert.sh",
+      "terminalCommands": [
+        "openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/lab.key -out /tmp/lab.pem -days 7 -subj '/CN=lab.local' -addext 'subjectAltName=DNS:lab.local,DNS:*.lab.local' && openssl x509 -in /tmp/lab.pem -noout -subject -issuer -dates -ext subjectAltName && openssl verify -CAfile /tmp/lab.pem /tmp/lab.pem && rm -f /tmp/lab.key /tmp/lab.pem"
+      ],
+      "comparisonNote": "Uses real OpenSSL 3 cryptography (openssl req, openssl x509, openssl verify) to generate a disposable cert, inspect SAN extensions, verify its signature against itself as explicit CAfile, and clean up."
+    }
+  },
+  "practice": [
+    {
+      "id": "net08-p1",
+      "kind": "ordering",
+      "title": "Order the TLS 1.3 (RFC 8446) 1-RTT Handshake",
+      "prompt": "Arrange the TLS 1.3 full 1-RTT handshake stages from connection start to symmetric HTTP data transfer (FIRST to LAST).",
+      "orderingItems": [
+        { "id": "t3", "text": "Server sends encrypted {EncryptedExtensions, Certificate, CertificateVerify, Finished}." },
+        { "id": "t1", "text": "Client sends ClientHello containing plaintext SNI (unless ECH) and ephemeral ECDHE key_share." },
+        { "id": "t4", "text": "Client verifies PKI chain/SAN/signature, emits Finished, and exchanges AES-GCM / ChaCha20 HTTP traffic." },
+        { "id": "t2", "text": "Server replies ServerHello with its ECDHE key_share; both derive handshake encryption keys via HKDF." }
+      ],
+      "correctOrder": ["t1", "t2", "t3", "t4"],
+      "hints": [
+        "Handshake keys are derived right after ServerHello so Certificate and CertificateVerify travel encrypted in TLS 1.3."
+      ],
+      "explanation": "TLS 1.3 exchanges ECDHE shares in ClientHello/ServerHello, encrypts Certificate/CertificateVerify, and verifies the chain before HTTP traffic starts.",
+      "objectiveIds": ["net08-obj-2"]
+    },
+    {
+      "id": "net08-p2",
+      "kind": "matching",
+      "title": "Match Network Threats to TLS Capabilities & Boundaries",
+      "prompt": "Match each network threat or spoofing scenario to its accurate security outcome.",
+      "matchingPairs": [
+        { "id": "a1", "left": "Passive Eavesdropping", "right": "Reading unencrypted Wi-Fi/LAN traffic without altering bytes; blocked by TLS confidentiality" },
+        { "id": "a2", "left": "DNS / ARP Spoofing + Valid TLS Client", "right": "Spoofing steers traffic to an attacker IP/MAC, yet strict CA + RFC 9525 SAN verification blocks impersonation unless a trusted CA/key is compromised" },
+        { "id": "a3", "left": "Disabled Verification (verify=False)", "right": "Allows an active MITM attacker to substitute their own certificate and decrypt every token silently" },
+        { "id": "a4", "left": "SYN Flood (DoS)", "right": "Exhausts TCP handshake queues prior to TLS; requires SYN cookies and rate limits rather than TLS alone" }
+      ],
+      "hints": [
+        "Note that DNS/ARP spoofing is stopped by TLS ONLY when strict cert/hostname verification runs and no trusted CA is compromised."
+      ],
+      "explanation": "TLS stops eavesdropping and detects DNS/ARP traffic redirection when CA + hostname checks are enforced with uncompromised trust anchors; pre-TLS SYN floods require transport defenses.",
+      "objectiveIds": ["net08-obj-1"]
+    },
+    {
+      "id": "net08-p3",
+      "kind": "mcq",
+      "title": "Why Certificate Revocation Is Not Universally Guaranteed",
+      "prompt": "A production server's private key leaks, and the CA revokes the certificate immediately even though its notAfter date is 8 months in the future. Why is relying solely on revocation checks risky?",
+      "options": [
+        "Expired certificates bypass CRL and OCSP checks automatically.",
+        "OCSP stapling breaks AES-GCM encryption.",
+        "Revocation checking varies across clients (many CLI/Python stacks skip live OCSP or soft-fail on OCSP timeouts), so an unexpired revoked cert can still pass naive clients—making short cert lifetimes and key replacement essential.",
+        "TLS 1.3 removed all support for certificate revocation."
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Consider differences between browser CRLSets/OneCRL, server OCSP stapling, and CLI/Python soft-fail behavior."
+      ],
+      "explanation": "Because revocation enforcement differs widely across browsers and CLI/Python runtimes (and soft-fails when OCSP responders time out), unexpired status alone never guarantees ongoing trust.",
+      "objectiveIds": ["net08-obj-1", "net08-obj-3"]
+    },
+    {
+      "id": "net08-p4",
+      "kind": "code-challenge",
+      "title": "RFC 9525 Single-Label SAN Wildcard Matcher (Educational)",
+      "prompt": "Implement matches_san(hostname: str, san_entries: list[str]) -> bool enforcing RFC 9525 DNS rules (case-insensitive ASCII comparison, trailing dot stripped if present):\n- Exact match matches equal strings.\n- Wildcard entry MUST start with '*.' and have at least two labels after '*.' (e.g. '*.example.com' is allowed; '*.*.example.com', '*.com', and partial wildcards like 'api*.example.com' are NOT allowed), and wildcards do NOT match IPv4 literals.\n- '*.' matches EXACTLY ONE leftmost DNS label in hostname (so '*.lab.dev' matches 'api.lab.dev', rejects 'lab.dev', and rejects 'a.b.lab.dev').\nReturn True if any entry in san_entries matches hostname.",
+      "starterCode": "def matches_san(hostname: str, san_entries: list[str]) -> bool:\n    # SIMULATION: Enforce RFC 9525 exact + single-label DNS wildcard matching\n    pass\n",
+      "solutionCode": "def matches_san(hostname: str, san_entries: list[str]) -> bool:\n    h = hostname.strip().rstrip('.').lower()\n    if not h:\n        return False\n    h_labels = h.split('.')\n    is_ipv4_literal = len(h_labels) == 4 and all(lbl.isdigit() for lbl in h_labels)\n    for entry in san_entries:\n        pat = entry.strip().rstrip('.').lower()\n        if not pat:\n            continue\n        if '*' not in pat:\n            if pat == h:\n                return True\n            continue\n        if is_ipv4_literal or not pat.startswith('*.'):\n            continue\n        p_labels = pat.split('.')\n        if len(p_labels) < 3 or any('*' in lbl for lbl in p_labels[1:]):\n            continue\n        if len(h_labels) == len(p_labels) and h_labels[1:] == p_labels[1:] and h_labels[0] != '':\n            return True\n    return False\n",
+      "pythonTestHarness": "assert matches_san('api.lab.dev', ['API.lab.dev']) is True\nassert matches_san('api.lab.dev', ['*.lab.dev']) is True\nassert matches_san('v1.api.lab.dev', ['*.lab.dev']) is False\nassert matches_san('lab.dev', ['*.lab.dev']) is False\nassert matches_san('api.lab.dev', ['a*.lab.dev']) is False\nassert matches_san('foo.com', ['*.com']) is False\nassert matches_san('x.y.lab.dev', ['*.*.lab.dev']) is False\nassert matches_san('198.51.100.10', ['*.51.100.10']) is False\nassert matches_san('lab.dev', ['lab.dev', '*.lab.dev']) is True\n",
+      "hints": [
+        "Split lowercase labels by '.'; '*.example.com' has 3 labels and matches DNS hostnames with 3 labels whose tail labels[1:] are identical.",
+        "Reject partial wildcards (a*.b.c), single-suffix wildcards (*.com, fewer than 3 dot-separated labels), and wildcards against IPv4 numeric literals."
+      ],
+      "explanation": "RFC 9525 restricts wildcards to a single complete leftmost DNS label over at least two suffix labels, preventing overly broad domain matching.",
+      "objectiveIds": ["net08-obj-3"]
+    },
+    {
+      "id": "net08-p5",
+      "kind": "mcq",
+      "title": "Contrast TLS 1.3 PSK-Only vs. PSK+(EC)DHE Resumption",
+      "prompt": "Why does RFC 8446 recommend PSK with (EC)DHE (psk_dhe_ke) over PSK-only resumption (psk_ke) for repeated TLS 1.3 connections?",
+      "options": [
+        "PSK-only resumption sends the server X.509 certificate in plaintext on every reconnect.",
+        "PSK-only resumption derives session traffic keys solely from the cached PSK without a fresh ephemeral ECDHE exchange, so it lacks Forward Secrecy if that PSK secret is compromised later, whereas psk_dhe_ke mixes in fresh ECDHE secrets.",
+        "psk_dhe_ke allows sending non-idempotent POST requests safely inside 0-RTT early data with zero replay risk.",
+        "PSK-only resumption cannot encrypt HTTP responses with AES-GCM."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Ask which resumption mode omits ephemeral (EC)DHE key exchange."
+      ],
+      "explanation": "PSK-only resumption depends entirely on the shared PSK secret without ephemeral ECDHE entropy; adding fresh (EC)DHE (psk_dhe_ke) restores Forward Secrecy for newly negotiated 1-RTT traffic keys.",
+      "objectiveIds": ["net08-obj-2"]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "curl and Python requests fail with SSL: CERTIFICATE_VERIFY_FAILED, while a laptop browser loads the HTTPS site without warnings.",
+      "cause": "The server sent only its Leaf certificate without the Intermediate CA certificate; browsers sometimes fetch or cache missing intermediates via AIA/history, while strict TLS CLI clients reject incomplete chains.",
+      "fix": "Inspect the chain via openssl s_client -showcerts -servername host -connect host:443 and configure the server with the full chain bundle (Leaf + Intermediate)."
+    },
+    {
+      "symptom": "An HTTPS request to https://198.51.100.10/ fails with Hostname mismatch even though the backend holds a valid certificate.",
+      "cause": "The certificate's SAN lists api.example.com (DNS), not IP 198.51.100.10, and modern RFC 9525 clients match the connected host identity directly against SAN entries.",
+      "fix": "Connect using the DNS hostname covered by the certificate SAN (so SNI and SAN align) or provision a certificate containing an IP SAN."
+    },
+    {
+      "symptom": "TLS works in the browser, but Python CLI tools inside WSL2 fail with unable to get local issuer certificate.",
+      "cause": "An enterprise TLS inspection proxy intercepts traffic using an internal Root CA installed in the Windows store, not yet trusted in Linux /etc/ssl/certs or Python certifi.",
+      "fix": "Export the organization's authorized proxy Root CA certificate and configure SSL_CERT_FILE / REQUESTS_CA_BUNDLE rather than setting verify=False."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Distinguishing authentication keys from ephemeral traffic keys, verifying PSK/0-RTT settings, auditing PKI chains, and knowing OpenSSL vs. simulation boundaries keep production HTTPS resilient.",
+    "useCases": [
+      { "role": "Security / Platform Engineer", "scenario": "Disabling PSK-only fallback in favor of psk_dhe_ke, gating 0-RTT strictly to replay-safe reads, and enabling OCSP stapling + short ACME lifetimes." },
+      { "role": "Data / Backend Engineer", "scenario": "Diagnosing CERTIFICATE_VERIFY_FAILED inside containers/WSL2 using openssl s_client -servername rather than bypassing checks with verify=False." }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Analyze threat boundaries, TLS 1.3 ECDHE/PSK/0-RTT forward secrecy, PKI/revocation caveats, and pass all assertions in validate_tls_chain.",
+    "questions": [
+      {
+        "id": "net08-q1",
+        "kind": "mcq",
+        "title": "Forward Secrecy: Authentication Keys vs. Ephemeral Traffic Keys",
+        "prompt": "On Tuesday, an adversary passively records an encrypted TLS 1.3 full 1-RTT session with example.com. On Friday, the adversary steals example.com's long-term ECDSA server private key. Can the adversary decrypt Tuesday's recorded session?",
+        "options": [
+          "No: the long-term ECDSA private key only authenticated CertificateVerify; actual traffic keys came from ephemeral ECDHE shares that were discarded on Tuesday.",
+          "Yes: anyone holding the server's certificate private key can always decrypt every historical TLS 1.3 session.",
+          "Yes, because TLS 1.3 uses the CA private key to encrypt HTTP payloads.",
+          "No, because ClientHello SNI hides the destination server IP from routers."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Separate the long-term authentication key (CertificateVerify) from the discarded per-session ephemeral ECDHE secrets."
+        ],
+        "explanation": "Under full TLS 1.3 ECDHE (Forward Secrecy), compromising the server's long-term authentication key later cannot recover Tuesday's discarded ephemeral session traffic keys.",
+        "objectiveIds": ["net08-obj-2"]
+      },
+      {
+        "id": "net08-q2",
+        "kind": "mcq",
+        "title": "TLS 1.3 Wire Visibility (SNI vs. Certificate)",
+        "prompt": "During a standard TLS 1.3 connection (without ECH), what can a passive network observer see versus NOT see on the wire?",
+        "options": [
+          "The observer can read the HTTP URL path and Authorization header, because ClientHello is plaintext.",
+          "The observer can see the target hostname in ClientHello's SNI extension, whereas the server's X.509 Certificate, HTTP paths, and payloads are encrypted.",
+          "The observer sees the symmetric AES key in ServerHello.",
+          "Nothing at all, including the destination IP and port, is visible on TCP packets."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "ClientHello runs before handshake keys exist; Certificate and HTTP messages run after ServerHello."
+        ],
+        "explanation": "Standard ClientHello SNI (plus IP/port headers) remains visible on the wire unless ECH is negotiated; TLS 1.3 encrypts Server Certificate and all HTTP payloads.",
+        "objectiveIds": ["net08-obj-2"]
+      },
+      {
+        "id": "net08-q3",
+        "kind": "mcq",
+        "title": "Security Boundaries & 0-RTT Replay",
+        "prompt": "Which security limitation accurately describes TLS 1.3 0-RTT early data AND HTTPS scope?",
+        "options": [
+          "Once HTTPS is active, the backend no longer needs user authorization tokens or encryption at rest.",
+          "TLS 1.3 stops SYN floods before the OS kernel sees TCP SYNs.",
+          "0-RTT early data uses the server's CA private key directly for bulk encryption.",
+          "0-RTT early data lacks cross-connection replay protection (making non-idempotent POST requests unsafe in 0-RTT), and TLS alone never replaces application AuthN/AuthZ or encryption at rest."
+        ],
+        "correctAnswer": 3,
+        "hints": [
+          "Think about an attacker replaying captured 0-RTT packets AND what happens to plaintext database columns after TLS terminates."
+        ],
+        "explanation": "TLS 1.3 0-RTT early data is replayable across connections, so servers restrict it to safe reads; meanwhile, TLS protects data in transit only, not authorization or stored data.",
+        "objectiveIds": ["net08-obj-1", "net08-obj-2"]
+      },
+      {
+        "id": "net08-q4",
+        "kind": "mcq",
+        "title": "Real TLS Verification vs. Educational Simulator Scope",
+        "prompt": "Which critical validation steps does real OpenSSL / production TLS perform that a simplified Python metadata simulator does NOT execute?",
+        "options": [
+          "Comparing subject and issuer strings in Python dictionaries.",
+          "Checking whether not_before <= now_day <= not_after.",
+          "Verifying cryptographic digital signatures, full Key Usage / policy OID / pathlen rules, minimum key strengths, and live CRL/OCSP revocation endpoints (while RFC 9525 also forbids falling back to CN when SAN mismatches).",
+          "Checking whether target_host matches a wildcard SAN string."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Look for cryptographic signature verification, Key Usage / policy checks, and live revocation queries."
+        ],
+        "explanation": "Educational Python simulators verify structural metadata only; real verification requires OpenSSL/system TLS stacks for signatures, full X.509 constraints, and revocation checks.",
+        "objectiveIds": ["net08-obj-3"]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net08-mastery",
+      "kind": "code-challenge",
+      "title": "Educational X.509 Path, CA Constraint & RFC 9525 SAN Simulator",
+      "prompt": "SIMULATION ONLY (NOT real X.509 cryptography—does NOT verify cryptographic signatures, pathlen/Key Usage/policies, key lengths, or live CRL/OCSP). Implement validate_tls_chain(chain: list[dict], target_host: str, now_day: int, trusted_roots: set[str], revoked_serials: set[str] | None = None) -> tuple[bool, str].\nEach cert dict in chain ([leaf, intermediate] wire chain OR full [leaf, ..., root]) has keys: 'subject', 'issuer', 'not_before', 'not_after', 'san': list[str], and optional 'is_ca': bool (defaults True for non-leaf if omitted in basic fixtures, must be True for every non-leaf CA cert), 'serial': str, 'cn': str.\nReturn in exact precedence order:\n1. (False, 'empty_chain') if chain is empty.\n2. (False, 'expired_or_not_yet_valid') if ANY cert fails not_before <= now_day <= not_after.\n3. (False, 'revoked_certificate') if revoked_serials is given and any cert's 'serial' is in revoked_serials.\n4. (False, 'invalid_ca_constraints') if ANY non-leaf cert (index >= 1) has is_ca is False.\n5. (False, 'broken_chain') if any adjacent chain[i]['issuer'] != chain[i+1]['subject'].\n6. (False, 'untrusted_root') if anchor (tail['subject'] if self-signed else tail['issuer']) is not in trusted_roots.\n7. (False, 'hostname_mismatch') if chain[0]['san'] fails RFC 9525 single-label DNS matching for target_host (ignoring legacy 'cn', rejecting wildcards on IPv4 literals).\n8. Otherwise (True, 'ok').",
+      "starterCode": "def validate_tls_chain(\n    chain: list[dict],\n    target_host: str,\n    now_day: int,\n    trusted_roots: set[str],\n    revoked_serials: set[str] | None = None,\n) -> tuple[bool, str]:\n    # EDUCATIONAL SIMULATION ONLY (no cryptographic signature checks!)\n    pass\n",
+      "solutionCode": "def _san_match(hostname: str, san_entries: list[str]) -> bool:\n    h = hostname.strip().rstrip('.').lower()\n    if not h:\n        return False\n    h_labels = h.split('.')\n    is_ipv4_literal = len(h_labels) == 4 and all(lbl.isdigit() for lbl in h_labels)\n    for entry in san_entries:\n        pat = entry.strip().rstrip('.').lower()\n        if not pat:\n            continue\n        if '*' not in pat:\n            if pat == h:\n                return True\n            continue\n        if is_ipv4_literal or not pat.startswith('*.'):\n            continue\n        p_labels = pat.split('.')\n        if len(p_labels) < 3 or any('*' in lbl for lbl in p_labels[1:]):\n            continue\n        if len(h_labels) == len(p_labels) and h_labels[1:] == p_labels[1:] and h_labels[0] != '':\n            return True\n    return False\n\ndef validate_tls_chain(\n    chain: list[dict],\n    target_host: str,\n    now_day: int,\n    trusted_roots: set[str],\n    revoked_serials: set[str] | None = None,\n) -> tuple[bool, str]:\n    if not chain:\n        return (False, 'empty_chain')\n    rev = revoked_serials or set()\n    for idx, cert in enumerate(chain):\n        if not (cert['not_before'] <= now_day <= cert['not_after']):\n            return (False, 'expired_or_not_yet_valid')\n        if cert.get('serial') in rev:\n            return (False, 'revoked_certificate')\n        if idx >= 1 and cert.get('is_ca', True) is False:\n            return (False, 'invalid_ca_constraints')\n    for i in range(len(chain) - 1):\n        if chain[i]['issuer'] != chain[i + 1]['subject']:\n            return (False, 'broken_chain')\n    tail = chain[-1]\n    anchor = tail['subject'] if tail['issuer'] == tail['subject'] else tail['issuer']\n    if anchor not in trusted_roots:\n        return (False, 'untrusted_root')\n    if not _san_match(target_host, chain[0].get('san', [])):\n        return (False, 'hostname_mismatch')\n    return (True, 'ok')\n",
+      "pythonTestHarness": "trusted = {'RootCA'}\nvalid_chain = [\n    {'subject': 'leaf', 'issuer': 'InterCA', 'not_before': 10, 'not_after': 100, 'san': ['*.api.lab.dev'], 'cn': 'leaf', 'serial': 'L1', 'is_ca': False},\n    {'subject': 'InterCA', 'issuer': 'RootCA', 'not_before': 1, 'not_after': 200, 'san': [], 'serial': 'I1', 'is_ca': True},\n    {'subject': 'RootCA', 'issuer': 'RootCA', 'not_before': 1, 'not_after': 500, 'san': [], 'serial': 'R1', 'is_ca': True},\n]\nassert validate_tls_chain(valid_chain, 'v1.api.lab.dev', 50, trusted) == (True, 'ok')\nassert validate_tls_chain(valid_chain[:2], 'v1.api.lab.dev', 50, trusted) == (True, 'ok')\n# Leaf-only (missing intermediate)\nassert validate_tls_chain([valid_chain[0]], 'v1.api.lab.dev', 50, trusted) == (False, 'untrusted_root')\n# Non-CA intermediate rejected by CA Basic Constraint simulation\nfake_ca = [valid_chain[0], {'subject': 'InterCA', 'issuer': 'RootCA', 'not_before': 1, 'not_after': 200, 'san': [], 'is_ca': False}]\nassert validate_tls_chain(fake_ca, 'v1.api.lab.dev', 50, trusted) == (False, 'invalid_ca_constraints')\n# Revoked serial check\nassert validate_tls_chain(valid_chain[:2], 'v1.api.lab.dev', 50, trusted, {'L1'}) == (False, 'revoked_certificate')\n# SAN & wildcard rules + IPv4 literal rejection + legacy CN ignored\nassert validate_tls_chain(valid_chain, 'edge.v1.api.lab.dev', 50, trusted) == (False, 'hostname_mismatch')\ncn_only = [{'subject': 'x', 'issuer': 'RootCA', 'not_before': 1, 'not_after': 500, 'san': [], 'cn': 'api.lab.dev'}, valid_chain[2]]\nassert validate_tls_chain(cn_only, 'api.lab.dev', 50, trusted) == (False, 'hostname_mismatch')\n# Expired intermediate invalidates fresh leaf\nexp_inter = [valid_chain[0], {'subject': 'InterCA', 'issuer': 'RootCA', 'not_before': 1, 'not_after': 40, 'san': [], 'is_ca': True}, valid_chain[2]]\nassert validate_tls_chain(exp_inter, 'v1.api.lab.dev', 50, trusted) == (False, 'expired_or_not_yet_valid')\nassert validate_tls_chain([valid_chain[0], valid_chain[2]], 'v1.api.lab.dev', 50, trusted) == (False, 'broken_chain')\nassert validate_tls_chain(valid_chain, 'v1.api.lab.dev', 50, {'OtherRoot'}) == (False, 'untrusted_root')\nassert validate_tls_chain([], 'v1.api.lab.dev', 50, trusted) == (False, 'empty_chain')\n",
+      "hints": [
+        "Check empty_chain, date bounds, revoked_serials, is_ca on non-leaf certs (idx >= 1), issuer==subject continuity, trusted_roots anchor, and RFC 9525 SAN match."
+      ],
+      "explanation": "Models structural PKI path validation (dates, CA constraints, revocation simulation, issuer linkage, trusted anchor, and RFC 9525 SAN match) while explicitly noting real signature verification requires OpenSSL/OS TLS stacks.",
+      "objectiveIds": ["net08-obj-3"]
+    }
+  },
+  "lifecycleStatus": "draft",
+  "pedagogicalVerification": "pending_human_review"
+}

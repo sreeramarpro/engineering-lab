@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
+  Award,
   Bookmark,
   BookOpen,
   Bug,
@@ -187,7 +188,9 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
           ? 'BOOKSHELF'
           : pathname.startsWith('/learning-paths')
             ? 'LEARNING PATHS'
-            : pathname.startsWith('/projects')
+            : pathname.startsWith('/certifications')
+              ? 'CERTIFICATION LAB'
+              : pathname.startsWith('/projects')
               ? 'PROJECTS'
               : pathname.startsWith('/notes')
                 ? 'NOTES & BOOKMARKS'
@@ -249,6 +252,13 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}
             label="Learning paths"
             tourId="nav-learning-paths"
+          />
+          <SidebarLink
+            href="/certifications"
+            active={pathname.startsWith('/certifications')}
+            icon={<Award className="h-4 w-4" aria-hidden="true" />}
+            label="Certification Lab"
+            badge="Soon"
           />
         </nav>
 

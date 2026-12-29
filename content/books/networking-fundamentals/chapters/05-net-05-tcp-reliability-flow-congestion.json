@@ -1,0 +1,541 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-05-tcp-reliability-flow-congestion",
+  "slug": "tcp-reliability-flow-and-congestion",
+  "bookId": "networking",
+  "moduleId": "net-m2-transport-dns",
+  "moduleTitle": "Module 2: Transport Layer and Name Resolution",
+  "order": 5,
+  "week": 2,
+  "title": "TCP Reliability, Flow Control, Congestion Control, and Performance",
+  "shortDescription": "Understand TCP's unstructured byte-stream framing, byte-offset sequence and acknowledgement arithmetic, retransmission and Head-of-Line blocking, receiver flow control (rwnd) vs. network congestion control (cwnd), and latency/throughput/BDP reasoning.",
+  "estimatedMinutes": 105,
+  "prerequisites": [
+    "net-04-ports-sockets-tcp-udp"
+  ],
+  "prerequisiteConcepts": [
+    "TCP 3-way handshake and connection lifecycle states",
+    "UDP datagram message boundaries vs. TCP connection orientation"
+  ],
+  "relatedChapters": [
+    "net-04-ports-sockets-tcp-udp",
+    "net-06-dns-hierarchy-records-caching"
+  ],
+  "keywords": [
+    "byte stream",
+    "message framing",
+    "sequence number",
+    "acknowledgement",
+    "cumulative ACK",
+    "retransmission",
+    "RTO",
+    "fast retransmit",
+    "Head-of-Line blocking",
+    "flow control",
+    "rwnd",
+    "congestion control",
+    "cwnd",
+    "slow start",
+    "AIMD",
+    "bandwidth-delay product",
+    "jitter"
+  ],
+  "commands": [
+    "ping -c 5 127.0.0.1",
+    "ss -tin"
+  ],
+  "objectives": [
+    "Explain why TCP is an unstructured byte stream requiring application-level framing and how byte-offset sequence numbers, cumulative acknowledgements, and retransmissions recover lost segments.",
+    "Distinguish receiver-driven flow control (rwnd) from network congestion control (cwnd, slow start, loss backoff) and show why in-flight data is bounded by min(rwnd, cwnd).",
+    "Evaluate how RTT, bandwidth, Bandwidth-Delay Product (BDP), jitter, and packet loss interact to cause Head-of-Line blocking and throughput bottlenecks."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net05-obj-1",
+      "statement": "Explain why TCP is an unstructured byte stream requiring application-level framing and how byte-offset sequence numbers, cumulative acknowledgements, and retransmissions recover lost segments.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net05-p1",
+        "net05-p2",
+        "net05-p4",
+        "net05-q1",
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "net05-obj-2",
+      "statement": "Distinguish receiver-driven flow control (rwnd) from network congestion control (cwnd, slow start, loss backoff) and show why in-flight data is bounded by min(rwnd, cwnd).",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net05-p3",
+        "net05-q2",
+        "net05-mastery"
+      ]
+    },
+    {
+      "id": "net05-obj-3",
+      "statement": "Evaluate how RTT, bandwidth, Bandwidth-Delay Product (BDP), jitter, and packet loss interact to cause Head-of-Line blocking and throughput bottlenecks.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "net05-q3",
+        "net05-q4"
+      ]
+    }
+  ],
+  "sections": [
+    { "id": "net-05-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
+    { "id": "net-05-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
+    { "id": "net-05-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
+    { "id": "net-05-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
+    { "id": "net-05-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
+    { "id": "net-05-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
+    { "id": "net-05-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
+    { "id": "net-05-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
+    { "id": "net-05-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. TCP Is an Unstructured Byte Stream, Not a Message Protocol",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "In Chapter 4, you saw that UDP preserves message boundaries: one send produces one datagram. TCP (RFC 9293) works completely differently—it provides a " },
+        { "type": "bold", "text": "reliable, ordered byte stream" },
+        { "type": "text", "text": ". On the sending side, calling socket.send(1000 bytes) can accept " },
+        { "type": "bold", "text": "fewer bytes than requested" },
+        { "type": "text", "text": " (for example if kernel send buffers are nearly full), so applications must loop on partial writes (or use sendall() in Python) rather than assuming one send() transmits an entire message. Even after all bytes enter the stream, the kernel may split a 1,000-byte message into multiple segments (e.g. 600 B + 400 B) or coalesce small writes—so the receiver must also loop on recv() using explicit framing." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          { "type": "bold", "text": "Length-prefix framing:" },
+          { "type": "text", "text": " Prepend the payload byte length (e.g., a 4-byte integer header or HTTP `Content-Length`) so the reader loops `recv()` until exact bytes arrive." }
+        ],
+        [
+          { "type": "bold", "text": "Delimiter-based framing:" },
+          { "type": "text", "text": " Terminate each message with a unique marker like `\\n` (newline-delimited JSON) or `\\r\\n\\r\\n` (HTTP header end)." }
+        ],
+        [
+          { "type": "bold", "text": "Fixed-size framing:" },
+          { "type": "text", "text": " Pad every record to a constant size (e.g., 64 bytes), trading space for trivial slicing." }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Byte-Offset Sequence & Cumulative Acknowledgement Numbers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "TCP numbers every " },
+        { "type": "bold", "text": "byte" },
+        { "type": "text", "text": " in the stream (not segments). Both `SYN` (opening) and `FIN` (closing) consume 1 sequence number so their delivery is acknowledged reliably. During data transfer, if the sender transmits 400 bytes starting at `seq = 101`, the receiver validates bytes `101..500` and replies with a " },
+        { "type": "bold", "text": "cumulative acknowledgement" },
+        { "type": "text", "text": " `ack = 501`, meaning: *'I have received all bytes contiguously up through 500; send byte 501 next.'*" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Packet Trace: SYN Consumption, Data Transfer, and Cumulative ACKs",
+      "code": "1. Client -> Server: SYN  seq=100, len=0         (SYN consumes 1 sequence number)\n2. Server -> Client: SYN-ACK seq=500, ack=101    (expecting byte 101 next)\n3. Client -> Server: ACK  seq=101, ack=501       (handshake complete)\n4. Client -> Server: PSH,ACK seq=101, len=400    (carries bytes 101..500)\n5. Server -> Client: ACK  seq=501, ack=501       (next expected client byte = 101 + 400 = 501)",
+      "caption": "ACK always equals the next contiguous byte offset the receiver expects.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Retransmission, Out-of-Order Buffering & Head-of-Line (HoL) Blocking",
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "assetId": "net-tcp-window-congestion",
+      "relativePath": "assets/net-tcp-window-congestion.svg",
+      "title": "TCP Sliding Window, Head-of-Line Blocking & min(rwnd, cwnd)",
+      "altText": "Diagram illustrating sender sliding window constrained by min(rwnd, cwnd), Segment #2 lost in transit while #3 and #4 wait in the receiver HoL queue, duplicate ACKs triggering retransmission, and receiver rwnd buffer limits.",
+      "caption": "Out-of-order segments #3 and #4 are buffered by the receiver kernel, not delivered to the app, until lost segment #2 is retransmitted.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "When Segment #2 (seq=1001..2000) is dropped while Segments #3 (2001..3000) and #4 (3001..4000) arrive safely: 1) The receiver discards duplicate copies of already-received ranges and buffers #3 and #4 in kernel memory, replying with " },
+        { "type": "bold", "text": "duplicate ACKs" },
+        { "type": "text", "text": " (ack=1001); 2) Under the classic " },
+        { "type": "bold", "text": "Fast Retransmit" },
+        { "type": "text", "text": " rule (RFC 5681), receiving " },
+        { "type": "bold", "text": "three duplicate ACKs" },
+        { "type": "text", "text": " signals packet loss before the " },
+        { "type": "bold", "text": "Retransmission Timeout (RTO, RFC 6298)" },
+        { "type": "text", "text": " timer expires, triggering immediate retransmission of #2 (note that modern TCP stacks can also use additional loss-recovery mechanisms such as Selective Acknowledgements [SACK] and time-based RACK-TLP); 3) Because TCP guarantees strict ordered delivery, the application's recv() call experiences " },
+        { "type": "bold", "text": "Head-of-Line (HoL) blocking" },
+        { "type": "text", "text": "—later bytes #3 and #4 cannot be handed to user space until #2 arrives." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Flow Control (rwnd) vs. Congestion Control (cwnd)",
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": ["Mechanism", "Who Controls It?", "What It Protects", "How It Adjusts"],
+      "rows": [
+        [
+          [{ "type": "bold", "text": "Flow Control (rwnd)" }],
+          [{ "type": "text", "text": "Receiver (advertised in every TCP header's Window field)" }],
+          [{ "type": "text", "text": "Receiver's kernel buffer memory (prevents overflowing a slow reader)" }],
+          [{ "type": "text", "text": "Shrinks as app buffer fills; rwnd=0 pauses sender until window update (with periodic zero-window persist probes)" }]
+        ],
+        [
+          [{ "type": "bold", "text": "Congestion Control (cwnd)" }],
+          [{ "type": "text", "text": "Sender (internal kernel state, never sent on wire)" }],
+          [{ "type": "text", "text": "Shared network routers & bottleneck links (prevents queue collapse)" }],
+          [{ "type": "text", "text": "In the simplified classic model (RFC 5681), Slow Start grows cwnd approximately exponentially per RTT, Congestion Avoidance grows linearly, and loss triggers multiplicative backoff (AIMD intuition); modern algorithms differ." }]
+        ]
+      ],
+      "caption": "At any instant, unacknowledged in-flight bytes cannot exceed min(rwnd, cwnd). Note: different modern OSes choose different congestion-control algorithms (e.g., loss-based Reno/CUBIC vs. delay/pacing-based BBR) rather than one identical rule.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "5. Latency, Bandwidth, Achieved Throughput, Jitter & BDP",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Bandwidth" },
+        { "type": "text", "text": " (link bit rate, e.g. 1 Gbps) measures pipe width, whereas " },
+        { "type": "bold", "text": "latency / RTT" },
+        { "type": "text", "text": " measures how long a round trip takes (propagation + serialization + router queuing + processing). A 10 Gbps link across an ocean still has ~80 ms latency—high bandwidth never eliminates propagation delay! Meanwhile, " },
+        { "type": "bold", "text": "jitter" },
+        { "type": "text", "text": " measures variation in packet arrival times (hurting real-time audio/video), and " },
+        { "type": "bold", "text": "packet loss" },
+        { "type": "text", "text": " forces TCP to cut `cwnd` and stall behind retransmissions. To fill a high-speed, high-RTT pipe, the effective window must reach at least the " },
+        { "type": "bold", "text": "Bandwidth-Delay Product (BDP)" },
+        { "type": "text", "text": ":" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "math",
+      "tex": "\\text{BDP} = \\text{Bandwidth} \\times \\text{RTT}, \\qquad \\text{Max Throughput} \\le \\frac{\\min(\\text{rwnd}, \\text{cwnd})}{\\text{RTT}}",
+      "display": true,
+      "caption": "If min(rwnd, cwnd) = 16 KB and RTT = 80 ms (0.08 s), single-stream throughput caps at 16 KB / 0.08 s = 200 KB/s even on a 1 Gbps NIC.",
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Common Misconceptions: 1-to-1 send/recv & Universal Congestion Algorithms",
+      "runs": [
+        { "type": "text", "text": "1) Calling send() once NEVER guarantees that all requested bytes are even accepted by the local kernel in one call (partial writes happen) nor that recv() returns a single complete message on one read—always frame messages explicitly and loop on both partial writes (or sendall) and partial reads. 2) Not all modern TCP stacks run identical congestion-control algorithms: RFC 5681 describes classic approximately exponential slow start and AIMD congestion avoidance, whereas modern implementations such as Linux CUBIC (with pacing/HyStart) or BBR adapt windows differently." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Examples: Framing Partial Reads & Reassembly Modeling",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Worked Example 1: Length-Prefixed Framing Across Partial Writes & Partial Reads",
+      "code": "# Deterministic simulation of partial send() acceptance and partial recv() chunks on a TCP byte stream\nfull_payload = b'0005hello0005world'\n# Neither side can assume 1 send() == 1 wire packet == 1 recv(): simulate chunking at both ends\nsend_accepted = [full_payload[:4], full_payload[4:11], full_payload[11:]]  # Partial writes loop\nwire_stream = b''.join(send_accepted)\nrecv_chunks = [wire_stream[:7], wire_stream[7:12], wire_stream[12:]]       # Arbitrary partial recv() splits\n\nbuf = b''\nmessages = []\nfor c in recv_chunks:\n    buf += c\n    while len(buf) >= 4:\n        msg_len = int(buf[:4].decode())\n        if len(buf) < 4 + msg_len:\n            break  # Wait for remaining bytes in next recv()\n        messages.append(buf[4:4 + msg_len].decode())\n        buf = buf[4 + msg_len:]\nprint('Decoded messages:', messages)",
+      "caption": "Sender loops on partial send() writes (like sendall()) and receiver buffers partial recv() reads using the 4-byte length prefix.",
+      "section": "C"
+    },
+    {
+      "type": "callout",
+      "variant": "tip",
+      "title": "Educational Simulation vs. Kernel TCP",
+      "runs": [
+        { "type": "text", "text": "The Python simulations in Sections E & F deterministically model byte-stream framing and sliding-window buffering in memory; they do NOT capture or modify live kernel TCP packets. For live RTT/jitter measurement on your own OS, use the `localGuide` `ping` commands." }
+      ],
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "TCP provides a reliable, ordered byte stream—not message framing—requiring applications to delimit messages via length prefixes, delimiters, or fixed sizes.",
+      "Every byte carries a sequence number; cumulative ACKs announce the next expected byte, while out-of-order segments sit buffered (Head-of-Line blocking) until lost segments retransmit.",
+      "Sender throughput cannot exceed min(rwnd, cwnd) / RTT, balancing receiver buffer protection (rwnd) against shared network link capacity (cwnd)."
+    ],
+    "whyItExists": "IP networks routinely drop, duplicate, and reorder packets, and fast senders can easily overwhelm slow receivers or congested bottleneck links.",
+    "problemItSolves": "Transforms unreliable best-effort IP packets into a safe, ordered byte stream without collapsing shared Internet queues.",
+    "definitions": [
+      { "term": "Cumulative ACK", "definition": "TCP acknowledgement value equal to the next contiguous byte offset expected by the receiver." },
+      { "term": "rwnd vs. cwnd", "definition": "rwnd protects receiver memory capacity (flow control); cwnd protects shared network paths (congestion control)." },
+      { "term": "Bandwidth-Delay Product (BDP)", "definition": "Bandwidth * RTT: minimum in-flight bytes required to keep a network pipe completely full." }
+    ],
+    "realWorldExamples": [
+      "A 1 Gbps WAN link with 100 ms RTT achieves slow single-stream file transfers when a small 64 KB receive window limits throughput to ~640 KB/s.",
+      "Microservices reading JSON over raw TCP crashing with JSONDecodeError whenever a 2 KB response splits across two recv() calls."
+    ],
+    "codeExamples": [
+      {
+        "title": "Simulating BDP and Effective Window Throughput",
+        "language": "python",
+        "code": "rwnd_bytes, cwnd_bytes, rtt_s = 65536, 16384, 0.08\neff = min(rwnd_bytes, cwnd_bytes)\nprint('Max throughput KB/s:', (eff / rtt_s) / 1024)",
+        "caption": "cwnd (16 KB) bottlenecks throughput to 200 KB/s regardless of a 64 KB rwnd."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ping -c 5 127.0.0.1",
+        "summary": "Measure loopback round-trip latency and mdev (jitter) across 5 ICMP samples.",
+        "parts": [
+          { "token": "-c 5", "meaning": "Send 5 Echo probes and print min/avg/max/mdev summary" }
+        ]
+      }
+    ],
+    "misconceptions": [
+      { "myth": "One send() sends a complete message and one recv() reads it whole.", "reality": "TCP is an unframed byte stream: send() can write fewer bytes than requested (partial write) and recv() can return partial or coalesced writes." },
+      { "myth": "1 Gbps bandwidth means low latency.", "reality": "Bandwidth is pipe width; latency depends on propagation, queuing, and serialization delays." }
+    ]
+  },
+  "internals": {
+    "summary": "TCP tracks send/receive byte sequence pointers, buffers out-of-order segments inside `[rcv_nxt, rcv_nxt + rwnd)`, triggers Fast Retransmit or RTO on loss, and bounds in-flight bytes by `min(rwnd, cwnd)`.",
+    "mechanismSteps": [
+      { "step": 1, "title": "Sequence & Buffer", "detail": "Sender tags each byte range with `seq`, retaining unacked data in the retransmission buffer." },
+      { "step": 2, "title": "In-Order Release vs. HoL Queue", "detail": "Receiver delivers contiguous bytes starting at `rcv_nxt` to user space and queues later out-of-order segments." },
+      { "step": 3, "title": "Window & Congestion Adaptation", "detail": "Receiver updates rwnd as user space reads; sender ramps cwnd (approximately exponentially in classic slow start before loss/avoidance; modern algorithms vary)." }
+    ],
+    "deepDiveNote": "When `rwnd` hits 0, the sender pauses data transmission and sends small Zero-Window Probes periodically so a lost window-update ACK does not deadlock the connection."
+  },
+  "assets": [
+    {
+      "id": "net-tcp-window-congestion",
+      "relativePath": "assets/net-tcp-window-congestion.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "TCP Sliding Window, Head-of-Line Blocking & min(rwnd, cwnd)",
+      "altText": "Diagram of TCP sender sliding window, dropped segment #2, receiver HoL wait queue holding #3 and #4, and min(rwnd, cwnd) constraint."
+    }
+  ],
+  "visualization": {
+    "id": "net-tcp-window-congestion-visual",
+    "title": "TCP Byte-Stream Sliding Window & Congestion Model",
+    "description": "Visual walkthrough of cumulative ACKs, Head-of-Line blocking on lost segments, and how min(rwnd, cwnd) caps in-flight bytes.",
+    "whatYouAreSeeing": "Study the diagram above: out-of-order segments sit trapped in the receiver kernel until the missing segment is retransmitted, while min(rwnd, cwnd) limits unacknowledged bytes."
+  },
+  "experiment": {
+    "title": "Simulate Lost & Out-of-Order Segments + Slow-Start cwnd Growth",
+    "instructions": "[browser] Run this deterministic Python simulation modeling segment arrival order `[1, 3, 4, 2]`, Head-of-Line buffering, and conceptual slow-start/loss backoff. (Browser Pyodide models state in memory and does NOT send live TCP packets.) Then [local-wsl2] measure baseline loopback RTT & jitter with `ping`.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION (browser-only): Out-of-order HoL buffering & simplified classic cwnd model\narrivals = [(1, 'A'), (3, 'C'), (4, 'D'), (2, 'B')]\nbuffer = {}\nnext_seq = 1\n\nfor seq, payload in arrivals:\n    buffer[seq] = payload\n    released = []\n    while next_seq in buffer:\n        released.append((next_seq, buffer.pop(next_seq)))\n        next_seq += 1\n    print(f'Arrived seq={seq} -> released={released} | HoL_waiting={sorted(buffer.keys())} | next_ack={next_seq}')\n\n# Simplified classic RFC 5681 intuition: ~exponential growth per RTT in slow start, halving on loss\n# (Real stacks vary: modern CUBIC/BBR implementations use different pacing and window-scaling logic)\ncwnd = 1\nfor rtt, loss in [(1, False), (2, False), (3, False), (4, True), (5, False)]:\n    cwnd = max(1, cwnd // 2) if loss else cwnd * 2\n    print(f'RTT {rtt}: loss={loss} -> cwnd={cwnd} MSS')\n",
+    "suggestedTweaks": [
+      "Change arrivals to [(1, 'A'), (4, 'D'), (3, 'C'), (2, 'B')] and confirm all three waiting segments flush together when seq=2 arrives.",
+      "Compute BDP in bytes for bandwidth=100_000_000 bps (100 Mbps) and rtt=0.04 s."
+    ],
+    "whyItHappens": "Strict byte-stream ordering forces the receiver to hold later segments until every gap closes, while packet loss signals the sender to halve cwnd before probing again.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Linux / WSL2 terminal (Windows: ping -n 5 127.0.0.1 | macOS: ping -c 5 127.0.0.1)",
+      "filename": "lab05_rtt_jitter.sh",
+      "terminalCommands": [
+        "ping -c 5 127.0.0.1"
+      ],
+      "comparisonNote": "Expect sub-millisecond loopback RTT (`min/avg/max/mdev` under ~0.1 ms). Compare against your local gateway IP from `ip route` to observe real LAN latency and jitter."
+    }
+  },
+  "practice": [
+    {
+      "id": "net05-p1",
+      "kind": "predict-output",
+      "title": "Predict HoL Delivery on Segment Loss",
+      "prompt": "A TCP stream sends 4 equal 100-byte chunks: seq 1..100, 101..200, 201..300, and 301..400. Chunk 2 (101..200) is lost in transit while Chunks 1, 3, and 4 arrive at the receiver. Before Chunk 2 is retransmitted, how many bytes are delivered to the receiving application's recv() call, and what cumulative ACK does the receiver send?",
+      "options": [
+        "300 bytes delivered; ACK = 401",
+        "100 bytes delivered; ACK = 101",
+        "400 bytes delivered; ACK = 201",
+        "0 bytes delivered; ACK = 1"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "TCP cannot release bytes 201..400 until bytes 101..200 arrive."
+      ],
+      "explanation": "Only Chunk 1 (1..100) is contiguous, so 100 bytes reach the app while Chunks 3 and 4 wait in kernel memory and the receiver sends cumulative ACK = 101.",
+      "objectiveIds": ["net05-obj-1"]
+    },
+    {
+      "id": "net05-p2",
+      "kind": "ordering",
+      "title": "Trace Fast Retransmit Recovery Order",
+      "prompt": "Order the sequence of events when a TCP segment is lost in the middle of an active transfer and recovered via Fast Retransmit (FIRST to LAST).",
+      "orderingItems": [
+        { "id": "r3", "text": "Under classic Fast Retransmit, receiving three duplicate ACKs triggers retransmission of the lost segment before RTO (modern TCP may also use SACK/RACK-TLP)." },
+        { "id": "r1", "text": "Segment #2 is dropped by a congested router while Segments #3 and #4 reach the receiver." },
+        { "id": "r4", "text": "Receiver fills the gap, releases #2, #3, and #4 together to user space, and advances cumulative ACK past #4." },
+        { "id": "r2", "text": "Receiver buffers out-of-order #3 and #4 and replies with duplicate ACKs requesting #2's starting byte." }
+      ],
+      "correctOrder": ["r1", "r2", "r3", "r4"],
+      "hints": [
+        "Loss and out-of-order arrival happen first, triggering duplicate ACKs from the receiver."
+      ],
+      "explanation": "Segment #2 drops -> out-of-order arrivals emit duplicate ACKs -> classic 3 duplicate ACKs trigger Fast Retransmit (with SACK/RACK-TLP aiding modern loss recovery) -> receiver releases the contiguous stream and advances ACK.",
+      "objectiveIds": ["net05-obj-1"]
+    },
+    {
+      "id": "net05-p3",
+      "kind": "mcq",
+      "title": "Identify rwnd vs. cwnd Bottleneck",
+      "prompt": "A fast fiber link has zero packet loss, yet the sender stalls and ss shows the receiver advertising Window = 0. What caused the stall?",
+      "options": [
+        "Congestion control (cwnd) shrank to zero because of a router queue overflow.",
+        "Flow control (rwnd) hit zero because the receiving application stopped draining its kernel socket buffer via recv().",
+        "UDP dropped the datagrams.",
+        "The DNS TTL expired."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Which window is advertised by the receiver to protect its own buffer?"
+      ],
+      "explanation": "A slow or blocked receiving application fills the kernel receive buffer, shrinking advertised rwnd to 0 (flow control) even on an uncongested link.",
+      "objectiveIds": ["net05-obj-2"]
+    },
+    {
+      "id": "net05-p4",
+      "kind": "code-challenge",
+      "title": "Detect Missing Sequence Numbers",
+      "prompt": "Implement missing_sequences(expected_start: int, expected_end: int, received_seqs: list[int]) -> list[int] returning a sorted list of missing sequence IDs in the inclusive range [expected_start, expected_end]. Raise ValueError if expected_start > expected_end.",
+      "starterCode": "def missing_sequences(expected_start: int, expected_end: int, received_seqs: list[int]) -> list[int]:\n    # Return sorted missing integers in [expected_start, expected_end]; raise ValueError if start > end\n    pass\n",
+      "solutionCode": "def missing_sequences(expected_start: int, expected_end: int, received_seqs: list[int]) -> list[int]:\n    if expected_start > expected_end:\n        raise ValueError('expected_start must be <= expected_end')\n    seen = set(received_seqs)\n    return [seq for seq in range(expected_start, expected_end + 1) if seq not in seen]\n",
+      "pythonTestHarness": "assert missing_sequences(1, 5, [1, 3, 5, 3]) == [2, 4]\nassert missing_sequences(10, 12, [10, 11, 12]) == []\nassert missing_sequences(4, 4, []) == [4]\ntry:\n    missing_sequences(5, 2, [3])\n    raise AssertionError('Expected ValueError')\nexcept ValueError:\n    pass\n",
+      "hints": [
+        "Convert received_seqs to a set for O(1) membership checks across range(expected_start, expected_end + 1)."
+      ],
+      "explanation": "Checking contiguous coverage against expected bounds identifies gaps awaiting retransmission.",
+      "objectiveIds": ["net05-obj-1"]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Single-stream file transfers across a 1 Gbps transcontinental link (100 ms RTT) plateau at ~5 Mbps despite zero CPU load.",
+      "cause": "Bandwidth-Delay Product is ~12.5 MB, while a small socket buffer (`rwnd` ~64 KB) caps `min(rwnd, cwnd) / RTT` at ~640 KB/s (~5.1 Mbps).",
+      "fix": "Enable TCP window scaling and raise kernel socket buffer limits (`rmem`/`wmem`) so `rwnd` matches the path BDP."
+    },
+    {
+      "symptom": "Under 2% packet loss, a live voice call stutters slightly while a TCP file download drops to a crawl.",
+      "cause": "Voice over UDP drops lost frames immediately without stalling, whereas TCP's Head-of-Line blocking waits on retransmissions and congestion control reduces `cwnd` on every loss.",
+      "fix": "Diagnose physical/Wi-Fi loss before tuning application timeouts; remember loss disproportionately penalizes single-stream TCP throughput."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Mastering byte-stream framing, HoL blocking, rwnd/cwnd, and BDP explains partial-read crashes, WAN throughput caps, and loss-driven tail latency.",
+    "useCases": [
+      { "role": "Backend / Data Engineer", "scenario": "Implementing length-prefixed framing on custom TCP RPC protocols so partial recv() chunks never corrupt JSON or binary payloads." },
+      { "role": "Infrastructure Engineer", "scenario": "Sizing TCP receive buffers using BDP (Bandwidth * RTT) for cross-region database replication." }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Analyze byte-stream framing, rwnd vs. cwnd, BDP throughput limits, and pass all assertions in deliver_in_order_with_window.",
+    "questions": [
+      {
+        "id": "net05-q1",
+        "kind": "mcq",
+        "title": "Application Message Framing on TCP",
+        "prompt": "A Python client writes two JSON objects over TCP (remembering raw send() can also accept fewer bytes than requested, so sendall() loops until queued). What can a single sock.recv(4096) call on the server return?",
+        "options": [
+          "Always exactly one JSON object per recv() call.",
+          "TCP automatically parses JSON boundaries before returning bytes.",
+          "Both objects combined, half of the first object, or any arbitrary byte prefix—requiring explicit framing.",
+          "An exception unless UDP is enabled."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "TCP exposes a raw byte stream, not application records."
+        ],
+        "explanation": "Because TCP does not preserve write boundaries, applications must use length prefixes, delimiters, or fixed sizes.",
+        "objectiveIds": ["net05-obj-1"]
+      },
+      {
+        "id": "net05-q2",
+        "kind": "mcq",
+        "title": "Effective Sending Window",
+        "prompt": "A TCP sender has cwnd = 128 KB and receives an advertised rwnd = 32 KB. How many unacknowledged bytes may the sender keep in flight?",
+        "options": [
+          "At most 32 KB, because in-flight data is bounded by min(rwnd, cwnd).",
+          "At most 128 KB, because cwnd overrides rwnd.",
+          "At most 160 KB (rwnd + cwnd).",
+          "Unlimited bytes until a packet is lost."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "A sender must respect both the receiver buffer (rwnd) and network capacity (cwnd)."
+        ],
+        "explanation": "Effective window = min(rwnd, cwnd) = min(32 KB, 128 KB) = 32 KB.",
+        "objectiveIds": ["net05-obj-2"]
+      },
+      {
+        "id": "net05-q3",
+        "kind": "numerical",
+        "title": "Throughput Ceiling from Window & RTT",
+        "prompt": "If a TCP connection has an effective window min(rwnd, cwnd) of 64 KB and an RTT of 50 ms (0.05 s), what is its maximum theoretical throughput in KB/s?",
+        "correctNumber": 1280,
+        "tolerance": 0,
+        "unit": "KB/s",
+        "hints": [
+          "Divide effective window (64 KB) by RTT in seconds (0.05 s)."
+        ],
+        "explanation": "64 KB / 0.05 s = 1,280 KB/s (~1.25 MB/s).",
+        "objectiveIds": ["net05-obj-3"]
+      },
+      {
+        "id": "net05-q4",
+        "kind": "mcq",
+        "title": "Bandwidth vs. Latency Misconception",
+        "prompt": "Upgrading a branch office circuit from 100 Mbps to 1 Gbps over the same 90 ms cross-country fiber path will primarily improve which metric?",
+        "options": [
+          "It cuts single-packet propagation RTT from 90 ms to 9 ms.",
+          "It increases maximum aggregate throughput capacity, while base propagation RTT remains ~90 ms.",
+          "It eliminates TCP Head-of-Line blocking.",
+          "It disables cwnd backoff on packet loss."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Does widening a highway make the distance between two cities shorter?"
+        ],
+        "explanation": "Higher bandwidth widens pipe capacity (throughput potential), whereas propagation latency depends on physical path distance and speed of light in fiber.",
+        "objectiveIds": ["net05-obj-3"]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net05-mastery",
+      "kind": "code-challenge",
+      "title": "Sliding-Window & HoL Reassembly Simulator",
+      "prompt": "Implement deliver_in_order_with_window(chunks: list[tuple[int, str]], rwnd: int) -> dict modeling a simplified TCP receiver starting at next_expected = 1:\n- Raise ValueError if rwnd <= 0 or any seq_id < 1.\n- Ignore duplicate chunks already delivered (< next_expected) or already buffered.\n- If seq_id >= next_expected + rwnd, reject it into dropped_over_window (exceeds advertised rwnd).\n- Otherwise buffer it and flush any contiguous run starting at next_expected into assembled (advancing next_expected).\n- Return {'assembled': str (concatenated payloads), 'waiting': sorted list of buffered seq_ids, 'dropped_over_window': list[int] in arrival order, 'next_expected': int}.",
+      "starterCode": "def deliver_in_order_with_window(chunks: list[tuple[int, str]], rwnd: int) -> dict:\n    # Model HoL buffering, duplicate suppression, and rwnd window ceiling\n    pass\n",
+      "solutionCode": "def deliver_in_order_with_window(chunks: list[tuple[int, str]], rwnd: int) -> dict:\n    if rwnd <= 0:\n        raise ValueError('rwnd must be positive')\n    next_expected = 1\n    buffer: dict[int, str] = {}\n    assembled_parts: list[str] = []\n    dropped: list[int] = []\n    for seq_id, data in chunks:\n        if seq_id < 1:\n            raise ValueError('seq_id must be >= 1')\n        if seq_id < next_expected or seq_id in buffer:\n            continue\n        if seq_id >= next_expected + rwnd:\n            dropped.append(seq_id)\n            continue\n        buffer[seq_id] = data\n        while next_expected in buffer:\n            assembled_parts.append(buffer.pop(next_expected))\n            next_expected += 1\n    return {\n        'assembled': ''.join(assembled_parts),\n        'waiting': sorted(buffer.keys()),\n        'dropped_over_window': dropped,\n        'next_expected': next_expected,\n    }\n",
+      "pythonTestHarness": "res = deliver_in_order_with_window([(1, 'A'), (3, 'C'), (6, 'F'), (3, 'C'), (2, 'B')], rwnd=3)\nassert res == {'assembled': 'ABC', 'waiting': [], 'dropped_over_window': [6], 'next_expected': 4}, res\nres2 = deliver_in_order_with_window([(1, 'X'), (3, 'Z'), (4, 'W')], rwnd=4)\nassert res2 == {'assembled': 'X', 'waiting': [3, 4], 'dropped_over_window': [], 'next_expected': 2}, res2\nfor bad in [([], 0), ([], -1), ([(0, 'A')], 2)]:\n    try:\n        deliver_in_order_with_window(*bad)\n        raise AssertionError(f'Expected ValueError for {bad}')\n    except ValueError:\n        pass\n",
+      "hints": [
+        "Check seq_id >= next_expected + rwnd BEFORE buffering.",
+        "Flush while next_expected in buffer, incrementing next_expected each step."
+      ],
+      "explanation": "Demonstrates how TCP enforces strict in-order delivery (HoL buffering), drops segments beyond rwnd, and ignores duplicates.",
+      "objectiveIds": ["net05-obj-1", "net05-obj-2"]
+    }
+  },
+  "lifecycleStatus": "draft",
+  "pedagogicalVerification": "pending_human_review"
+}

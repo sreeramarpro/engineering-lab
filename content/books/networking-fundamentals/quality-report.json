@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "networking",
+  "contentVersion": "1.0.0",
+  "lifecycleStatus": "draft",
+  "lastUpdatedAt": "2026-12-29T18:00:00Z",
+  "pedagogicalVerification": "pending_human_review",
+  "checks": [
+    {
+      "name": "Batch 1 Authoring (Module 1: net-01 through net-03)",
+      "status": "passed",
+      "notes": "Authored and remediated Module 1 chapters (net-01 to net-03) with contentSchemaVersion 1.0.0 contentBlocks, net-encapsulation-stack.svg, net-routing-arp-nat.svg, and net-ip-subnet visualizer improvements."
+    },
+    {
+      "name": "Batch 2 Authoring (Module 2: net-04 through net-06)",
+      "status": "passed",
+      "notes": "Authored Module 2 chapters (net-04 to net-06) with net-tcp-udp and net-dns visualizer upgrades (fixing iterative referral labels), net-tcp-window-congestion.svg, and updated glossary/references."
+    },
+    {
+      "name": "Batch 3 Authoring & Remediation (Module 3: net-07 through net-09)",
+      "status": "passed",
+      "notes": "Authored and remediated Module 3 chapters (net-07 to net-09) fixing UTF-8 Content-Length octet framing, defensible 429/Idempotency-Key retry policies, HTTP/1.1 pipelining vs HTTP/2 vs HTTP/3, Vary/private caching, TLS 1.3 PSK-only vs PSK+(EC)DHE forward secrecy, revocation & simulator limitations, Least-Connections vs Least-Requests, 504 connect/read phases, and VPC public-subnet reachability."
+    }
+  ],
+  "notes": "Modules 1-3 (Chapters 01-09) authored in draft under content/books/networking-fundamentals/ awaiting independent review and subsequent Batch 4 (Chapter 10 + Capstone)."
+}

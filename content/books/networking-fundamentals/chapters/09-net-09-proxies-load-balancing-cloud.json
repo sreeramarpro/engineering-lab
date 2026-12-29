@@ -1,0 +1,705 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-09-proxies-load-balancing-cloud",
+  "slug": "proxies-load-balancing-and-cloud-networking",
+  "bookId": "networking",
+  "moduleId": "net-m3-web-security-infra",
+  "moduleTitle": "Module 3: Web Networking, Security and Infrastructure",
+  "order": 9,
+  "week": 3,
+  "title": "Firewalls, Proxies, Load Balancers, Timeouts, and Cloud VPC Foundations",
+  "shortDescription": "Design default-deny stateful vs. stateless firewalls (connection tracking, ephemeral return rules, state-table limits, DROP vs. REJECT), contrast forward/reverse/transparent proxies from NAT and Forwarded/X-Forwarded-For trust, separate L4 vs. L7 routing and Least-Connections vs. Least-Requests (HTTP/2 skew), diagnose 502/503/504 timeouts, and distinguish VPC public subnet routing from public reachability.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "net-02-ipv4-cidr-subnetting",
+    "net-07-http-semantics-and-evolution",
+    "net-08-https-tls-pki-network-security"
+  ],
+  "prerequisiteConcepts": [
+    "CIDR prefix matching and private subnets",
+    "HTTP status codes, multiplexing, and TLS 1.3 connection termination"
+  ],
+  "relatedChapters": [
+    "net-02-ipv4-cidr-subnetting",
+    "net-03-routing-arp-nat-icmp-ipv6",
+    "net-04-ports-sockets-tcp-udp",
+    "net-07-http-semantics-and-evolution",
+    "net-08-https-tls-pki-network-security"
+  ],
+  "keywords": [
+    "firewall",
+    "stateful vs stateless",
+    "connection tracking",
+    "DROP",
+    "REJECT",
+    "ufw",
+    "nftables",
+    "forward proxy",
+    "reverse proxy",
+    "transparent proxy",
+    "TLS termination",
+    "Forwarded",
+    "X-Forwarded-For",
+    "load balancer",
+    "L4 vs L7",
+    "round-robin",
+    "least connections",
+    "least requests",
+    "connection draining",
+    "502 Bad Gateway",
+    "503 Service Unavailable",
+    "504 Gateway Timeout",
+    "retry amplification",
+    "VPC",
+    "NAT gateway",
+    "security group",
+    "network ACL"
+  ],
+  "commands": [
+    "ss -tulnp"
+  ],
+  "objectives": [
+    "Design default-deny stateful vs. stateless firewall policies (conntrack return traffic, stateless ephemeral return rules, state-table/asymmetric-routing limits, first-match precedence, DROP vs. REJECT, ufw/nftables concepts).",
+    "Contrast forward, reverse, and transparent proxies against NAT, trace TLS termination and Forwarded (RFC 7239) / X-Forwarded-For trust boundaries, and separate L4 vs. L7 routing criteria as well as Least-Connections vs. Least-Requests under HTTP/2 multiplexing.",
+    "Diagnose 502/503/504 upstream failures (connect timeout, read timeout, connection refused, DNS/TLS/overload nuances), coordinate multi-hop timeout budgets against retry amplification, and distinguish VPC public-subnet routing from end-to-end public host reachability."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net09-obj-1",
+      "statement": "Design default-deny stateful vs. stateless firewall policies (conntrack return traffic, stateless ephemeral return rules, state-table/asymmetric-routing limits, first-match precedence, DROP vs. REJECT, ufw/nftables concepts).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net09-p2",
+        "net09-p4",
+        "net09-mastery"
+      ]
+    },
+    {
+      "id": "net09-obj-2",
+      "statement": "Contrast forward, reverse, and transparent proxies against NAT, trace TLS termination and Forwarded (RFC 7239) / X-Forwarded-For trust boundaries, and separate L4 vs. L7 routing criteria as well as Least-Connections vs. Least-Requests under HTTP/2 multiplexing.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "net09-p1",
+        "net09-p5",
+        "net09-q1",
+        "net09-q2",
+        "net09-q3",
+        "net09-mastery"
+      ]
+    },
+    {
+      "id": "net09-obj-3",
+      "statement": "Diagnose 502/503/504 upstream failures (connect timeout, read timeout, connection refused, DNS/TLS/overload nuances), coordinate multi-hop timeout budgets against retry amplification, and distinguish VPC public-subnet routing from end-to-end public host reachability.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "net09-p1",
+        "net09-p3",
+        "net09-q3",
+        "net09-q4",
+        "net09-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    { "id": "net-09-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
+    { "id": "net-09-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
+    { "id": "net-09-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
+    { "id": "net-09-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
+    { "id": "net-09-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
+    { "id": "net-09-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
+    { "id": "net-09-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
+    { "id": "net-09-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
+    { "id": "net-09-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Firewalls: Stateful vs. Stateless Return Traffic, Precedence & DROP vs. REJECT",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Production servers run databases (" },
+        { "type": "code", "text": ":5432" },
+        { "type": "text", "text": "), admin shells (" },
+        { "type": "code", "text": ":22" },
+        { "type": "text", "text": "), and edge web listeners (" },
+        { "type": "code", "text": ":443" },
+        { "type": "text", "text": ") across shared virtual networks. A " },
+        { "type": "bold", "text": "firewall" },
+        { "type": "text", "text": " enforces inbound and outbound allow/deny rules under a " },
+        { "type": "bold", "text": "default-deny" },
+        { "type": "text", "text": " baseline: block everything unless explicitly permitted by an ordered rule matching protocol, port, and IP/CIDR. Most rule chains evaluate top-to-bottom on a " },
+        { "type": "bold", "text": "first-match wins" },
+        { "type": "text", "text": " basis, so placing a broad " },
+        { "type": "code", "text": "DENY 0.0.0.0/0" },
+        { "type": "text", "text": " ahead of " },
+        { "type": "code", "text": "ALLOW 443" },
+        { "type": "text", "text": " shadows the allow rule and drops every HTTPS packet!" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": ["Dimension", "Stateless Firewall (e.g. Cloud NACL)", "Stateful Firewall (e.g. nftables/ufw, Security Group)"],
+      "rows": [
+        [
+          [{ "type": "bold", "text": "Evaluation Model" }],
+          [{ "type": "text", "text": "Inspects every individual packet's 5-tuple in isolation without memory" }],
+          [{ "type": "text", "text": "Maintains a kernel connection-tracking (conntrack) table of active flows" }]
+        ],
+        [
+          [{ "type": "bold", "text": "Return Traffic & Ephemeral Ports" }],
+          [{ "type": "text", "text": "MUST explicitly configure BOTH inbound allow (:443) AND outbound allow targeting client ephemeral ports (1024-65535 / 32768-60999)!" }],
+          [{ "type": "text", "text": "Automatically allows matched ESTABLISHED / RELATED return packets without manually opening ephemeral ports." }]
+        ],
+        [
+          [{ "type": "bold", "text": "Operational Trade-Offs & Limits" }],
+          [{ "type": "text", "text": "Immune to conntrack state exhaustion and asymmetric-routing state misses, yet easy to misconfigure one direction." }],
+          [{ "type": "text", "text": "Conntrack tables have finite memory (can exhaust under massive floods) and break if return packets take a different firewall path (asymmetric routing)." }]
+        ]
+      ],
+      "caption": "Stateless filters require explicit bidirectional rules covering ephemeral client ports; stateful filters track flows at the cost of table memory.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "DROP vs. REJECT & Host-Firewall Scope: " },
+        { "type": "text", "text": "When blocking traffic, " },
+        { "type": "code", "text": "DROP" },
+        { "type": "text", "text": " discards packets silently (forcing clients to hang retrying SYNs until timeout), whereas " },
+        { "type": "code", "text": "REJECT" },
+        { "type": "text", "text": " replies immediately with TCP " },
+        { "type": "code", "text": "RST" },
+        { "type": "text", "text": " or ICMP Unreachable (" },
+        { "type": "code", "text": "Connection refused" },
+        { "type": "text", "text": "). On Ubuntu/Linux, " },
+        { "type": "code", "text": "ufw" },
+        { "type": "text", "text": " configures kernel " },
+        { "type": "code", "text": "nftables" },
+        { "type": "text", "text": "/" },
+        { "type": "code", "text": "iptables" },
+        { "type": "text", "text": " rules cleanly—yet remember host-firewall limits: a host firewall cannot detect SQL injection inside encrypted " },
+        { "type": "code", "text": ":443" },
+        { "type": "text", "text": " HTTP payloads and cannot prevent volumetric DDoS packets from saturating the upstream NIC link before arrival." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Forward, Reverse & Transparent Proxies vs. NAT + Header Trust",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Whereas " },
+        { "type": "bold", "text": "NAT / NAPT (RFC 3022)" },
+        { "type": "text", "text": " rewrites Layer 3/4 IP and port fields on packets forwarding through a gateway, an HTTP " },
+        { "type": "bold", "text": "proxy" },
+        { "type": "text", "text": " acts as a protocol intermediary that terminates the incoming transport (and often TLS) connection and initiates a separate connection onward. " },
+        { "type": "bold", "text": "Forward proxies" },
+        { "type": "text", "text": " sit beside clients to control/cache outbound browsing (using HTTP " },
+        { "type": "code", "text": "CONNECT" },
+        { "type": "text", "text": " tunnels for HTTPS); " },
+        { "type": "bold", "text": "Transparent proxies" },
+        { "type": "text", "text": " intercept network flows inline at the router without explicit client proxy config; and " },
+        { "type": "bold", "text": "Reverse proxies" },
+        { "type": "text", "text": " sit in front of application pools to terminate TLS 1.3, buffer slow clients, route paths, and forward requests over private networks." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Proxy Trust Boundaries & Forwarded / X-Forwarded-For Spoofing: " },
+        { "type": "text", "text": "Because the reverse proxy opens the TCP socket to your backend, your app's " },
+        { "type": "code", "text": "remote_addr" },
+        { "type": "text", "text": " sees the proxy's private IP rather than the real client. Proxies attach client metadata via standardized " },
+        { "type": "bold", "text": "Forwarded (RFC 7239)" },
+        { "type": "text", "text": " (e.g. " },
+        { "type": "code", "text": "Forwarded: for=198.51.100.25;proto=https" },
+        { "type": "text", "text": ") or " },
+        { "type": "bold", "text": "X-Forwarded-For" },
+        { "type": "text", "text": ". Security rule: an attacker can send " },
+        { "type": "code", "text": "curl -H 'X-Forwarded-For: 127.0.0.1'" },
+        { "type": "text", "text": "! Backends must NEVER blindly trust leftmost client-supplied forwarding headers—the edge reverse proxy must strip untrusted incoming headers (or the backend must peel right-to-left only across trusted proxy CIDRs)." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Load Balancing: L4 vs. L7 Criteria & Least-Connections vs. Least-Requests",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Layer 4 vs. Layer 7 Load Balancing: " },
+        { "type": "text", "text": "Both Layer 4 load balancers (such as TCP-terminating L4 proxies vs. packet-rewriting L4 balancers) and Layer 7 load balancers may terminate and establish transport connections! What defines Layer 4 versus Layer 7 is " },
+        { "type": "bold", "text": "which protocol layer's information drives the routing decision" },
+        { "type": "text", "text": ": a " },
+        { "type": "bold", "text": "Layer 4 balancer" },
+        { "type": "text", "text": " routes strictly from transport 5-tuples (source/dest IP and port) without parsing HTTP messages, whereas a " },
+        { "type": "bold", "text": "Layer 7 balancer" },
+        { "type": "text", "text": " parses HTTP/1.1, HTTP/2, or HTTP/3 requests to route by URL path (" },
+        { "type": "code", "text": "/api" },
+        { "type": "text", "text": " vs. " },
+        { "type": "code", "text": "/static" },
+        { "type": "text", "text": "), " },
+        { "type": "code", "text": "Host" },
+        { "type": "text", "text": " header, method, or cookies." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Load-Balancing Algorithms — Active Connections vs. Active Requests: " },
+        { "type": "text", "text": "" },
+        { "type": "bold", "text": "Round-Robin" },
+        { "type": "text", "text": " cycles evenly across healthy backends; " },
+        { "type": "bold", "text": "Weighted" },
+        { "type": "text", "text": " shifts proportion to larger nodes. " },
+        { "type": "bold", "text": "Least-Connections" },
+        { "type": "text", "text": " selects whichever healthy backend currently holds the fewest " },
+        { "type": "bold", "text": "open TCP connections" },
+        { "type": "text", "text": " (" },
+        { "type": "code", "text": "active_conns" },
+        { "type": "text", "text": "). Crucially, active connections are NOT the same as active application requests! Idle " },
+        { "type": "code", "text": "Keep-Alive" },
+        { "type": "text", "text": " sockets or WebSockets inflate connection counts while doing zero CPU work; conversely, under " },
+        { "type": "bold", "text": "HTTP/2 multiplexing" },
+        { "type": "text", "text": ", a single TCP connection can carry 50 concurrent in-flight requests, making a backend with 1 saturated HTTP/2 connection look lighter to Least-Connections than an idle node holding 5 idle HTTP/1.1 sockets! That is why application-aware L7 proxies often prefer " },
+        { "type": "bold", "text": "Least-Request (Least-In-Flight-Requests)" },
+        { "type": "text", "text": " balancing, which tracks concurrent in-flight HTTP requests directly. Health checks prune dead backends, session stickiness pins stateful sessions cautiously, and " },
+        { "type": "bold", "text": "connection draining" },
+        { "type": "text", "text": " stops new assignments while letting active requests finish before pod shutdown." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Upstream Failures (502 / 503 / 504), Timeouts & Retry Amplification",
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": ["Status Code", "Common Proxy Causes", "Diagnostic Nuance & Caution"],
+      "rows": [
+        [
+          [{ "type": "code", "text": "502 Bad Gateway" }],
+          [{ "type": "text", "text": "Upstream TCP RST (connection refused/reset), upstream DNS resolution failure, upstream TLS handshake/cert rejection, or malformed upstream HTTP reply" }],
+          [{ "type": "text", "text": "Verify backend bind address (0.0.0.0/private IP vs 127.0.0.1), process crashes, and upstream TLS SANs." }]
+        ],
+        [
+          [{ "type": "code", "text": "503 Service Unavailable" }],
+          [{ "type": "text", "text": "Load balancer pool has ZERO healthy backends, or proxy/app intentionally sheds overload" }],
+          [{ "type": "text", "text": "Check readiness probes—shallow /healthz returning 200 when the DB is dead masks overload until crashes occur." }]
+        ],
+        [
+          [{ "type": "code", "text": "504 Gateway Timeout" }],
+          [{ "type": "text", "text": "Proxy exceeded configured timeout while (a) establishing upstream TCP connect, (b) awaiting response headers, or (c) reading response body data (or stalled upstream TLS handshake)" }],
+          [{ "type": "text", "text": "Status codes alone do not prove exact phase across different proxies—correlate proxy error logs (connect vs read timeout) with upstream traces!" }]
+        ]
+      ],
+      "caption": "502, 503, and 504 narrow the search space, yet different proxies map DNS, TLS handshake stalls, and overload slightly differently—always check proxy + upstream logs.",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "bold", "text": "Coordinated Timeouts, Retry Amplification & Circuit Breakers: " },
+        { "type": "text", "text": "Proxies enforce distinct " },
+        { "type": "bold", "text": "connect timeouts" },
+        { "type": "text", "text": " (TCP SYN), " },
+        { "type": "bold", "text": "read timeouts" },
+        { "type": "text", "text": " (headers/body chunks), and " },
+        { "type": "bold", "text": "idle keep-alive timeouts" },
+        { "type": "text", "text": ". Timeout budgets must nest cleanly from outside in (" },
+        { "type": "code", "text": "client > proxy connect+read > backend DB" },
+        { "type": "text", "text": "): if a client gives up at 2s while the proxy/DB runs for 5s, the client retries while original work is still running! Worse, when 3 tiers each retry 3 times (" },
+        { "type": "code", "text": "3 * 3 * 3 = 27x" },
+        { "type": "text", "text": " " },
+        { "type": "bold", "text": "retry amplification" },
+        { "type": "text", "text": "), slowness escalates into collapse. " },
+        { "type": "bold", "text": "Circuit breakers" },
+        { "type": "text", "text": " open on sustained failure rates to fail fast, giving struggling upstreams breathing room to recover." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "5. Cloud VPC Mental Model: Public Subnet Routing vs. Actual Reachability",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "type": "text", "text": "Cloud Virtual Private Clouds (" },
+        { "type": "bold", "text": "VPCs / VNets" },
+        { "type": "text", "text": ") unify CIDR blocks (Chapter 2), LPM route tables (Chapter 3), NAT (Chapter 4), and firewalls conceptually across providers:" }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          { "type": "bold", "text": "Public Subnet Routing vs. Actual Public Accessibility:" },
+          { "type": "text", "text": " In vendor-neutral cloud architectures, a " },
+          { "type": "bold", "text": "Public Subnet" },
+          { "type": "text", "text": " has a route table entry sending " },
+          { "type": "code", "text": "0.0.0.0/0" },
+          { "type": "text", "text": " to an " },
+          { "type": "bold", "text": "Internet Gateway (IGW)" },
+          { "type": "text", "text": ". Critically, having an IGW route alone does NOT make a host inside that subnet reachable from the Internet! Actual public reachability requires ALL conditions simultaneously: (1) an assigned public IPv4 (or routable IPv6) address, (2) the IGW route in the subnet route table, (3) permissive bidirectional stateless " },
+          { "type": "bold", "text": "Network ACL" },
+          { "type": "text", "text": " rules (including ephemeral return ports), (4) permissive stateful " },
+          { "type": "bold", "text": "Security Group" },
+          { "type": "text", "text": " allowlists, (5) permissive host firewall rules, AND (6) a service socket listening on " },
+          { "type": "code", "text": "0.0.0.0:<port>" },
+          { "type": "text", "text": " or the NIC IP rather than " },
+          { "type": "code", "text": "127.0.0.1" },
+          { "type": "text", "text": "." }
+        ],
+        [
+          { "type": "bold", "text": "Private Subnets, NAT Gateways & Private Service Access:" },
+          { "type": "text", "text": " Application servers and databases sit in " },
+          { "type": "bold", "text": "Private Subnets" },
+          { "type": "text", "text": " with NO direct IGW route—outbound package/API egress uses a " },
+          { "type": "bold", "text": "NAT Gateway" },
+          { "type": "text", "text": " in a public subnet (blocking unsolicited inbound traffic), while private service endpoints keep internal cloud traffic off the public Internet entirely." }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Common Misconceptions: Least-Connections Under HTTP/2 & Public Subnets",
+      "runs": [
+        { "type": "text", "text": "1) Least-Connections counts open TCP connections, NOT active HTTP requests—one multiplexed HTTP/2 socket can carry 50 concurrent requests while appearing as 1 connection. 2) A VPC route to an Internet Gateway does not automatically expose instances publicly; public IP, stateless NACL return rules, Security Group, host firewall, and 0.0.0.0 bind scope must all permit traffic." }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Examples: Full Edge Path, 502/503/504 Triage, HTTP/2 LB Skew & Timeout Budgets",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 1: Complete Client-to-Backend Request Path",
+      "code": "1. Client 198.51.100.25 -> HTTPS GET /v1/orders to Edge VIP :443.\n2. Stateless Cloud NACL permits Inbound TCP :443 + Outbound TCP 1024-65535 (ephemeral return ports).\n3. Stateful Security Group / Edge Firewall matches ALLOW :443 (0.0.0.0/0), tracks 5-tuple in conntrack.\n4. Reverse Proxy terminates TLS 1.3, strips any spoofed client X-Forwarded-For, sets X-Forwarded-For: 198.51.100.25.\n5. L7 Load Balancer parses '/v1/orders', checks healthy private-subnet pool [app-1, app-3], routes via Least-Requests.\n6. Private-subnet app-3:8000 (SG allows :8000 ONLY from Edge SG) returns 200 OK; conntrack permits return stream.",
+      "caption": "Defense-in-depth combines NACL, Security Group, sanitized proxy headers, and private-subnet backend isolation.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 2: Connection Count (Least-Connections) vs. Request Load (HTTP/2 Skew)",
+      "code": "Backend A: active_conns = 1 (one HTTP/2 mux socket carrying 45 concurrent requests -> active_reqs = 45)\nBackend B: active_conns = 4 (four idle HTTP/1.1 Keep-Alive sockets -> active_reqs = 0)\n- Least-Connections picks Backend A (1 < 4) -> OVERLOADS already-saturated Backend A!\n- Least-Requests picks Backend B (0 < 45) -> distributes real application workload accurately.",
+      "caption": "Never assume active_conns equals active_reqs when Keep-Alive pooling or HTTP/2 multiplexing is in use.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 3: 502 / 503 / 504 Diagnostic Trace & Coordinated Timeout Budget",
+      "code": "502 Bad Gateway cases: Upstream app crashed (TCP RST), upstream DNS failed, or upstream TLS cert rejected.\n503 Service Unavailable: All backends failed /healthz readiness checks (or proxy circuit-breaker open).\n504 Gateway Timeout cases:\n  - Upstream SYN dropped by internal SG -> proxy UPSTREAM CONNECT TIMEOUT (e.g. > 1s) -> returns 504\n  - Upstream accepted TCP/HTTP headers, DB locked 9s -> proxy READ TIMEOUT (4s) -> returns 504\n\nCoordinated Timeout Budget (with 1x retry budget only for safe reads):\n  Client total timeout (6.0s) > Proxy connect (1.0s) + read (4.0s) > App DB query timeout (2.5s)\nvs. Uncoordinated Retry Amplification:\n  Client retries x3 * Proxy retries x3 * Worker retries x3 = 27x load storm per user click!",
+      "caption": "Distinguish upstream connect timeouts from read timeouts in proxy logs and nest timeouts so inner work fails before outer timeouts retry.",
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Stateful firewalls track connections to permit established return flows (subject to conntrack capacity and asymmetric-routing limits), whereas stateless ACLs require explicit bidirectional rules covering high ephemeral ports.",
+      "Both L4 and L7 balancers can terminate transport connections; L4 routes on 5-tuples while L7 inspects HTTP Host/path/headers and can use Least-Requests rather than connection-count Least-Connections (which skews under HTTP/2 multiplexing and idle Keep-Alive sockets).",
+      "Reverse proxies sanitize Forwarded / X-Forwarded-For trust boundaries, coordinate timeouts against retry storms across 502/503/504 modes, and pair IGW public-subnet routing with public IPs, NACLs, Security Groups, and 0.0.0.0 binds before traffic becomes reachable."
+    ],
+    "whyItExists": "Single unguarded hosts break under overload, expose internal databases, and lose real client identity behind load balancers.",
+    "problemItSolves": "Separates packet/flow filtering, TLS/proxy header sanitation, workload-accurate balancing, timeout nesting, and private cloud segmentation.",
+    "definitions": [
+      { "term": "Least-Connections vs. Least-Requests", "definition": "Least-Connections picks the backend with fewest open transport connections (skewed by idle Keep-Alive or multiplexed HTTP/2); Least-Requests picks fewest concurrent in-flight L7 requests." },
+      { "term": "L4 vs. L7 Load Balancing", "definition": "Defined by decision-making information: L4 uses transport IP/port 5-tuples; L7 parses HTTP paths/headers/cookies (either layer can terminate connections depending on balancer mode)." },
+      { "term": "504 Connect vs. Read Timeout", "definition": "504 occurs when upstream TCP connection establishment, waiting for response headers, or reading response body exceeds proxy timeouts." }
+    ],
+    "realWorldExamples": [
+      "Switching an internal gRPC/HTTP/2 service from HTTP/1.1 to HTTP/2 causes Least-Connections to pin all RPCs onto the earliest pod holding 1 long-lived connection until switched to Least-Requests.",
+      "Deploying a web container into a VPC public subnet with an IGW route still times out until the stateless Network ACL allows outbound ephemeral return ports 1024-65535 and the app binds 0.0.0.0."
+    ],
+    "codeExamples": [
+      {
+        "title": "Least-Connections vs. Least-Requests Divergence",
+        "language": "python",
+        "code": "pool = [{'id': 'h2-busy', 'healthy': True, 'active_conns': 1, 'active_reqs': 45}, {'id': 'h1-idle', 'healthy': True, 'active_conns': 4, 'active_reqs': 0}]\nprint('least_connections ->', min(pool, key=lambda b: b['active_conns'])['id'])\nprint('least_requests    ->', min(pool, key=lambda b: b['active_reqs'])['id'])",
+        "caption": "HTTP/2 multiplexing makes connection count diverge sharply from true request concurrency."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "ss -tulnp",
+        "summary": "Verify backend sockets bind to intended loopback or private NIC IP:port targets.",
+        "parts": [
+          { "token": "-tulnp", "meaning": "Show numeric TCP/UDP listeners and user-owned process details" }
+        ]
+      }
+    ],
+    "misconceptions": [
+      { "myth": "Least-Connections always balances HTTP/2 requests evenly across healthy backends.", "reality": "HTTP/2 multiplexes many requests onto one TCP connection, so active connection counts diverge from request workload." },
+      { "myth": "Adding a 0.0.0.0/0 -> IGW route automatically makes every server in that subnet publicly reachable.", "reality": "Reachability also requires a public IP, permissive stateless NACL return rules, stateful Security Group, host firewall, and non-loopback listener bind." }
+    ]
+  },
+  "internals": {
+    "summary": "Traffic traverses stateless/stateful filters (handling bidirectional vs. tracked return flows), reverse-proxy TLS termination and XFF sanitization, L4/L7 health-filtered dispatch (active_conns vs. active_reqs), and nested connect/read timeout guards.",
+    "mechanismSteps": [
+      { "step": 1, "title": "Stateless NACL + Stateful Conntrack", "detail": "Stateless ACLs require explicit port + return ephemeral port rules; stateful firewalls track 5-tuples in conntrack to permit matched return flows." },
+      { "step": 2, "title": "Proxy Termination & XFF Trust", "detail": "Reverse proxy terminates client TLS, strips spoofable client forwarding headers, and appends verified peer IP." },
+      { "step": 3, "title": "Balancing & Upstream Failure Mapping", "detail": "LB filters healthy nodes (503 if empty) using Round-Robin, Least-Connections, or Least-Requests, mapping resets/DNS/TLS errors to 502 and connect/read timeouts to 504." }
+    ],
+    "deepDiveNote": "All Python exercises execute deterministic rule/dictionary simulations in browser memory (network-sim) and do not alter Linux nftables, ufw, or cloud VPC routing tables."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "net-firewall-lb",
+    "title": "Firewall Rule Order, Reverse Proxy & Load Balancer Simulator",
+    "description": "Test destination ports (:443, :22, :5432), toggle a shadowed DENY * trap, compare DROP vs. REJECT, toggle Round-Robin vs. Least-Connections (connection counts) vs. Least-Requests (HTTP/2 skew), and inject 502/503/504 upstream failures.",
+    "whatYouAreSeeing": "Observe firewall precedence, X-Forwarded-For sanitation, why Least-Connections tracks active_conns (distinct from active_reqs), and how connect vs. read timeouts surface as 504."
+  },
+  "experiment": {
+    "title": "Simulate Least-Connections vs. Least-Requests, Stateless Return Rules & Reachability",
+    "instructions": "[browser] Run this deterministic Python simulation comparing Round-Robin, Least-Connections (active_conns), and Least-Requests (active_reqs under HTTP/2 multiplexing), plus checking all prerequisites for VPC host reachability. (# SIMULATION ONLY: runs in memory without modifying kernel firewalls or cloud VPCs.) Then [local-wsl2] inspect listener binds with ss -tulnp.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION (browser-only): LB signals (active_conns vs active_reqs) + Cloud reachability gates\nbackends = [\n    {'id': 'app-1 (h2 mux)', 'healthy': True, 'active_conns': 1, 'active_reqs': 45},\n    {'id': 'app-2 (down)',   'healthy': False, 'active_conns': 0, 'active_reqs': 0},\n    {'id': 'app-3 (idle)',   'healthy': True, 'active_conns': 4, 'active_reqs': 0},\n]\nhealthy = [b for b in backends if b['healthy']]\nprint('Round-Robin picks:      ', [healthy[i % len(healthy)]['id'] for i in range(4)])\nprint('Least-Connections picks:', min(healthy, key=lambda b: b['active_conns'])['id'], '(counts active TCP sockets!)')\nprint('Least-Requests picks:   ', min(healthy, key=lambda b: b['active_reqs'])['id'], '(counts concurrent HTTP reqs!)')\n\n# Public subnet IGW route alone does NOT guarantee Internet reachability!\ndef is_host_publicly_reachable(has_igw_route: bool, has_public_ip: bool, nacl_bidirectional_ok: bool, sg_allow: bool, host_fw_allow: bool, bind_addr: str) -> bool:\n    return all([has_igw_route, has_public_ip, nacl_bidirectional_ok, sg_allow, host_fw_allow, bind_addr != '127.0.0.1'])\n\nprint('IGW route only, no public IP ->', is_host_publicly_reachable(True, False, True, True, True, '0.0.0.0'))\nprint('All 6 gates satisfied       ->', is_host_publicly_reachable(True, True, True, True, True, '0.0.0.0'))\n",
+    "suggestedTweaks": [
+      "Flip nacl_bidirectional_ok=False (missing outbound ephemeral return rule on stateless NACL) and see reachability fail despite an IGW route.",
+      "Change app-1 active_reqs to 1 and active_conns to 10 to see both algorithms flip preferences."
+    ],
+    "whyItHappens": "Connection counts measure TCP sockets (skewed by HTTP/2 multiplexing and Keep-Alive), while cloud reachability requires routing, addressing, bidirectional ACLs, SGs, host firewalls, and bind scope together.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Linux / WSL2 terminal (optional: sudo ufw status requires elevated permissions)",
+      "filename": "lab09_proxy_ports.sh",
+      "terminalCommands": [
+        "python3 -c \"import socket, time; s=socket.socket(); s.bind(('127.0.0.1', 18082)); s.listen(1); time.sleep(1)\" & sleep 0.2; ss -tulnp | grep 18082; wait"
+      ],
+      "comparisonNote": "Even inside a public cloud subnet with permissive Security Groups, binding a backend to 127.0.0.1 keeps it unreachable externally unless a reverse proxy on 0.0.0.0:443 forwards requests to 127.0.0.1."
+    }
+  },
+  "practice": [
+    {
+      "id": "net09-p1",
+      "kind": "mcq",
+      "title": "Diagnose 502 vs. 503 vs. 504 Edge Failures",
+      "prompt": "A reverse proxy receives an HTTPS request, selects app-2:8000 from its healthy pool, and either (Case A) waits 1s for TCP SYN-ACK until its connect timeout fires or (Case B) connects cleanly and waits 4s with no response headers until its read timeout fires. Which status code normally covers BOTH Case A and Case B, and how should an engineer pinpoint which happened?",
+      "options": [
+        "503 Service Unavailable for both; status codes always pinpoint the exact timeout phase automatically.",
+        "504 Gateway Timeout for both upstream connect timeouts and upstream read timeouts—and because 504 does not isolate which phase hung (or differentiate slow headers from slow body), engineers must check proxy error logs and timing metrics.",
+        "502 Bad Gateway for read timeouts and 304 Not Modified for connect timeouts.",
+        "403 Forbidden because every timeout proves a firewall dropped packets."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "A 504 Gateway Timeout fires on upstream connect timeouts, header waits, and body read timeouts alike."
+      ],
+      "explanation": "504 covers timeouts across upstream connection establishment, header wait, and body read phases; correlating proxy error logs isolates connect timeout vs. read timeout vs. upstream overload.",
+      "objectiveIds": ["net09-obj-2", "net09-obj-3"]
+    },
+    {
+      "id": "net09-p2",
+      "kind": "debugging",
+      "title": "Fix Shadowed Firewall Rule Order & DROP Behavior",
+      "prompt": "An edge host configures rules=[('DROP', None, '0.0.0.0/0'), ('ALLOW', 443, '0.0.0.0/0')]. Clients connecting to port 443 hang for 30s and time out. Why?",
+      "options": [
+        "First-match rule ordering hits DROP on 0.0.0.0/0 before reaching ALLOW 443, and DROP silently discards SYN packets causing a timeout instead of RST.",
+        "Port 443 can only use REJECT, never ALLOW.",
+        "0.0.0.0/0 matches only loopback 127.0.0.1.",
+        "Reverse proxies ignore firewall rules."
+      ],
+      "correctAnswer": 0,
+      "hints": [
+        "Trace rules top-to-bottom from index 0."
+      ],
+      "explanation": "Specific ALLOW rules must precede catch-all DROP rules; DROP produces a silent client timeout rather than immediate REJECT/RST.",
+      "objectiveIds": ["net09-obj-1"]
+    },
+    {
+      "id": "net09-p3",
+      "kind": "matching",
+      "title": "Match Cloud VPC Subnets, Gateways & Reachability Gates",
+      "prompt": "Match each cloud VPC component or requirement to its accurate networking behavior.",
+      "matchingPairs": [
+        { "id": "c1", "left": "Public Subnet Route (0.0.0.0/0 -> IGW)", "right": "Provides an Internet Gateway route path, yet instances still need public IPs, NACL, SG, host FW, and 0.0.0.0 bind to be reachable" },
+        { "id": "c2", "left": "NAT Gateway", "right": "Gives private-subnet servers outbound-only Internet egress while blocking unsolicited inbound traffic" },
+        { "id": "c3", "left": "Security Group", "right": "Stateful instance-level filter tracking active flows to permit return packets automatically" },
+        { "id": "c4", "left": "Network ACL (NACL)", "right": "Stateless subnet filter requiring explicit inbound AND outbound ephemeral return-port rules (1024-65535)" }
+      ],
+      "hints": [
+        "Notice how IGW routing is necessary but NOT sufficient for public reachability, and NACLs are stateless."
+      ],
+      "explanation": "VPC reachability depends on routing, public addressing, bidirectional stateless NACLs, stateful Security Groups, host rules, and listening socket addresses working together.",
+      "objectiveIds": ["net09-obj-3"]
+    },
+    {
+      "id": "net09-p4",
+      "kind": "code-challenge",
+      "title": "Implement Stateful vs. Stateless Firewall Evaluator",
+      "prompt": "Implement evaluate_firewall(rules: list[tuple[str, int | None, str]], dst_port: int, src_ip: str, stateful: bool = False, is_return_of_established: bool = False) -> str.\nEach rule in rules is (action, port_or_none, cidr_str) where action is 'ALLOW', 'DROP', or 'REJECT', and cidr_str is checked using Python's ipaddress module.\n- If stateful is True AND is_return_of_established is True, return 'ALLOW' immediately (representing conntrack permitting established return traffic).\n- Otherwise evaluate rules in order, returning the FIRST matching rule's action, or 'DROP' by default if none match. Raise ValueError on invalid IP/CIDR or unknown action.",
+      "starterCode": "import ipaddress\n\ndef evaluate_firewall(\n    rules: list[tuple[str, int | None, str]],\n    dst_port: int,\n    src_ip: str,\n    stateful: bool = False,\n    is_return_of_established: bool = False,\n) -> str:\n    # SIMULATION: Handle stateful conntrack return flows vs stateless explicit rule evaluation\n    pass\n",
+      "solutionCode": "import ipaddress\n\ndef evaluate_firewall(\n    rules: list[tuple[str, int | None, str]],\n    dst_port: int,\n    src_ip: str,\n    stateful: bool = False,\n    is_return_of_established: bool = False,\n) -> str:\n    addr = ipaddress.ip_address(src_ip)\n    valid_actions = {'ALLOW', 'DROP', 'REJECT'}\n    for action, _, cidr in rules:\n        if action not in valid_actions:\n            raise ValueError(f'Unknown firewall action: {action}')\n        ipaddress.ip_network(cidr, strict=False)\n    if stateful and is_return_of_established:\n        return 'ALLOW'\n    for action, port, cidr in rules:\n        net = ipaddress.ip_network(cidr, strict=False)\n        if (port is None or port == dst_port) and addr in net:\n            return action\n    return 'DROP'\n",
+      "pythonTestHarness": "rules = [\n    ('REJECT', 5432, '0.0.0.0/0'),\n    ('ALLOW', 443, '0.0.0.0/0'),\n    ('ALLOW', 22, '10.20.0.0/16'),\n]\nassert evaluate_firewall(rules, 443, '198.51.100.25') == 'ALLOW'\nassert evaluate_firewall(rules, 5432, '198.51.100.25') == 'REJECT'\nassert evaluate_firewall(rules, 22, '10.20.5.9') == 'ALLOW'\n# Return packet to client ephemeral port 51234: blocked by stateless rules without explicit ephemeral allow, allowed by stateful conntrack!\nassert evaluate_firewall(rules, 51234, '198.51.100.25', stateful=False, is_return_of_established=True) == 'DROP'\nassert evaluate_firewall(rules, 51234, '198.51.100.25', stateful=True, is_return_of_established=True) == 'ALLOW'\ntry:\n    evaluate_firewall(rules, 443, 'not-an-ip')\n    raise AssertionError('Expected ValueError for invalid IP')\nexcept ValueError:\n    pass\ntry:\n    evaluate_firewall([('HACK', 80, '0.0.0.0/0')], 80, '10.0.0.1')\n    raise AssertionError('Expected ValueError for invalid action')\nexcept ValueError:\n    pass\n",
+      "hints": [
+        "Validate IP/CIDRs and actions first; permit return_of_established flows only when stateful=True.",
+        "When stateful=False, a return packet targeting ephemeral port 51234 fails unless an explicit rule covers it."
+      ],
+      "explanation": "Demonstrates why stateless ACLs drop return traffic targeting ephemeral ports unless explicitly allowed, whereas stateful conntrack permits matched return flows automatically.",
+      "objectiveIds": ["net09-obj-1"]
+    },
+    {
+      "id": "net09-p5",
+      "kind": "mcq",
+      "title": "Least-Connections vs. Least-Requests Under HTTP/2 Multiplexing",
+      "prompt": "Backend A holds 1 long-lived HTTP/2 TCP connection carrying 45 active requests. Backend B holds 4 idle HTTP/1.1 Keep-Alive connections carrying 0 active requests. Which backend does Least-Connections pick next, and why is that suboptimal?",
+      "options": [
+        "Least-Connections picks Backend B because 45 > 0.",
+        "Least-Connections picks Backend A because it counts open transport connections (1 < 4), overloading the busy HTTP/2 node unless an application-aware Least-Requests strategy is used.",
+        "Least-Connections inspects URL paths to split HTTP/2 streams across A and B automatically.",
+        "HTTP/2 uses UDP so it has zero open connections."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Least-Connections reads active_conns (1 vs 4), NOT active_reqs (45 vs 0)."
+      ],
+      "explanation": "Least-Connections balances by active TCP connection count, which diverges from application request concurrency when HTTP/2 multiplexing or idle Keep-Alive sockets exist.",
+      "objectiveIds": ["net09-obj-2"]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Rate limiting locks out EVERY user simultaneously because all traffic appears to come from 127.0.0.1 or 10.0.1.4.",
+      "cause": "The application reads raw TCP remote_addr (the reverse proxy's socket IP) instead of reading sanitized Forwarded / X-Forwarded-For metadata from a trusted proxy.",
+      "fix": "Have the edge proxy strip untrusted headers, attach verified peer IP, and trust forwarding headers ONLY from the edge proxy CIDR."
+    },
+    {
+      "symptom": "An instance sits inside a cloud Public Subnet with an IGW route (0.0.0.0/0 -> igw-1), yet HTTPS curl hangs forever.",
+      "cause": "IGW routing alone does not create reachability: either the instance lacks a public IP, the stateless Network ACL omitted outbound ephemeral return ports (1024-65535), the Security Group/ufw blocked :443, or the server bound to 127.0.0.1.",
+      "fix": "Verify all reachability layers: public IP assignment, IGW route, bidirectional NACL rules, Security Group, host firewall, and ss -tulnp listener bind address."
+    },
+    {
+      "symptom": "A minor 3-second database stall turns into a 10-minute total outage with 504 errors across all servers.",
+      "cause": "Timeout budgets are uncoordinated (client times out before proxy finishes) and stacked retries (retry amplification) multiply load exponentially.",
+      "fix": "Nest timeouts cleanly (client > proxy connect+read > DB), cap retry budgets with exponential backoff + jitter, and deploy circuit breakers."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Understanding stateful vs. stateless return rules, proxy header trust, connection-count vs. request-count balancing, multi-phase timeouts, and VPC reachability gates solves real cloud edge outages.",
+    "useCases": [
+      { "role": "Infrastructure / Cloud Engineer", "scenario": "Verifying all 6 VPC reachability layers (route, IP, NACL ephemeral return ports, SG, host FW, bind scope) and isolating databases privately." },
+      { "role": "Backend / SRE Engineer", "scenario": "Switching HTTP/2 pools from Least-Connections to Least-Requests, guarding X-Forwarded-For trust, and separating 502/503/504 failure phases." }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Analyze stateful/stateless filters, L4 vs. L7 criteria, connection vs. request load, 502/503/504 phases, VPC reachability, and pass all assertions in route_edge_request.",
+    "questions": [
+      {
+        "id": "net09-q1",
+        "kind": "mcq",
+        "title": "L4 vs. L7 Load Balancing & Proxy vs. NAT Distinction",
+        "prompt": "What accurately distinguishes a Layer 4 load balancer from a Layer 7 load balancer, AND a reverse proxy from NAT?",
+        "options": [
+          "L4 vs. L7 is defined by what drives routing decisions (transport 5-tuples at L4 vs. HTTP Host/path/headers at L7—both L4 TCP proxies and L7 proxies can terminate connections!), while NAT rewrites packet IP/port headers without parsing HTTP streams like a reverse proxy.",
+          "L4 load balancers can never terminate a TCP connection, whereas L7 load balancers never open backend TCP sockets.",
+          "NAT terminates TLS certificates on behalf of web backends, whereas proxies operate strictly at Layer 2.",
+          "L4 and L7 load balancers inspect identical HTTP URL paths before selecting a backend."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Separate connection termination from which protocol layer's metadata makes the routing choice."
+        ],
+        "explanation": "L4 routes on transport headers (IP/port) and L7 routes on application data (URLs/headers/cookies); both L4 proxy mode and L7 proxies can terminate transport connections, unlike packet-rewriting NAT.",
+        "objectiveIds": ["net09-obj-2"]
+      },
+      {
+        "id": "net09-q2",
+        "kind": "mcq",
+        "title": "X-Forwarded-For & Forwarded Spoofing Risk",
+        "prompt": "An attacker sends curl -H 'X-Forwarded-For: 10.0.0.5' directly toward your edge, and your app trusts the leftmost X-Forwarded-For IP to bypass IP allowlists. What went wrong?",
+        "options": [
+          "X-Forwarded-For is encrypted inside TLS ClientHello.",
+          "RFC 7239 Forwarded headers require root privileges.",
+          "The app blindly trusted client-supplied X-Forwarded-For headers instead of having the trusted edge proxy overwrite/strip untrusted values or reading only hops appended by verified proxy CIDRs.",
+          "TCP sockets automatically set X-Forwarded-For inside the kernel."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Anyone on the Internet can send arbitrary HTTP headers in curl unless the edge proxy sanitizes or appends behind a trusted boundary."
+        ],
+        "explanation": "Clients can spoof HTTP request headers trivially; backends must accept forwarding headers only from trusted proxy boundaries.",
+        "objectiveIds": ["net09-obj-2"]
+      },
+      {
+        "id": "net09-q3",
+        "kind": "mcq",
+        "title": "Cloud Public Subnets, Draining & Health-Check Limits",
+        "prompt": "Which statement accurately captures BOTH rolling-deploy draining/readiness AND cloud public-subnet reachability?",
+        "options": [
+          "Having a 0.0.0.0/0 -> IGW route automatically makes every host in that subnet publicly reachable over HTTPS.",
+          "Passing a shallow HTTP 200 /healthz check proves a pod's database connection is healthy.",
+          "Least-Connections automatically counts HTTP/2 active multiplexed streams rather than TCP connections.",
+          "Connection draining lets active requests finish gracefully before shutdown and deep readiness checks test real dependencies; meanwhile, a VPC public subnet route needs a public IP, bidirectional NACL rules, Security Group, host firewall, and non-loopback bind before traffic succeeds."
+        ],
+        "correctAnswer": 3,
+        "hints": [
+          "Check draining + deep readiness + why IGW route alone is insufficient for reachability."
+        ],
+        "explanation": "Draining prevents abrupt 502 resets during deploys, deep readiness checks verify dependencies, and public cloud reachability requires all routing, IP, ACL, firewall, and socket-bind conditions together.",
+        "objectiveIds": ["net09-obj-2", "net09-obj-3"]
+      },
+      {
+        "id": "net09-q4",
+        "kind": "mcq",
+        "title": "Coordinated Timeout Budgets & Retry Storms",
+        "prompt": "Your browser client times out after 2s and retries 3 times, the reverse proxy times out after 8s and retries 2 backends, and the database runs slow 5s queries. What happens during a minor traffic spike?",
+        "options": [
+          "Traffic drops smoothly by 50% and recovers instantly.",
+          "Premature client timeouts trigger retries while proxy/DB work is still running, multiplying downstream DB load (retry amplification) and turning a brief stall into an outage.",
+          "The proxy converts every 504 into a 304 cached response.",
+          "TCP automatically drops duplicate HTTP requests inside the kernel."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Outer timeout (2s) < inner work (5s) means retries overlap with still-running work."
+        ],
+        "explanation": "When outer timeouts are shorter than inner timeouts, clients retry while backends remain busy, amplifying load dangerously instead of nesting timeouts and shedding load gracefully.",
+        "objectiveIds": ["net09-obj-3"]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net09-mastery",
+      "kind": "code-challenge",
+      "title": "Edge Firewall, Sanitized XFF Proxy, Multi-Strategy LB & 502/503/504 Router",
+      "prompt": "Implement route_edge_request(rules, client_ip, dst_port, backends, strategy='round_robin', req_index=0, existing_xff=None, trust_incoming_xff=False, stateful_firewall=False, is_return_of_established=False) -> dict (# SIMULATION ONLY):\n1. Evaluate firewall (using stateful conntrack bypass if stateful_firewall and is_return_of_established are True, else ordered rules (action, port_or_none, cidr) defaulting to 'DROP'):\n   - 'DROP' -> {'status': None, 'error': 'timeout', 'backend': None, 'xff': None}\n   - 'REJECT' -> {'status': None, 'error': 'connection_refused', 'backend': None, 'xff': None}\n2. Sanitize X-Forwarded-For: if trust_incoming_xff and existing_xff, xff = f'{existing_xff}, {client_ip}'; else xff = client_ip.\n3. Filter healthy backends ([{'id': str, 'healthy': bool, 'active_conns': int, 'active_reqs': int, 'state': 'ok'|'reset'|'dns_fail'|'tls_fail'|'connect_timeout'|'read_timeout'}, ...]):\n   - Zero healthy -> {'status': 503, 'error': 'no_healthy_backends', 'backend': None, 'xff': xff}.\n   - Strategy: 'round_robin' -> healthy[req_index % len(healthy)]; 'least_connections' -> min by b['active_conns'] (open TCP connections); 'least_requests' -> min by b.get('active_reqs', 0); else raise ValueError.\n4. Map chosen backend 'state':\n   - 'reset' -> status: 502, error: 'bad_gateway'\n   - 'dns_fail' -> status: 502, error: 'upstream_dns_failure'\n   - 'tls_fail' -> status: 502, error: 'upstream_tls_failure'\n   - 'connect_timeout' -> status: 504, error: 'upstream_connect_timeout'\n   - 'read_timeout' -> status: 504, error: 'upstream_read_timeout'\n   - 'ok' -> status: 200, error: None (always include 'backend': chosen['id']).",
+      "starterCode": "import ipaddress\n\ndef route_edge_request(\n    rules: list[tuple[str, int | None, str]],\n    client_ip: str,\n    dst_port: int,\n    backends: list[dict],\n    strategy: str = 'round_robin',\n    req_index: int = 0,\n    existing_xff: str | None = None,\n    trust_incoming_xff: bool = False,\n    stateful_firewall: bool = False,\n    is_return_of_established: bool = False,\n) -> dict:\n    # SIMULATION ONLY: Firewall -> Safe XFF -> Healthy LB (conns vs reqs) -> 200/502/503/504\n    pass\n",
+      "solutionCode": "import ipaddress\n\ndef route_edge_request(\n    rules: list[tuple[str, int | None, str]],\n    client_ip: str,\n    dst_port: int,\n    backends: list[dict],\n    strategy: str = 'round_robin',\n    req_index: int = 0,\n    existing_xff: str | None = None,\n    trust_incoming_xff: bool = False,\n    stateful_firewall: bool = False,\n    is_return_of_established: bool = False,\n) -> dict:\n    addr = ipaddress.ip_address(client_ip)\n    for action, _, cidr in rules:\n        if action not in {'ALLOW', 'DROP', 'REJECT'}:\n            raise ValueError(f'Unknown action: {action}')\n        ipaddress.ip_network(cidr, strict=False)\n\n    if stateful_firewall and is_return_of_established:\n        decision = 'ALLOW'\n    else:\n        decision = 'DROP'\n        for action, port, cidr in rules:\n            if (port is None or port == dst_port) and addr in ipaddress.ip_network(cidr, strict=False):\n                decision = action\n                break\n\n    if decision == 'DROP':\n        return {'status': None, 'error': 'timeout', 'backend': None, 'xff': None}\n    if decision == 'REJECT':\n        return {'status': None, 'error': 'connection_refused', 'backend': None, 'xff': None}\n\n    xff = f'{existing_xff}, {client_ip}' if (trust_incoming_xff and existing_xff) else client_ip\n    healthy = [b for b in backends if b.get('healthy')]\n    if not healthy:\n        return {'status': 503, 'error': 'no_healthy_backends', 'backend': None, 'xff': xff}\n    if strategy == 'round_robin':\n        chosen = healthy[req_index % len(healthy)]\n    elif strategy == 'least_connections':\n        chosen = min(healthy, key=lambda b: b['active_conns'])\n    elif strategy == 'least_requests':\n        chosen = min(healthy, key=lambda b: b.get('active_reqs', 0))\n    else:\n        raise ValueError(f'Unknown strategy: {strategy}')\n\n    st = chosen.get('state', 'ok')\n    err_map = {\n        'reset': (502, 'bad_gateway'),\n        'dns_fail': (502, 'upstream_dns_failure'),\n        'tls_fail': (502, 'upstream_tls_failure'),\n        'connect_timeout': (504, 'upstream_connect_timeout'),\n        'read_timeout': (504, 'upstream_read_timeout'),\n        'ok': (200, None),\n    }\n    if st not in err_map:\n        raise ValueError(f'Unknown backend state: {st}')\n    status, err = err_map[st]\n    return {'status': status, 'error': err, 'backend': chosen['id'], 'xff': xff}\n",
+      "pythonTestHarness": "rules = [('REJECT', 5432, '0.0.0.0/0'), ('ALLOW', 443, '0.0.0.0/0')]\npool = [\n    {'id': 'app-1', 'healthy': True, 'active_conns': 1, 'active_reqs': 45, 'state': 'ok'},\n    {'id': 'app-2', 'healthy': False, 'active_conns': 0, 'active_reqs': 0, 'state': 'ok'},\n    {'id': 'app-3', 'healthy': True, 'active_conns': 4, 'active_reqs': 0, 'state': 'ok'},\n]\n# Spoofed XFF ignored by default; trusted proxy append works cleanly\nassert route_edge_request(rules, '198.51.100.25', 443, pool, 'round_robin', 0, existing_xff='127.0.0.1', trust_incoming_xff=False) == {'status': 200, 'error': None, 'backend': 'app-1', 'xff': '198.51.100.25'}\n# HTTP/2 skew demonstration: least_connections picks app-1 (1 conn < 4), least_requests picks app-3 (0 reqs < 45)\nassert route_edge_request(rules, '10.0.0.9', 443, pool, 'least_connections', existing_xff='198.51.100.25', trust_incoming_xff=True)['backend'] == 'app-1'\nassert route_edge_request(rules, '10.0.0.9', 443, pool, 'least_requests', existing_xff='198.51.100.25', trust_incoming_xff=True)['backend'] == 'app-3'\n# Stateless vs stateful return flow on ephemeral port 51234\nassert route_edge_request(rules, '198.51.100.25', 51234, pool, stateful_firewall=False, is_return_of_established=True) == {'status': None, 'error': 'timeout', 'backend': None, 'xff': None}\nassert route_edge_request(rules, '198.51.100.25', 51234, pool, stateful_firewall=True, is_return_of_established=True)['status'] == 200\nassert route_edge_request(rules, '198.51.100.25', 5432, pool) == {'status': None, 'error': 'connection_refused', 'backend': None, 'xff': None}\n# 503 all down; 502 reset/dns/tls; 504 connect_timeout vs read_timeout\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': False, 'active_conns': 0, 'state': 'ok'}])['status'] == 503\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'active_conns': 0, 'state': 'reset'}])['status'] == 502\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'active_conns': 0, 'state': 'dns_fail'}])['error'] == 'upstream_dns_failure'\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'active_conns': 0, 'state': 'tls_fail'}])['status'] == 502\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'active_conns': 0, 'state': 'connect_timeout'}]) == {'status': 504, 'error': 'upstream_connect_timeout', 'backend': 'a', 'xff': '198.51.100.25'}\nassert route_edge_request(rules, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'active_conns': 0, 'state': 'read_timeout'}]) == {'status': 504, 'error': 'upstream_read_timeout', 'backend': 'a', 'xff': '198.51.100.25'}\n",
+      "hints": [
+        "Evaluate stateful conntrack return traffic first, then ordered firewall rules, XFF sanitation, healthy LB selection (active_conns vs active_reqs), and 502/503/504 states."
+      ],
+      "explanation": "Separates stateful vs. stateless return paths, Least-Connections vs. Least-Requests signals under HTTP/2 multiplexing, and distinct 502/503/504 failure causes.",
+      "objectiveIds": ["net09-obj-1", "net09-obj-2", "net09-obj-3"]
+    }
+  },
+  "lifecycleStatus": "draft",
+  "pedagogicalVerification": "pending_human_review"
+}
