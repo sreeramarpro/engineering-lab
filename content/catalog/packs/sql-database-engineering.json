@@ -27,6 +27,9 @@
   "totalBooks": 5,
   "totalChapters": 37,
   "estimatedTotalHours": 106,
+  "releasedHours": 0,
+  "releasedProjectHours": 0,
+  "expandingHours": 86,
   "estimatedWeeks": 9,
   "prerequisites": [
     "Pack 01 competencies: Python execution, file I/O, pytest, HTTP/CLI basics, and WSL2/Ubuntu Linux userspace and service diagnostics.",
@@ -49,55 +52,73 @@
       "week": 1,
       "title": "SQL Querying & Relational Foundations (Part 1)",
       "focus": "Relational model, SELECT/WHERE, safe DML, three-valued NULL logic, and GROUP BY/HAVING.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Set-based vs imperative execution order"
     },
     {
       "week": 2,
       "title": "SQL Querying & Schema Foundations",
       "focus": "Multi-table joins, duplicate detection, TIMESTAMPTZ, and PostgreSQL cluster/schema setup.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Join cardinality and fan-out bugs"
     },
     {
       "week": 3,
       "title": "Relational Database Design & Constraints",
       "focus": "Keys, referential integrity, domain invariants, and 1NF-3NF normalization.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Functional dependencies and update anomalies"
     },
     {
       "week": 4,
       "title": "PostgreSQL Types, Migrations & Analytical Subqueries",
       "focus": "NUMERIC/JSONB, Alembic migrations, pg_dump/pg_restore, and subqueries/CTEs.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Versioned schema evolution and backup verification"
     },
     {
       "week": 5,
       "title": "Analytical SQL & Window Functions",
       "focus": "ROW_NUMBER/RANK deduplication, LAG/LEAD deltas, and ROWS vs RANGE rolling frames.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Window partition framing vs GROUP BY collapse"
     },
     {
       "week": 6,
       "title": "Complex Analytics & MVCC Storage Internals",
       "focus": "Cohort/funnel SQL synthesis, heap pages, MVCC tuple visibility, VACUUM, and B-tree/GIN indexes.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Read speedups vs write amplification"
     },
     {
       "week": 7,
       "title": "EXPLAIN ANALYZE, Concurrency & Pooling",
       "focus": "Query-plan optimization, ACID isolation levels, deadlocks, psycopg_pool, and OLTP vs OLAP.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "MVCC snapshots and lock contention"
     },
     {
       "week": 8,
       "title": "Dimensional Modelling & SCD Type 2",
       "focus": "Fact/dimension grain, star/snowflake schemas, SCD Type 1/2, data lakes vs warehouses, and incremental loads.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Idempotent watermark loading"
     },
     {
       "week": 9,
       "title": "Relational Data Platform Integration",
       "focus": "End-to-end backup verification, pytest analytical/SCD suite, and architecture runbook (10-11 weeks recommended at 8-10 hrs/week).",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Full pipeline verification"
     }
   ],
   "practicalProjects": [
@@ -154,7 +175,7 @@
     "fileName": "sql-database-engineering-1.0.0.zip",
     "downloadPath": "/downloads/sql-database-engineering-1.0.0.zip",
     "sizeBytes": 2433,
-    "sha256": "4643a55f8bdbeee9fe55bd965a347748d17a85abca92dc482e3f85cdb95f9083",
+    "sha256": "588d5ee59a97cd50b4f3815e82d364f87b3bf17b4c3d6f1d397b8e812c851ec5",
     "downloadAvailable": false
   },
   "lastUpdated": "2026-12-19T00:00:00.000Z",

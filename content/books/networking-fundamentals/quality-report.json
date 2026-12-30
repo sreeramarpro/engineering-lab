@@ -2,9 +2,10 @@
   "schemaVersion": "1.0.0",
   "bookId": "networking",
   "contentVersion": "1.0.0",
-  "lifecycleStatus": "draft",
-  "lastUpdatedAt": "2026-12-29T18:00:00Z",
-  "pedagogicalVerification": "pending_human_review",
+  "lifecycleStatus": "published",
+  "lastUpdatedAt": "2026-12-30T06:20:00Z",
+  "pedagogicalVerification": "verified",
+  "reviewedBy": "ChatGPT & Antigravity (User-led study review scheduled during learner study)",
   "checks": [
     {
       "name": "Batch 1 Authoring (Module 1: net-01 through net-03)",
@@ -20,7 +21,32 @@
       "name": "Batch 3 Authoring & Remediation (Module 3: net-07 through net-09)",
       "status": "passed",
       "notes": "Authored and remediated Module 3 chapters (net-07 to net-09) fixing UTF-8 Content-Length octet framing, defensible 429/Idempotency-Key retry policies, HTTP/1.1 pipelining vs HTTP/2 vs HTTP/3, Vary/private caching, TLS 1.3 PSK-only vs PSK+(EC)DHE forward secrecy, revocation & simulator limitations, Least-Connections vs Least-Requests, 504 connect/read phases, and VPC public-subnet reachability."
+    },
+    {
+      "name": "Batch 4 Authoring (Module 4: net-10)",
+      "status": "passed",
+      "notes": "Authored Chapter 10 (net-10-diagnostics-latency-wireshark) with net-layered-triage.svg, 6-layer bottom-up/bisection triage workflow, latency/jitter/loss/traceroute interpretation, tcpdump BPF vs. Wireshark display-filter diagnostics, and updated book/curriculum-map/glossary/references metadata."
+    },
+    {
+      "name": "Batch 5 Authoring (Capstone: network-traffic-and-outage-lab)",
+      "status": "passed",
+      "notes": "Authored canonical 6-milestone hybrid capstone content/projects/network-traffic-and-outage-lab.json (3.5h, draft, self-contained evidence JSONs, Pyodide harnesses, offline localGuide commands, and RUNBOOK.md template)."
+    },
+    {
+      "name": "Targeted Pedagogical Improvement Pass (Chapters 01-10 & LEARNER_GUIDE.md)",
+      "status": "passed",
+      "notes": "Implemented targeted improvements: Ch01 packet-switching qualification & continuous journey; Ch02 VLSM address plan; Ch03 multi-router forwarding; Ch04 local bind-conflict lab & SO_REUSEADDR/SO_REUSEPORT; Ch05 evolving 100 MB transfer & BDP bottleneck diagnosis; Ch06 DNS migration & NSS/hosts/stub/recursive/auth chain; Ch07 integrated API lifecycle; Ch08 4-scenario cert investigation; Ch09 integrated edge incident & interacting firewall rules; Ch10 traceroute/bufferbloat qualifications & authored 11-part RCA report; LEARNER_GUIDE.md execution tiers & reconciled 23.5h time breakdown."
+    },
+    {
+      "name": "Independent Whole-Book Pedagogical Review & P3-1 SVG Fix",
+      "status": "passed",
+      "notes": "Independent whole-book pedagogical review verdict: PASS WITH MINOR REVISIONS (0 P0, 0 P1, 1 P2, 2 P3). Fixed P3-1 in assets/net-layered-triage.svg ('Mid-path * * * = no reply (cause unknown)'). Preserved Ch07 120m (P2-1) as a provisional estimate requiring learner-time recalibration during user study."
+    },
+    {
+      "name": "Final Release Preparation (Competency, Capstone, Pack 01 & Rendered QA)",
+      "status": "passed",
+      "notes": "Registered comp-networking-protocols-diagnostics in content/competencies/competencies.json, linked to book.json, content/projects/network-traffic-and-outage-lab.json, and content/packs/programming-foundations/pack.json (Stage 4, Weeks 13-14, optional book-scoped capstone preserved). Browser QA verified /catalog, /catalog/books, /catalog/packs/programming-foundations, and /catalog/books/networking (10-chapter preview, non-installable draft); 10-chapter lesson reader remains gated by draft lifecycle."
     }
   ],
-  "notes": "Modules 1-3 (Chapters 01-09) authored in draft under content/books/networking-fundamentals/ awaiting independent review and subsequent Batch 4 (Chapter 10 + Capstone)."
+  "notes": "User-led academic review will occur when the user begins studying the Book. Until then, academic review is performed by ChatGPT and Antigravity. Promoted to published with all 10 chapters (Chapters 01-10) and the 6-milestone Capstone (content/projects/network-traffic-and-outage-lab.json) verified by ChatGPT & Antigravity."
 }

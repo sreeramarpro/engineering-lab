@@ -74,7 +74,8 @@
         "net01-p2",
         "net01-p3",
         "net01-q3",
-        "net01-mastery"
+        "net01-mastery",
+        "net01-p4"
       ]
     },
     {
@@ -83,7 +84,8 @@
       "bloomLevel": "apply",
       "assessedBy": [
         "net01-q4",
-        "net01-mastery"
+        "net01-mastery",
+        "net01-p4"
       ]
     }
   ],
@@ -93,63 +95,72 @@
       "key": "A",
       "type": "introduction",
       "title": "Objectives and motivation",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
     },
     {
       "id": "net-01-b",
       "key": "B",
       "type": "explanation",
       "title": "Concepts",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~25 min: Reading and conceptual study (packet switching, models, NICs)"
     },
     {
       "id": "net-01-c",
       "key": "C",
       "type": "internals",
       "title": "How it works internally",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples, encapsulation trace & internal mechanics"
     },
     {
       "id": "net-01-d",
       "key": "D",
       "type": "visualization",
       "title": "Visual model",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~10 min: Visual model (net-encapsulation-stack.svg)"
     },
     {
       "id": "net-01-e",
       "key": "E",
       "type": "experiment",
       "title": "Interactive simulation & local verification",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~15 min: Browser PDU/MTU simulation & local ip link check"
     },
     {
       "id": "net-01-f",
       "key": "F",
       "type": "practice",
       "title": "Guided practice",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~15 min: Guided practice (4 exercises)"
     },
     {
       "id": "net-01-g",
       "key": "G",
       "type": "troubleshooting",
       "title": "Troubleshooting",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~5 min: Troubleshooting review"
     },
     {
       "id": "net-01-h",
       "key": "H",
       "type": "application",
       "title": "Real-world engineering",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
     },
     {
       "id": "net-01-t",
       "key": "T",
       "type": "assessment",
       "title": "Assessment and mastery",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~5 min: Assessment & mastery challenge"
     }
   ],
   "contentSchemaVersion": "1.0.0",
@@ -163,22 +174,52 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Imagine wiring a dedicated copper cable between every pair of computers in an office. Ten computers require " },
-        { "type": "math", "tex": "\\frac{10 \\times 9}{2} = 45" },
-        { "type": "text", "text": " cables; a thousand computers require nearly half a million. Even worse, traditional telephone networks used " },
-        { "type": "bold", "text": "circuit switching" },
-        { "type": "text", "text": ": reserving an exclusive end-to-end bandwidth channel for the entire duration of a call, even during silent pauses." }
+        {
+          "type": "text",
+          "text": "Imagine wiring a dedicated copper cable between every pair of computers in an office. Ten computers require "
+        },
+        {
+          "type": "math",
+          "tex": "\\frac{10 \\times 9}{2} = 45"
+        },
+        {
+          "type": "text",
+          "text": " cables; a thousand computers require nearly half a million. Even worse, traditional telephone networks used "
+        },
+        {
+          "type": "bold",
+          "text": "circuit switching"
+        },
+        {
+          "type": "text",
+          "text": ": reserving an exclusive end-to-end bandwidth channel for the entire duration of a call, even during silent pauses."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Computer networks solve both scaling and idle-waste with " },
-        { "type": "bold", "text": "packet switching" },
-        { "type": "text", "text": ". Instead of reserving a wire exclusively for one conversation, senders split data into small, bounded chunks (packets) carrying destination metadata. Intermediate network hardware interleaves packets from thousands of users over the same shared physical cables (" },
-        { "type": "italic", "text": "statistical multiplexing" },
-        { "type": "text", "text": "). If one link fails, packets can be routed around the outage without rebuilding an entire physical circuit." }
+        {
+          "type": "text",
+          "text": "Computer networks solve both scaling and idle-waste with "
+        },
+        {
+          "type": "bold",
+          "text": "packet switching"
+        },
+        {
+          "type": "text",
+          "text": ". Instead of reserving a wire exclusively for one conversation, senders split data into small, bounded chunks (packets) carrying destination metadata. Intermediate network hardware interleaves packets from thousands of users over the same shared physical cables ("
+        },
+        {
+          "type": "italic",
+          "text": "statistical multiplexing"
+        },
+        {
+          "type": "text",
+          "text": " If one link fails, packets can be routed around the outage without rebuilding an entire physical circuit—provided an alternate physical or logical path exists and routing tables have converged sufficiently (a single-homed link cut still drops traffic until restored)."
+        }
       ],
       "section": "B"
     },
@@ -193,20 +234,50 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "LAN (Local Area Network):" },
-          { "type": "text", "text": " Connects devices within a single home, office floor, or server rack—typically wired in a " },
-          { "type": "bold", "text": "switched star topology" },
-          { "type": "text", "text": " where each device connects to a central switch." }
+          {
+            "type": "bold",
+            "text": "LAN (Local Area Network):"
+          },
+          {
+            "type": "text",
+            "text": " Connects devices within a single home, office floor, or server rack—typically wired in a "
+          },
+          {
+            "type": "bold",
+            "text": "switched star topology"
+          },
+          {
+            "type": "text",
+            "text": " where each device connects to a central switch."
+          }
         ],
         [
-          { "type": "bold", "text": "WAN (Wide Area Network):" },
-          { "type": "text", "text": " Connects multiple LANs across cities, cloud regions, or continents using redundant " },
-          { "type": "bold", "text": "partial mesh" },
-          { "type": "text", "text": " router links so no single fiber cut isolates an entire region." }
+          {
+            "type": "bold",
+            "text": "WAN (Wide Area Network):"
+          },
+          {
+            "type": "text",
+            "text": " Connects multiple LANs across cities, cloud regions, or continents using redundant "
+          },
+          {
+            "type": "bold",
+            "text": "partial mesh"
+          },
+          {
+            "type": "text",
+            "text": " router links so no single fiber cut isolates an entire region."
+          }
         ],
         [
-          { "type": "bold", "text": "Client-Server vs. Peer-to-Peer (P2P):" },
-          { "type": "text", "text": " In client-server architectures, clients initiate requests toward long-lived servers waiting on known addresses; in P2P architectures, nodes act symmetrically as both requester and provider." }
+          {
+            "type": "bold",
+            "text": "Client-Server vs. Peer-to-Peer (P2P):"
+          },
+          {
+            "type": "text",
+            "text": " In client-server architectures, clients initiate requests toward long-lived servers waiting on known addresses; in P2P architectures, nodes act symmetrically as both requester and provider."
+          }
         ]
       ],
       "section": "B"
@@ -220,43 +291,149 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "No single program handles electrical signaling, link-local hardware delivery, global addressing, reliable retransmission, and JSON formatting at once. Separating responsibilities into " },
-        { "type": "bold", "text": "layers" },
-        { "type": "text", "text": " lets a web browser work identically whether the physical wire underneath is fiber optic, copper Ethernet, or Wi-Fi radio. Two models describe this separation: the working 4-layer " },
-        { "type": "bold", "text": "TCP/IP suite (RFC 1122)" },
-        { "type": "text", "text": " and the 7-layer " },
-        { "type": "bold", "text": "OSI reference model" },
-        { "type": "text", "text": "." }
+        {
+          "type": "text",
+          "text": "No single program handles electrical signaling, link-local hardware delivery, global addressing, reliable retransmission, and JSON formatting at once. Separating responsibilities into "
+        },
+        {
+          "type": "bold",
+          "text": "layers"
+        },
+        {
+          "type": "text",
+          "text": " lets a web browser work identically whether the physical wire underneath is fiber optic, copper Ethernet, or Wi-Fi radio. Two models describe this separation: the working 4-layer "
+        },
+        {
+          "type": "bold",
+          "text": "TCP/IP suite (RFC 1122)"
+        },
+        {
+          "type": "text",
+          "text": " and the 7-layer "
+        },
+        {
+          "type": "bold",
+          "text": "OSI reference model"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
       ],
       "section": "B"
     },
     {
       "type": "table",
-      "headers": ["TCP/IP Layer (RFC 1122)", "OSI Layer Equivalent", "Protocol Data Unit (PDU)", "Core Responsibility & Examples"],
+      "headers": [
+        "TCP/IP Layer (RFC 1122)",
+        "OSI Layer Equivalent",
+        "Protocol Data Unit (PDU)",
+        "Core Responsibility & Examples"
+      ],
       "rows": [
         [
-          [{ "type": "bold", "text": "Application" }],
-          [{ "type": "text", "text": "L7 App / L6 Pres / L5 Session" }],
-          [{ "type": "code", "text": "Data / Message" }],
-          [{ "type": "text", "text": "Application semantics, encoding, TLS session state (HTTP, DNS, SSH) in user space" }]
+          [
+            {
+              "type": "bold",
+              "text": "Application"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "L7 App / L6 Pres / L5 Session"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "Data / Message"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Application semantics, encoding, TLS session state (HTTP, DNS, SSH) in user space"
+            }
+          ]
         ],
         [
-          [{ "type": "bold", "text": "Transport" }],
-          [{ "type": "text", "text": "L4 Transport" }],
-          [{ "type": "code", "text": "Segment / Datagram" }],
-          [{ "type": "text", "text": "Process multiplexing & optional reliability (TCP, UDP) in OS kernel" }]
+          [
+            {
+              "type": "bold",
+              "text": "Transport"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "L4 Transport"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "Segment / Datagram"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Process multiplexing & optional reliability (TCP, UDP) in OS kernel"
+            }
+          ]
         ],
         [
-          [{ "type": "bold", "text": "Internet" }],
-          [{ "type": "text", "text": "L3 Network" }],
-          [{ "type": "code", "text": "Packet" }],
-          [{ "type": "text", "text": "Logical host addressing & hop-by-hop routing across networks (IPv4, IPv6, ICMP)" }]
+          [
+            {
+              "type": "bold",
+              "text": "Internet"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "L3 Network"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "Packet"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Logical host addressing & hop-by-hop routing across networks (IPv4, IPv6, ICMP)"
+            }
+          ]
         ],
         [
-          [{ "type": "bold", "text": "Link" }],
-          [{ "type": "text", "text": "L2 Data Link + L1 Physical" }],
-          [{ "type": "code", "text": "Frame + Bits" }],
-          [{ "type": "text", "text": "Local hop framing, 48-bit MAC addressing, copper/fiber/radio signals (Ethernet, Wi-Fi)" }]
+          [
+            {
+              "type": "bold",
+              "text": "Link"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "L2 Data Link + L1 Physical"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "Frame + Bits"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Local hop framing, 48-bit MAC addressing, copper/fiber/radio signals (Ethernet, Wi-Fi)"
+            }
+          ]
         ]
       ],
       "caption": "OSI provides granular vocabulary (L1-L7) for troubleshooting, whereas real operating systems implement TCP/IP's four layers.",
@@ -267,7 +444,10 @@
       "variant": "warning",
       "title": "Common Misconceptions: OSI Boxes vs. Kernel Reality & MAC Persistence",
       "runs": [
-        { "type": "text", "text": "1) Operating systems do NOT run separate L5 Session and L6 Presentation kernel modules—Linux implements TCP/IP's four layers, handling encoding, JSON, and TLS session state in user space. 2) Ethernet MAC addresses NEVER survive across the Internet: they only bridge one local hop, while every router strips and rebuilds the L2 Ethernet header." }
+        {
+          "type": "text",
+          "text": "1) Operating systems do NOT run separate L5 Session and L6 Presentation kernel modules—Linux implements TCP/IP's four layers, handling encoding, JSON, and TLS session state in user space. 2) Ethernet MAC addresses NEVER survive across the Internet: they only bridge one local hop, while every router strips and rebuilds the L2 Ethernet header."
+        }
       ],
       "section": "B"
     },
@@ -280,25 +460,82 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Every computer talks to a physical or virtual network through a " },
-        { "type": "bold", "text": "Network Interface Card (NIC)" },
-        { "type": "text", "text": ". On Linux, " },
-        { "type": "code", "text": "ip link show" },
-        { "type": "text", "text": " prints the Layer 1/Layer 2 state of every interface without needing prior Linux expertise. Watch for two interfaces below: " },
-        { "type": "code", "text": "lo" },
-        { "type": "text", "text": " is the internal software loopback adapter (all-zero MAC, 65,536-byte memory MTU), while " },
-        { "type": "code", "text": "eth0" },
-        { "type": "text", "text": " is the Ethernet NIC carrying link flags (" },
-        { "type": "code", "text": "UP,LOWER_UP" },
-        { "type": "text", "text": " means link is alive; " },
-        { "type": "code", "text": "NO-CARRIER" },
-        { "type": "text", "text": " / " },
-        { "type": "code", "text": "state DOWN" },
-        { "type": "text", "text": " means unplugged cable/link), link MTU (" },
-        { "type": "code", "text": "mtu 1500" },
-        { "type": "text", "text": "), and 48-bit MAC address (" },
-        { "type": "code", "text": "link/ether" },
-        { "type": "text", "text": ")." }
+        {
+          "type": "text",
+          "text": "Every computer talks to a physical or virtual network through a "
+        },
+        {
+          "type": "bold",
+          "text": "Network Interface Card (NIC)"
+        },
+        {
+          "type": "text",
+          "text": ". On Linux, "
+        },
+        {
+          "type": "code",
+          "text": "ip link show"
+        },
+        {
+          "type": "text",
+          "text": " prints the Layer 1/Layer 2 state of every interface without needing prior Linux expertise. Watch for two interfaces below: "
+        },
+        {
+          "type": "code",
+          "text": "lo"
+        },
+        {
+          "type": "text",
+          "text": " is the internal software loopback adapter (all-zero MAC, 65,536-byte memory MTU), while "
+        },
+        {
+          "type": "code",
+          "text": "eth0"
+        },
+        {
+          "type": "text",
+          "text": " is the Ethernet NIC carrying link flags ("
+        },
+        {
+          "type": "code",
+          "text": "UP,LOWER_UP"
+        },
+        {
+          "type": "text",
+          "text": " means link is alive; "
+        },
+        {
+          "type": "code",
+          "text": "NO-CARRIER"
+        },
+        {
+          "type": "text",
+          "text": " / "
+        },
+        {
+          "type": "code",
+          "text": "state DOWN"
+        },
+        {
+          "type": "text",
+          "text": " means unplugged cable/link), link MTU ("
+        },
+        {
+          "type": "code",
+          "text": "mtu 1500"
+        },
+        {
+          "type": "text",
+          "text": "), and 48-bit MAC address ("
+        },
+        {
+          "type": "code",
+          "text": "link/ether"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
       ],
       "section": "B"
     },
@@ -319,11 +556,26 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "When your application sends data, each layer wraps the payload handed down from above inside its own control header (and sometimes a trailing checksum). This wrapping is " },
-        { "type": "bold", "text": "encapsulation" },
-        { "type": "text", "text": ". At the destination, the NIC and OS kernel strip headers from the bottom up (" },
-        { "type": "bold", "text": "decapsulation" },
-        { "type": "text", "text": ") until only the original application bytes reach the receiving program." }
+        {
+          "type": "text",
+          "text": "When your application sends data, each layer wraps the payload handed down from above inside its own control header (and sometimes a trailing checksum). This wrapping is "
+        },
+        {
+          "type": "bold",
+          "text": "encapsulation"
+        },
+        {
+          "type": "text",
+          "text": ". At the destination, the NIC and OS kernel strip headers from the bottom up ("
+        },
+        {
+          "type": "bold",
+          "text": "decapsulation"
+        },
+        {
+          "type": "text",
+          "text": ") until only the original application bytes reach the receiving program."
+        }
       ],
       "section": "C"
     },
@@ -339,18 +591,54 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Worked Example 1 — Budgeting Inside the 1500-Byte Ethernet Link MTU: " },
-        { "type": "text", "text": "Standard Ethernet sets a Maximum Transmission Unit (" },
-        { "type": "bold", "text": "MTU" },
-        { "type": "text", "text": ") of " },
-        { "type": "code", "text": "1500 bytes" },
-        { "type": "text", "text": " for the L3 IP packet payload carried inside an Ethernet frame (the 14-byte Ethernet header and 4-byte Frame Check Sequence sit outside the 1500-byte IP MTU). Assuming that 1500-byte IP MTU alongside ordinary " },
-        { "type": "code", "text": "20-byte" },
-        { "type": "text", "text": " IPv4 and " },
-        { "type": "code", "text": "20-byte" },
-        { "type": "text", "text": " TCP headers " },
-        { "type": "bold", "text": "without options" },
-        { "type": "text", "text": ", the maximum application payload per packet is 1500 - 20 - 20 = 1460 bytes. Adding TCP options (such as timestamps or SACK, often 12 bytes, making a 32-byte TCP header) lowers maximum payload to 1448 bytes; using IPv6 (fixed 40-byte base IPv6 header) with an optionless 20-byte TCP header lowers maximum payload to 1500 - 40 - 20 = 1440 bytes." }
+        {
+          "type": "bold",
+          "text": "Worked Example 1 — Budgeting Inside the 1500-Byte Ethernet Link MTU: "
+        },
+        {
+          "type": "text",
+          "text": "Standard Ethernet sets a Maximum Transmission Unit ("
+        },
+        {
+          "type": "bold",
+          "text": "MTU"
+        },
+        {
+          "type": "text",
+          "text": ") of "
+        },
+        {
+          "type": "code",
+          "text": "1500 bytes"
+        },
+        {
+          "type": "text",
+          "text": " for the L3 IP packet payload carried inside an Ethernet frame (the 14-byte Ethernet header and 4-byte Frame Check Sequence sit outside the 1500-byte IP MTU). Assuming that 1500-byte IP MTU alongside ordinary "
+        },
+        {
+          "type": "code",
+          "text": "20-byte"
+        },
+        {
+          "type": "text",
+          "text": " IPv4 and "
+        },
+        {
+          "type": "code",
+          "text": "20-byte"
+        },
+        {
+          "type": "text",
+          "text": " TCP headers "
+        },
+        {
+          "type": "bold",
+          "text": "without options"
+        },
+        {
+          "type": "text",
+          "text": ", the maximum application payload per packet is 1500 - 20 - 20 = 1460 bytes. Adding TCP options (such as timestamps or SACK, often 12 bytes, making a 32-byte TCP header) lowers maximum payload to 1448 bytes; using IPv6 (fixed 40-byte base IPv6 header) with an optionless 20-byte TCP header lowers maximum payload to 1500 - 40 - 20 = 1440 bytes."
+        }
       ],
       "section": "C"
     },
@@ -365,24 +653,78 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Worked Example 2 — Switch MAC Learning (Within a VLAN/Broadcast Domain) vs. Router L2 Rewriting: " },
-        { "type": "text", "text": "When Host A plugs into port 1 of an L2 switch and sends its first frame, the switch inspects the " },
-        { "type": "bold", "text": "source MAC" },
-        { "type": "text", "text": " on ingress and records " },
-        { "type": "code", "text": "(MAC_A -> Port 1)" },
-        { "type": "text", "text": " inside its Content Addressable Memory (" },
-        { "type": "bold", "text": "CAM table" },
-        { "type": "text", "text": ") scoped to that VLAN. If the destination MAC is not yet in that VLAN's CAM table (an " },
-        { "type": "italic", "text": "unknown unicast" },
-        { "type": "text", "text": ") or is broadcast (" },
-        { "type": "code", "text": "ff:ff:ff:ff:ff:ff" },
-        { "type": "text", "text": "), the switch floods the frame out other ports " },
-        { "type": "bold", "text": "within the relevant VLAN / broadcast domain" },
-        { "type": "text", "text": ". Once the destination replies, the switch learns its port too and forwards unicast traffic directly within that domain without inspecting IP headers. Why doesn't the whole Internet use one giant L2 switch? Broadcast floods and flat MAC tables would overwhelm every device worldwide. " },
-        { "type": "bold", "text": "L3 routers" },
-        { "type": "text", "text": " stop L2 broadcasts at subnet boundaries: a router receives the incoming frame (source host MAC -> router incoming-interface MAC `MAC_R1_in`), strips that L2 header, inspects the destination IP, and constructs a " },
-        { "type": "bold", "text": "new Layer 2 frame" },
-        { "type": "text", "text": " for the outgoing link (`MAC_R1_out` -> next-hop MAC), while ordinarily preserving source and destination IP addresses unless NAT (Chapter 3) is involved." }
+        {
+          "type": "bold",
+          "text": "Worked Example 2 — Switch MAC Learning (Within a VLAN/Broadcast Domain) vs. Router L2 Rewriting: "
+        },
+        {
+          "type": "text",
+          "text": "When Host A plugs into port 1 of an L2 switch and sends its first frame, the switch inspects the "
+        },
+        {
+          "type": "bold",
+          "text": "source MAC"
+        },
+        {
+          "type": "text",
+          "text": " on ingress and records "
+        },
+        {
+          "type": "code",
+          "text": "(MAC_A -> Port 1)"
+        },
+        {
+          "type": "text",
+          "text": " inside its Content Addressable Memory ("
+        },
+        {
+          "type": "bold",
+          "text": "CAM table"
+        },
+        {
+          "type": "text",
+          "text": ") scoped to that VLAN. If the destination MAC is not yet in that VLAN's CAM table (an "
+        },
+        {
+          "type": "italic",
+          "text": "unknown unicast"
+        },
+        {
+          "type": "text",
+          "text": ") or is broadcast ("
+        },
+        {
+          "type": "code",
+          "text": "ff:ff:ff:ff:ff:ff"
+        },
+        {
+          "type": "text",
+          "text": "), the switch floods the frame out other ports "
+        },
+        {
+          "type": "bold",
+          "text": "within the relevant VLAN / broadcast domain"
+        },
+        {
+          "type": "text",
+          "text": ". Once the destination replies, the switch learns its port too and forwards unicast traffic directly within that domain without inspecting IP headers. Why doesn't the whole Internet use one giant L2 switch? Broadcast floods and flat MAC tables would overwhelm every device worldwide. "
+        },
+        {
+          "type": "bold",
+          "text": "L3 routers"
+        },
+        {
+          "type": "text",
+          "text": " stop L2 broadcasts at subnet boundaries: a router receives the incoming frame (source host MAC -> router incoming-interface MAC `MAC_R1_in`), strips that L2 header, inspects the destination IP, and constructs a "
+        },
+        {
+          "type": "bold",
+          "text": "new Layer 2 frame"
+        },
+        {
+          "type": "text",
+          "text": " for the outgoing link (`MAC_R1_out` -> next-hop MAC), while ordinarily preserving source and destination IP addresses unless NAT (Chapter 3) is involved."
+        }
       ],
       "section": "C"
     },
@@ -391,7 +733,10 @@
       "variant": "tip",
       "title": "Self-Contained Python Sandbox Primer (No Prior Python Needed)",
       "runs": [
-        { "type": "text", "text": "The interactive coding labs in Section E & F run small Python functions in your browser. Five building blocks cover every exercise in this chapter: 1) `len(text.encode('utf-8'))` counts wire bytes (for example `'€'.encode('utf-8')` is 3 bytes); 2) `.decode('utf-8')` turns bytes back into text; 3) `list(reversed(items))` reverses a list; 4) `raise ValueError('reason')` rejects invalid negative or empty inputs; 5) dictionaries use `{'key': value}`." }
+        {
+          "type": "text",
+          "text": "The interactive coding labs in Section E & F run small Python functions in your browser. Five building blocks cover every exercise in this chapter: 1) `len(text.encode('utf-8'))` counts wire bytes (for example `'€'.encode('utf-8')` is 3 bytes); 2) `.decode('utf-8')` turns bytes back into text; 3) `list(reversed(items))` reverses a list; 4) `raise ValueError('reason')` rejects invalid negative or empty inputs; 5) dictionaries use `{'key': value}`."
+        }
       ],
       "section": "C"
     },
@@ -401,6 +746,14 @@
       "title": "Worked Python Snippet: Counting UTF-8 wire bytes against the 1500 B MTU",
       "code": "def check_packet_budget(payload: str, l4_hdr: int = 20, l3_hdr: int = 20, mtu: int = 1500) -> tuple[int, bool]:\n    raw = payload.encode('utf-8')\n    l3_packet_bytes = len(raw) + l4_hdr + l3_hdr\n    return l3_packet_bytes, l3_packet_bytes <= mtu\n\nprint('1460 ASCII chars ->', check_packet_budget('a' * 1460))\nprint('€ symbol (3 UTF-8 bytes) ->', check_packet_budget('€'))",
       "caption": "Encoding strings to UTF-8 reveals true byte length on the wire before headers are added.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Continuous End-to-End Packet Journey: What Changes vs. What Stays Constant",
+      "code": "1. Sender App (10.0.1.10): Creates HTTP payload 'GET /health' (App Data).\n2. Transport (L4): Wraps App Data with TCP header [SrcPort=51420, DstPort=80] -> Segment (unchanged end-to-end absent NAT/proxy).\n3. Network (L3): Wraps Segment with IP header [SrcIP=10.0.1.10, DstIP=10.0.2.20] -> Packet (Src/Dst IP stay constant across routers absent NAT).\n4. Link (L2): Wraps Packet with Ethernet header [SrcMAC=AA:01, DstMAC=R1:IN] + FCS -> Frame (local hop only!).\n5. L2 Switch S1: Reads DstMAC=R1:IN, looks up CAM port, forwards frame UNCHANGED (does NOT inspect IP).\n6. L3 Router R1: Verifies FCS, strips Ethernet header [AA:01->R1:IN], inspects DstIP=10.0.2.20, builds NEW Ethernet frame [SrcMAC=R1:OUT, DstMAC=BB:02].\n7. Receiver (10.0.2.20): Verifies FCS, strips L2 [R1:OUT->BB:02], strips L3 [10.0.1.10->10.0.2.20], strips L4, delivers 'GET /health' to App.",
+      "caption": "Ethernet MAC addresses are replaced at every router hop; IP addresses and transport/app payloads stay intact end-to-end (absent NAT).",
       "section": "C"
     }
   ],
@@ -446,9 +799,18 @@
         "command": "ip link show",
         "summary": "Displays kernel network interfaces, link status (UP/LOWER_UP), link MTU, and 48-bit Ethernet MAC addresses on Linux.",
         "parts": [
-          { "token": "ip", "meaning": "Linux iproute2 network configuration and inspection utility" },
-          { "token": "link", "meaning": "Target Layer 2 link-level interfaces rather than IP addresses or routes" },
-          { "token": "show", "meaning": "Read-only inspection of current interface link state and MTU" }
+          {
+            "token": "ip",
+            "meaning": "Linux iproute2 network configuration and inspection utility"
+          },
+          {
+            "token": "link",
+            "meaning": "Target Layer 2 link-level interfaces rather than IP addresses or routes"
+          },
+          {
+            "token": "show",
+            "meaning": "Read-only inspection of current interface link state and MTU"
+          }
         ],
         "sampleOutput": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT\n    link/ether 00:15:5d:35:78:40 brd ff:ff:ff:ff:ff:ff"
       }
@@ -538,7 +900,9 @@
         "Consider what happens to unused link time when messages are broken into independent chunks."
       ],
       "explanation": "Packet switching chunks data into independent packets so shared links can interleave traffic on demand instead of idling dedicated circuits.",
-      "objectiveIds": ["net01-obj-1"]
+      "objectiveIds": [
+        "net01-obj-1"
+      ]
     },
     {
       "id": "net01-p2",
@@ -546,17 +910,37 @@
       "title": "Encapsulation Stack Order (Sender Down to Wire)",
       "prompt": "Order these Protocol Data Units (PDUs) from the top application layer down to the physical Ethernet link.",
       "orderingItems": [
-        { "id": "pdu-frame", "text": "Link Frame (Ethernet MAC header + payload + FCS)" },
-        { "id": "pdu-app", "text": "Application Data (Message)" },
-        { "id": "pdu-packet", "text": "Network Packet (IP header + upper payload)" },
-        { "id": "pdu-seg", "text": "Transport Segment / Datagram (L4 header + app data)" }
+        {
+          "id": "pdu-frame",
+          "text": "Link Frame (Ethernet MAC header + payload + FCS)"
+        },
+        {
+          "id": "pdu-app",
+          "text": "Application Data (Message)"
+        },
+        {
+          "id": "pdu-packet",
+          "text": "Network Packet (IP header + upper payload)"
+        },
+        {
+          "id": "pdu-seg",
+          "text": "Transport Segment / Datagram (L4 header + app data)"
+        }
       ],
-      "correctOrder": ["pdu-app", "pdu-seg", "pdu-packet", "pdu-frame"],
+      "correctOrder": [
+        "pdu-app",
+        "pdu-seg",
+        "pdu-packet",
+        "pdu-frame"
+      ],
       "hints": [
         "Application generates raw data first; Transport wraps it before Network IP adds host addressing and Link adds local MAC framing."
       ],
       "explanation": "Downward encapsulation wraps Application Data -> Transport Segment/Datagram -> Network Packet -> Link Frame.",
-      "objectiveIds": ["net01-obj-2", "net01-obj-3"]
+      "objectiveIds": [
+        "net01-obj-2",
+        "net01-obj-3"
+      ]
     },
     {
       "id": "net01-p3",
@@ -571,7 +955,31 @@
         "Validate all four integer parameters before returning the comparison."
       ],
       "explanation": "L3 MTU caps the total Network packet size (L3 header + L4 header + application payload), not just application bytes alone.",
-      "objectiveIds": ["net01-obj-3"]
+      "objectiveIds": [
+        "net01-obj-3"
+      ]
+    },
+    {
+      "id": "net01-p4",
+      "kind": "predict-output",
+      "title": "Trace End-to-End Packet vs. Frame Headers Across Router R1",
+      "prompt": "Host A (IP=10.0.1.10, MAC=AA:01) sends an HTTP packet through Switch S1 and Router R1 (in_MAC=R1:IN, out_MAC=R1:OUT) to Host B (IP=10.0.2.20, MAC=BB:02). What are the Ethernet and IP addresses on the wire AFTER Router R1 forwards the frame toward Host B?",
+      "options": [
+        "SrcMAC=AA:01, DstMAC=BB:02, SrcIP=10.0.1.10, DstIP=10.0.2.20",
+        "SrcMAC=R1:OUT, DstMAC=BB:02, SrcIP=10.0.1.10, DstIP=10.0.2.20",
+        "SrcMAC=R1:OUT, DstMAC=BB:02, SrcIP=R1_IP, DstIP=10.0.2.20",
+        "SrcMAC=AA:01, DstMAC=R1:IN, SrcIP=10.0.1.10, DstIP=10.0.2.20"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Switch S1 forwards L2 unchanged, whereas Router R1 strips the incoming L2 frame and builds a new L2 frame for the outgoing link.",
+        "Absent NAT, Layer 3 SrcIP and DstIP remain invariant from Host A to Host B."
+      ],
+      "explanation": "Router R1 strips AA:01 -> R1:IN and constructs a new Ethernet frame R1:OUT -> BB:02 for the destination LAN while keeping SrcIP=10.0.1.10 and DstIP=10.0.2.20 intact.",
+      "objectiveIds": [
+        "net01-obj-3",
+        "net01-obj-4"
+      ]
     }
   ],
   "troubleshooting": [
@@ -618,7 +1026,9 @@
           "Compare local rack/floor switching against redundant inter-network routing."
         ],
         "explanation": "Modern LANs wire devices to central L2 switches (star topology), while WANs link distributed networks across redundant L3 router meshes.",
-        "objectiveIds": ["net01-obj-1"]
+        "objectiveIds": [
+          "net01-obj-1"
+        ]
       },
       {
         "id": "net01-q2",
@@ -636,7 +1046,9 @@
           "Contrast RFC 1122's four-layer implementation with OSI's seven-layer reference."
         ],
         "explanation": "TCP/IP organizes working OS stacks into Link, Internet, Transport, and Application; L5-L7 responsibilities execute together in user space.",
-        "objectiveIds": ["net01-obj-2"]
+        "objectiveIds": [
+          "net01-obj-2"
+        ]
       },
       {
         "id": "net01-q3",
@@ -650,7 +1062,9 @@
           "Subtract both the 20-byte IP header and the 8-byte Transport header from 1500."
         ],
         "explanation": "1500 - 20 - 8 = 1472 bytes of application payload fit inside one 1500-byte L3 packet.",
-        "objectiveIds": ["net01-obj-3"]
+        "objectiveIds": [
+          "net01-obj-3"
+        ]
       },
       {
         "id": "net01-q4",
@@ -668,7 +1082,9 @@
           "MAC addresses operate per link hop; IP addresses operate end-to-end (absent NAT)."
         ],
         "explanation": "Routers operate at L3: they strip the incoming hop's L2 Ethernet header (source host MAC -> router incoming-interface MAC), read the L3 destination IP, and construct a new L2 frame (router outgoing-interface MAC -> next-hop MAC) for the outgoing link while ordinarily preserving source and destination IP addresses unless NAT is involved.",
-        "objectiveIds": ["net01-obj-4"]
+        "objectiveIds": [
+          "net01-obj-4"
+        ]
       }
     ],
     "masteryChallenge": {
@@ -684,9 +1100,12 @@
         "For 'switch', keep src_mac/dst_mac; for 'router', construct a new outgoing L2 frame from router_out_mac to next_hop_mac while preserving src_ip/dst_ip."
       ],
       "explanation": "Downward encapsulation consumes MTU budget across layers (affected by TCP options and IPv6 header size), switches keep L2 MAC frames unchanged within the VLAN/broadcast domain, and routers construct a fresh Layer 2 frame from router_out_mac to next_hop_mac while ordinarily preserving IP addresses unless NAT is involved.",
-      "objectiveIds": ["net01-obj-3", "net01-obj-4"]
+      "objectiveIds": [
+        "net01-obj-3",
+        "net01-obj-4"
+      ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

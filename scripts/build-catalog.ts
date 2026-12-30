@@ -535,17 +535,56 @@ function main() {
             }, 0)) *
             10
         ) / 10,
+      releasedHours:
+        Math.round(
+          packBookEntries
+            .filter((b) => b.publicationStatus === 'published' && b.pedagogicalVerification === 'verified')
+            .reduce((s, b) => s + b.estimatedHours, 0) * 10
+        ) / 10,
+      releasedProjectHours:
+        Math.round(
+          packProjects.reduce((s, p) => {
+            const proj = projectsById.get(p.id);
+            return s + (proj?.lifecycleStatus === 'published' ? proj.estimatedHours : 0);
+          }, 0) * 10
+        ) / 10,
+      expandingHours:
+        Math.round(
+          packBookEntries
+            .filter((b) => !(b.publicationStatus === 'published' && b.pedagogicalVerification === 'verified'))
+            .reduce((s, b) => s + b.estimatedHours, 0) * 10
+        ) / 10,
       estimatedWeeks: pack.metadata.estimatedWeeks,
       prerequisites: pack.prerequisites?.summary ?? [],
       learningOutcomes: packBookEntries.flatMap((b) =>
         b.learningOutcomes.slice(0, 2).map((o) => `${b.shortTitle}: ${o.statement}`)
       ),
-      learningSequence: pack.learningPath.map((wk) => ({
-        week: wk.week,
-        title: wk.title,
-        focus: wk.focus,
-        chapterCount: wk.lessonIds.length,
-      })),
+      learningSequence: pack.learningPath.map((wk) => {
+        const firstId = wk.lessonIds[0] ?? '';
+        const noteLower = wk.csTopicNote.toLowerCase();
+        let availability: 'released' | 'in-development' | 'upcoming' = 'released';
+        if (firstId.startsWith('cs-') || noteLower.includes('upcoming')) {
+          availability = 'upcoming';
+        } else if (
+          firstId.startsWith('net-') ||
+          noteLower.includes('re-releasing') ||
+          noteLower.includes('pending release')
+        ) {
+          const netBook = packBookEntries.find((b) => b.id === 'networking');
+          availability =
+            netBook && netBook.publicationStatus === 'published' && netBook.pedagogicalVerification === 'verified'
+              ? 'released'
+              : 'in-development';
+        }
+        return {
+          week: wk.week,
+          title: wk.title,
+          focus: wk.focus,
+          chapterCount: wk.lessonIds.length,
+          availability,
+          note: wk.csTopicNote,
+        };
+      }),
       practicalProjects: packProjects,
       keywords: packKeywords,
       version: pack.packageVersion,

@@ -80,10 +80,10 @@ test('1. Valid Pack & active Python Book load cleanly from content/ disk directo
 
   assert.equal(packResult.bundle.pack.id, 'programming-foundations');
   assert.equal(packResult.bundle.pack.packageVersion, '1.0.0');
-  assert.equal(packResult.bundle.books.length, 3);
+  assert.equal(packResult.bundle.books.length, 4);
   assert.deepEqual(
     packResult.bundle.books.map((b) => b.manifest.id),
-    ['python', 'linux', 'git']
+    ['python', 'linux', 'git', 'networking']
   );
 
   // Also test standalone validation of active Python book directory
@@ -353,8 +353,8 @@ test('9. Pack-to-book integrity, auto-verified guard, and multi-pack book reuse 
     const multiEngine = createCurriculumEngine([progRes.bundle, devopsDiskRes.bundle]);
     assert.equal(multiEngine.packs.length, 2);
     // Shared books appear ONCE cleanly without duplicate chapters or courses!
-    assert.equal(multiEngine.books.length, 3);
-    assert.equal(multiEngine.lessons.length, 43);
+    assert.equal(multiEngine.books.length, 4);
+    assert.equal(multiEngine.lessons.length, 53);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -488,12 +488,12 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
   ];
 
   assert.equal(ENGINE_PACKS.length, 1);
-  assert.equal(ENGINE_BOOKS.length, 3);
-  assert.equal(ENGINE_COURSES.length, 3);
-  assert.equal(ENGINE_LESSONS.length, 43);
+  assert.equal(ENGINE_BOOKS.length, 4);
+  assert.equal(ENGINE_COURSES.length, 4);
+  assert.equal(ENGINE_LESSONS.length, 53);
   assert.equal(ENGINE_CS_PROBLEMS.length, 0);
   assert.equal(ENGINE_CAPSTONE.length, 24);
-  assert.equal(ENGINE_WEEKS.length, 6);
+  assert.equal(ENGINE_WEEKS.length, 16);
   void SRC_NON_PYTHON;
   void SRC_COURSES;
   void SRC_CS_PROBLEMS;
@@ -508,9 +508,9 @@ test('11. Full Phase 1 migration equivalence & learner progress compatibility ch
   }
   assert.ok(ENGINE_GLOSSARY.length >= SRC_GLOSSARY.length);
 
-  // Confirm proposed/offline books (networking, cs) are NOT mounted in the active engine
+  // Confirm proposed/offline books (cs) are NOT mounted in the active engine
   assert.equal(
-    ENGINE_BOOKS.some((b) => !['python', 'linux', 'git'].includes(b.manifest.id)),
+    ENGINE_BOOKS.some((b) => !['python', 'linux', 'git', 'networking'].includes(b.manifest.id)),
     false
   );
 

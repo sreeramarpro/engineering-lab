@@ -5,7 +5,7 @@
   "title": "Linux Service Diagnostics",
   "version": "1.0.0",
   "description": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
-  "scope": "pack",
+  "scope": "book",
   "executionMode": "hybrid",
   "lifecycleStatus": "published",
   "estimatedHours": 6,

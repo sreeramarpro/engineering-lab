@@ -106,10 +106,11 @@ export default function ProjectsPage() {
               <FolderKanban className="h-4 w-4" aria-hidden="true" />
               <span>Capstone Package Required</span>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight">Personal Data Collector Capstone</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Book Capstones &amp; Projects</h1>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              The Personal Data Collector capstone milestones are packaged with the{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>Python Programming</strong> book. Install that book into your personal bookshelf to open the workspace.
+              Capstone milestones are packaged with their respective Books (such as{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>Python Core</strong> or{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>Linux Core</strong>). Install a Book into your personal bookshelf to open its project workspace.
             </p>
             {savedDone > 0 && (
               <p className="text-xs" style={{ color: 'var(--text-primary)' }}>
@@ -212,7 +213,7 @@ export default function ProjectsPage() {
               style={{ color: 'var(--text-secondary)' }}
             >
               <FolderKanban className="h-4 w-4" aria-hidden="true" />
-              <span>{activeBook?.manifest.shortTitle ?? 'Phase 1'} Capstone Project</span>
+              <span>{activeBook?.manifest.shortTitle ?? 'Book'} Capstone Project</span>
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               {capstoneTitle}

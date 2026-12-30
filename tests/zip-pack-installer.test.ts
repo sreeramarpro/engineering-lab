@@ -188,8 +188,8 @@ test('1. All 2 generated distributable ZIP packages extract and validate cleanly
     if (fileName.startsWith('programming-foundations')) {
       assert.equal(res.staged.kind, 'pack');
       if (res.staged.kind === 'pack') {
-        assert.equal(res.staged.bundle.books.length, 3);
-        assert.equal(res.staged.assets.length, 38);
+        assert.equal(res.staged.bundle.books.length, 4);
+        assert.equal(res.staged.assets.length, 43);
       }
     } else {
       assert.equal(res.staged.kind, 'book');
@@ -503,7 +503,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(packCommit.ok, true);
     if (!packCommit.ok) return;
     assert.deepEqual(packCommit.data.attachedSharedBookIds, ['python']);
-    assert.deepEqual(packCommit.data.installedBookIds, ['linux', 'git']);
+    assert.deepEqual(packCommit.data.installedBookIds, ['linux', 'git', 'networking']);
 
     // C. Duplicate Pack ZIP -> reports already-installed-pack
     snap = await service.loadInstalledState();
@@ -670,7 +670,7 @@ test('5. Transactional installation, preview conflict detection, version updates
     assert.equal(rmPack1.ok, true);
     if (!rmPack1.ok) return;
     assert.ok(rmPack1.data.preservedSharedBookIds.includes('python'));
-    assert.deepEqual(rmPack1.data.removedBookIds, ['linux', 'git']);
+    assert.deepEqual(rmPack1.data.removedBookIds, ['linux', 'git', 'networking']);
 
     // Verify removing final pack removes remaining unshared books while learner progress stays 100% intact!
     snap = await service.loadInstalledState();

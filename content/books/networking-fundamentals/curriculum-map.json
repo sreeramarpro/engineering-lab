@@ -74,6 +74,14 @@
       "assessedBy": [
         "net09-mastery"
       ]
+    },
+    {
+      "id": "networking-outcome-10",
+      "statement": "Execute a systematic 6-layer diagnostic workflow (ip, ss, ping, traceroute, getent/dig, openssl s_client, curl -v), interpret RTT/jitter/loss and traceroute limitations, distinguish tcpdump capture filters from Wireshark display filters, and isolate client, network, proxy, and origin-server failures in defensible root-cause reports.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "net10-mastery"
+      ]
     }
   ],
   "bookPrerequisites": [],
@@ -144,6 +152,30 @@
       "toConcept": "net-09-proxies-load-balancing-cloud",
       "relation": "prerequisite",
       "chapterId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "fromConcept": "net-03-routing-arp-nat-icmp-ipv6",
+      "toConcept": "net-10-diagnostics-latency-wireshark",
+      "relation": "prerequisite",
+      "chapterId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "fromConcept": "net-06-dns-hierarchy-records-caching",
+      "toConcept": "net-10-diagnostics-latency-wireshark",
+      "relation": "prerequisite",
+      "chapterId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "fromConcept": "net-08-https-tls-pki-network-security",
+      "toConcept": "net-10-diagnostics-latency-wireshark",
+      "relation": "prerequisite",
+      "chapterId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "fromConcept": "net-09-proxies-load-balancing-cloud",
+      "toConcept": "net-10-diagnostics-latency-wireshark",
+      "relation": "prerequisite",
+      "chapterId": "net-10-diagnostics-latency-wireshark"
     }
   ],
   "chapterOutcomes": [
@@ -256,12 +288,27 @@
         "net-07-http-semantics-and-evolution",
         "net-08-https-tls-pki-network-security"
       ]
+    },
+    {
+      "chapterId": "net-10-diagnostics-latency-wireshark",
+      "order": 10,
+      "objectiveIds": [
+        "net10-obj-1",
+        "net10-obj-2",
+        "net10-obj-3"
+      ],
+      "prerequisites": [
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-06-dns-hierarchy-records-caching",
+        "net-08-https-tls-pki-network-security",
+        "net-09-proxies-load-balancing-cloud"
+      ]
     }
   ],
   "assessmentCoverage": [
     {
       "chapterId": "net-01-models-layers-encapsulation",
-      "practiceCount": 3,
+      "practiceCount": 4,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -273,7 +320,7 @@
     },
     {
       "chapterId": "net-02-ipv4-cidr-subnetting",
-      "practiceCount": 3,
+      "practiceCount": 4,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -284,7 +331,7 @@
     },
     {
       "chapterId": "net-03-routing-arp-nat-icmp-ipv6",
-      "practiceCount": 4,
+      "practiceCount": 5,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -295,7 +342,7 @@
     },
     {
       "chapterId": "net-04-ports-sockets-tcp-udp",
-      "practiceCount": 4,
+      "practiceCount": 5,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -306,7 +353,7 @@
     },
     {
       "chapterId": "net-05-tcp-reliability-flow-congestion",
-      "practiceCount": 4,
+      "practiceCount": 5,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -317,7 +364,7 @@
     },
     {
       "chapterId": "net-06-dns-hierarchy-records-caching",
-      "practiceCount": 4,
+      "practiceCount": 5,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -328,7 +375,7 @@
     },
     {
       "chapterId": "net-07-http-semantics-and-evolution",
-      "practiceCount": 6,
+      "practiceCount": 7,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -339,7 +386,7 @@
     },
     {
       "chapterId": "net-08-https-tls-pki-network-security",
-      "practiceCount": 5,
+      "practiceCount": 6,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
@@ -350,13 +397,24 @@
     },
     {
       "chapterId": "net-09-proxies-load-balancing-cloud",
-      "practiceCount": 5,
+      "practiceCount": 6,
       "assessmentQuestionCount": 4,
       "hasMasteryChallenge": true,
       "coveredObjectiveIds": [
         "net09-obj-1",
         "net09-obj-2",
         "net09-obj-3"
+      ]
+    },
+    {
+      "chapterId": "net-10-diagnostics-latency-wireshark",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 6,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "net10-obj-1",
+        "net10-obj-2",
+        "net10-obj-3"
       ]
     }
   ],
@@ -367,7 +425,8 @@
     "Trace stub recursive vs. iterative DNS resolution, interpret core DNS record types, and diagnose TTL/negative caching, NXDOMAIN, and UDP/TCP fallback.",
     "Parse HTTP/1.1 framing, apply idempotency/caching rules (ETag/304, 429 vs. POST timeout), and contrast HTTP/1.1, HTTP/2, and HTTP/3 (QUIC).",
     "Explain TLS 1.3 ECDHE Forward Secrecy and validate X.509 certificate chains and RFC 9525 SAN wildcards cleanly with OpenSSL and programmatic checks.",
-    "Design ordered default-deny firewall rules, operate reverse proxies and L4/L7 load balancers safely (XFF trust, 502/503/504, timeout budgets), and reason about cloud VPCs."
+    "Design ordered default-deny firewall rules, operate reverse proxies and L4/L7 load balancers safely (XFF trust, 502/503/504, timeout budgets), and reason about cloud VPCs.",
+    "Execute a 6-layer diagnostic workflow (ip, ss, ping, traceroute, getent/dig, openssl, curl -v), apply tcpdump capture vs. Wireshark display filters, and isolate multi-layer failures in RCA reports."
   ],
   "completionCriteria": {
     "minimumPracticeSolvedRatio": 1,

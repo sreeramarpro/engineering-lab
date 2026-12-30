@@ -98,7 +98,8 @@
       "notes": "Defines ICMP control and error messages including Echo Request/Reply, Time Exceeded, and Destination Unreachable.",
       "chapterIds": [
         "net-03-routing-arp-nat-icmp-ipv6",
-        "net-04-ports-sockets-tcp-udp"
+        "net-04-ports-sockets-tcp-udp",
+        "net-10-diagnostics-latency-wireshark"
       ]
     },
     {
@@ -121,7 +122,8 @@
       "chapterIds": [
         "net-01-models-layers-encapsulation",
         "net-02-ipv4-cidr-subnetting",
-        "net-03-routing-arp-nat-icmp-ipv6"
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-10-diagnostics-latency-wireshark"
       ]
     },
     {
@@ -142,7 +144,8 @@
       "notes": "Consolidated TCP specification covering connection state transitions (CLOSED, LISTEN, SYN-SENT, ESTABLISHED, TIME-WAIT, RST -> CLOSED), byte-stream sequence/ACK numbers, and rwnd flow control.",
       "chapterIds": [
         "net-04-ports-sockets-tcp-udp",
-        "net-05-tcp-reliability-flow-congestion"
+        "net-05-tcp-reliability-flow-congestion",
+        "net-10-diagnostics-latency-wireshark"
       ]
     },
     {
@@ -224,7 +227,8 @@
       "chapterIds": [
         "net-04-ports-sockets-tcp-udp",
         "net-06-dns-hierarchy-records-caching",
-        "net-09-proxies-load-balancing-cloud"
+        "net-09-proxies-load-balancing-cloud",
+        "net-10-diagnostics-latency-wireshark"
       ]
     },
     {
@@ -266,7 +270,8 @@
       "kind": "specification",
       "notes": "Specifies the TLS 1.3 1-RTT handshake, ECDHE Forward Secrecy, PSK+(EC)DHE vs. PSK-only resumption, encrypted Server Certificate/CertificateVerify, HKDF key schedule (RFC 5869), and 0-RTT early-data replay considerations.",
       "chapterIds": [
-        "net-08-https-tls-pki-network-security"
+        "net-08-https-tls-pki-network-security",
+        "net-10-diagnostics-latency-wireshark"
       ]
     },
     {
@@ -299,7 +304,18 @@
       "chapterIds": [
         "net-07-http-semantics-and-evolution",
         "net-08-https-tls-pki-network-security",
-        "net-09-proxies-load-balancing-cloud"
+        "net-09-proxies-load-balancing-cloud",
+        "net-10-diagnostics-latency-wireshark"
+      ]
+    },
+    {
+      "id": "ref-wireshark-tcpdump-docs",
+      "title": "Wireshark User's Guide, wireshark-filter(4) & tcpdump(8) Manual Page",
+      "url": "https://www.wireshark.org/docs/wsug_html_chunked/",
+      "kind": "official-docs",
+      "notes": "Official documentation contrasting libpcap/tcpdump BPF capture filters (-nn, -i, -c, -w, -r) against Wireshark dissected display filters (dns, ip.addr, tcp.flags, tcp.analysis.retransmission, tls, http).",
+      "chapterIds": [
+        "net-10-diagnostics-latency-wireshark"
       ]
     }
   ]

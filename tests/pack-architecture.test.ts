@@ -93,25 +93,31 @@ test('1. Canonical manifests, source-of-truth, and dependency graph', () => {
   const linProj = loadProjectFromFile(
     path.join(ROOT, 'content/projects/linux-service-diagnostics.json')
   );
+  const netProj = loadProjectFromFile(
+    path.join(ROOT, 'content/projects/network-traffic-and-outage-lab.json')
+  );
   assert.equal(pyProj.ok, true);
   assert.equal(linProj.ok, true);
-  if (!pyProj.ok || !linProj.ok) return;
+  assert.equal(netProj.ok, true);
+  if (!pyProj.ok || !linProj.ok || !netProj.ok) return;
 
   const pyBook = loadBookFromDirectory(path.join(ROOT, 'content/books/python-fundamentals'));
   const linBook = loadBookFromDirectory(
     path.join(ROOT, 'content/books/linux-engineering-fundamentals')
   );
   const gitBook = loadBookFromDirectory(path.join(ROOT, 'content/books/git-and-github'));
+  const netBook = loadBookFromDirectory(path.join(ROOT, 'content/books/networking-fundamentals'));
   assert.equal(pyBook.ok, true);
   assert.equal(linBook.ok, true);
   assert.equal(gitBook.ok, true);
-  if (!pyBook.ok || !linBook.ok || !gitBook.ok) return;
+  assert.equal(netBook.ok, true);
+  if (!pyBook.ok || !linBook.ok || !gitBook.ok || !netBook.ok) return;
 
   const depRes = validateDependencyGraph({
     packs: [packRes.bundle.pack],
-    books: [pyBook.book.manifest, linBook.book.manifest, gitBook.book.manifest],
+    books: [pyBook.book.manifest, linBook.book.manifest, gitBook.book.manifest, netBook.book.manifest],
     competencies: compRes.registry.competencies,
-    projects: [pyProj.project, linProj.project],
+    projects: [pyProj.project, linProj.project, netProj.project],
   });
   assert.equal(depRes.ok, true);
 });
@@ -336,7 +342,12 @@ test('6. Competency evidence & Pack progression aggregation', () => {
   const summary = buildPackProgressionSummary({
     pack: packRes.bundle.pack,
     installedBooks: [{ manifest: pyBook.book.manifest, chapters: pyBook.book.chapters }],
-    catalogBookLifecycles: { python: 'published', linux: 'published', git: 'proposed' },
+    catalogBookLifecycles: {
+      python: 'published',
+      linux: 'published',
+      git: 'proposed',
+      networking: 'proposed',
+    },
     competencies: compRes.registry.competencies,
     projects: [pyProjRes.project],
     learnerState: state,
@@ -475,6 +486,52 @@ test('8. Legacy Python draft metadata reconciliation is safe, idempotent, and pr
   assert.equal(putCalls, 1);
   if (snapNewer.ok) {
     assert.equal(snapNewer.data.installedBooks[0].record.contentVersion, '9.0.0');
+  }
+
+  // Stale 6-chapter draft 'networking' record upgrades cleanly to published 10-chapter package
+  const netBookRes = loadBookFromDirectory(
+    path.join(ROOT, 'content/books/networking-fundamentals')
+  );
+  assert.equal(netBookRes.ok, true);
+  if (!netBookRes.ok) return;
+  const staleNetRecord: InstalledBookRecord = {
+    bookId: 'networking',
+    slug: 'networking-fundamentals',
+    title: 'Course 4 — Networking Fundamentals',
+    contentVersion: '1.0.0',
+    packageSchemaVersion: '1.0.0',
+    librarySchemaVersion: 1,
+    lifecycleStatus: 'draft',
+    installedAt: '2026-12-09T00:00:00.000Z',
+    updatedAt: '2026-12-09T00:00:00.000Z',
+    sourceKind: 'bundled-pack',
+    packId: 'programming-foundations',
+    installedFromPackIds: ['programming-foundations'],
+    installStatus: 'installed',
+  };
+  const staleNetPkg = {
+    ...netBookRes.book,
+    manifest: { ...netBookRes.book.manifest, lifecycleStatus: 'draft' as const },
+    chapters: netBookRes.book.chapters.slice(0, 6).map((ch, idx) => ({
+      ...ch,
+      id: `net-0${idx + 1}-ip-ports-subnetting`,
+    })),
+    qualityReport: {
+      ...netBookRes.book.qualityReport,
+      lifecycleStatus: 'draft' as const,
+      pedagogicalVerification: 'pending_human_review' as const,
+    },
+  };
+  storedBooks = [{ record: staleNetRecord, packageData: staleNetPkg }];
+  const snapNet = await lib.loadInstalledState();
+  assert.equal(snapNet.ok, true);
+  if (snapNet.ok) {
+    assert.equal(snapNet.data.installedBooks[0].record.lifecycleStatus, 'published');
+    assert.equal(snapNet.data.installedBooks[0].packageData.chapters.length, 10);
+    assert.equal(
+      snapNet.data.installedBooks[0].packageData.chapters[0].id,
+      'net-01-models-layers-encapsulation'
+    );
   }
 });
 

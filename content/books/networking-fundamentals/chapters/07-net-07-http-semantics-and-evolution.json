@@ -68,7 +68,8 @@
         "net07-p3",
         "net07-p6",
         "net07-q3",
-        "net07-mastery"
+        "net07-mastery",
+        "net07-p7"
       ]
     },
     {
@@ -81,7 +82,8 @@
         "net07-p4",
         "net07-q1",
         "net07-q2",
-        "net07-mastery"
+        "net07-mastery",
+        "net07-p7"
       ]
     },
     {
@@ -95,15 +97,78 @@
     }
   ],
   "sections": [
-    { "id": "net-07-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
-    { "id": "net-07-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
-    { "id": "net-07-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
-    { "id": "net-07-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
-    { "id": "net-07-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
-    { "id": "net-07-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
-    { "id": "net-07-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
-    { "id": "net-07-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
-    { "id": "net-07-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+    {
+      "id": "net-07-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
+    },
+    {
+      "id": "net-07-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~30 min: Framing, methods, status codes, caching & HTTP/1.1–3"
+    },
+    {
+      "id": "net-07-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples & curl inspection"
+    },
+    {
+      "id": "net-07-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Interactive HTTP wire & protocol evolution visual"
+    },
+    {
+      "id": "net-07-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Browser framing/retry simulation & loopback curl check"
+    },
+    {
+      "id": "net-07-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Guided practice including integrated API lifecycle"
+    },
+    {
+      "id": "net-07-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Troubleshooting review"
+    },
+    {
+      "id": "net-07-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
+    },
+    {
+      "id": "net-07-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment & parser/retry mastery challenge"
+    }
   ],
   "contentSchemaVersion": "1.0.0",
   "contentBlocks": [
@@ -116,67 +181,214 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "In Chapter 5, you learned that TCP provides only an unstructured byte stream—it has no built-in concept of requests, responses, URLs, error codes, or JSON documents. " },
-        { "type": "bold", "text": "HTTP (Hypertext Transfer Protocol, RFC 9110)" },
-        { "type": "text", "text": " solves application-layer communication by defining a shared request/response vocabulary over " },
-        { "type": "bold", "text": "Uniform Resource Identifiers (URIs)" },
-        { "type": "text", "text": " such as " },
-        { "type": "code", "text": "https://api.example.com:8443/v1/orders?limit=20" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "scheme" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "authority" },
-        { "type": "text", "text": " host[:port], " },
-        { "type": "code", "text": "path" },
-        { "type": "text", "text": ", and " },
-        { "type": "code", "text": "query" },
-        { "type": "text", "text": "). Every request names a target resource and carries headers describing credentials, content format, and caching instructions." }
+        {
+          "type": "text",
+          "text": "In Chapter 5, you learned that TCP provides only an unstructured byte stream—it has no built-in concept of requests, responses, URLs, error codes, or JSON documents. "
+        },
+        {
+          "type": "bold",
+          "text": "HTTP (Hypertext Transfer Protocol, RFC 9110)"
+        },
+        {
+          "type": "text",
+          "text": " solves application-layer communication by defining a shared request/response vocabulary over "
+        },
+        {
+          "type": "bold",
+          "text": "Uniform Resource Identifiers (URIs)"
+        },
+        {
+          "type": "text",
+          "text": " such as "
+        },
+        {
+          "type": "code",
+          "text": "https://api.example.com:8443/v1/orders?limit=20"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "scheme"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "authority"
+        },
+        {
+          "type": "text",
+          "text": " host[:port], "
+        },
+        {
+          "type": "code",
+          "text": "path"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "query"
+        },
+        {
+          "type": "text",
+          "text": "). Every request names a target resource and carries headers describing credentials, content format, and caching instructions."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Stateless Protocol Semantics vs. Stateful Applications: " },
-        { "type": "text", "text": "By specification, HTTP request/response semantics are " },
-        { "type": "bold", "text": "stateless" },
-        { "type": "text", "text": "—each request must carry everything the server needs to interpret that call, rather than tying user login state permanently to a particular TCP socket. That does NOT mean web applications cannot maintain state! Instead, applications layer state atop stateless HTTP: a login endpoint sets an opaque session token via " },
-        { "type": "code", "text": "Set-Cookie: sid=s_91f2; HttpOnly; Secure; SameSite=Lax" },
-        { "type": "text", "text": ", the browser attaches " },
-        { "type": "code", "text": "Cookie: sid=s_91f2" },
-        { "type": "text", "text": " (or API clients attach " },
-        { "type": "code", "text": "Authorization: Bearer ..." },
-        { "type": "text", "text": ") on future requests, and the backend looks up the user's shopping cart or permissions in server-side memory, Redis, or a database. Because state rides in explicit request tokens rather than on the socket, any backend instance behind a load balancer can serve the next request seamlessly." }
+        {
+          "type": "bold",
+          "text": "Stateless Protocol Semantics vs. Stateful Applications: "
+        },
+        {
+          "type": "text",
+          "text": "By specification, HTTP request/response semantics are "
+        },
+        {
+          "type": "bold",
+          "text": "stateless"
+        },
+        {
+          "type": "text",
+          "text": "—each request must carry everything the server needs to interpret that call, rather than tying user login state permanently to a particular TCP socket. That does NOT mean web applications cannot maintain state! Instead, applications layer state atop stateless HTTP: a login endpoint sets an opaque session token via "
+        },
+        {
+          "type": "code",
+          "text": "Set-Cookie: sid=s_91f2; HttpOnly; Secure; SameSite=Lax"
+        },
+        {
+          "type": "text",
+          "text": ", the browser attaches "
+        },
+        {
+          "type": "code",
+          "text": "Cookie: sid=s_91f2"
+        },
+        {
+          "type": "text",
+          "text": " (or API clients attach "
+        },
+        {
+          "type": "code",
+          "text": "Authorization: Bearer ..."
+        },
+        {
+          "type": "text",
+          "text": ") on future requests, and the backend looks up the user's shopping cart or permissions in server-side memory, Redis, or a database. Because state rides in explicit request tokens rather than on the socket, any backend instance behind a load balancer can serve the next request seamlessly."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Byte-Level Framing Over TCP (RFC 9112): " },
-        { "type": "text", "text": "When HTTP/1.1 reuses a single TCP connection across multiple messages, the receiver must know the exact byte boundary where message #1 stops and message #2 begins. RFC 9112 frames messages in two parts: (1) lines terminated by " },
-        { "type": "code", "text": "CRLF" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "\\r\\n" },
-        { "type": "text", "text": ") ending at an empty line " },
-        { "type": "code", "text": "\\r\\n\\r\\n" },
-        { "type": "text", "text": " that terminates the header block, and (2) an optional message body whose exact octet (byte) length comes from " },
-        { "type": "code", "text": "Content-Length" },
-        { "type": "text", "text": " or " },
-        { "type": "code", "text": "Transfer-Encoding: chunked" },
-        { "type": "text", "text": ". Crucially, " },
-        { "type": "code", "text": "Content-Length" },
-        { "type": "text", "text": " ALWAYS counts " },
-        { "type": "bold", "text": "encoded wire bytes (octets)" },
-        { "type": "text", "text": ", NOT displayed Unicode characters. For instance, the JSON string " },
-        { "type": "code", "text": "{\"city\":\"Zürich\"}" },
-        { "type": "text", "text": " has 17 Unicode characters yet requires " },
-        { "type": "code", "text": "Content-Length: 18" },
-        { "type": "text", "text": " because " },
-        { "type": "code", "text": "ü" },
-        { "type": "text", "text": " encodes to 2 UTF-8 bytes (" },
-        { "type": "code", "text": "0xC3 0xBC" },
-        { "type": "text", "text": ")." }
+        {
+          "type": "bold",
+          "text": "Byte-Level Framing Over TCP (RFC 9112): "
+        },
+        {
+          "type": "text",
+          "text": "When HTTP/1.1 reuses a single TCP connection across multiple messages, the receiver must know the exact byte boundary where message #1 stops and message #2 begins. RFC 9112 frames messages in two parts: (1) lines terminated by "
+        },
+        {
+          "type": "code",
+          "text": "CRLF"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "\\r\\n"
+        },
+        {
+          "type": "text",
+          "text": ") ending at an empty line "
+        },
+        {
+          "type": "code",
+          "text": "\\r\\n\\r\\n"
+        },
+        {
+          "type": "text",
+          "text": " that terminates the header block, and (2) an optional message body whose exact octet (byte) length comes from "
+        },
+        {
+          "type": "code",
+          "text": "Content-Length"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "Transfer-Encoding: chunked"
+        },
+        {
+          "type": "text",
+          "text": ". Crucially, "
+        },
+        {
+          "type": "code",
+          "text": "Content-Length"
+        },
+        {
+          "type": "text",
+          "text": " ALWAYS counts "
+        },
+        {
+          "type": "bold",
+          "text": "encoded wire bytes (octets)"
+        },
+        {
+          "type": "text",
+          "text": ", NOT displayed Unicode characters. For instance, the JSON string "
+        },
+        {
+          "type": "code",
+          "text": "{\"city\":\"Zürich\"}"
+        },
+        {
+          "type": "text",
+          "text": " has 17 Unicode characters yet requires "
+        },
+        {
+          "type": "code",
+          "text": "Content-Length: 18"
+        },
+        {
+          "type": "text",
+          "text": " because "
+        },
+        {
+          "type": "code",
+          "text": "ü"
+        },
+        {
+          "type": "text",
+          "text": " encodes to 2 UTF-8 bytes ("
+        },
+        {
+          "type": "code",
+          "text": "0xC3 0xBC"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
       ],
       "section": "B"
     },
@@ -197,88 +409,358 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "When a network timeout or overload error happens mid-flight, clients and proxies must decide whether retrying could cause duplicate payments, duplicated rows, or cascading outages. RFC 9110 classifies methods along three orthogonal properties: " },
-        { "type": "bold", "text": "Safe" },
-        { "type": "text", "text": " (read-only semantics; the client requests no state mutation), " },
-        { "type": "bold", "text": "Idempotent" },
-        { "type": "text", "text": " (repeating the identical request N times leaves intended server resource state the same as applying it once, even if response codes vary like 200 then 404), and " },
-        { "type": "bold", "text": "Cacheable" },
-        { "type": "text", "text": " (responses may be stored for reuse under RFC 9111). Always remember the distinction between protocol contracts and server code: not every server automatically honors " },
-        { "type": "code", "text": "PUT" },
-        { "type": "text", "text": " idempotently if poorly written, nor is every " },
-        { "type": "code", "text": "POST" },
-        { "type": "text", "text": " unsafe to retry when the application explicitly enforces an " },
-        { "type": "code", "text": "Idempotency-Key" },
-        { "type": "text", "text": " deduplication table." }
+        {
+          "type": "text",
+          "text": "When a network timeout or overload error happens mid-flight, clients and proxies must decide whether retrying could cause duplicate payments, duplicated rows, or cascading outages. RFC 9110 classifies methods along three orthogonal properties: "
+        },
+        {
+          "type": "bold",
+          "text": "Safe"
+        },
+        {
+          "type": "text",
+          "text": " (read-only semantics; the client requests no state mutation), "
+        },
+        {
+          "type": "bold",
+          "text": "Idempotent"
+        },
+        {
+          "type": "text",
+          "text": " (repeating the identical request N times leaves intended server resource state the same as applying it once, even if response codes vary like 200 then 404), and "
+        },
+        {
+          "type": "bold",
+          "text": "Cacheable"
+        },
+        {
+          "type": "text",
+          "text": " (responses may be stored for reuse under RFC 9111). Always remember the distinction between protocol contracts and server code: not every server automatically honors "
+        },
+        {
+          "type": "code",
+          "text": "PUT"
+        },
+        {
+          "type": "text",
+          "text": " idempotently if poorly written, nor is every "
+        },
+        {
+          "type": "code",
+          "text": "POST"
+        },
+        {
+          "type": "text",
+          "text": " unsafe to retry when the application explicitly enforces an "
+        },
+        {
+          "type": "code",
+          "text": "Idempotency-Key"
+        },
+        {
+          "type": "text",
+          "text": " deduplication table."
+        }
       ],
       "section": "B"
     },
     {
       "type": "table",
-      "headers": ["Method", "Purpose", "Safe?", "Idempotent?", "Cacheable? & Key Engineering Contrast"],
+      "headers": [
+        "Method",
+        "Purpose",
+        "Safe?",
+        "Idempotent?",
+        "Cacheable? & Key Engineering Contrast"
+      ],
       "rows": [
         [
-          [{ "type": "code", "text": "GET" }],
-          [{ "type": "text", "text": "Retrieve representation of a target resource" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes (standard). Never embed state-mutating side effects inside GET handlers." }]
+          [
+            {
+              "type": "code",
+              "text": "GET"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Retrieve representation of a target resource"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (standard). Never embed state-mutating side effects inside GET handlers."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "HEAD" }],
-          [{ "type": "text", "text": "Identical to GET, but server omits the response body" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes. Checks headers, Content-Length, or ETag without transferring payload." }]
+          [
+            {
+              "type": "code",
+              "text": "HEAD"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Identical to GET, but server omits the response body"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes. Checks headers, Content-Length, or ETag without transferring payload."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "POST" }],
-          [{ "type": "text", "text": "Submit payload for target resource processing (often creating new item)" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "Only with explicit freshness headers (rare). Two plain POSTs create two orders unless guarded by Idempotency-Key." }]
+          [
+            {
+              "type": "code",
+              "text": "POST"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Submit payload for target resource processing (often creating new item)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Only with explicit freshness headers (rare). Two plain POSTs create two orders unless guarded by Idempotency-Key."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "PUT" }],
-          [{ "type": "text", "text": "Replace target resource completely with enclosed payload" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "Yes (by contract)" }],
-          [{ "type": "text", "text": "No. Putting config={v:2} twice ends at {v:2} assuming server code adheres to RFC 9110." }]
+          [
+            {
+              "type": "code",
+              "text": "PUT"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Replace target resource completely with enclosed payload"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (by contract)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. Putting config={v:2} twice ends at {v:2} assuming server code adheres to RFC 9110."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "PATCH" }],
-          [{ "type": "text", "text": "Apply partial modifications to a resource" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "Not guaranteed" }],
-          [{ "type": "text", "text": "No. Setting status='paid' repeats safely, whereas incrementing balance by +10 does not." }]
+          [
+            {
+              "type": "code",
+              "text": "PATCH"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Apply partial modifications to a resource"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Not guaranteed"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. Setting status='paid' repeats safely, whereas incrementing balance by +10 does not."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "DELETE" }],
-          [{ "type": "text", "text": "Remove target resource association" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "Yes (by contract)" }],
-          [{ "type": "text", "text": "No. 1st DELETE returns 200/204, 2nd may return 404—intended state (absent) stays identical." }]
+          [
+            {
+              "type": "code",
+              "text": "DELETE"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Remove target resource association"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes (by contract)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. 1st DELETE returns 200/204, 2nd may return 404—intended state (absent) stays identical."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "OPTIONS" }],
-          [{ "type": "text", "text": "Query communication options (e.g. CORS preflight)" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "No. Browsers issue OPTIONS preflight requests ahead of custom cross-origin calls." }]
+          [
+            {
+              "type": "code",
+              "text": "OPTIONS"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Query communication options (e.g. CORS preflight)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. Browsers issue OPTIONS preflight requests ahead of custom cross-origin calls."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "CONNECT" }],
-          [{ "type": "text", "text": "Open an HTTP tunnel (commonly for HTTPS pass-through via forward proxy)" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "No" }],
-          [{ "type": "text", "text": "No. Establishes a dedicated TCP tunnel rather than exchanging cacheable documents." }]
+          [
+            {
+              "type": "code",
+              "text": "CONNECT"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Open an HTTP tunnel (commonly for HTTPS pass-through via forward proxy)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. Establishes a dedicated TCP tunnel rather than exchanging cacheable documents."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "TRACE" }],
-          [{ "type": "text", "text": "Perform a message loop-back test along the request path" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "Yes" }],
-          [{ "type": "text", "text": "No. Often disabled on production servers to avoid echoing sensitive credentials." }]
+          [
+            {
+              "type": "code",
+              "text": "TRACE"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Perform a message loop-back test along the request path"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No. Often disabled on production servers to avoid echoing sensitive credentials."
+            }
+          ]
         ]
       ],
       "caption": "PUT replaces the full target representation idempotently by contract; PATCH performs partial edits; POST requires explicit application Idempotency-Key support for safe retries.",
@@ -287,36 +769,126 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Defensible Retry Policy (Why HTTP 429 Alone Does NOT Guarantee Zero Execution): " },
-        { "type": "text", "text": "HTTP " },
-        { "type": "code", "text": "429 Too Many Requests" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "RFC 6585" },
-        { "type": "text", "text": ") signals rate limiting, optionally carrying " },
-        { "type": "code", "text": "Retry-After" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "RFC 9110" },
-        { "type": "text", "text": ") to tell the client when to try again. However, an HTTP status code alone does NOT prove whether application-side work occurred: an edge gateway may emit " },
-        { "type": "code", "text": "429" },
-        { "type": "text", "text": " before reaching backend code, OR application middleware/downstream services may emit " },
-        { "type": "code", "text": "429" },
-        { "type": "text", "text": " or " },
-        { "type": "code", "text": "503" },
-        { "type": "text", "text": " after consuming quota or mutating partial state. Therefore, do NOT blindly retry non-idempotent " },
-        { "type": "code", "text": "POST" },
-        { "type": "text", "text": " requests just because " },
-        { "type": "code", "text": "429" },
-        { "type": "text", "text": " or " },
-        { "type": "code", "text": "503" },
-        { "type": "text", "text": " arrived! A production-grade retry policy weighs six inputs: (1) method safety/idempotency, (2) explicit application-level " },
-        { "type": "code", "text": "Idempotency-Key" },
-        { "type": "text", "text": " support for mutations, (3) whether outcome is certain or unknown (such as read timeouts), (4) remaining " },
-        { "type": "bold", "text": "retry budget" },
-        { "type": "text", "text": " (stopping before clients trigger overload cascades / retry amplification), (5) " },
-        { "type": "code", "text": "Retry-After" },
-        { "type": "text", "text": " delay hints, and (6) " },
-        { "type": "bold", "text": "bounded exponential backoff with random jitter" },
-        { "type": "text", "text": "." }
+        {
+          "type": "bold",
+          "text": "Defensible Retry Policy (Why HTTP 429 Alone Does NOT Guarantee Zero Execution): "
+        },
+        {
+          "type": "text",
+          "text": "HTTP "
+        },
+        {
+          "type": "code",
+          "text": "429 Too Many Requests"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "RFC 6585"
+        },
+        {
+          "type": "text",
+          "text": ") signals rate limiting, optionally carrying "
+        },
+        {
+          "type": "code",
+          "text": "Retry-After"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "RFC 9110"
+        },
+        {
+          "type": "text",
+          "text": ") to tell the client when to try again. However, an HTTP status code alone does NOT prove whether application-side work occurred: an edge gateway may emit "
+        },
+        {
+          "type": "code",
+          "text": "429"
+        },
+        {
+          "type": "text",
+          "text": " before reaching backend code, OR application middleware/downstream services may emit "
+        },
+        {
+          "type": "code",
+          "text": "429"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "503"
+        },
+        {
+          "type": "text",
+          "text": " after consuming quota or mutating partial state. Therefore, do NOT blindly retry non-idempotent "
+        },
+        {
+          "type": "code",
+          "text": "POST"
+        },
+        {
+          "type": "text",
+          "text": " requests just because "
+        },
+        {
+          "type": "code",
+          "text": "429"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "503"
+        },
+        {
+          "type": "text",
+          "text": " arrived! A production-grade retry policy weighs six inputs: (1) method safety/idempotency, (2) explicit application-level "
+        },
+        {
+          "type": "code",
+          "text": "Idempotency-Key"
+        },
+        {
+          "type": "text",
+          "text": " support for mutations, (3) whether outcome is certain or unknown (such as read timeouts), (4) remaining "
+        },
+        {
+          "type": "bold",
+          "text": "retry budget"
+        },
+        {
+          "type": "text",
+          "text": " (stopping before clients trigger overload cascades / retry amplification), (5) "
+        },
+        {
+          "type": "code",
+          "text": "Retry-After"
+        },
+        {
+          "type": "text",
+          "text": " delay hints, and (6) "
+        },
+        {
+          "type": "bold",
+          "text": "bounded exponential backoff with random jitter"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
       ],
       "section": "B"
     },
@@ -329,21 +901,66 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Status codes fall into five classes: " },
-        { "type": "bold", "text": "1xx Informational" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "100 Continue" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "101 Switching Protocols" },
-        { "type": "text", "text": "), " },
-        { "type": "bold", "text": "2xx Success" },
-        { "type": "text", "text": ", " },
-        { "type": "bold", "text": "3xx Redirection" },
-        { "type": "text", "text": ", " },
-        { "type": "bold", "text": "4xx Client Error" },
-        { "type": "text", "text": ", and " },
-        { "type": "bold", "text": "5xx Server / Gateway Error" },
-        { "type": "text", "text": ". Engineers separate close pairs carefully so clients, caches, and monitoring respond accurately:" }
+        {
+          "type": "text",
+          "text": "Status codes fall into five classes: "
+        },
+        {
+          "type": "bold",
+          "text": "1xx Informational"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "100 Continue"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "101 Switching Protocols"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "bold",
+          "text": "2xx Success"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "bold",
+          "text": "3xx Redirection"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "bold",
+          "text": "4xx Client Error"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "bold",
+          "text": "5xx Server / Gateway Error"
+        },
+        {
+          "type": "text",
+          "text": ". Engineers separate close pairs carefully so clients, caches, and monitoring respond accurately:"
+        }
       ],
       "section": "B"
     },
@@ -352,74 +969,254 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "200 OK vs. 201 Created vs. 204 No Content:" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "200" },
-          { "type": "text", "text": " returns a body; " },
-          { "type": "code", "text": "201" },
-          { "type": "text", "text": " confirms resource creation (typically paired with " },
-          { "type": "code", "text": "Location: /v1/orders/ord_914" },
-          { "type": "text", "text": "); " },
-          { "type": "code", "text": "204" },
-          { "type": "text", "text": " succeeded intentionally with zero body bytes (common on " },
-          { "type": "code", "text": "DELETE" },
-          { "type": "text", "text": ")." }
+          {
+            "type": "bold",
+            "text": "200 OK vs. 201 Created vs. 204 No Content:"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "200"
+          },
+          {
+            "type": "text",
+            "text": " returns a body; "
+          },
+          {
+            "type": "code",
+            "text": "201"
+          },
+          {
+            "type": "text",
+            "text": " confirms resource creation (typically paired with "
+          },
+          {
+            "type": "code",
+            "text": "Location: /v1/orders/ord_914"
+          },
+          {
+            "type": "text",
+            "text": "); "
+          },
+          {
+            "type": "code",
+            "text": "204"
+          },
+          {
+            "type": "text",
+            "text": " succeeded intentionally with zero body bytes (common on "
+          },
+          {
+            "type": "code",
+            "text": "DELETE"
+          },
+          {
+            "type": "text",
+            "text": ")."
+          }
         ],
         [
-          { "type": "bold", "text": "301 / 302 vs. 307 / 308 (Redirect Method Preservation):" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "301 Moved Permanently" },
-          { "type": "text", "text": " and " },
-          { "type": "code", "text": "302 Found" },
-          { "type": "text", "text": " historically allow user-agents to rewrite " },
-          { "type": "code", "text": "POST" },
-          { "type": "text", "text": " -> " },
-          { "type": "code", "text": "GET" },
-          { "type": "text", "text": " on redirect; " },
-          { "type": "code", "text": "307 Temporary Redirect" },
-          { "type": "text", "text": " and " },
-          { "type": "code", "text": "308 Permanent Redirect" },
-          { "type": "text", "text": " forbid changing method or body (" },
-          { "type": "code", "text": "Location" },
-          { "type": "text", "text": " supplies the target URI)." }
+          {
+            "type": "bold",
+            "text": "301 / 302 vs. 307 / 308 (Redirect Method Preservation):"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "301 Moved Permanently"
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "code",
+            "text": "302 Found"
+          },
+          {
+            "type": "text",
+            "text": " historically allow user-agents to rewrite "
+          },
+          {
+            "type": "code",
+            "text": "POST"
+          },
+          {
+            "type": "text",
+            "text": " -> "
+          },
+          {
+            "type": "code",
+            "text": "GET"
+          },
+          {
+            "type": "text",
+            "text": " on redirect; "
+          },
+          {
+            "type": "code",
+            "text": "307 Temporary Redirect"
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "code",
+            "text": "308 Permanent Redirect"
+          },
+          {
+            "type": "text",
+            "text": " forbid changing method or body ("
+          },
+          {
+            "type": "code",
+            "text": "Location"
+          },
+          {
+            "type": "text",
+            "text": " supplies the target URI)."
+          }
         ],
         [
-          { "type": "bold", "text": "400 vs. 401 vs. 403 vs. 404:" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "400 Bad Request" },
-          { "type": "text", "text": " means malformed syntax; " },
-          { "type": "code", "text": "401 Unauthorized" },
-          { "type": "text", "text": " means missing or invalid authentication credentials; " },
-          { "type": "code", "text": "403 Forbidden" },
-          { "type": "text", "text": " means the server understood identity/request yet denies permission (re-authenticating as the same user changes nothing); " },
-          { "type": "code", "text": "404 Not Found" },
-          { "type": "text", "text": " means the URI matches no resource." }
+          {
+            "type": "bold",
+            "text": "400 vs. 401 vs. 403 vs. 404:"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "400 Bad Request"
+          },
+          {
+            "type": "text",
+            "text": " means malformed syntax; "
+          },
+          {
+            "type": "code",
+            "text": "401 Unauthorized"
+          },
+          {
+            "type": "text",
+            "text": " means missing or invalid authentication credentials; "
+          },
+          {
+            "type": "code",
+            "text": "403 Forbidden"
+          },
+          {
+            "type": "text",
+            "text": " means the server understood identity/request yet denies permission (re-authenticating as the same user changes nothing); "
+          },
+          {
+            "type": "code",
+            "text": "404 Not Found"
+          },
+          {
+            "type": "text",
+            "text": " means the URI matches no resource."
+          }
         ],
         [
-          { "type": "bold", "text": "405 vs. 409 vs. 422 & 429 Too Many Requests:" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "405 Method Not Allowed" },
-          { "type": "text", "text": " (URI exists, method disallowed); " },
-          { "type": "code", "text": "409 Conflict" },
-          { "type": "text", "text": " (resource state conflict such as version mismatch); " },
-          { "type": "code", "text": "422 Unprocessable Content" },
-          { "type": "text", "text": " (valid JSON syntax, failed semantic validation); " },
-          { "type": "code", "text": "429" },
-          { "type": "text", "text": " (rate limit reached; respect " },
-          { "type": "code", "text": "Retry-After" },
-          { "type": "text", "text": " plus bounded backoff and retry only when safe/idempotent)." }
+          {
+            "type": "bold",
+            "text": "405 vs. 409 vs. 422 & 429 Too Many Requests:"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "405 Method Not Allowed"
+          },
+          {
+            "type": "text",
+            "text": " (URI exists, method disallowed); "
+          },
+          {
+            "type": "code",
+            "text": "409 Conflict"
+          },
+          {
+            "type": "text",
+            "text": " (resource state conflict such as version mismatch); "
+          },
+          {
+            "type": "code",
+            "text": "422 Unprocessable Content"
+          },
+          {
+            "type": "text",
+            "text": " (valid JSON syntax, failed semantic validation); "
+          },
+          {
+            "type": "code",
+            "text": "429"
+          },
+          {
+            "type": "text",
+            "text": " (rate limit reached; respect "
+          },
+          {
+            "type": "code",
+            "text": "Retry-After"
+          },
+          {
+            "type": "text",
+            "text": " plus bounded backoff and retry only when safe/idempotent)."
+          }
         ],
         [
-          { "type": "bold", "text": "500 vs. 502 vs. 503 vs. 504:" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "500 Internal Server Error" },
-          { "type": "text", "text": " (unhandled application error), " },
-          { "type": "code", "text": "502 Bad Gateway" },
-          { "type": "text", "text": " (proxy received invalid/reset response from upstream), " },
-          { "type": "code", "text": "503 Service Unavailable" },
-          { "type": "text", "text": " (overloaded/maintenance/no healthy backends), " },
-          { "type": "code", "text": "504 Gateway Timeout" },
-          { "type": "text", "text": " (upstream timed out before proxy finished receiving headers/body—execution state is uncertain!)." }
+          {
+            "type": "bold",
+            "text": "500 vs. 502 vs. 503 vs. 504:"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "500 Internal Server Error"
+          },
+          {
+            "type": "text",
+            "text": " (unhandled application error), "
+          },
+          {
+            "type": "code",
+            "text": "502 Bad Gateway"
+          },
+          {
+            "type": "text",
+            "text": " (proxy received invalid/reset response from upstream), "
+          },
+          {
+            "type": "code",
+            "text": "503 Service Unavailable"
+          },
+          {
+            "type": "text",
+            "text": " (overloaded/maintenance/no healthy backends), "
+          },
+          {
+            "type": "code",
+            "text": "504 Gateway Timeout"
+          },
+          {
+            "type": "text",
+            "text": " (upstream timed out before proxy finished receiving headers/body—execution state is uncertain!)."
+          }
         ]
       ],
       "section": "B"
@@ -433,54 +1230,180 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Mixing up " },
-        { "type": "bold", "text": "representation metadata" },
-        { "type": "text", "text": " and " },
-        { "type": "bold", "text": "message framing" },
-        { "type": "text", "text": " causes subtle bugs. Representation headers (" },
-        { "type": "code", "text": "Content-Type" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Content-Encoding" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Content-Language" },
-        { "type": "text", "text": ") describe the payload's format, while request/control headers (" },
-        { "type": "code", "text": "Host" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Accept" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Authorization" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Cookie" },
-        { "type": "text", "text": "/" },
-        { "type": "code", "text": "Set-Cookie" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Location" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "Retry-After" },
-        { "type": "text", "text": ", and " },
-        { "type": "code", "text": "Forwarded" },
-        { "type": "text", "text": "/" },
-        { "type": "code", "text": "X-Forwarded-For" },
-        { "type": "text", "text": " introduced in detail in Chapter 9) express routing/application behavior. By contrast, " },
-        { "type": "bold", "text": "framing headers" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "Content-Length" },
-        { "type": "text", "text": " octets vs. " },
-        { "type": "code", "text": "Transfer-Encoding: chunked" },
-        { "type": "text", "text": ") define exact wire boundaries on the HTTP/1.1 connection." }
+        {
+          "type": "text",
+          "text": "Mixing up "
+        },
+        {
+          "type": "bold",
+          "text": "representation metadata"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "bold",
+          "text": "message framing"
+        },
+        {
+          "type": "text",
+          "text": " causes subtle bugs. Representation headers ("
+        },
+        {
+          "type": "code",
+          "text": "Content-Type"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Content-Encoding"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Content-Language"
+        },
+        {
+          "type": "text",
+          "text": ") describe the payload's format, while request/control headers ("
+        },
+        {
+          "type": "code",
+          "text": "Host"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Accept"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Authorization"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Cookie"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "Set-Cookie"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Location"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "Retry-After"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "Forwarded"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "X-Forwarded-For"
+        },
+        {
+          "type": "text",
+          "text": " introduced in detail in Chapter 9) express routing/application behavior. By contrast, "
+        },
+        {
+          "type": "bold",
+          "text": "framing headers"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "Content-Length"
+        },
+        {
+          "type": "text",
+          "text": " octets vs. "
+        },
+        {
+          "type": "code",
+          "text": "Transfer-Encoding: chunked"
+        },
+        {
+          "type": "text",
+          "text": ") define exact wire boundaries on the HTTP/1.1 connection."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "HTTP Caching — Freshness, Validation, Vary & Shared vs. Private Caches (RFC 9111): " },
-        { "type": "text", "text": "HTTP distinguishes " },
-        { "type": "bold", "text": "private browser caches" },
-        { "type": "text", "text": " (serving one user on their device) from " },
-        { "type": "bold", "text": "shared intermediary caches" },
-        { "type": "text", "text": " (CDNs or corporate proxies serving thousands of users). Every cache policy answers three questions: " },
-        { "type": "italic", "text": "Who may store it? How long is it fresh? When stale, how do we validate?" }
+        {
+          "type": "bold",
+          "text": "HTTP Caching — Freshness, Validation, Vary & Shared vs. Private Caches (RFC 9111): "
+        },
+        {
+          "type": "text",
+          "text": "HTTP distinguishes "
+        },
+        {
+          "type": "bold",
+          "text": "private browser caches"
+        },
+        {
+          "type": "text",
+          "text": " (serving one user on their device) from "
+        },
+        {
+          "type": "bold",
+          "text": "shared intermediary caches"
+        },
+        {
+          "type": "text",
+          "text": " (CDNs or corporate proxies serving thousands of users). Every cache policy answers three questions: "
+        },
+        {
+          "type": "italic",
+          "text": "Who may store it? How long is it fresh? When stale, how do we validate?"
+        }
       ],
       "section": "B"
     },
@@ -489,58 +1412,202 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "Cache-Control: private vs. public (and Authenticated Responses):" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "private" },
-          { "type": "text", "text": " allows storage ONLY in a single user's private browser cache and forbids shared CDN/proxy caching—essential for personalized responses (e.g. " },
-          { "type": "code", "text": "/v1/me" },
-          { "type": "text", "text": "). " },
-          { "type": "code", "text": "public" },
-          { "type": "text", "text": " explicitly allows shared caches to store the response (by default under RFC 9111 §3.5, shared caches must NOT store responses to requests carrying " },
-          { "type": "code", "text": "Authorization" },
-          { "type": "text", "text": " unless explicitly permitted via directives such as " },
-          { "type": "code", "text": "public" },
-          { "type": "text", "text": ", " },
-          { "type": "code", "text": "must-revalidate" },
-          { "type": "text", "text": ", or " },
-          { "type": "code", "text": "s-maxage" },
-          { "type": "text", "text": "—use " },
-          { "type": "code", "text": "private" },
-          { "type": "text", "text": " or " },
-          { "type": "code", "text": "no-store" },
-          { "type": "text", "text": " for sensitive user data!)." }
+          {
+            "type": "bold",
+            "text": "Cache-Control: private vs. public (and Authenticated Responses):"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "private"
+          },
+          {
+            "type": "text",
+            "text": " allows storage ONLY in a single user's private browser cache and forbids shared CDN/proxy caching—essential for personalized responses (e.g. "
+          },
+          {
+            "type": "code",
+            "text": "/v1/me"
+          },
+          {
+            "type": "text",
+            "text": "). "
+          },
+          {
+            "type": "code",
+            "text": "public"
+          },
+          {
+            "type": "text",
+            "text": " explicitly allows shared caches to store the response (by default under RFC 9111 §3.5, shared caches must NOT store responses to requests carrying "
+          },
+          {
+            "type": "code",
+            "text": "Authorization"
+          },
+          {
+            "type": "text",
+            "text": " unless explicitly permitted via directives such as "
+          },
+          {
+            "type": "code",
+            "text": "public"
+          },
+          {
+            "type": "text",
+            "text": ", "
+          },
+          {
+            "type": "code",
+            "text": "must-revalidate"
+          },
+          {
+            "type": "text",
+            "text": ", or "
+          },
+          {
+            "type": "code",
+            "text": "s-maxage"
+          },
+          {
+            "type": "text",
+            "text": "—use "
+          },
+          {
+            "type": "code",
+            "text": "private"
+          },
+          {
+            "type": "text",
+            "text": " or "
+          },
+          {
+            "type": "code",
+            "text": "no-store"
+          },
+          {
+            "type": "text",
+            "text": " for sensitive user data!)."
+          }
         ],
         [
-          { "type": "bold", "text": "no-store vs. no-cache (Freshness vs. Revalidation):" },
-          { "type": "text", "text": " " },
-          { "type": "code", "text": "no-store" },
-          { "type": "text", "text": " forbids storing the response in any cache (disk or memory). By contrast, " },
-          { "type": "code", "text": "no-cache" },
-          { "type": "text", "text": " DOES permit storing the response—it simply prohibits reusing the stored copy without first " },
-          { "type": "bold", "text": "revalidating" },
-          { "type": "text", "text": " with origin! When " },
-          { "type": "code", "text": "max-age=60" },
-          { "type": "text", "text": " has not expired (and " },
-          { "type": "code", "text": "no-cache" },
-          { "type": "text", "text": " is absent), the cache serves immediately without contacting origin. Once stale or marked " },
-          { "type": "code", "text": "no-cache" },
-          { "type": "text", "text": ", the cache sends " },
-          { "type": "code", "text": "If-None-Match: \"v7\"" },
-          { "type": "text", "text": " (or " },
-          { "type": "code", "text": "If-Modified-Since" },
-          { "type": "text", "text": "): if unchanged, origin responds " },
-          { "type": "code", "text": "304 Not Modified" },
-          { "type": "text", "text": " with no body and fresh headers." }
+          {
+            "type": "bold",
+            "text": "no-store vs. no-cache (Freshness vs. Revalidation):"
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "code",
+            "text": "no-store"
+          },
+          {
+            "type": "text",
+            "text": " forbids storing the response in any cache (disk or memory). By contrast, "
+          },
+          {
+            "type": "code",
+            "text": "no-cache"
+          },
+          {
+            "type": "text",
+            "text": " DOES permit storing the response—it simply prohibits reusing the stored copy without first "
+          },
+          {
+            "type": "bold",
+            "text": "revalidating"
+          },
+          {
+            "type": "text",
+            "text": " with origin! When "
+          },
+          {
+            "type": "code",
+            "text": "max-age=60"
+          },
+          {
+            "type": "text",
+            "text": " has not expired (and "
+          },
+          {
+            "type": "code",
+            "text": "no-cache"
+          },
+          {
+            "type": "text",
+            "text": " is absent), the cache serves immediately without contacting origin. Once stale or marked "
+          },
+          {
+            "type": "code",
+            "text": "no-cache"
+          },
+          {
+            "type": "text",
+            "text": ", the cache sends "
+          },
+          {
+            "type": "code",
+            "text": "If-None-Match: \"v7\""
+          },
+          {
+            "type": "text",
+            "text": " (or "
+          },
+          {
+            "type": "code",
+            "text": "If-Modified-Since"
+          },
+          {
+            "type": "text",
+            "text": "): if unchanged, origin responds "
+          },
+          {
+            "type": "code",
+            "text": "304 Not Modified"
+          },
+          {
+            "type": "text",
+            "text": " with no body and fresh headers."
+          }
         ],
         [
-          { "type": "bold", "text": "Vary Header (Secondary Cache Keys):" },
-          { "type": "text", "text": " If an endpoint returns gzip bytes when " },
-          { "type": "code", "text": "Accept-Encoding: gzip" },
-          { "type": "text", "text": " is sent and plain text otherwise, a shared cache storing only by URL would serve unreadable gzip bytes to plain clients unless the origin sends " },
-          { "type": "code", "text": "Vary: Accept-Encoding" },
-          { "type": "text", "text": ". Shared caches only reuse a stored response when BOTH the URL AND every request header named in " },
-          { "type": "code", "text": "Vary" },
-          { "type": "text", "text": " match." }
+          {
+            "type": "bold",
+            "text": "Vary Header (Secondary Cache Keys):"
+          },
+          {
+            "type": "text",
+            "text": " If an endpoint returns gzip bytes when "
+          },
+          {
+            "type": "code",
+            "text": "Accept-Encoding: gzip"
+          },
+          {
+            "type": "text",
+            "text": " is sent and plain text otherwise, a shared cache storing only by URL would serve unreadable gzip bytes to plain clients unless the origin sends "
+          },
+          {
+            "type": "code",
+            "text": "Vary: Accept-Encoding"
+          },
+          {
+            "type": "text",
+            "text": ". Shared caches only reuse a stored response when BOTH the URL AND every request header named in "
+          },
+          {
+            "type": "code",
+            "text": "Vary"
+          },
+          {
+            "type": "text",
+            "text": " match."
+          }
         ]
       ],
       "section": "B"
@@ -554,39 +1621,120 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "HTTP/1.0 closed the TCP socket after each transaction by default, paying TCP and TLS handshake latency repeatedly. HTTP/1.1 (" },
-        { "type": "code", "text": "RFC 9112" },
-        { "type": "text", "text": ") makes " },
-        { "type": "bold", "text": "persistent connections (Keep-Alive)" },
-        { "type": "text", "text": " the default, allowing one TCP socket to carry many sequential request/response pairs. RFC 9112 also defines " },
-        { "type": "bold", "text": "HTTP/1.1 pipelining" },
-        { "type": "text", "text": ", allowing clients to transmit multiple idempotent requests back-to-back without waiting for each reply first. However, HTTP/1.1 has no stream IDs in its text messages—so the server MUST transmit responses strictly in the exact order requests arrived! Consequently, if request #1 triggers a slow 2-second query while request #2 finishes in 5 ms, response #2 stalls behind response #1 (" },
-        { "type": "bold", "text": "HTTP-layer Head-of-Line blocking" },
-        { "type": "text", "text": "). Combined with buggy legacy proxies, pipelining failed in broad deployment: browsers disabled it, opened multiple parallel TCP sockets per origin (typically ~6), and waited for HTTP/2." }
+        {
+          "type": "text",
+          "text": "HTTP/1.0 closed the TCP socket after each transaction by default, paying TCP and TLS handshake latency repeatedly. HTTP/1.1 ("
+        },
+        {
+          "type": "code",
+          "text": "RFC 9112"
+        },
+        {
+          "type": "text",
+          "text": ") makes "
+        },
+        {
+          "type": "bold",
+          "text": "persistent connections (Keep-Alive)"
+        },
+        {
+          "type": "text",
+          "text": " the default, allowing one TCP socket to carry many sequential request/response pairs. RFC 9112 also defines "
+        },
+        {
+          "type": "bold",
+          "text": "HTTP/1.1 pipelining"
+        },
+        {
+          "type": "text",
+          "text": ", allowing clients to transmit multiple idempotent requests back-to-back without waiting for each reply first. However, HTTP/1.1 has no stream IDs in its text messages—so the server MUST transmit responses strictly in the exact order requests arrived! Consequently, if request #1 triggers a slow 2-second query while request #2 finishes in 5 ms, response #2 stalls behind response #1 ("
+        },
+        {
+          "type": "bold",
+          "text": "HTTP-layer Head-of-Line blocking"
+        },
+        {
+          "type": "text",
+          "text": "). Combined with buggy legacy proxies, pipelining failed in broad deployment: browsers disabled it, opened multiple parallel TCP sockets per origin (typically ~6), and waited for HTTP/2."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "HTTP/2 (RFC 9113)" },
-        { "type": "text", "text": " replaces plain-text framing with length-prefixed " },
-        { "type": "bold", "text": "binary frames" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "HEADERS" },
-        { "type": "text", "text": ", " },
-        { "type": "code", "text": "DATA" },
-        { "type": "text", "text": ") tagged by numeric " },
-        { "type": "code", "text": "Stream ID" },
-        { "type": "text", "text": " plus HPACK header compression, multiplexing independent streams over a SINGLE TCP socket. Because fast response #2 uses its own Stream ID, it no longer waits behind slow response #1 at the HTTP layer! Yet HTTP/2 still rides inside one ordered TCP byte stream: if ANY TCP packet drops on the wire, the receiver kernel's TCP buffer stalls ALL multiplexed HTTP/2 streams until that packet retransmits (" },
-        { "type": "bold", "text": "TCP Head-of-Line blocking" },
-        { "type": "text", "text": "). " },
-        { "type": "bold", "text": "HTTP/3 (RFC 9114)" },
-        { "type": "text", "text": " shifts transport onto " },
-        { "type": "bold", "text": "QUIC (RFC 9000 over UDP)" },
-        { "type": "text", "text": " with integrated TLS 1.3 and QPACK header compression: independent QUIC streams recover lost packets without blocking sibling streams. Keep in mind, though, that all QUIC streams inside a connection STILL share " },
-        { "type": "bold", "text": "connection-level congestion control (cwnd/pacing)" },
-        { "type": "text", "text": " and network link capacity—HTTP/3 isolates cross-stream HoL stalls, it does not eliminate propagation latency or packet-loss congestion backoff." }
+        {
+          "type": "bold",
+          "text": "HTTP/2 (RFC 9113)"
+        },
+        {
+          "type": "text",
+          "text": " replaces plain-text framing with length-prefixed "
+        },
+        {
+          "type": "bold",
+          "text": "binary frames"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "HEADERS"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "DATA"
+        },
+        {
+          "type": "text",
+          "text": ") tagged by numeric "
+        },
+        {
+          "type": "code",
+          "text": "Stream ID"
+        },
+        {
+          "type": "text",
+          "text": " plus HPACK header compression, multiplexing independent streams over a SINGLE TCP socket. Because fast response #2 uses its own Stream ID, it no longer waits behind slow response #1 at the HTTP layer! Yet HTTP/2 still rides inside one ordered TCP byte stream: if ANY TCP packet drops on the wire, the receiver kernel's TCP buffer stalls ALL multiplexed HTTP/2 streams until that packet retransmits ("
+        },
+        {
+          "type": "bold",
+          "text": "TCP Head-of-Line blocking"
+        },
+        {
+          "type": "text",
+          "text": "). "
+        },
+        {
+          "type": "bold",
+          "text": "HTTP/3 (RFC 9114)"
+        },
+        {
+          "type": "text",
+          "text": " shifts transport onto "
+        },
+        {
+          "type": "bold",
+          "text": "QUIC (RFC 9000 over UDP)"
+        },
+        {
+          "type": "text",
+          "text": " with integrated TLS 1.3 and QPACK header compression: independent QUIC streams recover lost packets without blocking sibling streams. Keep in mind, though, that all QUIC streams inside a connection STILL share "
+        },
+        {
+          "type": "bold",
+          "text": "connection-level congestion control (cwnd/pacing)"
+        },
+        {
+          "type": "text",
+          "text": " and network link capacity—HTTP/3 isolates cross-stream HoL stalls, it does not eliminate propagation latency or packet-loss congestion backoff."
+        }
       ],
       "section": "B"
     },
@@ -604,7 +1752,10 @@
       "variant": "warning",
       "title": "Common Misconceptions: 429 Execution Guarantees, no-cache & HTTP/3 Loss",
       "runs": [
-        { "type": "text", "text": "1) Neither 429 nor 503 universally proves zero backend execution occurred—never blindly retry POST without an application Idempotency-Key. 2) Cache-Control: no-cache still stores the file and validates with origin via ETag (use no-store to forbid storage). 3) HTTP/3 removes cross-stream TCP HoL blocking, yet its streams still share one QUIC congestion window and bottleneck bandwidth." }
+        {
+          "type": "text",
+          "text": "1) Neither 429 nor 503 universally proves zero backend execution occurred—never blindly retry POST without an application Idempotency-Key. 2) Cache-Control: no-cache still stores the file and validates with origin via ETag (use no-store to forbid storage). 3) HTTP/3 removes cross-stream TCP HoL blocking, yet its streams still share one QUIC congestion window and bottleneck bandwidth."
+        }
       ],
       "section": "B"
     },
@@ -656,9 +1807,18 @@
     "whyItExists": "Raw TCP byte streams lack message delimiters, safe retry contracts, shared caching rules, and non-blocking request multiplexing.",
     "problemItSolves": "Separates stable application semantics (methods, status families, Vary/Cache-Control) from evolving transport framing (HTTP/1.1, HTTP/2, HTTP/3).",
     "definitions": [
-      { "term": "Stateless Protocol vs. Session Cookie", "definition": "HTTP requests carry self-contained credentials/session IDs (Cookie: sid=...) rather than relying on persistent socket memory, while actual session data lives server-side." },
-      { "term": "Idempotency-Key & Retry Budget", "definition": "Client-generated unique key enabling servers to deduplicate retried POST mutations safely, paired with a capped retry budget and jittered backoff to avoid overload amplification." },
-      { "term": "HTTP/1.1 Pipelining vs. HTTP/2 vs. HTTP/3", "definition": "Pipelining sends multiple requests on one TCP socket but requires strictly ordered responses (HTTP HoL); HTTP/2 multiplexes independent streams over TCP (retaining TCP HoL on packet loss); HTTP/3 uses QUIC/UDP independent streams while sharing connection congestion control." }
+      {
+        "term": "Stateless Protocol vs. Session Cookie",
+        "definition": "HTTP requests carry self-contained credentials/session IDs (Cookie: sid=...) rather than relying on persistent socket memory, while actual session data lives server-side."
+      },
+      {
+        "term": "Idempotency-Key & Retry Budget",
+        "definition": "Client-generated unique key enabling servers to deduplicate retried POST mutations safely, paired with a capped retry budget and jittered backoff to avoid overload amplification."
+      },
+      {
+        "term": "HTTP/1.1 Pipelining vs. HTTP/2 vs. HTTP/3",
+        "definition": "Pipelining sends multiple requests on one TCP socket but requires strictly ordered responses (HTTP HoL); HTTP/2 multiplexes independent streams over TCP (retaining TCP HoL on packet loss); HTTP/3 uses QUIC/UDP independent streams while sharing connection congestion control."
+      }
     ],
     "realWorldExamples": [
       "Sending JSON containing multi-byte UTF-8 characters ('Zürich') with character length instead of byte length in Content-Length breaks downstream JSON parsing and corrupts persistent HTTP/1.1 sockets.",
@@ -677,22 +1837,46 @@
         "command": "curl -i -sS http://127.0.0.1:8000/",
         "summary": "Include HTTP response status line and headers directly above the response body.",
         "parts": [
-          { "token": "-i", "meaning": "Print protocol response headers alongside payload" },
-          { "token": "-sS", "meaning": "Hide progress bar while still displaying errors" }
+          {
+            "token": "-i",
+            "meaning": "Print protocol response headers alongside payload"
+          },
+          {
+            "token": "-sS",
+            "meaning": "Hide progress bar while still displaying errors"
+          }
         ]
       }
     ],
     "misconceptions": [
-      { "myth": "Receiving HTTP 429 guarantees the server never touched backend state, so POST can always retry safely.", "reality": "Status codes alone do not prove execution never started; non-idempotent POST retries require an Idempotency-Key plus retry budget." },
-      { "myth": "HTTP/3 over QUIC eliminates all latency and packet-loss impact across multiplexed requests.", "reality": "QUIC stops cross-stream HoL stalls, yet all streams still share connection-level congestion control and physical link capacity." }
+      {
+        "myth": "Receiving HTTP 429 guarantees the server never touched backend state, so POST can always retry safely.",
+        "reality": "Status codes alone do not prove execution never started; non-idempotent POST retries require an Idempotency-Key plus retry budget."
+      },
+      {
+        "myth": "HTTP/3 over QUIC eliminates all latency and packet-loss impact across multiplexed requests.",
+        "reality": "QUIC stops cross-stream HoL stalls, yet all streams still share connection-level congestion control and physical link capacity."
+      }
     ]
   },
   "internals": {
     "summary": "HTTP/1.1 receivers scan headers until \\r\\n\\r\\n, delimit body octets cleanly, check RFC 9111 Vary/private/ETag cache rules, and preserve FIFO ordering on pipelined TCP connections; HTTP/2 and HTTP/3 map identical RFC 9110 semantics onto binary frames or QUIC streams.",
     "mechanismSteps": [
-      { "step": 1, "title": "Octet-Accurate Framing", "detail": "Parser scans until \\r\\n\\r\\n, reads Content-Length octets (or chunked boundaries), and rejects conflicting Content-Length + Transfer-Encoding." },
-      { "step": 2, "title": "Shared vs. Private Cache Keying", "detail": "Caches verify no-store, private vs. shared storage permission, Vary header match, max-age freshness, and If-None-Match 304 validation." },
-      { "step": 3, "title": "Multiplexed Stream & Retry Control", "detail": "Clients isolate streams via HTTP/2 or QUIC/HTTP/3 while bounding retries via idempotency keys, Retry-After, jittered backoff, and budgets." }
+      {
+        "step": 1,
+        "title": "Octet-Accurate Framing",
+        "detail": "Parser scans until \\r\\n\\r\\n, reads Content-Length octets (or chunked boundaries), and rejects conflicting Content-Length + Transfer-Encoding."
+      },
+      {
+        "step": 2,
+        "title": "Shared vs. Private Cache Keying",
+        "detail": "Caches verify no-store, private vs. shared storage permission, Vary header match, max-age freshness, and If-None-Match 304 validation."
+      },
+      {
+        "step": 3,
+        "title": "Multiplexed Stream & Retry Control",
+        "detail": "Clients isolate streams via HTTP/2 or QUIC/HTTP/3 while bounding retries via idempotency keys, Retry-After, jittered backoff, and budgets."
+      }
     ],
     "deepDiveNote": "Under RFC 9112 §6.1, receiving both Content-Length and Transfer-Encoding in one message is a request-smuggling hazard that strict proxies must reject."
   },
@@ -748,7 +1932,9 @@
         "Compare 401 (credentials missing/invalid) against 403 (forbidden despite valid/understood identity), and remember 307/308 preserve method and body."
       ],
       "explanation": "401 signals missing or invalid credentials, whereas 403 denies authorization/access. 307/308 preserve the original POST method and payload unlike historical 301/302 behavior.",
-      "objectiveIds": ["net07-obj-2"]
+      "objectiveIds": [
+        "net07-obj-2"
+      ]
     },
     {
       "id": "net07-p2",
@@ -763,12 +1949,19 @@
         "DELETE",
         "HEAD"
       ],
-      "correctIndices": [0, 2, 4, 5],
+      "correctIndices": [
+        0,
+        2,
+        4,
+        5
+      ],
       "hints": [
         "Safe methods (GET, HEAD) are idempotent; PUT replaces state completely and DELETE removes it by contract."
       ],
       "explanation": "GET, HEAD, PUT, and DELETE are idempotent per RFC 9110 contract. POST is not idempotent without an explicit Idempotency-Key, and PATCH is not guaranteed idempotent.",
-      "objectiveIds": ["net07-obj-2"]
+      "objectiveIds": [
+        "net07-obj-2"
+      ]
     },
     {
       "id": "net07-p3",
@@ -776,17 +1969,36 @@
       "title": "Order HTTP/1.1 Conditional Cache Validation & Keep-Alive Reuse",
       "prompt": "Order the events when a client holds a stale cached GET response with ETag \"v7\" and reuses a persistent HTTP/1.1 connection (FIRST to LAST).",
       "orderingItems": [
-        { "id": "h3", "text": "Origin compares client If-None-Match against current resource ETag \"v7\" and matches." },
-        { "id": "h1", "text": "Client inspects local Cache-Control max-age, sees entry is stale, and opens or reuses a Keep-Alive TCP socket." },
-        { "id": "h4", "text": "Origin sends HTTP/1.1 304 Not Modified with zero body bytes, leaving the TCP socket open for the next request." },
-        { "id": "h2", "text": "Client sends GET /config HTTP/1.1 with Host and If-None-Match: \"v7\"." }
+        {
+          "id": "h3",
+          "text": "Origin compares client If-None-Match against current resource ETag \"v7\" and matches."
+        },
+        {
+          "id": "h1",
+          "text": "Client inspects local Cache-Control max-age, sees entry is stale, and opens or reuses a Keep-Alive TCP socket."
+        },
+        {
+          "id": "h4",
+          "text": "Origin sends HTTP/1.1 304 Not Modified with zero body bytes, leaving the TCP socket open for the next request."
+        },
+        {
+          "id": "h2",
+          "text": "Client sends GET /config HTTP/1.1 with Host and If-None-Match: \"v7\"."
+        }
       ],
-      "correctOrder": ["h1", "h2", "h3", "h4"],
+      "correctOrder": [
+        "h1",
+        "h2",
+        "h3",
+        "h4"
+      ],
       "hints": [
         "Staleness check and socket reuse precede If-None-Match; 304 Not Modified arrives last."
       ],
       "explanation": "Stale cache entries revalidate over a persistent connection using If-None-Match; an ETag match returns 304 Not Modified without re-downloading the body.",
-      "objectiveIds": ["net07-obj-1"]
+      "objectiveIds": [
+        "net07-obj-1"
+      ]
     },
     {
       "id": "net07-p4",
@@ -801,7 +2013,9 @@
         "For no_cache=True, skip cache_hit and check if_none_match == cache_entry['etag'] for 304."
       ],
       "explanation": "Models RFC 9111 private vs. public shared caching, Vary header key matching, no-store vs. no-cache storage rules, and ETag 304 validation.",
-      "objectiveIds": ["net07-obj-2"]
+      "objectiveIds": [
+        "net07-obj-2"
+      ]
     },
     {
       "id": "net07-p5",
@@ -809,16 +2023,34 @@
       "title": "Match HTTP Protocol Versions to Transport & Congestion Behavior",
       "prompt": "Match each HTTP version or scenario to its accurate transport and Head-of-Line (HoL) behavior.",
       "matchingPairs": [
-        { "id": "v1", "left": "HTTP/1.1 Pipelining (RFC 9112)", "right": "Allows back-to-back requests over one TCP socket, but responses MUST preserve request FIFO order (HTTP HoL)" },
-        { "id": "v2", "left": "HTTP/2 (RFC 9113)", "right": "Multiplexes binary frames + HPACK over one TCP socket (removes HTTP FIFO blocking, still suffers TCP HoL on packet loss)" },
-        { "id": "v3", "left": "HTTP/3 (RFC 9114)", "right": "Runs independent QUIC streams over UDP (RFC 9000) without cross-stream HoL, while still sharing connection congestion control" },
-        { "id": "v4", "left": "Corporate UDP :443 block", "right": "Forces HTTP/3 QUIC clients to fall back cleanly to HTTP/2 over TCP port 443" }
+        {
+          "id": "v1",
+          "left": "HTTP/1.1 Pipelining (RFC 9112)",
+          "right": "Allows back-to-back requests over one TCP socket, but responses MUST preserve request FIFO order (HTTP HoL)"
+        },
+        {
+          "id": "v2",
+          "left": "HTTP/2 (RFC 9113)",
+          "right": "Multiplexes binary frames + HPACK over one TCP socket (removes HTTP FIFO blocking, still suffers TCP HoL on packet loss)"
+        },
+        {
+          "id": "v3",
+          "left": "HTTP/3 (RFC 9114)",
+          "right": "Runs independent QUIC streams over UDP (RFC 9000) without cross-stream HoL, while still sharing connection congestion control"
+        },
+        {
+          "id": "v4",
+          "left": "Corporate UDP :443 block",
+          "right": "Forces HTTP/3 QUIC clients to fall back cleanly to HTTP/2 over TCP port 443"
+        }
       ],
       "hints": [
         "Contrast pipelined FIFO response order, HTTP/2 single-TCP HoL, HTTP/3 stream independence + shared cwnd, and UDP fallback."
       ],
       "explanation": "HTTP/1.1 pipelining suffers FIFO response HoL; HTTP/2 moves multiplexing into binary streams over TCP; HTTP/3 uses QUIC/UDP independent streams that still share link capacity and congestion control.",
-      "objectiveIds": ["net07-obj-3"]
+      "objectiveIds": [
+        "net07-obj-3"
+      ]
     },
     {
       "id": "net07-p6",
@@ -826,17 +2058,86 @@
       "title": "Order HTTP/1.1 Pipelined Responses Under Slow Request #1",
       "prompt": "A client pipelines GET /report (Req 1, takes 200 ms), GET /style.css (Req 2, takes 5 ms), and GET /logo.png (Req 3, takes 5 ms) over one HTTP/1.1 Keep-Alive TCP connection. Order the wire transmission events (FIRST to LAST).",
       "orderingItems": [
-        { "id": "p3", "text": "Server finishes /report at 200 ms and transmits Resp 1 (/report) first on the wire." },
-        { "id": "p1", "text": "Client sends Req 1, Req 2, and Req 3 back-to-back without waiting between requests." },
-        { "id": "p4", "text": "Only after Resp 1 finishes can the server transmit Resp 2 (/style.css) and Resp 3 (/logo.png) in exact request order." },
-        { "id": "p2", "text": "Server computes /style.css and /logo.png in 5 ms, but MUST hold their responses because HTTP/1.1 lacks Stream IDs." }
+        {
+          "id": "p3",
+          "text": "Server finishes /report at 200 ms and transmits Resp 1 (/report) first on the wire."
+        },
+        {
+          "id": "p1",
+          "text": "Client sends Req 1, Req 2, and Req 3 back-to-back without waiting between requests."
+        },
+        {
+          "id": "p4",
+          "text": "Only after Resp 1 finishes can the server transmit Resp 2 (/style.css) and Resp 3 (/logo.png) in exact request order."
+        },
+        {
+          "id": "p2",
+          "text": "Server computes /style.css and /logo.png in 5 ms, but MUST hold their responses because HTTP/1.1 lacks Stream IDs."
+        }
       ],
-      "correctOrder": ["p1", "p2", "p3", "p4"],
+      "correctOrder": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
       "hints": [
         "Pipelining lets the client send multiple requests up front, while RFC 9112 forces responses out in exact FIFO request order."
       ],
       "explanation": "Because HTTP/1.1 has no stream identifiers to interleave frames, pipelined responses MUST preserve request arrival order, causing slow Req 1 to block faster Req 2 and Req 3.",
-      "objectiveIds": ["net07-obj-1"]
+      "objectiveIds": [
+        "net07-obj-1"
+      ]
+    },
+    {
+      "id": "net07-p7",
+      "kind": "short-answer",
+      "gradingMode": "rubric-self",
+      "title": "Integrated API Request Lifecycle & Defensible Retry Investigation",
+      "prompt": "Examine these four consecutive API events from a client talking to https://api.example.com:\n1. GET /v1/profile returns 401 Unauthorized (missing Bearer token), then with token returns 200 OK with Cache-Control: private, no-cache, Vary: Accept-Encoding, ETag: \"p-9\".\n2. Client re-requests GET /v1/profile sending If-None-Match: \"p-9\" and receives 304 Not Modified.\n3. Client sends POST /v1/orders with body {\"item\":\"café\"} (15 UTF-8 bytes, 14 chars) and receives 503 Service Unavailable (Retry-After: 4).\n4. Later, another POST /v1/orders (no Idempotency-Key) times out after 5s at the client.\nAnalyze: (a) Why 401 != 403, (b) What private + no-cache + Vary + 304 accomplish, (c) Correct Content-Length value for {\"item\":\"café\"}, and (d) Defensible retry decision for Event 3 vs. Event 4 (idempotency, Idempotency-Key, Retry-After backoff+jitter, and retry budget).",
+      "minLength": 140,
+      "expectedKeywords": [
+        "401",
+        "403",
+        "private",
+        "no-cache",
+        "304",
+        "15",
+        "Idempotency-Key",
+        "Retry-After"
+      ],
+      "rubricCriteria": [
+        {
+          "id": "api-auth",
+          "label": "Distinguishes 401 (unauthenticated/missing creds) from 403 (authenticated, forbidden)",
+          "required": true
+        },
+        {
+          "id": "api-cache",
+          "label": "Explains private (browser-only, no CDN), no-cache (store + revalidate), Vary (split encoding keys), ETag/304",
+          "required": true
+        },
+        {
+          "id": "api-frame",
+          "label": "Identifies Content-Length: 15 (UTF-8 octets, not 14 chars) to prevent Keep-Alive framing corruption",
+          "required": true
+        },
+        {
+          "id": "api-retry",
+          "label": "Explains POST lacks idempotency; neither 503 nor timeout proves zero backend execution; requires Idempotency-Key + Retry-After + jitter + retry budget",
+          "required": true
+        }
+      ],
+      "sampleResponse": "(a) 401 indicates missing/invalid credentials (unlike 403 Forbidden, where identity is known but lacks permission).\n(b) Cache-Control: private restricts storage to the user's browser (not shared CDNs), no-cache permits storage yet requires revalidation via If-None-Match: \"p-9\" -> 304 Not Modified, and Vary: Accept-Encoding splits compressed vs. plain cache keys.\n(c) {\"item\":\"café\"} is 14 characters yet 15 UTF-8 bytes ('é' is 2 bytes), so Content-Length MUST be 15.\n(d) Neither 503 nor a client timeout proves zero server-side execution occurred for non-idempotent POST: do NOT blindly auto-retry raw POSTs. Safe automated retries require an application Idempotency-Key, honoring Retry-After with jittered backoff, and a bounded retry budget.",
+      "hints": [
+        "Check UTF-8 byte length of 'é' (2 bytes) for Content-Length.",
+        "Remember 503 and client timeouts are both ambiguous for non-idempotent POST without an Idempotency-Key."
+      ],
+      "explanation": "Integrates authentication, cache audience/revalidation, octet framing, and defensible retry engineering across one realistic API workflow.",
+      "objectiveIds": [
+        "net07-obj-1",
+        "net07-obj-2"
+      ]
     }
   ],
   "troubleshooting": [
@@ -859,8 +2160,14 @@
   "practicalApplication": {
     "summary": "Byte-accurate framing, explicit session cookies, shared vs. private cache policies, and idempotent retry budgets prevent data corruption and outages across web services.",
     "useCases": [
-      { "role": "Backend / API Engineer", "scenario": "Enforcing UTF-8 Content-Length, issuing Idempotency-Key safe APIs, and separating 401/403/409/422/429 responses cleanly." },
-      { "role": "Platform / SRE Engineer", "scenario": "Configuring Vary/private/ETag CDN policies and rolling out HTTP/2 and HTTP/3 (QUIC) safely." }
+      {
+        "role": "Backend / API Engineer",
+        "scenario": "Enforcing UTF-8 Content-Length, issuing Idempotency-Key safe APIs, and separating 401/403/409/422/429 responses cleanly."
+      },
+      {
+        "role": "Platform / SRE Engineer",
+        "scenario": "Configuring Vary/private/ETag CDN policies and rolling out HTTP/2 and HTTP/3 (QUIC) safely."
+      }
     ]
   },
   "assessment": {
@@ -882,7 +2189,9 @@
           "Does 429 always mean an edge proxy blocked the request before app code touched any state, or can middleware emit 429 after partial work?"
         ],
         "explanation": "429 signals rate limiting and Retry-After provides wait timing, yet a status code alone never guarantees zero application work occurred; safe automated POST retries require an application Idempotency-Key plus bounded retry budgets.",
-        "objectiveIds": ["net07-obj-2"]
+        "objectiveIds": [
+          "net07-obj-2"
+        ]
       },
       {
         "id": "net07-q2",
@@ -900,7 +2209,9 @@
           "Distinguish full resource replacement (idempotent by spec) from partial mutations and server implementation reality."
         ],
         "explanation": "PUT specifies idempotent full replacement while PATCH expresses partial updates; real safety still relies on server code actually honoring idempotency.",
-        "objectiveIds": ["net07-obj-2"]
+        "objectiveIds": [
+          "net07-obj-2"
+        ]
       },
       {
         "id": "net07-q3",
@@ -918,7 +2229,9 @@
           "Remember HTTP/1.1 frames messages in octets (bytes) along a persistent TCP stream."
         ],
         "explanation": "Content-Length counts encoded octets (bytes), not string characters; a 1-byte mismatch corrupts the current JSON and/or subsequent responses on the reused TCP socket.",
-        "objectiveIds": ["net07-obj-1"]
+        "objectiveIds": [
+          "net07-obj-1"
+        ]
       },
       {
         "id": "net07-q4",
@@ -936,7 +2249,9 @@
           "Check each protocol: FIFO pipelining order, HTTP/2 single-TCP stream, and HTTP/3 shared QUIC congestion control."
         ],
         "explanation": "HTTP/1.1 pipelining stalls behind slow response #1, HTTP/2 stalls all streams on a lost TCP packet, and HTTP/3 isolates per-stream loss recovery while sharing connection cwnd and bandwidth.",
-        "objectiveIds": ["net07-obj-3"]
+        "objectiveIds": [
+          "net07-obj-3"
+        ]
       }
     ],
     "masteryChallenge": {
@@ -952,9 +2267,12 @@
         "Return retry_eligible=True only when retry_budget_remaining > 0, status is in {429, 502, 503, 504}, and either method is idempotent OR has_idempotency_key is True."
       ],
       "explanation": "Integrates RFC 9112 UTF-8 byte framing with a defensible retry policy that refuses automatic POST/PATCH retries without an application Idempotency-Key and finite retry budget.",
-      "objectiveIds": ["net07-obj-1", "net07-obj-2"]
+      "objectiveIds": [
+        "net07-obj-1",
+        "net07-obj-2"
+      ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

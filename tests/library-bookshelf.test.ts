@@ -211,11 +211,11 @@ test('1. First launch starts with empty bookshelf and separates Available vs Ins
 
   assert.equal(initial.data.installedBooks.length, 0);
   const catalog = service.listCatalogBooks([]);
-  assert.equal(catalog.length, 3);
+  assert.equal(catalog.length, 4);
   assert.ok(catalog.every((b) => b.installed === false));
   assert.deepEqual(
     catalog.map((b) => b.bookId),
-    ['python', 'linux', 'git']
+    ['python', 'linux', 'git', 'networking']
   );
 
   // Empty engine exposes 0 courses and 0 lessons
@@ -286,12 +286,12 @@ test('3. Duplicate installation prevention, pack install skipping, and reinstall
     assert.equal(snapAfterReinstall.data.installedBooks.length, 1);
   }
 
-  // Installing Pack skips already-installed 'python' and installs 'linux' and 'git'
+  // Installing Pack skips already-installed 'python' and installs 'linux', 'git', and 'networking'
   const packRes = await service.installPack('programming-foundations', [first.data.record]);
   assert.equal(packRes.ok, true);
   if (!packRes.ok) return;
   assert.deepEqual(packRes.data.alreadyInstalledBookIds, ['python']);
-  assert.deepEqual(packRes.data.installedBookIds, ['linux', 'git']);
+  assert.deepEqual(packRes.data.installedBookIds, ['linux', 'git', 'networking']);
 });
 
 test('4. Uninstalling a book removes it cleanly while preserving existing localStorage learner progress, notes, and capstone', async () => {
@@ -419,4 +419,48 @@ test('5. IndexedDB error handling: unavailable storage, transaction abort, quota
   // After cleanup, installing 'python' cleanly succeeds
   const cleanInstall = await service.installBook('python', []);
   assert.equal(cleanInstall.ok, true);
+});
+
+test('6. Networking Fundamentals resolves via LocalCatalogSource, installs all 10 published chapters, and opens all 10 lessons', async () => {
+  const mem = createMemoryIDBFactory();
+  const service = createLocalLibraryService({ idb: createIndexedDBLibraryStore(mem.factory) });
+
+  const available = service.listCatalogBooks([]);
+  const netEntry = available.find((b) => b.bookId === 'networking');
+  assert.ok(netEntry);
+  assert.equal(netEntry.lifecycleStatus, 'published');
+  assert.equal(netEntry.chapterCount, 10);
+
+  const installRes = await service.installBook('networking', []);
+  assert.equal(installRes.ok, true);
+  if (!installRes.ok) return;
+  assert.equal(installRes.data.record.lifecycleStatus, 'published');
+  assert.equal(installRes.data.packageData.chapters.length, 10);
+
+  const snap = await service.loadInstalledState();
+  assert.equal(snap.ok, true);
+  if (!snap.ok) return;
+
+  const expectedChapterIds = [
+    'net-01-models-layers-encapsulation',
+    'net-02-ipv4-cidr-subnetting',
+    'net-03-routing-arp-nat-icmp-ipv6',
+    'net-04-ports-sockets-tcp-udp',
+    'net-05-tcp-reliability-flow-congestion',
+    'net-06-dns-hierarchy-records-caching',
+    'net-07-http-semantics-and-evolution',
+    'net-08-https-tls-pki-network-security',
+    'net-09-proxies-load-balancing-cloud',
+    'net-10-diagnostics-latency-wireshark',
+  ];
+  for (const cid of expectedChapterIds) {
+    const hit = service.getInstalledChapter(cid, snap.data.installedBooks);
+    assert.ok(hit, `Missing installed Networking chapter ${cid}`);
+    assert.equal(hit.book.record.bookId, 'networking');
+  }
+
+  const engine = service.buildInstalledEngine(snap.data.installedBooks);
+  assert.equal(engine.courses.length, 1);
+  assert.equal(engine.courses[0].id, 'networking');
+  assert.equal(engine.lessons.length, 10);
 });

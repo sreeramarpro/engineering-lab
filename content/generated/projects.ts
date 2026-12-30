@@ -636,7 +636,7 @@ export const BUILTIN_PROJECTS_RAW: ProjectManifest[] = [
     "title": "Linux Service Diagnostics",
     "version": "1.0.0",
     "description": "Provision, harden, and diagnose a local systemd-managed Python status service on Ubuntu/WSL2 using least-privilege permissions, cgroups v2, journald, and socket checks.",
-    "scope": "pack",
+    "scope": "book",
     "executionMode": "hybrid",
     "lifecycleStatus": "published",
     "estimatedHours": 6,
@@ -981,12 +981,362 @@ export const BUILTIN_PROJECTS_RAW: ProjectManifest[] = [
   },
   {
     "schemaVersion": "1.0.0",
+    "id": "network-traffic-and-outage-lab",
+    "slug": "network-traffic-and-outage-lab",
+    "title": "Network Traffic & Outage Investigation Lab",
+    "version": "1.0.0",
+    "description": "End-to-end networking investigation capstone integrating IPv4/CIDR subnetting and LPM routing, TCP socket binding and lifecycle triage, DNS CNAME/TTL cache debugging, TLS X.509/SAN validation and HTTP framing/retry safety, edge firewall/reverse-proxy repair, and multi-layer packet-trace correlation with an incident runbook.",
+    "scope": "book",
+    "executionMode": "hybrid",
+    "lifecycleStatus": "published",
+    "estimatedHours": 3.5,
+    "learningObjectives": [
+      "Diagnose overlapping CIDR allocations, repair longest-prefix routing tables, and isolate loopback bind, RST (CLOSED), firewall DROP, and TIME-WAIT failures.",
+      "Break DNS CNAME cycles, enforce positive/negative TTL boundaries, verify X.509 intermediate/SAN chains (RFC 9525), enforce octet-accurate HTTP/1.1 framing, and apply defensible retry policies.",
+      "Repair shadowed firewall rules, sanitize proxy forwarding headers, diagnose 502/503/504 edge failures, correlate multi-layer packet traces with Wireshark display filters, and produce a defensible RUNBOOK.md."
+    ],
+    "competencyIds": [
+      "comp-networking-protocols-diagnostics"
+    ],
+    "prerequisites": {
+      "bookIds": [
+        "networking"
+      ],
+      "recommendedOrderNote": "Designed as the capstone for Networking Fundamentals (Chapters 01-10) using deterministic Pyodide simulations, offline WSL2/OS terminal checks, and optional external Wireshark/tshark inspection."
+    },
+    "referencedByBooks": [
+      "networking"
+    ],
+    "referencedByPacks": [],
+    "requiredTools": [
+      "Browser Pyodide 0.27.3 runtime (all automated milestone harnesses run offline in-browser)",
+      "Ubuntu 24.04 on WSL2, Linux, or macOS/Windows terminal for optional non-privileged local verification",
+      "Python 3.12+ (for local starter tests)",
+      "Optional external Wireshark / tshark / tcpdump for inspecting captures outside the browser"
+    ],
+    "starterFiles": [
+      {
+        "path": "README.md",
+        "content": "# Network Traffic & Outage Investigation Lab\n\nAn internal telemetry service (`api.metrics.internal`) behind `edge-proxy` on `10.40.0.0/24` exhibits six layered outages.\n\n## Execution Tiers\n- **Browser (`pyodide`):** Deterministic simulations and `testHarness` grading — no raw sockets or live sniffing.\n- **Local Terminal (`local-cli`):** Non-privileged offline checks (`ip`, `ss`, `getent`, `openssl`, `python3 -m unittest`).\n- **Optional External:** `dig`, `traceroute`, `tcpdump`, and Wireshark GUI display-filter inspection.\n\n## Required Deliverables\n- `README.md`\n- `RUNBOOK.md`\n- `src/diagnostics/m1_routing.py` .. `m6_triage.py`\n- `tests/test_diagnostics.py`\n",
+        "description": "Incident overview, execution-tier boundaries, and deliverable checklist"
+      },
+      {
+        "path": "RUNBOOK.md",
+        "content": "# api.metrics.internal — Incident Root-Cause Runbook\n\n## Summary\nDocument each outage across: (1) Observed Symptom, (2) Evidence Collected, (3) Ruled-Out Layers, (4) Proven Root Cause & Owner, (5) Minimal Fix Applied, and (6) Post-Fix Verification.\n\n## Incident Matrix\n- **M1 (Subnet / Routing):** _TODO: cite CIDR overlap & LPM fix_\n- **M2 (Sockets / TCP):** _TODO: cite bind address & RST vs. DROP vs. TIME-WAIT evidence_\n- **M3 (DNS Cache / Loop):** _TODO: cite CNAME cycle & TTL expiry boundary_\n- **M4 (TLS / HTTP):** _TODO: cite missing intermediate CA, SAN mismatch, Content-Length & POST retry policy_\n- **M5 (Edge Firewall / Proxy):** _TODO: cite shadowed rule trap, XFF spoofing & 502/503/504 backend states_\n- **M6 (Packet Trace Correlation):** _TODO: cite trigger packet index & valid Wireshark display filter per window_\n",
+        "description": "Incident Root-Cause Analysis (RCA) runbook template"
+      },
+      {
+        "path": "evidence/topology_and_routes.json",
+        "content": "{\n  \"subnets\": [\"10.40.0.0/24\", \"10.40.0.128/25\", \"10.99.0.0/24\"],\n  \"routes\": [\n    {\"prefix\": \"0.0.0.0/0\", \"next_hop\": \"10.40.0.1\", \"scope\": \"gateway\"},\n    {\"prefix\": \"10.40.0.0/24\", \"next_hop\": null, \"scope\": \"link\"},\n    {\"prefix\": \"10.40.0.128/26\", \"next_hop\": \"10.40.0.2\", \"scope\": \"gateway\"}\n  ],\n  \"sample_destination\": \"10.40.0.140\",\n  \"packet_size\": 1600,\n  \"link_mtu\": 1500\n}\n",
+        "description": "Captured subnet definitions, interface configs, and host routing tables"
+      },
+      {
+        "path": "evidence/sockets_and_tcp_log.json",
+        "content": "{\n  \"service_bind\": \"127.0.0.1\",\n  \"port\": 8080,\n  \"events\": [\n    {\"case\": \"loopback_mismatch\", \"flags\": [\"SYN\", \"RST,ACK\"], \"remote_client\": true},\n    {\"case\": \"firewall_drop\", \"flags\": [\"SYN\", \"SYN\", \"SYN\"], \"remote_client\": true},\n    {\"case\": \"healthy_time_wait\", \"flags\": [\"SYN\", \"SYN,ACK\", \"ACK\", \"FIN\", \"FIN,ACK\", \"TIME_WAIT_EXPIRE\"], \"remote_client\": false}\n  ]\n}\n",
+        "description": "Captured listener bind scopes and 5-tuple TCP lifecycle events"
+      },
+      {
+        "path": "evidence/dns_zones_and_cache.json",
+        "content": "{\n  \"zones\": {\n    \"v2.metrics.internal\": {\"type\": \"CNAME\", \"target\": \"alias.metrics.internal\", \"ttl\": 300},\n    \"alias.metrics.internal\": {\"type\": \"CNAME\", \"target\": \"v2.metrics.internal\", \"ttl\": 300},\n    \"api.metrics.internal\": {\"type\": \"A\", \"value\": \"10.40.0.50\", \"ttl\": 60}\n  },\n  \"cache\": {\n    \"api.metrics.internal\": {\"status\": \"OK\", \"value\": \"10.40.0.10\", \"expires_at\": 100},\n    \"old.metrics.internal\": {\"status\": \"NXDOMAIN\", \"value\": null, \"expires_at\": 120}\n  }\n}\n",
+        "description": "Authoritative DNS records, CNAME loop, and resolver TTL cache snapshot"
+      },
+      {
+        "path": "evidence/tls_and_http_logs.json",
+        "content": "{\n  \"trusted_roots\": [\"MetricsRootCA\"],\n  \"now_day\": 50,\n  \"leaf_only_chain\": [\n    {\"subject\": \"api.metrics.internal\", \"issuer\": \"MetricsInterCA\", \"not_before\": 1, \"not_after\": 100, \"san\": [\"*.metrics.internal\"], \"is_ca\": false}\n  ],\n  \"full_chain\": [\n    {\"subject\": \"api.metrics.internal\", \"issuer\": \"MetricsInterCA\", \"not_before\": 1, \"not_after\": 100, \"san\": [\"*.metrics.internal\"], \"is_ca\": false},\n    {\"subject\": \"MetricsInterCA\", \"issuer\": \"MetricsRootCA\", \"not_before\": 1, \"not_after\": 365, \"san\": [], \"is_ca\": true}\n  ],\n  \"bad_raw_http\": \"POST /v1/ingest HTTP/1.1\\r\\nHost: api.metrics.internal\\r\\nContent-Length: 17\\r\\n\\r\\n{\\\"city\\\":\\\"Zürich\\\"}\"\n}\n",
+        "description": "Simplified X.509 metadata chains and sample HTTP/1.1 raw request payloads"
+      },
+      {
+        "path": "evidence/edge_firewall_proxy.json",
+        "content": "{\n  \"broken_rules\": [\n    [\"DROP\", null, \"0.0.0.0/0\"],\n    [\"ALLOW\", 443, \"0.0.0.0/0\"],\n    [\"ALLOW\", 5432, \"0.0.0.0/0\"]\n  ],\n  \"repaired_rules\": [\n    [\"REJECT\", 5432, \"0.0.0.0/0\"],\n    [\"ALLOW\", 443, \"0.0.0.0/0\"]\n  ],\n  \"backends\": [\n    {\"id\": \"app-1\", \"healthy\": true, \"active_conns\": 1, \"active_reqs\": 4, \"state\": \"ok\"},\n    {\"id\": \"app-2\", \"healthy\": false, \"active_conns\": 0, \"active_reqs\": 0, \"state\": \"reset\"}\n  ]\n}\n",
+        "description": "Shadowed firewall rule list and backend pool health snapshots"
+      },
+      {
+        "path": "evidence/outage_packet_trace.json",
+        "content": "{\n  \"window_dns\": [\n    {\"proto\": \"DNS\", \"src\": \"10.40.0.50\", \"dst\": \"10.40.0.2\", \"rcode\": 3}\n  ],\n  \"window_drop\": [\n    {\"proto\": \"DNS\", \"src\": \"10.40.0.50\", \"dst\": \"10.40.0.2\", \"rcode\": 0},\n    {\"proto\": \"TCP\", \"src\": \"10.40.0.50\", \"dst\": \"10.99.0.10\", \"flags\": \"SYN\", \"retransmissions\": 3}\n  ],\n  \"window_tls\": [\n    {\"proto\": \"TCP\", \"src\": \"10.40.0.50\", \"dst\": \"10.40.0.20\", \"flags\": \"SYN,ACK\"},\n    {\"proto\": \"TLS\", \"src\": \"10.40.0.20\", \"dst\": \"10.40.0.50\", \"tls_alert\": \"unknown_ca\"},\n    {\"proto\": \"TCP\", \"src\": \"10.40.0.50\", \"dst\": \"10.40.0.20\", \"flags\": \"RST,ACK\"}\n  ],\n  \"window_proxy\": [\n    {\"proto\": \"TCP\", \"src\": \"10.40.0.50\", \"dst\": \"10.40.0.20\", \"flags\": \"SYN,ACK\"},\n    {\"proto\": \"HTTP\", \"src\": \"10.40.0.20\", \"dst\": \"10.40.0.50\", \"http_status\": 504}\n  ]\n}\n",
+        "description": "Structured multi-window Wireshark-style trace dataset for offline analysis"
+      },
+      {
+        "path": "src/diagnostics/__init__.py",
+        "content": "\"\"\"Networking capstone diagnostic modules.\"\"\"\n",
+        "description": "Diagnostics package marker"
+      },
+      {
+        "path": "src/diagnostics/m1_routing.py",
+        "content": "import ipaddress\n\ndef repair_subnet_and_routes(subnets: list[str], routes: list[dict], dst_ip: str, packet_size: int = 1200, link_mtu: int = 1500, df: bool = True) -> dict:\n    \"\"\"SIMULATION ONLY: detect overlapping CIDRs, choose LPM route, and compute MTU action.\"\"\"\n    raise NotImplementedError('Implement Milestone 1')\n",
+        "description": "Milestone 1 CIDR overlap and LPM routing starter"
+      },
+      {
+        "path": "src/diagnostics/m2_transport.py",
+        "content": "def triage_tcp_socket_failure(bind_addr: str, remote_client: bool, tcp_events: list[str]) -> dict:\n    \"\"\"SIMULATION ONLY: diagnose bind scope and map TCP events (RST -> CLOSED) to root cause.\"\"\"\n    raise NotImplementedError('Implement Milestone 2')\n",
+        "description": "Milestone 2 socket binding and TCP lifecycle triage starter"
+      },
+      {
+        "path": "src/diagnostics/m3_dns.py",
+        "content": "def diagnose_and_fix_dns(zones: dict, cache: dict, query_name: str, now: int, max_hops: int = 10) -> dict:\n    \"\"\"SIMULATION ONLY: enforce TTL expiry (>=), break CNAME loops, and resolve A/NXDOMAIN/SERVFAIL.\"\"\"\n    raise NotImplementedError('Implement Milestone 3')\n",
+        "description": "Milestone 3 DNS cache and CNAME cycle guard starter"
+      },
+      {
+        "path": "src/diagnostics/m4_web_tls.py",
+        "content": "def audit_tls_and_http(chain: list[dict], host: str, now_day: int, trusted_roots: set[str], method: str, status: int, raw_http: str) -> dict:\n    \"\"\"SIMULATION ONLY: simplified X.509 metadata check, UTF-8 Content-Length check, and retry safety.\"\"\"\n    raise NotImplementedError('Implement Milestone 4')\n",
+        "description": "Milestone 4 X.509/SAN simulation and HTTP framing/retry starter"
+      },
+      {
+        "path": "src/diagnostics/m5_edge.py",
+        "content": "import ipaddress\n\ndef repair_edge_pipeline(rules: list[tuple[str, int | None, str]], client_ip: str, dst_port: int, backends: list[dict], existing_xff: str | None = None, trust_incoming_xff: bool = False, req_index: int = 0) -> dict:\n    \"\"\"SIMULATION ONLY: detect shadowed firewall rules, sanitize XFF, and route healthy backends.\"\"\"\n    raise NotImplementedError('Implement Milestone 5')\n",
+        "description": "Milestone 5 firewall shadowing, XFF sanitization, and LB starter"
+      },
+      {
+        "path": "src/diagnostics/m6_triage.py",
+        "content": "def correlate_incident_windows(windows: dict[str, list[dict]]) -> dict:\n    \"\"\"SIMULATION ONLY: correlate packet windows and emit valid Wireshark display filters.\"\"\"\n    raise NotImplementedError('Implement Milestone 6')\n",
+        "description": "Milestone 6 multi-window packet-trace correlator starter"
+      },
+      {
+        "path": "tests/test_diagnostics.py",
+        "content": "import unittest\nfrom pathlib import Path\n\nclass TestCapstonePlaceholders(unittest.TestCase):\n    def test_evidence_readme_exists(self):\n        self.assertTrue(Path('README.md').is_file())\n        self.assertTrue(Path('RUNBOOK.md').is_file())\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "description": "Starter unittest verification file for local runs"
+      }
+    ],
+    "milestones": [
+      {
+        "id": "m1",
+        "number": 1,
+        "title": "Milestone 1: Subnet Overlap & Gateway Route Repair",
+        "summary": "Detect overlapping IPv4 CIDR allocations, apply longest-prefix match (LPM) route selection, distinguish direct link delivery from gateway hops, and evaluate IPv4 MTU/PMTUD actions.",
+        "instructions": [
+          "[browser] Inspect `evidence/topology_and_routes.json` and implement `repair_subnet_and_routes(subnets, routes, dst_ip, packet_size=1200, link_mtu=1500, df=True)` in `src/diagnostics/m1_routing.py`.",
+          "[browser] Validate all CIDRs and `dst_ip` with Python's `ipaddress` module; report pairwise overlapping subnet tuples without duplicates (`overlapping_pairs`).",
+          "[browser] Select the matching route with the largest prefix length (`next_hop` and `delivery`: `'DIRECT'` when `route['next_hop'] is None`, `'GATEWAY'` when set, `'NO_ROUTE'` with `next_hop=None` when unmatched).",
+          "[local-cli] Compare this simulation against your real OS table with `ip -br addr`, `ip route`, and `ip neigh` (Windows: `ipconfig`, `route print`, `arp -a`)."
+        ],
+        "acceptanceCriteria": [
+          "Overlapping CIDRs (such as `10.40.0.0/24` and `10.40.0.128/25`) are detected accurately.",
+          "LPM selects `/26` over `/24` and `0.0.0.0/0`, and returns `delivery='NO_ROUTE'` / `next_hop=None` when no route matches.",
+          "Oversize packets set `mtu_action='DROP_PMTUD'` when `df=True` and `'FRAGMENT_IPV4'` when `df=False`."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY: implement `repair_subnet_and_routes(subnets, routes, dst_ip, packet_size=1200, link_mtu=1500, df=True) -> dict` returning `{'overlapping_pairs': list[tuple[str, str]], 'matched_prefix': str | None, 'next_hop': str | None, 'delivery': 'DIRECT'|'GATEWAY'|'NO_ROUTE', 'mtu_action': 'FORWARD'|'FRAGMENT_IPV4'|'DROP_PMTUD'}`. Compute `mtu_action` from `packet_size` vs. `link_mtu` independently of route match. Raise `ValueError` on invalid CIDR/IP or non-positive `packet_size`/`link_mtu`.",
+          "runtime": "pyodide",
+          "starterCode": "import ipaddress\n\ndef repair_subnet_and_routes(\n    subnets: list[str],\n    routes: list[dict],\n    dst_ip: str,\n    packet_size: int = 1200,\n    link_mtu: int = 1500,\n    df: bool = True,\n) -> dict:\n    # SIMULATION ONLY: detect CIDR overlaps, evaluate LPM route, and determine MTU action\n    pass\n",
+          "testHarness": "routes = [\n    {'prefix': '0.0.0.0/0', 'next_hop': '10.40.0.1'},\n    {'prefix': '10.40.0.0/24', 'next_hop': None},\n    {'prefix': '10.40.0.128/26', 'next_hop': '10.40.0.2'},\n]\nr1 = repair_subnet_and_routes(['10.40.0.0/24', '10.40.0.128/25', '10.99.0.0/24'], routes, '10.40.0.140', 1600, 1500, True)\nassert r1['overlapping_pairs'] == [('10.40.0.0/24', '10.40.0.128/25')]\nassert r1['matched_prefix'] == '10.40.0.128/26' and r1['next_hop'] == '10.40.0.2' and r1['delivery'] == 'GATEWAY'\nassert r1['mtu_action'] == 'DROP_PMTUD'\nr2 = repair_subnet_and_routes(['10.40.0.0/25', '10.40.0.128/25'], routes, '10.40.0.50', 1600, 1500, False)\nassert r2['overlapping_pairs'] == [] and r2['matched_prefix'] == '10.40.0.0/24' and r2['delivery'] == 'DIRECT' and r2['mtu_action'] == 'FRAGMENT_IPV4'\nr3 = repair_subnet_and_routes([], [{'prefix': '10.40.0.0/24', 'next_hop': None}], '10.99.0.10')\nassert r3['matched_prefix'] is None and r3['next_hop'] is None and r3['delivery'] == 'NO_ROUTE' and r3['mtu_action'] == 'FORWARD'\ntry:\n    repair_subnet_and_routes(['bad-cidr'], routes, '10.40.0.1')\n    raise AssertionError('Expected ValueError')\nexcept ValueError:\n    pass\nprint('M1_PASSED')\n",
+          "localCommands": [
+            "ip -br addr && ip route && ip neigh"
+          ],
+          "filename": "src/diagnostics/m1_routing.py"
+        }
+      },
+      {
+        "id": "m2",
+        "number": 2,
+        "title": "Milestone 2: Socket Binding & TCP Lifecycle Triage",
+        "summary": "Diagnose loopback-only 127.0.0.1 bind failures, track valid RFC 9293 TCP states (RST -> CLOSED), and separate silent firewall DROP from closed ports and TIME-WAIT reuse.",
+        "instructions": [
+          "[browser] Inspect `evidence/sockets_and_tcp_log.json` and implement `triage_tcp_socket_failure(bind_addr, remote_client, tcp_events)` in `src/diagnostics/m2_transport.py`.",
+          "[browser] Track simplified client-side TCP state transitions (`SYN` -> `'SYN-SENT'`, `SYN,ACK` -> `'ESTABLISHED'`, `FIN` -> `'FIN-WAIT-1'`, `FIN,ACK` -> `'TIME-WAIT'`, `TIME_WAIT_EXPIRE` -> `'CLOSED'`, any event containing `'RST'` such as `'RST'` or `'RST,ACK'` -> `'CLOSED'`). Never invent a `'RESET'` state.",
+          "[browser] Identify `'LOOPBACK_BIND_REFUSED'` when `remote_client=True` and `bind_addr == '127.0.0.1'`, `'PORT_CLOSED_RST'` on pre-establishment `RST`, `'FIREWALL_DROP_TIMEOUT'` on repeated `SYN` (`>=2`) without `SYN,ACK`/`RST`, and `'ESTABLISHED_OK'` otherwise.",
+          "[local-cli] Test a disposable user-owned Python loopback socket on `127.0.0.1:18089` and inspect it with `ss -tulnp` (Windows: `netstat -ano`; macOS: `lsof -i`)."
+        ],
+        "acceptanceCriteria": [
+          "`RST` transitions state strictly to `'CLOSED'` (RFC 9293) and increments `reset_aborted`.",
+          "Loopback-only `127.0.0.1` binds with `remote_client=True` recommend rebinding to `'0.0.0.0'` (or private NIC IP).",
+          "Repeated `SYN` without `SYN,ACK` or `RST` isolates `'FIREWALL_DROP_TIMEOUT'`."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY: implement `triage_tcp_socket_failure(bind_addr: str, remote_client: bool, tcp_events: list[str]) -> dict` returning `{'final_state': str, 'reset_aborted': int, 'diagnosis': str, 'recommended_bind': str}`. Treat any event containing `'RST'` (`'RST'` or `'RST,ACK'`) as aborting directly to `'CLOSED'`. Raise `ValueError` if `tcp_events` is empty.",
+          "runtime": "pyodide",
+          "starterCode": "def triage_tcp_socket_failure(bind_addr: str, remote_client: bool, tcp_events: list[str]) -> dict:\n    # SIMULATION ONLY: RFC 9293 simplified TCP state tracking (RST -> CLOSED) & bind triage\n    pass\n",
+          "testHarness": "r1 = triage_tcp_socket_failure('127.0.0.1', True, ['SYN', 'RST'])\nassert r1['final_state'] == 'CLOSED' and r1['reset_aborted'] == 1 and r1['diagnosis'] == 'LOOPBACK_BIND_REFUSED' and r1['recommended_bind'] == '0.0.0.0'\nr1b = triage_tcp_socket_failure('127.0.0.1', True, ['SYN', 'RST,ACK'])\nassert r1b['final_state'] == 'CLOSED' and r1b['reset_aborted'] == 1 and r1b['diagnosis'] == 'LOOPBACK_BIND_REFUSED'\nr2 = triage_tcp_socket_failure('0.0.0.0', True, ['SYN', 'RST'])\nassert r2['final_state'] == 'CLOSED' and r2['reset_aborted'] == 1 and r2['diagnosis'] == 'PORT_CLOSED_RST'\nr3 = triage_tcp_socket_failure('0.0.0.0', True, ['SYN', 'SYN', 'SYN'])\nassert r3['final_state'] == 'SYN-SENT' and r3['diagnosis'] == 'FIREWALL_DROP_TIMEOUT'\nr4 = triage_tcp_socket_failure('0.0.0.0', True, ['SYN', 'SYN,ACK', 'FIN', 'FIN,ACK'])\nassert r4['final_state'] == 'TIME-WAIT' and r4['diagnosis'] == 'ESTABLISHED_OK' and r4['reset_aborted'] == 0\ntry:\n    triage_tcp_socket_failure('0.0.0.0', True, [])\n    raise AssertionError('Expected ValueError')\nexcept ValueError:\n    pass\nprint('M2_PASSED')\n",
+          "localCommands": [
+            "python3 -c \"import socket, subprocess; s=socket.socket(); s.bind(('127.0.0.1', 18089)); s.listen(1); print(subprocess.check_output(['ss', '-tulnp', 'sport = :18089'], text=True))\""
+          ],
+          "filename": "src/diagnostics/m2_transport.py"
+        }
+      },
+      {
+        "id": "m3",
+        "number": 3,
+        "title": "Milestone 3: DNS CNAME Cycle & TTL Cache Investigation",
+        "summary": "Debug DNS resolution paths across positive cache hits, negative NXDOMAIN cache hits, exact TTL expiry boundaries (now >= expires_at), and CNAME cycle/hop-limit protection.",
+        "instructions": [
+          "[browser] Inspect `evidence/dns_zones_and_cache.json` and implement `diagnose_and_fix_dns(zones, cache, query_name, now, max_hops=10)` in `src/diagnostics/m3_dns.py`.",
+          "[browser] Treat cached entries as expired when `now >= entry['expires_at']` (exact expiry boundary).",
+          "[browser] Follow `CNAME` aliases while tracking `visited` names and `hops <= max_hops`; return `'CNAME_LOOP'` on cycles and `'CNAME_LIMIT'` when chain hops exceed `max_hops`.",
+          "[local-cli] Run `getent hosts localhost` to observe OS NSS resolution (noting optional `dig` requires installing `dnsutils` on minimal WSL2)."
+        ],
+        "acceptanceCriteria": [
+          "Exact expiry boundary `now == expires_at` purges stale positive and `NXDOMAIN` cache entries.",
+          "`CNAME` cycles (`v2 -> alias -> v2`) return `status='CNAME_LOOP'` without infinite recursion.",
+          "Missing names return `status='NXDOMAIN'` and valid `A` records return `status='OK'` with resolved IP."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY: implement `diagnose_and_fix_dns(zones: dict, cache: dict, query_name: str, now: int, max_hops: int = 10) -> dict` returning `{'status': 'OK'|'NXDOMAIN'|'SERVFAIL'|'CNAME_LOOP'|'CNAME_LIMIT', 'source': 'CACHE'|'NEGATIVE_CACHE'|'AUTHORITATIVE', 'value': str | None, 'chain': list[str]}`.",
+          "runtime": "pyodide",
+          "starterCode": "def diagnose_and_fix_dns(zones: dict, cache: dict, query_name: str, now: int, max_hops: int = 10) -> dict:\n    # SIMULATION ONLY: positive/negative TTL expiry (>=) and loop-safe CNAME chasing\n    pass\n",
+          "testHarness": "zones = {\n    'v2.metrics.internal': {'type': 'CNAME', 'target': 'alias.metrics.internal', 'ttl': 300},\n    'alias.metrics.internal': {'type': 'CNAME', 'target': 'v2.metrics.internal', 'ttl': 300},\n    'c1.metrics.internal': {'type': 'CNAME', 'target': 'c2.metrics.internal', 'ttl': 60},\n    'c2.metrics.internal': {'type': 'CNAME', 'target': 'c3.metrics.internal', 'ttl': 60},\n    'c3.metrics.internal': {'type': 'CNAME', 'target': 'api.metrics.internal', 'ttl': 60},\n    'www.metrics.internal': {'type': 'CNAME', 'target': 'api.metrics.internal', 'ttl': 60},\n    'api.metrics.internal': {'type': 'A', 'value': '10.40.0.50', 'ttl': 60},\n    'broken.metrics.internal': {'type': 'SERVFAIL'},\n}\ncache = {\n    'api.metrics.internal': {'status': 'OK', 'value': '10.40.0.10', 'expires_at': 100},\n    'ghost.metrics.internal': {'status': 'NXDOMAIN', 'value': None, 'expires_at': 120},\n}\nassert diagnose_and_fix_dns(zones, cache, 'api.metrics.internal', 99)['source'] == 'CACHE'\nassert diagnose_and_fix_dns(zones, cache, 'api.metrics.internal', 100) == {'status': 'OK', 'source': 'AUTHORITATIVE', 'value': '10.40.0.50', 'chain': ['api.metrics.internal']}\nassert diagnose_and_fix_dns(zones, cache, 'ghost.metrics.internal', 119)['source'] == 'NEGATIVE_CACHE'\nassert diagnose_and_fix_dns(zones, cache, 'ghost.metrics.internal', 120)['status'] == 'NXDOMAIN'\nassert diagnose_and_fix_dns(zones, cache, 'ghost.metrics.internal', 120)['source'] == 'AUTHORITATIVE'\nassert diagnose_and_fix_dns(zones, cache, 'v2.metrics.internal', 50)['status'] == 'CNAME_LOOP'\nassert diagnose_and_fix_dns(zones, cache, 'c1.metrics.internal', 50, max_hops=2)['status'] == 'CNAME_LIMIT'\nassert diagnose_and_fix_dns(zones, cache, 'www.metrics.internal', 50)['chain'] == ['www.metrics.internal', 'api.metrics.internal']\nassert diagnose_and_fix_dns(zones, cache, 'broken.metrics.internal', 50)['status'] == 'SERVFAIL'\nprint('M3_PASSED')\n",
+          "localCommands": [
+            "getent hosts localhost"
+          ],
+          "filename": "src/diagnostics/m3_dns.py"
+        }
+      },
+      {
+        "id": "m4",
+        "number": 4,
+        "title": "Milestone 4: TLS Chain Audit, HTTP Framing & Retry Safety",
+        "summary": "Audit simplified X.509 certificate chains and RFC 9525 single-label SAN wildcards, verify exact UTF-8 Content-Length octet framing, and enforce defensible retry rules (never blindly retrying POST).",
+        "instructions": [
+          "[browser] Inspect `evidence/tls_and_http_logs.json` and implement `audit_tls_and_http(chain, host, now_day, trusted_roots, method, status, raw_http)` in `src/diagnostics/m4_web_tls.py`.",
+          "[browser] Note explicitly that browser Python validates simplified dict metadata ONLY (does NOT verify RSA/ECDSA signatures, Key Usage, pathlen, or live OCSP/CRLs).",
+          "[browser] Verify chain linkage, `is_ca` on intermediates, validity dates, trusted root anchor, single-label DNS wildcard SAN (`*.domain`, no CN fallback), UTF-8 octet length vs. declared `Content-Length`, and safe retry eligibility (idempotent `GET`/`HEAD`/`PUT`/`DELETE` on `{429, 502, 503, 504}`; this simplified helper conservatively blocks auto-retry on `POST` because no `Idempotency-Key` / `Retry-After` input is modeled).",
+          "[local-cli] Run the offline OpenSSL 3 certificate inspection command (`openssl req -x509` + `openssl x509 -noout` + `openssl verify`) and clean up temporary files."
+        ],
+        "acceptanceCriteria": [
+          "Leaf-only chain missing its Intermediate CA returns `tls_status='MISSING_INTERMEDIATE'` even when leaf dates are valid.",
+          "Multi-label wildcard mismatch (`a.b.metrics.internal` vs. `*.metrics.internal`) returns `'HOSTNAME_MISMATCH'`.",
+          "`Content-Length: 17` on 18-byte UTF-8 `'{\"city\":\"Zürich\"}'` sets `framing_ok=False`.",
+          "`POST` on `429`/`503`/`504` sets `retry_safe=False`, while `GET`/`PUT`/`DELETE` set `retry_safe=True`."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY (does NOT perform real cryptography): implement `audit_tls_and_http(chain, host, now_day, trusted_roots, method, status, raw_http) -> dict` returning `{'tls_status': str, 'framing_ok': bool, 'actual_body_bytes': int, 'declared_content_length': int | None, 'retry_safe': bool}`.",
+          "runtime": "pyodide",
+          "starterCode": "def audit_tls_and_http(\n    chain: list[dict],\n    host: str,\n    now_day: int,\n    trusted_roots: set[str],\n    method: str,\n    status: int,\n    raw_http: str,\n) -> dict:\n    # SIMULATION ONLY: simplified X.509 metadata check + UTF-8 Content-Length + retry safety\n    pass\n",
+          "testHarness": "roots = {'MetricsRootCA'}\nfull = [\n    {'subject': 'api.metrics.internal', 'issuer': 'MetricsInterCA', 'not_before': 1, 'not_after': 100, 'san': ['*.metrics.internal'], 'is_ca': False},\n    {'subject': 'MetricsInterCA', 'issuer': 'MetricsRootCA', 'not_before': 1, 'not_after': 365, 'san': [], 'is_ca': True},\n]\nbad_http = 'POST /v1/ingest HTTP/1.1\\r\\nHost: api.metrics.internal\\r\\nContent-Length: 17\\r\\n\\r\\n{\"city\":\"Zürich\"}'\nok_http = 'GET /v1/stats HTTP/1.1\\r\\nHost: api.metrics.internal\\r\\nContent-Length: 18\\r\\n\\r\\n{\"city\":\"Zürich\"}'\nr1 = audit_tls_and_http(full[:1], 'api.metrics.internal', 50, roots, 'POST', 429, bad_http)\nassert r1['tls_status'] == 'MISSING_INTERMEDIATE' and r1['framing_ok'] is False and r1['actual_body_bytes'] == 18 and r1['declared_content_length'] == 17 and r1['retry_safe'] is False\nr2 = audit_tls_and_http(full, 'api.metrics.internal', 50, roots, 'GET', 503, ok_http)\nassert r2['tls_status'] == 'VALID' and r2['framing_ok'] is True and r2['retry_safe'] is True\nr3 = audit_tls_and_http(full, 'a.b.metrics.internal', 50, roots, 'PUT', 504, ok_http)\nassert r3['tls_status'] == 'HOSTNAME_MISMATCH' and r3['retry_safe'] is True\nnon_ca = [full[0], dict(full[1], is_ca=False)]\nassert audit_tls_and_http(non_ca, 'api.metrics.internal', 50, roots, 'GET', 200, ok_http)['tls_status'] == 'NON_CA_INTERMEDIATE'\nassert audit_tls_and_http(full, 'api.metrics.internal', 120, roots, 'GET', 200, ok_http)['tls_status'] == 'EXPIRED'\nprint('M4_PASSED')\n",
+          "localCommands": [
+            "(d=$(mktemp -d); trap 'rm -rf \"$d\"' EXIT; openssl req -x509 -newkey rsa:2048 -nodes -keyout \"$d/k.pem\" -out \"$d/c.pem\" -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' 2>/dev/null && openssl x509 -in \"$d/c.pem\" -noout -subject -dates -ext subjectAltName && openssl verify -CAfile \"$d/c.pem\" \"$d/c.pem\")"
+          ],
+          "filename": "src/diagnostics/m4_web_tls.py"
+        }
+      },
+      {
+        "id": "m5",
+        "number": 5,
+        "title": "Milestone 5: Edge Firewall Ordering, XFF Sanitation & Load Balancing",
+        "summary": "Detect shadowed catch-all firewall rules, enforce default-deny allowlists, strip spoofed X-Forwarded-For headers, prune unhealthy backends (503), and map 502/504 upstream failures.",
+        "instructions": [
+          "[browser] Inspect `evidence/edge_firewall_proxy.json` and implement `repair_edge_pipeline(rules, client_ip, dst_port, backends, existing_xff=None, trust_incoming_xff=False, req_index=0)` in `src/diagnostics/m5_edge.py`.",
+          "[browser] Detect shadowed rules: flag `shadowed_rules: list[int]` containing any later rule index whose match space is already eclipsed by an earlier catch-all rule (`port is None` and `0.0.0.0/0` or `::/0`).",
+          "[browser] Sanitize `X-Forwarded-For`: only append to `existing_xff` when `trust_incoming_xff=True`; otherwise overwrite with `client_ip`.",
+          "[browser] Route among healthy backends via round-robin (`req_index % len(healthy)`), returning `503` if zero are healthy, `502` on `reset`/`dns_fail`/`tls_fail`, `504` on `connect_timeout`/`read_timeout`, and `200` on `ok`."
+        ],
+        "acceptanceCriteria": [
+          "Shadowed rules after `('DROP', None, '0.0.0.0/0')` are accurately reported in `shadowed_rules`.",
+          "Untrusted client `X-Forwarded-For` headers are stripped/replaced cleanly.",
+          "`503` (zero healthy), `502` (upstream reset/DNS/TLS), and `504` (connect/read timeout) map deterministically."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY (does not modify kernel ufw/nftables): implement `repair_edge_pipeline(rules, client_ip, dst_port, backends, existing_xff=None, trust_incoming_xff=False, req_index=0) -> dict` returning `{'shadowed_rules': list[int], 'firewall': 'ALLOW'|'DROP'|'REJECT', 'status': int | None, 'error': str | None, 'backend': str | None, 'xff': str | None}` (default-deny `'DROP'`/`'timeout'`, `'REJECT'` -> `'connection_refused'`, 0 healthy -> `503`/`'no_healthy_backends'`, `reset`/`dns_fail`/`tls_fail` -> `502`, `connect_timeout`/`read_timeout` -> `504`, `ok` -> `200`).",
+          "runtime": "pyodide",
+          "starterCode": "import ipaddress\n\ndef repair_edge_pipeline(\n    rules: list[tuple[str, int | None, str]],\n    client_ip: str,\n    dst_port: int,\n    backends: list[dict],\n    existing_xff: str | None = None,\n    trust_incoming_xff: bool = False,\n    req_index: int = 0,\n) -> dict:\n    # SIMULATION ONLY: shadowed rule detection, XFF sanitization, health-filtered LB & 502/503/504\n    pass\n",
+          "testHarness": "broken = [('DROP', None, '0.0.0.0/0'), ('ALLOW', 443, '0.0.0.0/0')]\ngood = [('REJECT', 5432, '0.0.0.0/0'), ('ALLOW', 443, '0.0.0.0/0')]\npool = [{'id': 'app-1', 'healthy': True, 'state': 'ok'}, {'id': 'app-2', 'healthy': False, 'state': 'reset'}, {'id': 'app-3', 'healthy': True, 'state': 'ok'}]\nr_b = repair_edge_pipeline(broken, '198.51.100.25', 443, pool)\nassert r_b['shadowed_rules'] == [1] and r_b['firewall'] == 'DROP' and r_b['status'] is None and r_b['error'] == 'timeout'\nr_unmatched = repair_edge_pipeline(good, '198.51.100.25', 8081, pool)\nassert r_unmatched['firewall'] == 'DROP' and r_unmatched['error'] == 'timeout'\nr_g0 = repair_edge_pipeline(good, '198.51.100.25', 443, pool, existing_xff='127.0.0.1', trust_incoming_xff=False, req_index=0)\nassert r_g0 == {'shadowed_rules': [], 'firewall': 'ALLOW', 'status': 200, 'error': None, 'backend': 'app-1', 'xff': '198.51.100.25'}\nr_g1 = repair_edge_pipeline(good, '10.40.0.9', 443, pool, existing_xff='198.51.100.25', trust_incoming_xff=True, req_index=1)\nassert r_g1['backend'] == 'app-3' and r_g1['xff'] == '198.51.100.25, 10.40.0.9'\nr_db = repair_edge_pipeline(good, '198.51.100.25', 5432, pool)\nassert r_db['firewall'] == 'REJECT' and r_db['error'] == 'connection_refused'\nr_503 = repair_edge_pipeline(good, '198.51.100.25', 443, [{'id': 'a', 'healthy': False, 'state': 'ok'}])\nassert r_503['status'] == 503 and r_503['xff'] == '198.51.100.25'\nr_502 = repair_edge_pipeline(good, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'state': 'reset'}])\nassert r_502['status'] == 502 and r_502['backend'] == 'a'\nr_504 = repair_edge_pipeline(good, '198.51.100.25', 443, [{'id': 'a', 'healthy': True, 'state': 'read_timeout'}])\nassert r_504['status'] == 504 and r_504['error'] == 'upstream_read_timeout'\nprint('M5_PASSED')\n",
+          "localCommands": [
+            "echo 'Browser simulation only — no sudo ufw required; inspect local listeners safely with ss -tulnp'"
+          ],
+          "filename": "src/diagnostics/m5_edge.py"
+        }
+      },
+      {
+        "id": "m6",
+        "number": 6,
+        "title": "Milestone 6: Multi-Window Packet-Trace Correlation & Incident Runbook",
+        "summary": "Correlate all four outage windows in outage_packet_trace.json, emit valid Wireshark display filters per root cause, and complete RUNBOOK.md with evidence-backed remediation steps.",
+        "instructions": [
+          "[browser] Inspect `evidence/outage_packet_trace.json` and implement `correlate_incident_windows(windows)` in `src/diagnostics/m6_triage.py`.",
+          "[browser] Return a dict mapping each window name to `{'root_cause', 'failing_layer', 'trigger_index', 'wireshark_filter'}` using valid `wireshark-filter(4)` syntax (`dns.flags.rcode != 0`, `tcp.flags.syn == 1 && tcp.flags.ack == 0`, `tcp.flags.reset == 1`, `tls.handshake || tls.alert_message`, `http.response.code >= 500`, `tcp.analysis.retransmission`).",
+          "[browser] Respect causal precedence (pre-establishment `RST` vs. `TLS_CERT_ERROR` vs. `UPSTREAM_GATEWAY_5XX` followed by teardown `RST`, plus trailing idle `RST` after HTTP `200..399` -> `HEALTHY`).",
+          "[local-cli] Complete `RUNBOOK.md` summarizing M1–M6 findings, ruled-out layers, exact commands/filters, and verification proof. Optionally inspect real `.pcap` files externally in Wireshark/`tshark`."
+        ],
+        "acceptanceCriteria": [
+          "All four windows (`window_dns`, `window_drop`, `window_tls`, `window_proxy`) plus edge cases (`PORT_CLOSED_RST`, `TRANSPORT_LOSS_DEGRADED`, `HEALTHY`) classify accurately with valid Wireshark display filters.",
+          "`RUNBOOK.md` documents symptom, evidence, ruled-out layers, root cause, minimal fix, and post-fix verification for M1–M6."
+        ],
+        "practicalTask": {
+          "prompt": "[browser] SIMULATION ONLY (does NOT capture live packets): implement `correlate_incident_windows(windows: dict[str, list[dict]]) -> dict[str, dict]` mapping each window key to `{'root_cause', 'failing_layer', 'trigger_index', 'wireshark_filter'}`. Causal enum contract: `DNS_NXDOMAIN`/`DNS_SERVFAIL` (`dns.flags.rcode != 0`), `FIREWALL_DROP_TIMEOUT` (`tcp.flags.syn == 1 && tcp.flags.ack == 0`, unanswered SYN retransmissions >= 2 with no SYN,ACK/RST), pre-establishment `PORT_CLOSED_RST` (`tcp.flags.reset == 1`), `TLS_CERT_ERROR` (`tls.handshake || tls.alert_message`), `UPSTREAM_GATEWAY_5XX` (`http.response.code >= 500`), mid-stream `TRANSPORT_LOSS_DEGRADED` (`tcp.analysis.retransmission`, TCP retransmissions after SYN,ACK), or `HEALTHY` (including trailing idle RST after HTTP 200..399). Raise `ValueError` if `windows` is empty or any window list is empty or malformed.",
+          "runtime": "pyodide",
+          "starterCode": "def correlate_incident_windows(windows: dict[str, list[dict]]) -> dict[str, dict]:\n    # SIMULATION ONLY: classify each capture window with valid Wireshark display filter\n    pass\n",
+          "testHarness": "trace = {\n    'window_dns': [{'proto': 'DNS', 'src': '10.40.0.50', 'dst': '10.40.0.2', 'rcode': 3}],\n    'window_drop': [\n        {'proto': 'DNS', 'src': '10.40.0.50', 'dst': '10.40.0.2', 'rcode': 0},\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.99.0.10', 'flags': 'SYN', 'retransmissions': 3},\n    ],\n    'window_tls': [\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'SYN,ACK'},\n        {'proto': 'TLS', 'src': '10.40.0.20', 'dst': '10.40.0.50', 'tls_alert': 'unknown_ca'},\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'RST,ACK'},\n    ],\n    'window_proxy': [\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'SYN,ACK'},\n        {'proto': 'HTTP', 'src': '10.40.0.20', 'dst': '10.40.0.50', 'http_status': 504},\n    ],\n    'window_rst': [\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.30', 'flags': 'SYN'},\n        {'proto': 'TCP', 'src': '10.40.0.30', 'dst': '10.40.0.50', 'flags': 'RST,ACK'},\n    ],\n    'window_loss': [\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'SYN,ACK', 'retransmissions': 0},\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'PSH,ACK', 'retransmissions': 2},\n    ],\n    'window_ok': [\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'SYN,ACK'},\n        {'proto': 'HTTP', 'src': '10.40.0.20', 'dst': '10.40.0.50', 'http_status': 200},\n        {'proto': 'TCP', 'src': '10.40.0.50', 'dst': '10.40.0.20', 'flags': 'RST'},\n    ],\n}\nout = correlate_incident_windows(trace)\nassert out['window_dns']['root_cause'] == 'DNS_NXDOMAIN' and out['window_dns']['wireshark_filter'] == 'dns.flags.rcode != 0'\nassert out['window_drop']['root_cause'] == 'FIREWALL_DROP_TIMEOUT' and out['window_drop']['trigger_index'] == 1\nassert out['window_tls']['root_cause'] == 'TLS_CERT_ERROR' and out['window_tls']['trigger_index'] == 1\nassert out['window_proxy']['root_cause'] == 'UPSTREAM_GATEWAY_5XX' and out['window_proxy']['wireshark_filter'] == 'http.response.code >= 500'\nassert out['window_rst']['root_cause'] == 'PORT_CLOSED_RST' and out['window_rst']['wireshark_filter'] == 'tcp.flags.reset == 1'\nassert out['window_loss']['root_cause'] == 'TRANSPORT_LOSS_DEGRADED' and out['window_loss']['wireshark_filter'] == 'tcp.analysis.retransmission'\nassert out['window_ok']['root_cause'] == 'HEALTHY' and out['window_ok']['trigger_index'] is None\ntry:\n    correlate_incident_windows({})\n    raise AssertionError('Expected ValueError')\nexcept ValueError:\n    pass\nprint('M6_PASSED')\n",
+          "localCommands": [
+            "# Optional external Wireshark/tshark check (requires host install & capture privileges): tshark -r capture.pcap -Y 'dns.flags.rcode != 0'"
+          ],
+          "filename": "src/diagnostics/m6_triage.py"
+        }
+      }
+    ],
+    "deliverables": [
+      "Completed diagnostic modules src/diagnostics/m1_routing.py through m6_triage.py",
+      "Evidence-backed RUNBOOK.md documenting symptoms, ruled-out layers, root causes, fixes, and verification steps across M1–M6"
+    ],
+    "acceptanceCriteria": [
+      "All 6 milestone Pyodide test harnesses pass cleanly with zero external network dependencies.",
+      "RUNBOOK.md documents exact evidence, valid Wireshark display filters, and post-fix verification steps."
+    ],
+    "rubric": [
+      {
+        "id": "r-addressing-routing",
+        "title": "CIDR Overlap & LPM Routing Repair",
+        "description": "Detects overlapping CIDRs, applies longest-prefix matching, and enforces MTU/PMTUD decisions.",
+        "required": true
+      },
+      {
+        "id": "r-transport-dns",
+        "title": "Socket Binding, TCP State & DNS Triage",
+        "description": "Separates loopback binds, RST (CLOSED), firewall DROP, TTL boundaries, and CNAME loops.",
+        "required": true
+      },
+      {
+        "id": "r-web-tls-edge",
+        "title": "TLS Chain, HTTP Retry Safety & Edge Pipeline",
+        "description": "Validates intermediate/SAN chains, UTF-8 framing, safe retries, shadowed firewall rules, XFF sanitation, and 502/503/504 states.",
+        "required": true
+      },
+      {
+        "id": "r-triage-runbook",
+        "title": "Packet-Trace Correlation & Incident Runbook",
+        "description": "Correlates all outage windows with valid Wireshark display filters and delivers a falsifiable RUNBOOK.md.",
+        "required": true
+      }
+    ],
+    "submissionRequirements": {
+      "allowedExtensions": [
+        ".py",
+        ".md",
+        ".json",
+        ".txt",
+        ".sh"
+      ],
+      "requiredFiles": [
+        "README.md",
+        "RUNBOOK.md",
+        "src/diagnostics/m1_routing.py",
+        "src/diagnostics/m2_transport.py",
+        "src/diagnostics/m3_dns.py",
+        "src/diagnostics/m4_web_tls.py",
+        "src/diagnostics/m5_edge.py",
+        "src/diagnostics/m6_triage.py",
+        "tests/test_diagnostics.py"
+      ],
+      "forbiddenGlobs": [
+        ".venv/**",
+        "__pycache__/**",
+        "*.pyc",
+        "*.key",
+        "*.pem"
+      ],
+      "maxArchiveBytes": 2097152,
+      "maxFileCount": 64,
+      "requiresManifestFile": false
+    },
+    "compatibility": {
+      "minAppVersion": "1.0.0",
+      "legacyCapstoneBookId": "networking"
+    }
+  },
+  {
+    "schemaVersion": "1.0.0",
     "id": "personal-data-collector",
     "slug": "personal-data-collector",
     "title": "Personal Data Collector",
     "version": "2.0.0",
     "description": "Build an end-to-end HTTP data collector CLI in Python with explicit timeouts, schema validation, structured logging, atomic persistence, and unit tests.",
-    "scope": "pack",
+    "scope": "book",
     "executionMode": "hybrid",
     "lifecycleStatus": "published",
     "estimatedHours": 8,
@@ -1711,6 +2061,41 @@ export const BUILTIN_COMPETENCIES_RAW: CompetencyDefinition[] = [
       }
     ],
     "proficiencyLevels": [
+      "practitioner",
+      "independent"
+    ],
+    "lifecycleStatus": "published"
+  },
+  {
+    "id": "comp-networking-protocols-diagnostics",
+    "name": "Networking Protocols & Diagnostics",
+    "description": "Explain layered packet encapsulation, design IPv4/CIDR subnets and longest-prefix routing, inspect transport sockets and TCP lifecycles, trace DNS and HTTP/1.1-3 semantics, verify TLS 1.3 and X.509/SAN constraints, and isolate multi-layer outages with systematic triage and packet traces.",
+    "domain": "networking",
+    "observableOutcomes": [
+      "Trace L2-L4 encapsulation, design non-overlapping IPv4 CIDR allocations (including RFC 3021 /31), and resolve longest-prefix routing, ARP, and NAT forwarding.",
+      "Diagnose socket bindings, TCP handshakes/teardowns (TIME-WAIT, RST -> CLOSED), rwnd/cwnd/BDP bottlenecks, and hierarchical DNS TTL/negative-caching behavior.",
+      "Apply RFC 9110-9114 HTTP framing, caching, and retry safety alongside TLS 1.3/X.509 SAN validation, edge firewall/proxy triage, and 6-layer packet-trace root-cause analysis."
+    ],
+    "prerequisites": [],
+    "evidenceExpectations": [
+      {
+        "kind": "chapter-assessment",
+        "description": "Master Networking Fundamentals chapters (net-01 through net-10) covering encapsulation, IPv4/CIDR, routing, TCP/UDP, DNS, HTTP, TLS, edge infrastructure, and diagnostics.",
+        "minCount": 10
+      },
+      {
+        "kind": "project-milestone",
+        "description": "Complete all six diagnostic milestones (M1-M6) in Network Traffic & Outage Investigation Lab.",
+        "minCount": 6
+      },
+      {
+        "kind": "project-submission",
+        "description": "Submit a verified Network Traffic & Outage Investigation Lab deliverable with RUNBOOK.md and passing diagnostic tests.",
+        "minCount": 1
+      }
+    ],
+    "proficiencyLevels": [
+      "foundational",
       "practitioner",
       "independent"
     ],

@@ -66,7 +66,8 @@
         "net04-p2",
         "net04-p4",
         "net04-q1",
-        "net04-q4"
+        "net04-q4",
+        "net04-p5"
       ]
     },
     {
@@ -92,15 +93,78 @@
     }
   ],
   "sections": [
-    { "id": "net-04-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
-    { "id": "net-04-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
-    { "id": "net-04-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
-    { "id": "net-04-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
-    { "id": "net-04-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
-    { "id": "net-04-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
-    { "id": "net-04-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
-    { "id": "net-04-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
-    { "id": "net-04-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+    {
+      "id": "net-04-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
+    },
+    {
+      "id": "net-04-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~35 min: Ports, 5-tuples, binding, NAPT, UDP vs. TCP & socket reuse"
+    },
+    {
+      "id": "net-04-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples & internal socket mechanics"
+    },
+    {
+      "id": "net-04-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Interactive TCP/UDP visual lab"
+    },
+    {
+      "id": "net-04-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Browser 5-tuple/state simulation & ss check"
+    },
+    {
+      "id": "net-04-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~25 min: Guided practice including local bind-conflict lab"
+    },
+    {
+      "id": "net-04-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Troubleshooting review"
+    },
+    {
+      "id": "net-04-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
+    },
+    {
+      "id": "net-04-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment & TCP state mastery challenge"
+    }
   ],
   "contentSchemaVersion": "1.0.0",
   "contentBlocks": [
@@ -113,13 +177,34 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Module 1 showed how IP delivers packets from one machine to another. Yet a single server runs dozens of programs simultaneously—a web API, a database, an SSH daemon, and background updaters. Layer 3 IP addresses identify a " },
-        { "type": "bold", "text": "host interface" },
-        { "type": "text", "text": ", not a running program. Layer 4 " },
-        { "type": "bold", "text": "transport protocols" },
-        { "type": "text", "text": " solve process-to-process delivery by attaching 16-bit " },
-        { "type": "bold", "text": "source and destination port numbers" },
-        { "type": "text", "text": " (0–65,535; port 0 is reserved and not an active transport endpoint)." }
+        {
+          "type": "text",
+          "text": "Module 1 showed how IP delivers packets from one machine to another. Yet a single server runs dozens of programs simultaneously—a web API, a database, an SSH daemon, and background updaters. Layer 3 IP addresses identify a "
+        },
+        {
+          "type": "bold",
+          "text": "host interface"
+        },
+        {
+          "type": "text",
+          "text": ", not a running program. Layer 4 "
+        },
+        {
+          "type": "bold",
+          "text": "transport protocols"
+        },
+        {
+          "type": "text",
+          "text": " solve process-to-process delivery by attaching 16-bit "
+        },
+        {
+          "type": "bold",
+          "text": "source and destination port numbers"
+        },
+        {
+          "type": "text",
+          "text": " (0–65,535; port 0 is reserved and not an active transport endpoint)."
+        }
       ],
       "section": "B"
     },
@@ -128,16 +213,34 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "System / Well-Known ports (0–1023, RFC 6335 §6 / IANA Registry):" },
-          { "type": "text", "text": " Assigned by IANA to standardized system services (e.g., 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS). Historically privileged on Unix-like systems." }
+          {
+            "type": "bold",
+            "text": "System / Well-Known ports (0–1023, RFC 6335 §6 / IANA Registry):"
+          },
+          {
+            "type": "text",
+            "text": " Assigned by IANA to standardized system services (e.g., 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS). Historically privileged on Unix-like systems."
+          }
         ],
         [
-          { "type": "bold", "text": "User / Registered ports (1024–49151, RFC 6335 §6 / IANA Registry):" },
-          { "type": "text", "text": " Assigned by IANA upon request for common databases, services, and application servers (e.g., 5432 PostgreSQL, 6379 Redis, 8000/8080 HTTP dev servers)." }
+          {
+            "type": "bold",
+            "text": "User / Registered ports (1024–49151, RFC 6335 §6 / IANA Registry):"
+          },
+          {
+            "type": "text",
+            "text": " Assigned by IANA upon request for common databases, services, and application servers (e.g., 5432 PostgreSQL, 6379 Redis, 8000/8080 HTTP dev servers)."
+          }
         ],
         [
-          { "type": "bold", "text": "Dynamic / Private / Ephemeral ports (49152–65535, RFC 6335 §6 / IANA Registry):" },
-          { "type": "text", "text": " Reserved for dynamic client-side temporary source ports rather than permanent service assignments. Actual ephemeral selection ranges differ by OS and RFC 6056 randomization algorithms: for example, Linux defaults `net.ipv4.ip_local_port_range` to 32768–60999 (overlapping User ports), whereas BSD/macOS and modern Windows commonly default to 49152–65535." }
+          {
+            "type": "bold",
+            "text": "Dynamic / Private / Ephemeral ports (49152–65535, RFC 6335 §6 / IANA Registry):"
+          },
+          {
+            "type": "text",
+            "text": " Reserved for dynamic client-side temporary source ports rather than permanent service assignments. Actual ephemeral selection ranges differ by OS and RFC 6056 randomization algorithms: for example, Linux defaults `net.ipv4.ip_local_port_range` to 32768–60999 (overlapping User ports), whereas BSD/macOS and modern Windows commonly default to 49152–65535."
+          }
         ]
       ],
       "section": "B"
@@ -151,17 +254,50 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "A " },
-        { "type": "bold", "text": "socket" },
-        { "type": "text", "text": " is the OS endpoint combining " },
-        { "type": "code", "text": "(protocol, IP_address, port)" },
-        { "type": "text", "text": ". When a server calls " },
-        { "type": "code", "text": "listen()" },
-        { "type": "text", "text": " on port 443, it creates a passive " },
-        { "type": "bold", "text": "listening socket" },
-        { "type": "text", "text": ". When thousands of clients connect to `:443`, why don't they collide? Because the OS kernel identifies every established flow by its full " },
-        { "type": "bold", "text": "5-tuple" },
-        { "type": "text", "text": ":" }
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "socket"
+        },
+        {
+          "type": "text",
+          "text": " is the OS endpoint combining "
+        },
+        {
+          "type": "code",
+          "text": "(protocol, IP_address, port)"
+        },
+        {
+          "type": "text",
+          "text": ". When a server calls "
+        },
+        {
+          "type": "code",
+          "text": "listen()"
+        },
+        {
+          "type": "text",
+          "text": " on port 443, it creates a passive "
+        },
+        {
+          "type": "bold",
+          "text": "listening socket"
+        },
+        {
+          "type": "text",
+          "text": ". When thousands of clients connect to `:443`, why don't they collide? Because the OS kernel identifies every established flow by its full "
+        },
+        {
+          "type": "bold",
+          "text": "5-tuple"
+        },
+        {
+          "type": "text",
+          "text": ":"
+        }
       ],
       "section": "B"
     },
@@ -182,17 +318,176 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Binding a server socket chooses which local IP interfaces accept incoming packets. Binding to " },
-        { "type": "code", "text": "127.0.0.1" },
-        { "type": "text", "text": " (or IPv6 " },
-        { "type": "code", "text": "::1" },
-        { "type": "text", "text": ") restricts the socket strictly to the software " },
-        { "type": "bold", "text": "loopback interface" },
-        { "type": "text", "text": "—traffic arriving on `eth0` from another machine, container host, or LAN peer is rejected even if every firewall is open! Binding to " },
-        { "type": "code", "text": "0.0.0.0" },
-        { "type": "text", "text": " (or IPv6 " },
-        { "type": "code", "text": "::" },
-        { "type": "text", "text": ") accepts connections on every local IPv4 (or dual-stack) interface, while binding a specific interface IP like `172.31.251.67` exposes the service only on that NIC. Two processes cannot bind the exact same `(protocol, IP, port)` simultaneously (`Address already in use` / `EADDRINUSE`)." }
+        {
+          "type": "text",
+          "text": "Binding a server socket chooses which local IP interfaces accept incoming packets. Binding to "
+        },
+        {
+          "type": "code",
+          "text": "127.0.0.1"
+        },
+        {
+          "type": "text",
+          "text": " (or IPv6 "
+        },
+        {
+          "type": "code",
+          "text": "::1"
+        },
+        {
+          "type": "text",
+          "text": ") restricts the socket strictly to the software "
+        },
+        {
+          "type": "bold",
+          "text": "loopback interface"
+        },
+        {
+          "type": "text",
+          "text": "—traffic arriving on `eth0` from another machine, container host, or LAN peer is rejected even if every firewall is open! Binding to "
+        },
+        {
+          "type": "code",
+          "text": "0.0.0.0"
+        },
+        {
+          "type": "text",
+          "text": " (or IPv6 "
+        },
+        {
+          "type": "code",
+          "text": "::"
+        },
+        {
+          "type": "text",
+          "text": ") accepts connections on every local IPv4 (or dual-stack) interface, while binding a specific interface IP like `172.31.251.67` exposes the service only on that NIC. Two processes cannot bind the exact same `(protocol, IP, port)` simultaneously (`Address already in use` / `EADDRINUSE`)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Listening vs. Established Sockets & SO_REUSEADDR vs. SO_REUSEPORT: "
+        },
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "code",
+          "text": "LISTEN"
+        },
+        {
+          "type": "text",
+          "text": " socket binds only a local IP and port (e.g. "
+        },
+        {
+          "type": "code",
+          "text": "0.0.0.0:8000"
+        },
+        {
+          "type": "text",
+          "text": ", wildcard peer) to accept new handshakes, whereas each accepted client spawns an "
+        },
+        {
+          "type": "code",
+          "text": "ESTAB"
+        },
+        {
+          "type": "text",
+          "text": " socket identified by a full 5-tuple with concrete local and remote IP:port endpoints. If two processes attempt to bind the exact same local IP:port simultaneously, the kernel raises "
+        },
+        {
+          "type": "code",
+          "text": "EADDRINUSE"
+        },
+        {
+          "type": "text",
+          "text": ". When restarting a server whose prior connections remain in "
+        },
+        {
+          "type": "code",
+          "text": "TIME-WAIT"
+        },
+        {
+          "type": "text",
+          "text": ", setting Linux "
+        },
+        {
+          "type": "code",
+          "text": "SO_REUSEADDR"
+        },
+        {
+          "type": "text",
+          "text": " before "
+        },
+        {
+          "type": "code",
+          "text": "bind()"
+        },
+        {
+          "type": "text",
+          "text": " permits rebinding over lingering "
+        },
+        {
+          "type": "code",
+          "text": "TIME-WAIT"
+        },
+        {
+          "type": "text",
+          "text": " sockets (though not over another active "
+        },
+        {
+          "type": "code",
+          "text": "LISTEN"
+        },
+        {
+          "type": "text",
+          "text": " socket on the same IP:port), whereas Linux "
+        },
+        {
+          "type": "code",
+          "text": "SO_REUSEPORT"
+        },
+        {
+          "type": "text",
+          "text": " lets multiple sockets under the same UID actively bind the identical IP:port in parallel to load-balance incoming connections. Always note platform caveats: exact "
+        },
+        {
+          "type": "code",
+          "text": "SO_REUSEADDR"
+        },
+        {
+          "type": "text",
+          "text": " / "
+        },
+        {
+          "type": "code",
+          "text": "SO_REUSEPORT"
+        },
+        {
+          "type": "text",
+          "text": " semantics differ across Linux, BSD/macOS, and Windows (e.g., Windows "
+        },
+        {
+          "type": "code",
+          "text": "SO_REUSEADDR"
+        },
+        {
+          "type": "text",
+          "text": " permits active port hijacking unless paired with "
+        },
+        {
+          "type": "code",
+          "text": "SO_EXCLUSIVEADDRUSE"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
       ],
       "section": "B"
     },
@@ -213,11 +508,26 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "In Chapter 3, Basic 1-to-1 NAT translated private IPs to public IPs one per host. With Layer 4 ports, " },
-        { "type": "bold", "text": "Network Address and Port Translation (NAPT / PAT, RFC 3022)" },
-        { "type": "text", "text": " lets thousands of private hosts share a " },
-        { "type": "bold", "text": "single public IPv4 address" },
-        { "type": "text", "text": " by rewriting BOTH source IP and source port into a stateful translation table:" }
+        {
+          "type": "text",
+          "text": "In Chapter 3, Basic 1-to-1 NAT translated private IPs to public IPs one per host. With Layer 4 ports, "
+        },
+        {
+          "type": "bold",
+          "text": "Network Address and Port Translation (NAPT / PAT, RFC 3022)"
+        },
+        {
+          "type": "text",
+          "text": " lets thousands of private hosts share a "
+        },
+        {
+          "type": "bold",
+          "text": "single public IPv4 address"
+        },
+        {
+          "type": "text",
+          "text": " by rewriting BOTH source IP and source port into a stateful translation table:"
+        }
       ],
       "section": "B"
     },
@@ -238,22 +548,52 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "UDP (User Datagram Protocol, RFC 768)" },
-        { "type": "text", "text": " adds only an 8-byte header (`Source Port`, `Destination Port`, `Length`, `Checksum`—the checksum detects basic corruption, is optional in IPv4 UDP per RFC 768, and mandatory in IPv6). UDP is " },
-        { "type": "bold", "text": "connectionless" },
-        { "type": "text", "text": " (with no connection-establishment handshake before sending data), preserves exact " },
-        { "type": "bold", "text": "datagram message boundaries" },
-        { "type": "text", "text": " (one send equals one datagram), and offers no built-in delivery, ordering, or retransmission. Applications such as DNS queries (Chapter 6), real-time voice/video, and custom transport protocols choose UDP because stale retransmissions harm real-time latency or because they implement tailored reliability in application space." }
+        {
+          "type": "bold",
+          "text": "UDP (User Datagram Protocol, RFC 768)"
+        },
+        {
+          "type": "text",
+          "text": " adds only an 8-byte header (`Source Port`, `Destination Port`, `Length`, `Checksum`—the checksum detects basic corruption, is optional in IPv4 UDP per RFC 768, and mandatory in IPv6). UDP is "
+        },
+        {
+          "type": "bold",
+          "text": "connectionless"
+        },
+        {
+          "type": "text",
+          "text": " (with no connection-establishment handshake before sending data), preserves exact "
+        },
+        {
+          "type": "bold",
+          "text": "datagram message boundaries"
+        },
+        {
+          "type": "text",
+          "text": " (one send equals one datagram), and offers no built-in delivery, ordering, or retransmission. Applications such as DNS queries (Chapter 6), real-time voice/video, and custom transport protocols choose UDP because stale retransmissions harm real-time latency or because they implement tailored reliability in application space."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "TCP (Transmission Control Protocol, RFC 9293)" },
-        { "type": "text", "text": " is " },
-        { "type": "bold", "text": "connection-oriented" },
-        { "type": "text", "text": " (minimum 20-byte header) and establishes state before carrying application data (reliability, sequence arithmetic, and flow/congestion windows are covered in Chapter 5):" }
+        {
+          "type": "bold",
+          "text": "TCP (Transmission Control Protocol, RFC 9293)"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "bold",
+          "text": "connection-oriented"
+        },
+        {
+          "type": "text",
+          "text": " (minimum 20-byte header) and establishes state before carrying application data (reliability, sequence arithmetic, and flow/congestion windows are covered in Chapter 5):"
+        }
       ],
       "section": "B"
     },
@@ -262,48 +602,145 @@
       "ordered": true,
       "items": [
         [
-          { "type": "bold", "text": "3-Way Handshake (1 RTT setup):" },
-          { "type": "text", "text": " Client sends SYN (choosing randomized Initial Sequence Number, entering SYN-SENT); Server replies SYN-ACK (entering SYN-RECEIVED); Client sends ACK (both enter ESTABLISHED). Note: a TCP connection is a transport pipe, whereas an application session (like user login) lives at Layer 7 and can span zero, one, or many TCP connections." }
+          {
+            "type": "bold",
+            "text": "3-Way Handshake (1 RTT setup):"
+          },
+          {
+            "type": "text",
+            "text": " Client sends SYN (choosing randomized Initial Sequence Number, entering SYN-SENT); Server replies SYN-ACK (entering SYN-RECEIVED); Client sends ACK (both enter ESTABLISHED). Note: a TCP connection is a transport pipe, whereas an application session (like user login) lives at Layer 7 and can span zero, one, or many TCP connections."
+          }
         ],
         [
-          { "type": "bold", "text": "Graceful FIN Teardown & TIME-WAIT:" },
-          { "type": "text", "text": " Each direction closes independently with FIN + ACK (for an active closer, `FIN-WAIT-1 -> FIN-WAIT-2 -> TIME-WAIT`, whereas the peer passes through `CLOSE-WAIT -> LAST-ACK -> CLOSED`). Under RFC 9293, the endpoint that sends the final `ACK` (normally the active closer) enters `TIME-WAIT` briefly (`2 * MSL`) so delayed stray packets from the old 5-tuple cannot corrupt a new connection and its final `ACK` can be retransmitted if lost. In a simultaneous close (both sides send `FIN` first), both endpoints transition via `CLOSING` into `TIME-WAIT`." }
+          {
+            "type": "bold",
+            "text": "Graceful FIN Teardown & TIME-WAIT:"
+          },
+          {
+            "type": "text",
+            "text": " Each direction closes independently with FIN + ACK (for an active closer, `FIN-WAIT-1 -> FIN-WAIT-2 -> TIME-WAIT`, whereas the peer passes through `CLOSE-WAIT -> LAST-ACK -> CLOSED`). Under RFC 9293, the endpoint that sends the final `ACK` (normally the active closer) enters `TIME-WAIT` briefly (`2 * MSL`) so delayed stray packets from the old 5-tuple cannot corrupt a new connection and its final `ACK` can be retransmitted if lost. In a simultaneous close (both sides send `FIN` first), both endpoints transition via `CLOSING` into `TIME-WAIT`."
+          }
         ],
         [
-          { "type": "bold", "text": "Abnormal RST Abort -> CLOSED:" },
-          { "type": "text", "text": " Sending the RST (Reset) control flag immediately aborts the connection directly back to CLOSED—for example, when connecting to a port with no listening socket (producing ECONNREFUSED)." }
+          {
+            "type": "bold",
+            "text": "Abnormal RST Abort -> CLOSED:"
+          },
+          {
+            "type": "text",
+            "text": " Sending the RST (Reset) control flag immediately aborts the connection directly back to CLOSED—for example, when connecting to a port with no listening socket (producing ECONNREFUSED)."
+          }
         ]
       ],
       "section": "B"
     },
     {
       "type": "table",
-      "headers": ["Dimension", "UDP (RFC 768)", "TCP (RFC 9293)"],
+      "headers": [
+        "Dimension",
+        "UDP (RFC 768)",
+        "TCP (RFC 9293)"
+      ],
       "rows": [
         [
-          [{ "type": "text", "text": "Header overhead" }],
-          [{ "type": "text", "text": "8 bytes fixed" }],
-          [{ "type": "text", "text": "20 bytes minimum (up to 60 bytes with options)" }]
+          [
+            {
+              "type": "text",
+              "text": "Header overhead"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "8 bytes fixed"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "20 bytes minimum (up to 60 bytes with options)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Connection setup" }],
-          [{ "type": "text", "text": "None (connectionless; no connection-establishment handshake)" }],
-          [{ "type": "text", "text": "3-way handshake (1 RTT: SYN -> SYN-ACK -> ACK)" }]
+          [
+            {
+              "type": "text",
+              "text": "Connection setup"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "None (connectionless; no connection-establishment handshake)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "3-way handshake (1 RTT: SYN -> SYN-ACK -> ACK)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Delivery & ordering" }],
-          [{ "type": "text", "text": "Best-effort; drops or reorders possible" }],
-          [{ "type": "text", "text": "Reliable, ordered byte stream (Chapter 5)" }]
+          [
+            {
+              "type": "text",
+              "text": "Delivery & ordering"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Best-effort; drops or reorders possible"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Reliable, ordered byte stream (Chapter 5)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Message boundaries" }],
-          [{ "type": "text", "text": "Preserved (1 send = 1 datagram)" }],
-          [{ "type": "text", "text": "Not preserved (continuous byte stream)" }]
+          [
+            {
+              "type": "text",
+              "text": "Message boundaries"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Preserved (1 send = 1 datagram)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Not preserved (continuous byte stream)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Typical workloads" }],
-          [{ "type": "text", "text": "DNS queries, VoIP/gaming, custom protocols" }],
-          [{ "type": "text", "text": "Web APIs, databases, SSH, file transfers" }]
+          [
+            {
+              "type": "text",
+              "text": "Typical workloads"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "DNS queries, VoIP/gaming, custom protocols"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Web APIs, databases, SSH, file transfers"
+            }
+          ]
         ]
       ],
       "caption": "TCP is not universally superior: UDP avoids setup RTT and head-of-line stalls when low latency or custom framing wins.",
@@ -314,7 +751,10 @@
       "variant": "warning",
       "title": "Common Misconceptions: No 'RESET' State & Concurrent :8000 Clients",
       "runs": [
-        { "type": "text", "text": "1) Sending a TCP RST flag does NOT put a socket into a 'RESET' state—RFC 9293 transitions straight to CLOSED. 2) A server listening on :8000 does NOT block after 1 client connects; the listening socket only accepts handshakes, while each client gets its own ESTAB socket keyed by its full 5-tuple." }
+        {
+          "type": "text",
+          "text": "1) Sending a TCP RST flag does NOT put a socket into a 'RESET' state—RFC 9293 transitions straight to CLOSED. 2) A server listening on :8000 does NOT block after 1 client connects; the listening socket only accepts handshakes, while each client gets its own ESTAB socket keyed by its full 5-tuple."
+        }
       ],
       "section": "B"
     },
@@ -337,7 +777,10 @@
       "variant": "tip",
       "title": "Self-Contained Python Primer for Endpoint Parsing & State Machines",
       "runs": [
-        { "type": "text", "text": "Two Python helpers cover Section E & F: 1) `endpoint.rsplit(':', 1)` splits from the RIGHT so IPv6 `[::1]:8080` separates host `[::1]` from port `8080` cleanly (reject unbracketed multi-colon IPv6 strings without brackets); 2) `int(port_str)` raises `ValueError` on non-digits like `'abc'`, after which you validate `1 <= port <= 65535`." }
+        {
+          "type": "text",
+          "text": "Two Python helpers cover Section E & F: 1) `endpoint.rsplit(':', 1)` splits from the RIGHT so IPv6 `[::1]:8080` separates host `[::1]` from port `8080` cleanly (reject unbracketed multi-colon IPv6 strings without brackets); 2) `int(port_str)` raises `ValueError` on non-digits like `'abc'`, after which you validate `1 <= port <= 65535`."
+        }
       ],
       "section": "C"
     },
@@ -359,9 +802,18 @@
     "whyItExists": "IP addresses deliver packets only to a machine; without ports, 5-tuples, and NAPT, a host could not separate simultaneous applications and every LAN device would need its own public IPv4.",
     "problemItSolves": "Enables process-level multiplexing, safe interface isolation, shared public IPv4 egress, and explicit trade-offs between lightweight UDP and connection-oriented TCP.",
     "definitions": [
-      { "term": "5-Tuple", "definition": "(protocol, src_ip, src_port, dst_ip, dst_port) uniquely identifying an active transport flow." },
-      { "term": "NAPT (RFC 3022)", "definition": "Port-overloaded NAT translating both private IP and source port into a shared public IP:port mapping." },
-      { "term": "TIME-WAIT & RST", "definition": "TIME-WAIT prevents stale delayed segments from corrupting reused ports after FIN; RST aborts immediately to CLOSED." }
+      {
+        "term": "5-Tuple",
+        "definition": "(protocol, src_ip, src_port, dst_ip, dst_port) uniquely identifying an active transport flow."
+      },
+      {
+        "term": "NAPT (RFC 3022)",
+        "definition": "Port-overloaded NAT translating both private IP and source port into a shared public IP:port mapping."
+      },
+      {
+        "term": "TIME-WAIT & RST",
+        "definition": "TIME-WAIT prevents stale delayed segments from corrupting reused ports after FIN; RST aborts immediately to CLOSED."
+      }
     ],
     "realWorldExamples": [
       "Running a dev API on `127.0.0.1:8000` inside a container or WSL2 and wondering why remote LAN peers get Connection Refused until bound to `0.0.0.0:8000`.",
@@ -380,22 +832,46 @@
         "command": "ss -tulnp",
         "summary": "List listening TCP/UDP sockets numerically with owning process names where permitted.",
         "parts": [
-          { "token": "-t -u", "meaning": "Show TCP and UDP sockets" },
-          { "token": "-l -n -p", "meaning": "Listening only, numeric ports, process info" }
+          {
+            "token": "-t -u",
+            "meaning": "Show TCP and UDP sockets"
+          },
+          {
+            "token": "-l -n -p",
+            "meaning": "Listening only, numeric ports, process info"
+          }
         ]
       }
     ],
     "misconceptions": [
-      { "myth": "TCP enters a 'RESET' state when RST is sent.", "reality": "RFC 9293 defines RST as a control flag that moves the socket directly to CLOSED." },
-      { "myth": "One server port can only handle one client at a time.", "reality": "Concurrent clients share the same server dst_port because their (src_ip, src_port) differs in the 5-tuple." }
+      {
+        "myth": "TCP enters a 'RESET' state when RST is sent.",
+        "reality": "RFC 9293 defines RST as a control flag that moves the socket directly to CLOSED."
+      },
+      {
+        "myth": "One server port can only handle one client at a time.",
+        "reality": "Concurrent clients share the same server dst_port because their (src_ip, src_port) differs in the 5-tuple."
+      }
     ]
   },
   "internals": {
     "summary": "The kernel transport stack demultiplexes incoming IP payloads by protocol number and 5-tuple hash lookup, routing new SYNs to LISTEN queues and established packets to socket buffers.",
     "mechanismSteps": [
-      { "step": 1, "title": "Listen & Bind", "detail": "Server binds (IP, port) and opens a LISTEN socket." },
-      { "step": 2, "title": "5-Tuple Lookup", "detail": "Incoming segments check established 5-tuples first, then LISTEN sockets; unowned ports trigger TCP RST or ICMP Port Unreachable (UDP)." },
-      { "step": 3, "title": "Lifecycle Transition", "detail": "TCP advances CLOSED -> SYN-SENT/SYN-RECEIVED -> ESTABLISHED; on normal teardown, the endpoint sending the final ACK (normally the active closer) enters TIME-WAIT before CLOSED (both enter TIME-WAIT on simultaneous close), while RST aborts directly to CLOSED." }
+      {
+        "step": 1,
+        "title": "Listen & Bind",
+        "detail": "Server binds (IP, port) and opens a LISTEN socket."
+      },
+      {
+        "step": 2,
+        "title": "5-Tuple Lookup",
+        "detail": "Incoming segments check established 5-tuples first, then LISTEN sockets; unowned ports trigger TCP RST or ICMP Port Unreachable (UDP)."
+      },
+      {
+        "step": 3,
+        "title": "Lifecycle Transition",
+        "detail": "TCP advances CLOSED -> SYN-SENT/SYN-RECEIVED -> ESTABLISHED; on normal teardown, the endpoint sending the final ACK (normally the active closer) enters TIME-WAIT before CLOSED (both enter TIME-WAIT on simultaneous close), while RST aborts directly to CLOSED."
+      }
     ],
     "deepDiveNote": "Unprivileged `ss -tulnp` hides PIDs of root-owned daemons (like sshd on :22) while still showing your own user-owned processes. Notice also Linux `socket(7)` `SO_REUSEADDR` governs TIME-WAIT / wildcard-vs-specific bind validation, whereas `SO_REUSEPORT` permits multiple concurrent `LISTEN` sockets for the same effective UID."
   },
@@ -433,17 +909,37 @@
       "title": "Order the TCP Connection Establishment & Graceful Teardown",
       "prompt": "Arrange these TCP events from connection initiation through clean closure in chronological order (FIRST to LAST).",
       "orderingItems": [
-        { "id": "t3", "text": "Client sends ACK; both endpoints reach ESTABLISHED." },
-        { "id": "t1", "text": "Client sends SYN and enters SYN-SENT." },
-        { "id": "t4", "text": "Client initiates close with FIN; active closer passes through TIME-WAIT before CLOSED." },
-        { "id": "t2", "text": "Server replies SYN-ACK from LISTEN and enters SYN-RECEIVED." }
+        {
+          "id": "t3",
+          "text": "Client sends ACK; both endpoints reach ESTABLISHED."
+        },
+        {
+          "id": "t1",
+          "text": "Client sends SYN and enters SYN-SENT."
+        },
+        {
+          "id": "t4",
+          "text": "Client initiates close with FIN; active closer passes through TIME-WAIT before CLOSED."
+        },
+        {
+          "id": "t2",
+          "text": "Server replies SYN-ACK from LISTEN and enters SYN-RECEIVED."
+        }
       ],
-      "correctOrder": ["t1", "t2", "t3", "t4"],
+      "correctOrder": [
+        "t1",
+        "t2",
+        "t3",
+        "t4"
+      ],
       "hints": [
         "Three-way handshake (SYN -> SYN-ACK -> ACK) completes before ESTABLISHED and FIN teardown."
       ],
       "explanation": "TCP opens via SYN -> SYN-ACK -> ACK (1 RTT) into ESTABLISHED, then closes via FIN exchange and TIME-WAIT before returning to CLOSED.",
-      "objectiveIds": ["net04-obj-2", "net04-obj-3"]
+      "objectiveIds": [
+        "net04-obj-2",
+        "net04-obj-3"
+      ]
     },
     {
       "id": "net04-p2",
@@ -461,7 +957,9 @@
         "Check which network interface 127.0.0.1 belongs to."
       ],
       "explanation": "127.0.0.1 is loopback-only; binding 0.0.0.0:8000 (or the eth0 IP) is required to accept connections arriving from external hosts.",
-      "objectiveIds": ["net04-obj-1"]
+      "objectiveIds": [
+        "net04-obj-1"
+      ]
     },
     {
       "id": "net04-p3",
@@ -479,7 +977,9 @@
         "Immediate failure means the remote stack actively sent a control packet back."
       ],
       "explanation": "An active host with no listener on :8443 sends RST (moving the client socket to CLOSED / ECONNREFUSED); silent firewall DROP returns nothing until SYN retries time out.",
-      "objectiveIds": ["net04-obj-3"]
+      "objectiveIds": [
+        "net04-obj-3"
+      ]
     },
     {
       "id": "net04-p4",
@@ -494,7 +994,36 @@
         "Use s.count(':') == 1 for unbracketed IPv4/hostnames and port_part.isdigit()."
       ],
       "explanation": "Validating host presence, bracketed IPv6 syntax, and integer port bounds (1..65535) prevents malformed socket targets.",
-      "objectiveIds": ["net04-obj-1"]
+      "objectiveIds": [
+        "net04-obj-1"
+      ]
+    },
+    {
+      "id": "net04-p5",
+      "kind": "practical-challenge",
+      "gradingMode": "rubric-self",
+      "title": "Local Lab: Inspect Listening Sockets & Resolve an EADDRINUSE Port Conflict",
+      "prompt": "Run this safe, reversible local-only lab in WSL2/Linux:\n1. Start a temporary Python TCP listener bound to 127.0.0.1:18094 in the background.\n2. Inspect its listening socket using ss -tulnp (note local IP:port, wildcard peer, and PID).\n3. Attempt a second conflicting bind on 127.0.0.1:18094 and record the resulting OSError (Address already in use / EADDRINUSE).\n4. Identify the owning PID from ss -tulnp, stop that background process cleanly with kill, re-run the bind to confirm it succeeds, and clean up.",
+      "localCommands": [
+        "python3 -c \"import socket, time; s=socket.socket(); s.bind(('127.0.0.1', 18094)); s.listen(1); time.sleep(20)\" & FIRST_PID=$!; sleep 0.3",
+        "ss -tulnp | grep 18094",
+        "python3 -c \"import socket; s=socket.socket(); s.bind(('127.0.0.1', 18094))\"",
+        "kill \"$FIRST_PID\"; wait \"$FIRST_PID\" 2>/dev/null || true",
+        "python3 -c \"import socket; s=socket.socket(); s.bind(('127.0.0.1', 18094)); s.listen(1); print('REBIND_OK'); s.close()\""
+      ],
+      "checklistCriteria": [
+        "Observed LISTEN socket on 127.0.0.1:18094 with python3 PID via ss -tulnp",
+        "Triggered OSError: [Errno 98] Address already in use on second conflicting bind",
+        "Terminated the owning PID cleanly (no kill -9 needed first) and verified re-bind succeeded"
+      ],
+      "hints": [
+        "On macOS use lsof -nP -iTCP:18094 -sTCP:LISTEN; on Windows PowerShell use Get-NetTCPConnection -LocalPort 18094 or netstat -ano.",
+        "Always run kill on the temporary test PID so port 18094 is left clean afterward."
+      ],
+      "explanation": "Hands-on confirmation of how the kernel enforces unique active (IP, port) bindings, how ss -tulnp identifies user-owned listener PIDs, and how clean termination releases the socket.",
+      "objectiveIds": [
+        "net04-obj-1"
+      ]
     }
   ],
   "troubleshooting": [
@@ -512,8 +1041,14 @@
   "practicalApplication": {
     "summary": "Understanding 5-tuples, binding scope, NAPT, and TCP/UDP lifecycles solves 80% of service-reachability and port-conflict incidents.",
     "useCases": [
-      { "role": "Backend Engineer", "scenario": "Debugging container `127.0.0.1` bind bugs with `ss -tulnp` and setting `SO_REUSEADDR` for zero-downtime restarts." },
-      { "role": "Cloud / Network Engineer", "scenario": "Sizing NAPT public IP pools and diagnosing `RST` vs. silent firewall `DROP` in security groups." }
+      {
+        "role": "Backend Engineer",
+        "scenario": "Debugging container `127.0.0.1` bind bugs with `ss -tulnp` and setting `SO_REUSEADDR` for zero-downtime restarts."
+      },
+      {
+        "role": "Cloud / Network Engineer",
+        "scenario": "Sizing NAPT public IP pools and diagnosing `RST` vs. silent firewall `DROP` in security groups."
+      }
     ]
   },
   "assessment": {
@@ -535,7 +1070,9 @@
           "NAPT translates both source IP and source port."
         ],
         "explanation": "Rewriting conflicting private source ports to unique public source ports lets the gateway demultiplex return packets cleanly.",
-        "objectiveIds": ["net04-obj-1"]
+        "objectiveIds": [
+          "net04-obj-1"
+        ]
       },
       {
         "id": "net04-q2",
@@ -553,7 +1090,9 @@
           "Consider connection-establishment handshake overhead and what happens if an old audio packet is lost."
         ],
         "explanation": "UDP adds only an 8-byte header with no connection-establishment handshake and preserved datagram boundaries without forcing stale retransmissions.",
-        "objectiveIds": ["net04-obj-2"]
+        "objectiveIds": [
+          "net04-obj-2"
+        ]
       },
       {
         "id": "net04-q3",
@@ -571,7 +1110,9 @@
           "RST is a control flag, not a TCP state name."
         ],
         "explanation": "RST aborts the connection immediately to CLOSED; TIME-WAIT only follows graceful FIN closure.",
-        "objectiveIds": ["net04-obj-3"]
+        "objectiveIds": [
+          "net04-obj-3"
+        ]
       },
       {
         "id": "net04-q4",
@@ -589,7 +1130,9 @@
           "What 5 fields uniquely identify a flow in the kernel?"
         ],
         "explanation": "Even with identical (TCP, dst_ip, 443), each client's (src_ip, src_port) makes its 5-tuple unique.",
-        "objectiveIds": ["net04-obj-1"]
+        "objectiveIds": [
+          "net04-obj-1"
+        ]
       }
     ],
     "masteryChallenge": {
@@ -605,9 +1148,12 @@
         "Handle 'RST' separately so any non-CLOSED state transitions straight to 'CLOSED' and increments reset_aborted."
       ],
       "explanation": "Models RFC 9293 connection state progression cleanly, reinforcing that RST returns directly to CLOSED while FIN passes through TIME-WAIT.",
-      "objectiveIds": ["net04-obj-2", "net04-obj-3"]
+      "objectiveIds": [
+        "net04-obj-2",
+        "net04-obj-3"
+      ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

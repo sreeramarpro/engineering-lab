@@ -69,7 +69,8 @@
       "assessedBy": [
         "net05-p3",
         "net05-q2",
-        "net05-mastery"
+        "net05-mastery",
+        "net05-p5"
       ]
     },
     {
@@ -78,20 +79,84 @@
       "bloomLevel": "evaluate",
       "assessedBy": [
         "net05-q3",
-        "net05-q4"
+        "net05-q4",
+        "net05-p5"
       ]
     }
   ],
   "sections": [
-    { "id": "net-05-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
-    { "id": "net-05-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
-    { "id": "net-05-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
-    { "id": "net-05-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
-    { "id": "net-05-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
-    { "id": "net-05-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
-    { "id": "net-05-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
-    { "id": "net-05-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
-    { "id": "net-05-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+    {
+      "id": "net-05-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
+    },
+    {
+      "id": "net-05-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: Byte streams, seq/ack, HoL blocking, rwnd/cwnd & BDP"
+    },
+    {
+      "id": "net-05-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples (partial reads + evolving 100 MB transfer)"
+    },
+    {
+      "id": "net-05-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Visual model (net-tcp-window-congestion.svg)"
+    },
+    {
+      "id": "net-05-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Browser HoL/cwnd simulation & loopback ping check"
+    },
+    {
+      "id": "net-05-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Guided practice including BDP/bottleneck diagnosis"
+    },
+    {
+      "id": "net-05-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Troubleshooting review"
+    },
+    {
+      "id": "net-05-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
+    },
+    {
+      "id": "net-05-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~5 min: Assessment & reassembly mastery challenge"
+    }
   ],
   "contentSchemaVersion": "1.0.0",
   "contentBlocks": [
@@ -104,11 +169,26 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "In Chapter 4, you saw that UDP preserves message boundaries: one send produces one datagram. TCP (RFC 9293) works completely differently—it provides a " },
-        { "type": "bold", "text": "reliable, ordered byte stream" },
-        { "type": "text", "text": ". On the sending side, calling socket.send(1000 bytes) can accept " },
-        { "type": "bold", "text": "fewer bytes than requested" },
-        { "type": "text", "text": " (for example if kernel send buffers are nearly full), so applications must loop on partial writes (or use sendall() in Python) rather than assuming one send() transmits an entire message. Even after all bytes enter the stream, the kernel may split a 1,000-byte message into multiple segments (e.g. 600 B + 400 B) or coalesce small writes—so the receiver must also loop on recv() using explicit framing." }
+        {
+          "type": "text",
+          "text": "In Chapter 4, you saw that UDP preserves message boundaries: one send produces one datagram. TCP (RFC 9293) works completely differently—it provides a "
+        },
+        {
+          "type": "bold",
+          "text": "reliable, ordered byte stream"
+        },
+        {
+          "type": "text",
+          "text": ". On the sending side, calling socket.send(1000 bytes) can accept "
+        },
+        {
+          "type": "bold",
+          "text": "fewer bytes than requested"
+        },
+        {
+          "type": "text",
+          "text": " (for example if kernel send buffers are nearly full), so applications must loop on partial writes (or use sendall() in Python) rather than assuming one send() transmits an entire message. Even after all bytes enter the stream, the kernel may split a 1,000-byte message into multiple segments (e.g. 600 B + 400 B) or coalesce small writes—so the receiver must also loop on recv() using explicit framing."
+        }
       ],
       "section": "B"
     },
@@ -117,16 +197,34 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "Length-prefix framing:" },
-          { "type": "text", "text": " Prepend the payload byte length (e.g., a 4-byte integer header or HTTP `Content-Length`) so the reader loops `recv()` until exact bytes arrive." }
+          {
+            "type": "bold",
+            "text": "Length-prefix framing:"
+          },
+          {
+            "type": "text",
+            "text": " Prepend the payload byte length (e.g., a 4-byte integer header or HTTP `Content-Length`) so the reader loops `recv()` until exact bytes arrive."
+          }
         ],
         [
-          { "type": "bold", "text": "Delimiter-based framing:" },
-          { "type": "text", "text": " Terminate each message with a unique marker like `\\n` (newline-delimited JSON) or `\\r\\n\\r\\n` (HTTP header end)." }
+          {
+            "type": "bold",
+            "text": "Delimiter-based framing:"
+          },
+          {
+            "type": "text",
+            "text": " Terminate each message with a unique marker like `\\n` (newline-delimited JSON) or `\\r\\n\\r\\n` (HTTP header end)."
+          }
         ],
         [
-          { "type": "bold", "text": "Fixed-size framing:" },
-          { "type": "text", "text": " Pad every record to a constant size (e.g., 64 bytes), trading space for trivial slicing." }
+          {
+            "type": "bold",
+            "text": "Fixed-size framing:"
+          },
+          {
+            "type": "text",
+            "text": " Pad every record to a constant size (e.g., 64 bytes), trading space for trivial slicing."
+          }
         ]
       ],
       "section": "B"
@@ -140,11 +238,26 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "TCP numbers every " },
-        { "type": "bold", "text": "byte" },
-        { "type": "text", "text": " in the stream (not segments). Both `SYN` (opening) and `FIN` (closing) consume 1 sequence number so their delivery is acknowledged reliably. During data transfer, if the sender transmits 400 bytes starting at `seq = 101`, the receiver validates bytes `101..500` and replies with a " },
-        { "type": "bold", "text": "cumulative acknowledgement" },
-        { "type": "text", "text": " `ack = 501`, meaning: *'I have received all bytes contiguously up through 500; send byte 501 next.'*" }
+        {
+          "type": "text",
+          "text": "TCP numbers every "
+        },
+        {
+          "type": "bold",
+          "text": "byte"
+        },
+        {
+          "type": "text",
+          "text": " in the stream (not segments). Both `SYN` (opening) and `FIN` (closing) consume 1 sequence number so their delivery is acknowledged reliably. During data transfer, if the sender transmits 400 bytes starting at `seq = 101`, the receiver validates bytes `101..500` and replies with a "
+        },
+        {
+          "type": "bold",
+          "text": "cumulative acknowledgement"
+        },
+        {
+          "type": "text",
+          "text": " `ack = 501`, meaning: *'I have received all bytes contiguously up through 500; send byte 501 next.'*"
+        }
       ],
       "section": "B"
     },
@@ -174,17 +287,50 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "When Segment #2 (seq=1001..2000) is dropped while Segments #3 (2001..3000) and #4 (3001..4000) arrive safely: 1) The receiver discards duplicate copies of already-received ranges and buffers #3 and #4 in kernel memory, replying with " },
-        { "type": "bold", "text": "duplicate ACKs" },
-        { "type": "text", "text": " (ack=1001); 2) Under the classic " },
-        { "type": "bold", "text": "Fast Retransmit" },
-        { "type": "text", "text": " rule (RFC 5681), receiving " },
-        { "type": "bold", "text": "three duplicate ACKs" },
-        { "type": "text", "text": " signals packet loss before the " },
-        { "type": "bold", "text": "Retransmission Timeout (RTO, RFC 6298)" },
-        { "type": "text", "text": " timer expires, triggering immediate retransmission of #2 (note that modern TCP stacks can also use additional loss-recovery mechanisms such as Selective Acknowledgements [SACK] and time-based RACK-TLP); 3) Because TCP guarantees strict ordered delivery, the application's recv() call experiences " },
-        { "type": "bold", "text": "Head-of-Line (HoL) blocking" },
-        { "type": "text", "text": "—later bytes #3 and #4 cannot be handed to user space until #2 arrives." }
+        {
+          "type": "text",
+          "text": "When Segment #2 (seq=1001..2000) is dropped while Segments #3 (2001..3000) and #4 (3001..4000) arrive safely: 1) The receiver discards duplicate copies of already-received ranges and buffers #3 and #4 in kernel memory, replying with "
+        },
+        {
+          "type": "bold",
+          "text": "duplicate ACKs"
+        },
+        {
+          "type": "text",
+          "text": " (ack=1001); 2) Under the classic "
+        },
+        {
+          "type": "bold",
+          "text": "Fast Retransmit"
+        },
+        {
+          "type": "text",
+          "text": " rule (RFC 5681), receiving "
+        },
+        {
+          "type": "bold",
+          "text": "three duplicate ACKs"
+        },
+        {
+          "type": "text",
+          "text": " signals packet loss before the "
+        },
+        {
+          "type": "bold",
+          "text": "Retransmission Timeout (RTO, RFC 6298)"
+        },
+        {
+          "type": "text",
+          "text": " timer expires, triggering immediate retransmission of #2 (note that modern TCP stacks can also use additional loss-recovery mechanisms such as Selective Acknowledgements [SACK] and time-based RACK-TLP); 3) Because TCP guarantees strict ordered delivery, the application's recv() call experiences "
+        },
+        {
+          "type": "bold",
+          "text": "Head-of-Line (HoL) blocking"
+        },
+        {
+          "type": "text",
+          "text": "—later bytes #3 and #4 cannot be handed to user space until #2 arrives."
+        }
       ],
       "section": "B"
     },
@@ -196,19 +342,64 @@
     },
     {
       "type": "table",
-      "headers": ["Mechanism", "Who Controls It?", "What It Protects", "How It Adjusts"],
+      "headers": [
+        "Mechanism",
+        "Who Controls It?",
+        "What It Protects",
+        "How It Adjusts"
+      ],
       "rows": [
         [
-          [{ "type": "bold", "text": "Flow Control (rwnd)" }],
-          [{ "type": "text", "text": "Receiver (advertised in every TCP header's Window field)" }],
-          [{ "type": "text", "text": "Receiver's kernel buffer memory (prevents overflowing a slow reader)" }],
-          [{ "type": "text", "text": "Shrinks as app buffer fills; rwnd=0 pauses sender until window update (with periodic zero-window persist probes)" }]
+          [
+            {
+              "type": "bold",
+              "text": "Flow Control (rwnd)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Receiver (advertised in every TCP header's Window field)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Receiver's kernel buffer memory (prevents overflowing a slow reader)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Shrinks as app buffer fills; rwnd=0 pauses sender until window update (with periodic zero-window persist probes)"
+            }
+          ]
         ],
         [
-          [{ "type": "bold", "text": "Congestion Control (cwnd)" }],
-          [{ "type": "text", "text": "Sender (internal kernel state, never sent on wire)" }],
-          [{ "type": "text", "text": "Shared network routers & bottleneck links (prevents queue collapse)" }],
-          [{ "type": "text", "text": "In the simplified classic model (RFC 5681), Slow Start grows cwnd approximately exponentially per RTT, Congestion Avoidance grows linearly, and loss triggers multiplicative backoff (AIMD intuition); modern algorithms differ." }]
+          [
+            {
+              "type": "bold",
+              "text": "Congestion Control (cwnd)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Sender (internal kernel state, never sent on wire)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Shared network routers & bottleneck links (prevents queue collapse)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "In the simplified classic model (RFC 5681), Slow Start grows cwnd approximately exponentially per RTT, Congestion Avoidance grows linearly, and loss triggers multiplicative backoff (AIMD intuition); modern algorithms differ."
+            }
+          ]
         ]
       ],
       "caption": "At any instant, unacknowledged in-flight bytes cannot exceed min(rwnd, cwnd). Note: different modern OSes choose different congestion-control algorithms (e.g., loss-based Reno/CUBIC vs. delay/pacing-based BBR) rather than one identical rule.",
@@ -223,16 +414,46 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Bandwidth" },
-        { "type": "text", "text": " (link bit rate, e.g. 1 Gbps) measures pipe width, whereas " },
-        { "type": "bold", "text": "latency / RTT" },
-        { "type": "text", "text": " measures how long a round trip takes (propagation + serialization + router queuing + processing). A 10 Gbps link across an ocean still has ~80 ms latency—high bandwidth never eliminates propagation delay! Meanwhile, " },
-        { "type": "bold", "text": "jitter" },
-        { "type": "text", "text": " measures variation in packet arrival times (hurting real-time audio/video), and " },
-        { "type": "bold", "text": "packet loss" },
-        { "type": "text", "text": " forces TCP to cut `cwnd` and stall behind retransmissions. To fill a high-speed, high-RTT pipe, the effective window must reach at least the " },
-        { "type": "bold", "text": "Bandwidth-Delay Product (BDP)" },
-        { "type": "text", "text": ":" }
+        {
+          "type": "bold",
+          "text": "Bandwidth"
+        },
+        {
+          "type": "text",
+          "text": " (link bit rate, e.g. 1 Gbps) measures pipe width, whereas "
+        },
+        {
+          "type": "bold",
+          "text": "latency / RTT"
+        },
+        {
+          "type": "text",
+          "text": " measures how long a round trip takes (propagation + serialization + router queuing + processing). A 10 Gbps link across an ocean still has ~80 ms latency—high bandwidth never eliminates propagation delay! Meanwhile, "
+        },
+        {
+          "type": "bold",
+          "text": "jitter"
+        },
+        {
+          "type": "text",
+          "text": " measures variation in packet arrival times (hurting real-time audio/video), and "
+        },
+        {
+          "type": "bold",
+          "text": "packet loss"
+        },
+        {
+          "type": "text",
+          "text": " forces TCP to cut `cwnd` and stall behind retransmissions. To fill a high-speed, high-RTT pipe, the effective window must reach at least the "
+        },
+        {
+          "type": "bold",
+          "text": "Bandwidth-Delay Product (BDP)"
+        },
+        {
+          "type": "text",
+          "text": ":"
+        }
       ],
       "section": "B"
     },
@@ -248,7 +469,10 @@
       "variant": "warning",
       "title": "Common Misconceptions: 1-to-1 send/recv & Universal Congestion Algorithms",
       "runs": [
-        { "type": "text", "text": "1) Calling send() once NEVER guarantees that all requested bytes are even accepted by the local kernel in one call (partial writes happen) nor that recv() returns a single complete message on one read—always frame messages explicitly and loop on both partial writes (or sendall) and partial reads. 2) Not all modern TCP stacks run identical congestion-control algorithms: RFC 5681 describes classic approximately exponential slow start and AIMD congestion avoidance, whereas modern implementations such as Linux CUBIC (with pacing/HyStart) or BBR adapt windows differently." }
+        {
+          "type": "text",
+          "text": "1) Calling send() once NEVER guarantees that all requested bytes are even accepted by the local kernel in one call (partial writes happen) nor that recv() returns a single complete message on one read—always frame messages explicitly and loop on both partial writes (or sendall) and partial reads. 2) Not all modern TCP stacks run identical congestion-control algorithms: RFC 5681 describes classic approximately exponential slow start and AIMD congestion avoidance, whereas modern implementations such as Linux CUBIC (with pacing/HyStart) or BBR adapt windows differently."
+        }
       ],
       "section": "B"
     },
@@ -271,8 +495,19 @@
       "variant": "tip",
       "title": "Educational Simulation vs. Kernel TCP",
       "runs": [
-        { "type": "text", "text": "The Python simulations in Sections E & F deterministically model byte-stream framing and sliding-window buffering in memory; they do NOT capture or modify live kernel TCP packets. For live RTT/jitter measurement on your own OS, use the `localGuide` `ping` commands." }
+        {
+          "type": "text",
+          "text": "The Python simulations in Sections E & F deterministically model byte-stream framing and sliding-window buffering in memory; they do NOT capture or modify live kernel TCP packets. For live RTT/jitter measurement on your own OS, use the `localGuide` `ping` commands."
+        }
       ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 2: Evolving 100 MB File Transfer (Normal -> High RTT -> Loss -> rwnd -> cwnd -> App)",
+      "code": "Assumptions (SI decimal units: 1 MB = 1,000,000 bytes, 1 KB = 1,000 bytes, 100 Mbps = 12,500,000 B/s = 12.5 MB/s):\n1. Normal LAN (RTT = 2 ms, rwnd = 256 KB, cwnd = 256 KB):\n   BDP = 12,500,000 B/s * 0.002 s = 25,000 B (25 KB). Effective window = 256 KB >= BDP -> saturates 12.5 MB/s (~8.0 s steady-state).\n2. High-Latency WAN (RTT = 80 ms, same 100 Mbps link):\n   BDP = 12,500,000 B/s * 0.080 s = 1,000,000 B (1 MB). Need >= 1 MB in flight to keep pipe full.\n3. Receiver-Window Limited (RTT = 80 ms, rwnd = 64 KB, cwnd = 1 MB):\n   Effective window = min(64 KB, 1 MB) = 64 KB -> Max throughput = 64,000 B / 0.080 s = 800 KB/s (125 s for 100 MB; receiver-limited!).\n4. Packet Loss & cwnd Limited (RTT = 80 ms, rwnd = 2 MB, loss cuts cwnd = 128 KB):\n   Effective window = min(2 MB, 128 KB) = 128 KB -> Max throughput = 128,000 B / 0.080 s = 1.6 MB/s (network-congestion-limited!).\n5. Application-Level Limitation (Slow app consumer / unbuffered RPC):\n   Even with large OS buffers and 0% loss, if the receiving process stalls reading recv() while writing slowly to disk, OS receive buffer fills,\n   advertised rwnd drops toward 0, and throughput collapses to the disk/application processing rate.",
+      "caption": "Always state units and assumptions explicitly; compare min(rwnd, cwnd) against BDP before blaming 'slow bandwidth'.",
       "section": "C"
     }
   ],
@@ -285,9 +520,18 @@
     "whyItExists": "IP networks routinely drop, duplicate, and reorder packets, and fast senders can easily overwhelm slow receivers or congested bottleneck links.",
     "problemItSolves": "Transforms unreliable best-effort IP packets into a safe, ordered byte stream without collapsing shared Internet queues.",
     "definitions": [
-      { "term": "Cumulative ACK", "definition": "TCP acknowledgement value equal to the next contiguous byte offset expected by the receiver." },
-      { "term": "rwnd vs. cwnd", "definition": "rwnd protects receiver memory capacity (flow control); cwnd protects shared network paths (congestion control)." },
-      { "term": "Bandwidth-Delay Product (BDP)", "definition": "Bandwidth * RTT: minimum in-flight bytes required to keep a network pipe completely full." }
+      {
+        "term": "Cumulative ACK",
+        "definition": "TCP acknowledgement value equal to the next contiguous byte offset expected by the receiver."
+      },
+      {
+        "term": "rwnd vs. cwnd",
+        "definition": "rwnd protects receiver memory capacity (flow control); cwnd protects shared network paths (congestion control)."
+      },
+      {
+        "term": "Bandwidth-Delay Product (BDP)",
+        "definition": "Bandwidth * RTT: minimum in-flight bytes required to keep a network pipe completely full."
+      }
     ],
     "realWorldExamples": [
       "A 1 Gbps WAN link with 100 ms RTT achieves slow single-stream file transfers when a small 64 KB receive window limits throughput to ~640 KB/s.",
@@ -306,21 +550,42 @@
         "command": "ping -c 5 127.0.0.1",
         "summary": "Measure loopback round-trip latency and mdev (jitter) across 5 ICMP samples.",
         "parts": [
-          { "token": "-c 5", "meaning": "Send 5 Echo probes and print min/avg/max/mdev summary" }
+          {
+            "token": "-c 5",
+            "meaning": "Send 5 Echo probes and print min/avg/max/mdev summary"
+          }
         ]
       }
     ],
     "misconceptions": [
-      { "myth": "One send() sends a complete message and one recv() reads it whole.", "reality": "TCP is an unframed byte stream: send() can write fewer bytes than requested (partial write) and recv() can return partial or coalesced writes." },
-      { "myth": "1 Gbps bandwidth means low latency.", "reality": "Bandwidth is pipe width; latency depends on propagation, queuing, and serialization delays." }
+      {
+        "myth": "One send() sends a complete message and one recv() reads it whole.",
+        "reality": "TCP is an unframed byte stream: send() can write fewer bytes than requested (partial write) and recv() can return partial or coalesced writes."
+      },
+      {
+        "myth": "1 Gbps bandwidth means low latency.",
+        "reality": "Bandwidth is pipe width; latency depends on propagation, queuing, and serialization delays."
+      }
     ]
   },
   "internals": {
     "summary": "TCP tracks send/receive byte sequence pointers, buffers out-of-order segments inside `[rcv_nxt, rcv_nxt + rwnd)`, triggers Fast Retransmit or RTO on loss, and bounds in-flight bytes by `min(rwnd, cwnd)`.",
     "mechanismSteps": [
-      { "step": 1, "title": "Sequence & Buffer", "detail": "Sender tags each byte range with `seq`, retaining unacked data in the retransmission buffer." },
-      { "step": 2, "title": "In-Order Release vs. HoL Queue", "detail": "Receiver delivers contiguous bytes starting at `rcv_nxt` to user space and queues later out-of-order segments." },
-      { "step": 3, "title": "Window & Congestion Adaptation", "detail": "Receiver updates rwnd as user space reads; sender ramps cwnd (approximately exponentially in classic slow start before loss/avoidance; modern algorithms vary)." }
+      {
+        "step": 1,
+        "title": "Sequence & Buffer",
+        "detail": "Sender tags each byte range with `seq`, retaining unacked data in the retransmission buffer."
+      },
+      {
+        "step": 2,
+        "title": "In-Order Release vs. HoL Queue",
+        "detail": "Receiver delivers contiguous bytes starting at `rcv_nxt` to user space and queues later out-of-order segments."
+      },
+      {
+        "step": 3,
+        "title": "Window & Congestion Adaptation",
+        "detail": "Receiver updates rwnd as user space reads; sender ramps cwnd (approximately exponentially in classic slow start before loss/avoidance; modern algorithms vary)."
+      }
     ],
     "deepDiveNote": "When `rwnd` hits 0, the sender pauses data transmission and sends small Zero-Window Probes periodically so a lost window-update ACK does not deadlock the connection."
   },
@@ -376,7 +641,9 @@
         "TCP cannot release bytes 201..400 until bytes 101..200 arrive."
       ],
       "explanation": "Only Chunk 1 (1..100) is contiguous, so 100 bytes reach the app while Chunks 3 and 4 wait in kernel memory and the receiver sends cumulative ACK = 101.",
-      "objectiveIds": ["net05-obj-1"]
+      "objectiveIds": [
+        "net05-obj-1"
+      ]
     },
     {
       "id": "net05-p2",
@@ -384,17 +651,36 @@
       "title": "Trace Fast Retransmit Recovery Order",
       "prompt": "Order the sequence of events when a TCP segment is lost in the middle of an active transfer and recovered via Fast Retransmit (FIRST to LAST).",
       "orderingItems": [
-        { "id": "r3", "text": "Under classic Fast Retransmit, receiving three duplicate ACKs triggers retransmission of the lost segment before RTO (modern TCP may also use SACK/RACK-TLP)." },
-        { "id": "r1", "text": "Segment #2 is dropped by a congested router while Segments #3 and #4 reach the receiver." },
-        { "id": "r4", "text": "Receiver fills the gap, releases #2, #3, and #4 together to user space, and advances cumulative ACK past #4." },
-        { "id": "r2", "text": "Receiver buffers out-of-order #3 and #4 and replies with duplicate ACKs requesting #2's starting byte." }
+        {
+          "id": "r3",
+          "text": "Under classic Fast Retransmit, receiving three duplicate ACKs triggers retransmission of the lost segment before RTO (modern TCP may also use SACK/RACK-TLP)."
+        },
+        {
+          "id": "r1",
+          "text": "Segment #2 is dropped by a congested router while Segments #3 and #4 reach the receiver."
+        },
+        {
+          "id": "r4",
+          "text": "Receiver fills the gap, releases #2, #3, and #4 together to user space, and advances cumulative ACK past #4."
+        },
+        {
+          "id": "r2",
+          "text": "Receiver buffers out-of-order #3 and #4 and replies with duplicate ACKs requesting #2's starting byte."
+        }
       ],
-      "correctOrder": ["r1", "r2", "r3", "r4"],
+      "correctOrder": [
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ],
       "hints": [
         "Loss and out-of-order arrival happen first, triggering duplicate ACKs from the receiver."
       ],
       "explanation": "Segment #2 drops -> out-of-order arrivals emit duplicate ACKs -> classic 3 duplicate ACKs trigger Fast Retransmit (with SACK/RACK-TLP aiding modern loss recovery) -> receiver releases the contiguous stream and advances ACK.",
-      "objectiveIds": ["net05-obj-1"]
+      "objectiveIds": [
+        "net05-obj-1"
+      ]
     },
     {
       "id": "net05-p3",
@@ -412,7 +698,9 @@
         "Which window is advertised by the receiver to protect its own buffer?"
       ],
       "explanation": "A slow or blocked receiving application fills the kernel receive buffer, shrinking advertised rwnd to 0 (flow control) even on an uncongested link.",
-      "objectiveIds": ["net05-obj-2"]
+      "objectiveIds": [
+        "net05-obj-2"
+      ]
     },
     {
       "id": "net05-p4",
@@ -426,7 +714,58 @@
         "Convert received_seqs to a set for O(1) membership checks across range(expected_start, expected_end + 1)."
       ],
       "explanation": "Checking contiguous coverage against expected bounds identifies gaps awaiting retransmission.",
-      "objectiveIds": ["net05-obj-1"]
+      "objectiveIds": [
+        "net05-obj-1"
+      ]
+    },
+    {
+      "id": "net05-p5",
+      "kind": "short-answer",
+      "gradingMode": "rubric-self",
+      "title": "Diagnose BDP, rwnd, cwnd & Application Bottlenecks in a File Transfer",
+      "prompt": "A 100 Mbps WAN link (12,500,000 B/s) has RTT = 80 ms (0.08 s). During a 100 MB transfer:\n- Scenario A: Receiver advertises rwnd = 64,000 B while sender cwnd = 1,000,000 B (0% loss).\n- Scenario B: Receiver increases rwnd = 2,000,000 B, packet loss occurs, and sender cwnd drops to 160,000 B.\n- Scenario C: Network has 0% loss and cwnd = 2,000,000 B, yet a packet capture shows TCP ZeroWindow (rwnd = 0) while disk I/O on the receiver is at 100%.\nCalculate BDP (bytes), estimate max steady-state throughput (B/s or MB/s) for Scenarios A and B, and identify whether each scenario is receiver-limited, network-congestion-limited, or application-limited.",
+      "minLength": 100,
+      "expectedKeywords": [
+        "1,000,000",
+        "800",
+        "160,000",
+        "2,000,000",
+        "rwnd",
+        "cwnd",
+        "application"
+      ],
+      "rubricCriteria": [
+        {
+          "id": "bdp-calc",
+          "label": "Computes BDP = 12,500,000 * 0.08 = 1,000,000 bytes (1 MB)",
+          "required": true
+        },
+        {
+          "id": "scen-a",
+          "label": "Scenario A: min(64,000, 1,000,000) / 0.08 = 800,000 B/s (800 KB/s); receiver-window (rwnd) limited",
+          "required": true
+        },
+        {
+          "id": "scen-b",
+          "label": "Scenario B: min(2,000,000, 160,000) / 0.08 = 2,000,000 B/s (2 MB/s); congestion-window (cwnd) limited",
+          "required": true
+        },
+        {
+          "id": "scen-c",
+          "label": "Scenario C: identifies application-level slow disk consumer stalling recv() and driving rwnd -> 0",
+          "required": true
+        }
+      ],
+      "sampleResponse": "BDP = 12,500,000 B/s * 0.08 s = 1,000,000 bytes (1 MB).\n- Scenario A: effective window = min(64,000, 1,000,000) = 64,000 B -> throughput <= 64,000 / 0.08 = 800,000 B/s (800 KB/s). Bottleneck: receiver flow control (rwnd).\n- Scenario B: effective window = min(2,000,000, 160,000) = 160,000 B -> throughput <= 160,000 / 0.08 = 2,000,000 B/s (2 MB/s). Bottleneck: network congestion control (cwnd).\n- Scenario C: Application-level bottleneck (slow disk consumer stalls recv(), filling the OS receive buffer and shrinking rwnd to 0).",
+      "hints": [
+        "Use BDP = Bandwidth (B/s) * RTT (s) and Throughput <= min(rwnd, cwnd) / RTT.",
+        "ZeroWindow (rwnd=0) with 0% packet loss points to a slow reading application, not network congestion."
+      ],
+      "explanation": "Separating rwnd limits, cwnd backoff from loss, and application-induced ZeroWindow prevents misdiagnosing slow file transfers.",
+      "objectiveIds": [
+        "net05-obj-2",
+        "net05-obj-3"
+      ]
     }
   ],
   "troubleshooting": [
@@ -444,8 +783,14 @@
   "practicalApplication": {
     "summary": "Mastering byte-stream framing, HoL blocking, rwnd/cwnd, and BDP explains partial-read crashes, WAN throughput caps, and loss-driven tail latency.",
     "useCases": [
-      { "role": "Backend / Data Engineer", "scenario": "Implementing length-prefixed framing on custom TCP RPC protocols so partial recv() chunks never corrupt JSON or binary payloads." },
-      { "role": "Infrastructure Engineer", "scenario": "Sizing TCP receive buffers using BDP (Bandwidth * RTT) for cross-region database replication." }
+      {
+        "role": "Backend / Data Engineer",
+        "scenario": "Implementing length-prefixed framing on custom TCP RPC protocols so partial recv() chunks never corrupt JSON or binary payloads."
+      },
+      {
+        "role": "Infrastructure Engineer",
+        "scenario": "Sizing TCP receive buffers using BDP (Bandwidth * RTT) for cross-region database replication."
+      }
     ]
   },
   "assessment": {
@@ -467,7 +812,9 @@
           "TCP exposes a raw byte stream, not application records."
         ],
         "explanation": "Because TCP does not preserve write boundaries, applications must use length prefixes, delimiters, or fixed sizes.",
-        "objectiveIds": ["net05-obj-1"]
+        "objectiveIds": [
+          "net05-obj-1"
+        ]
       },
       {
         "id": "net05-q2",
@@ -485,7 +832,9 @@
           "A sender must respect both the receiver buffer (rwnd) and network capacity (cwnd)."
         ],
         "explanation": "Effective window = min(rwnd, cwnd) = min(32 KB, 128 KB) = 32 KB.",
-        "objectiveIds": ["net05-obj-2"]
+        "objectiveIds": [
+          "net05-obj-2"
+        ]
       },
       {
         "id": "net05-q3",
@@ -499,7 +848,9 @@
           "Divide effective window (64 KB) by RTT in seconds (0.05 s)."
         ],
         "explanation": "64 KB / 0.05 s = 1,280 KB/s (~1.25 MB/s).",
-        "objectiveIds": ["net05-obj-3"]
+        "objectiveIds": [
+          "net05-obj-3"
+        ]
       },
       {
         "id": "net05-q4",
@@ -517,7 +868,9 @@
           "Does widening a highway make the distance between two cities shorter?"
         ],
         "explanation": "Higher bandwidth widens pipe capacity (throughput potential), whereas propagation latency depends on physical path distance and speed of light in fiber.",
-        "objectiveIds": ["net05-obj-3"]
+        "objectiveIds": [
+          "net05-obj-3"
+        ]
       }
     ],
     "masteryChallenge": {
@@ -533,9 +886,12 @@
         "Flush while next_expected in buffer, incrementing next_expected each step."
       ],
       "explanation": "Demonstrates how TCP enforces strict in-order delivery (HoL buffering), drops segments beyond rwnd, and ignores duplicates.",
-      "objectiveIds": ["net05-obj-1", "net05-obj-2"]
+      "objectiveIds": [
+        "net05-obj-1",
+        "net05-obj-2"
+      ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

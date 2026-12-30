@@ -1,4 +1,4 @@
-const APP_CACHE = 'engineering-lab-app-v1';
+const APP_CACHE = 'engineering-lab-app-v2';
 const PYODIDE_VERSION = '0.27.3';
 const PYODIDE_CACHE = `engineering-lab-pyodide-v${PYODIDE_VERSION}`;
 const PYODIDE_PREFIX = `/pyodide/v${PYODIDE_VERSION}/`;
@@ -38,8 +38,8 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
-async function networkFirstPage(request) {
-  const cache = await caches.open(APP_CACHE);
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
     if (response && response.ok && response.type === 'basic') {
@@ -51,6 +51,10 @@ async function networkFirstPage(request) {
     if (cached) return cached;
     throw err;
   }
+}
+
+async function networkFirstPage(request) {
+  return networkFirst(request, APP_CACHE);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -69,7 +73,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/workers/')
   ) {
-    event.respondWith(cacheFirst(request, APP_CACHE));
+    event.respondWith(networkFirst(request, APP_CACHE));
     return;
   }
 

@@ -282,6 +282,38 @@
       "shortDef": "A public subnet routes 0.0.0.0/0 to an Internet Gateway (IGW), yet actual host reachability also requires a public IP, permissive bidirectional stateless NACLs, stateful Security Group, host firewall, and 0.0.0.0 bind; private subnets use NAT Gateways for outbound-only access.",
       "engineeringContext": "Distinguishes routing topology from end-to-end host exposure across cloud providers.",
       "relatedLessonId": "net-09-proxies-load-balancing-cloud"
+    },
+    {
+      "id": "g-layered-triage",
+      "term": "6-Layer Bottom-Up & Bisection Triage",
+      "courseId": "networking",
+      "shortDef": "Structured fault isolation verifying Link/ARP (ip) -> Route/Path (ip route, ping, traceroute) -> DNS (getent/dig) -> Transport/Sockets (ss, SYN vs. RST) -> TLS (openssl s_client) -> L7 HTTP/Proxy (curl -v), or bisecting directly from verbose connection logs.",
+      "engineeringContext": "Each passing layer eliminates hypotheses objectively instead of editing configs blindly.",
+      "relatedLessonId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "id": "g-traceroute-limitations",
+      "term": "Traceroute Mechanics & Missing Hop Responses (* * *)",
+      "courseId": "networking",
+      "shortDef": "Incrementing IP TTL values trigger intermediate ICMP Time Exceeded replies (Linux traceroute defaults to UDP 33434+ unless -I/-T is used; Windows tracert uses ICMP Echo). Intermediate * * * stars show only that no probe response arrived from that hop (filtering, rate-limiting, or probe-handling behavior—exact cause unknown without further probing) rather than proving data-plane loss when downstream hops reply cleanly.",
+      "engineeringContext": "Prevents overclaiming ICMP rate-limiting or broken links from missing intermediate responses or asymmetric return latency.",
+      "relatedLessonId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "id": "g-capture-vs-display-filters",
+      "term": "Capture Filters (BPF) vs. Display Filters (Wireshark)",
+      "courseId": "networking",
+      "shortDef": "tcpdump BPF capture filters (e.g., host X and tcp port 443) drop non-matching packets before writing pcap files (use -nn to avoid live PTR lookups), whereas Wireshark display filters (e.g., ip.addr == X && tcp.flags.reset == 1) query dissected protocol fields non-destructively.",
+      "engineeringContext": "Mixing BPF and Wireshark filter syntax causes capture failures or silent omissions.",
+      "relatedLessonId": "net-10-diagnostics-latency-wireshark"
+    },
+    {
+      "id": "g-tcp-rst-vs-syn-timeout",
+      "term": "Packet-Trace SYN Timeout vs. Immediate RST",
+      "courseId": "networking",
+      "shortDef": "Repeated unanswered TCP SYN retransmissions (1s, 3s, 7s) indicate silent firewall DROP, missing stateless return rules, or blackhole routing; an immediate RST, ACK indicates a reachable host with a closed port, loopback 127.0.0.1 bind, or explicit firewall REJECT.",
+      "engineeringContext": "Separates network/security-group drops from origin process/socket bind failures in seconds.",
+      "relatedLessonId": "net-10-diagnostics-latency-wireshark"
     }
   ]
 }

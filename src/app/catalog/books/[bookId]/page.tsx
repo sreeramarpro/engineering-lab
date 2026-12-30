@@ -22,6 +22,7 @@ import { inspectDistributedArtifact } from '@/lib/catalog/serverArtifacts';
 export function generateStaticParams() {
   return [
     ...defaultPublicCatalog.getPublishedBooks(),
+    ...defaultPublicCatalog.getInDevelopmentBooks(),
     ...defaultPublicCatalog.getUpcomingBooks(),
   ].map((b) => ({ bookId: b.id }));
 }
@@ -40,7 +41,9 @@ export async function generateMetadata({
     title:
       book.publicationStatus === 'proposed'
         ? `${book.title} (Upcoming) — Engineering Lab Catalog`
-        : `${book.title} (v${book.version}) — Engineering Lab Catalog`,
+        : book.publicationStatus !== 'published'
+          ? `${book.title} (Preview) — Engineering Lab Catalog`
+          : `${book.title} (v${book.version}) — Engineering Lab Catalog`,
     description: book.shortDescription,
     openGraph: {
       title: book.title,
@@ -64,7 +67,9 @@ export default async function BookDetailPage({
     notFound();
   }
 
-  if (book.publicationStatus === 'proposed') {
+  if (book.publicationStatus !== 'published') {
+    const isInDevelopment =
+      book.publicationStatus === 'draft' || book.publicationStatus === 'reviewed';
     const parentPacks = book.includedInPackIds
       .map((pid) => defaultPublicCatalog.getDiscoverablePackById(pid))
       .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -116,7 +121,7 @@ export default async function BookDetailPage({
                   color: 'var(--text-primary)',
                 }}
               >
-                Upcoming / In Development
+                {isInDevelopment ? 'Re-releasing via Pack' : 'Upcoming / In Development'}
               </span>
               <span>·</span>
               <span className="capitalize">{book.difficulty}</span>
@@ -132,10 +137,13 @@ export default async function BookDetailPage({
                   <span>{book.proposedModules.length} modules</span>
                 </>
               )}
-              {book.proposedChapters && book.proposedChapters.length > 0 && (
+              {(book.proposedChapters?.length || book.chapters.length) > 0 && (
                 <>
                   <span>·</span>
-                  <span>{book.proposedChapters.length} planned chapters</span>
+                  <span>
+                    {book.proposedChapters?.length || book.chapters.length}{' '}
+                    {isInDevelopment ? 'chapters' : 'planned chapters'}
+                  </span>
                 </>
               )}
               {book.proposedCapstone && (
@@ -161,10 +169,22 @@ export default async function BookDetailPage({
             }}
           >
             <h2 id="upcoming-status-heading" className="text-sm font-semibold">
-              {book.planningStatusTitle ?? 'Blueprint Preview — Not Yet Available for Installation'}
+              {book.planningStatusTitle ??
+                (isInDevelopment
+                  ? 'Re-releasing Preview — Pending Pack Release'
+                  : 'Blueprint Preview — Not Yet Available for Installation')}
             </h2>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {book.planningStatusDescription ?? (
+              {book.planningStatusDescription ? (
+                book.planningStatusDescription
+              ) : isInDevelopment ? (
+                <>
+                  This Book is currently in <code className="font-mono">{book.publicationStatus}</code>{' '}
+                  status pending final review and pack release. Its syllabus, learning outcomes, and
+                  chapter outline are available for preview below, while installation and ZIP downloads
+                  remain disabled.
+                </>
+              ) : (
                 <>
                   This Book is currently in <code className="font-mono">proposed</code> lifecycle status.
                   Its academic blueprint, learning outcomes, and chapter outline are published for
@@ -372,8 +392,7 @@ export default async function BookDetailPage({
                   </div>
                 </section>
               ) : (
-                book.proposedChapters &&
-                book.proposedChapters.length > 0 && (
+                book.proposedChapters && book.proposedChapters.length > 0 ? (
                   <section className="space-y-3">
                     <h2 className="text-lg font-semibold">
                       Proposed Chapter Outline ({book.proposedChapters.length})
@@ -434,6 +453,61 @@ export default async function BookDetailPage({
                       ))}
                     </div>
                   </section>
+                ) : (
+                  book.chapters.length > 0 && (
+                    <section className="space-y-3">
+                      <h2 className="text-lg font-semibold">
+                        Chapter Outline ({book.chapters.length})
+                      </h2>
+                      <div
+                        className="divide-y rounded-lg border"
+                        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+                      >
+                        {book.chapters.map((ch) => (
+                          <div key={ch.id} className="space-y-1.5 p-4">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <div className="flex items-baseline gap-2.5">
+                                <span
+                                  className="font-mono text-xs font-semibold"
+                                  style={{ color: 'var(--text-secondary)' }}
+                                >
+                                  {String(ch.order).padStart(2, '0')}
+                                </span>
+                                <h3 className="text-sm font-semibold">{ch.title}</h3>
+                              </div>
+                              <span
+                                className="inline-flex items-center gap-1 font-mono text-xs"
+                                style={{ color: 'var(--text-secondary)' }}
+                              >
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                ~{Math.round((ch.estimatedMinutes / 60) * 10) / 10}h
+                              </span>
+                            </div>
+                            <p className="pl-6 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              {ch.shortDescription}
+                            </p>
+                            {ch.keywords.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pl-6 pt-1">
+                                {ch.keywords.slice(0, 6).map((kw) => (
+                                  <span
+                                    key={kw}
+                                    className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                                    style={{
+                                      borderColor: 'var(--border-subtle)',
+                                      backgroundColor: 'var(--bg-elevated)',
+                                      color: 'var(--text-secondary)',
+                                    }}
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )
                 )
               )}
 
@@ -567,7 +641,9 @@ export default async function BookDetailPage({
                 <dl className="space-y-2 text-xs">
                   <div className="flex justify-between gap-2">
                     <dt style={{ color: 'var(--text-secondary)' }}>Status</dt>
-                    <dd className="font-mono font-semibold">Upcoming (Proposed)</dd>
+                    <dd className="font-mono font-semibold">
+                      {isInDevelopment ? 'Re-releasing (Pending)' : 'Upcoming (Proposed)'}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt style={{ color: 'var(--text-secondary)' }}>Pack Membership</dt>

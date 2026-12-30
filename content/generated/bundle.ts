@@ -64,6 +64,22 @@ import git_ch_8 from '../books/git-and-github/chapters/08-git-08-gitignore-hygie
 import git_ch_9 from '../books/git-and-github/chapters/09-git-09-tags-releases-and-team-workflows.json';
 import git_ch_10 from '../books/git-and-github/chapters/10-git-10-github-actions-ci.json';
 
+import networking_book from '../books/networking-fundamentals/book.json';
+import networking_map from '../books/networking-fundamentals/curriculum-map.json';
+import networking_glossary from '../books/networking-fundamentals/glossary.json';
+import networking_refs from '../books/networking-fundamentals/references.json';
+import networking_quality from '../books/networking-fundamentals/quality-report.json';
+import networking_ch_1 from '../books/networking-fundamentals/chapters/01-net-01-models-layers-encapsulation.json';
+import networking_ch_2 from '../books/networking-fundamentals/chapters/02-net-02-ipv4-cidr-subnetting.json';
+import networking_ch_3 from '../books/networking-fundamentals/chapters/03-net-03-routing-arp-nat-icmp-ipv6.json';
+import networking_ch_4 from '../books/networking-fundamentals/chapters/04-net-04-ports-sockets-tcp-udp.json';
+import networking_ch_5 from '../books/networking-fundamentals/chapters/05-net-05-tcp-reliability-flow-congestion.json';
+import networking_ch_6 from '../books/networking-fundamentals/chapters/06-net-06-dns-hierarchy-records-caching.json';
+import networking_ch_7 from '../books/networking-fundamentals/chapters/07-net-07-http-semantics-and-evolution.json';
+import networking_ch_8 from '../books/networking-fundamentals/chapters/08-net-08-https-tls-pki-network-security.json';
+import networking_ch_9 from '../books/networking-fundamentals/chapters/09-net-09-proxies-load-balancing-cloud.json';
+import networking_ch_10 from '../books/networking-fundamentals/chapters/10-net-10-diagnostics-latency-wireshark.json';
+
 export const BUILTIN_PACK_BUNDLES_RAW = [
   {
     pack: packManifest,
@@ -104,6 +120,17 @@ export const BUILTIN_PACK_BUNDLES_RAW = [
         references: git_refs,
         qualityReport: git_quality,
         projects: git_projects,
+      },
+      {
+        manifest: networking_book,
+        curriculumMap: networking_map,
+        chapters: [
+          networking_ch_1, networking_ch_2, networking_ch_3, networking_ch_4, networking_ch_5,
+          networking_ch_6, networking_ch_7, networking_ch_8, networking_ch_9, networking_ch_10,
+        ],
+        glossary: networking_glossary,
+        references: networking_refs,
+        qualityReport: networking_quality,
       },
     ],
   },

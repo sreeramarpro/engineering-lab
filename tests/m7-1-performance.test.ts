@@ -118,6 +118,9 @@ test('Finding 1: Self-hosted Pyodide v0.27.3 assets, local worker & Service Work
   const swSource = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
   assert.equal(swSource.includes(`const PYODIDE_VERSION = '${PYODIDE_VERSION}'`), true);
   assert.equal(swSource.includes('PREWARM_PYODIDE'), true);
+  assert.equal(swSource.includes("const APP_CACHE = 'engineering-lab-app-v2'"), true);
+  assert.equal(swSource.includes('networkFirst(request, APP_CACHE)'), true);
+  assert.equal(swSource.includes('cacheFirst(request, APP_CACHE)'), false);
 });
 
 test('Finding 2: Priority single-book IDB hydration loads only requested book_packages row without full-library scan', async () => {

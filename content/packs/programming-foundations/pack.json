@@ -67,7 +67,7 @@
       "versionConstraint": "^1.0.0",
       "required": false,
       "order": 5,
-      "lifecycleHint": "proposed"
+      "lifecycleHint": "published"
     }
   ],
   "competencyIds": [
@@ -75,7 +75,8 @@
     "comp-py-data-io-testing",
     "comp-py-http-cli-engineering",
     "comp-linux-userspace-fs",
-    "comp-linux-services-diagnostics"
+    "comp-linux-services-diagnostics",
+    "comp-networking-protocols-diagnostics"
   ],
   "projectRefs": [
     {
@@ -160,20 +161,30 @@
     },
     {
       "stage": 3,
-      "title": "Stage 3: Version Control, Systems & Networking (Upcoming)",
-      "description": "Planned additions covering Git DAGs, Computer Science fundamentals, and TCP/HTTP networking.",
+      "title": "Stage 3: Version Control & Collaboration (Git & GitHub)",
+      "description": "Master Git's snapshot DAG, history inspection, recovery via reflog, rebase conflict resolution, Pull Requests, and CI hygiene.",
       "bookIds": [
-        "git",
-        "cs",
-        "networking"
+        "git"
+      ]
+    },
+    {
+      "stage": 4,
+      "title": "Stage 4: Computer Systems & Networking (Expanding)",
+      "description": "Available now: Networking Fundamentals (20h across 10 chapters + 3.5h optional individual capstone network-traffic-and-outage-lab = 23.5h); upcoming: Computer Science Fundamentals (CPU/cache, virtual memory, OS concurrency, complexity).",
+      "bookIds": [
+        "networking",
+        "cs"
+      ],
+      "competencyIds": [
+        "comp-networking-protocols-diagnostics"
       ]
     }
   ],
   "learningPath": [
     {
       "week": 1,
-      "title": "Week 1: Programs, Values, Memory & Control Flow",
-      "focus": "How Python executes source code, binds names to objects, controls execution flow, and builds call stack frames.",
+      "title": "Week 1: Python — Programs, Values, Memory & Control Flow",
+      "focus": "How Python compiles and executes source code, binds names to objects, controls flow, and builds call-stack frames.",
       "lessonIds": [
         "pyf-01-programs-and-interpreter",
         "pyf-02-values-types-expressions",
@@ -181,11 +192,11 @@
         "pyf-04-control-flow",
         "pyf-05-functions-call-stack"
       ],
-      "csTopicNote": "Pair Python names and variables with object identity, aliasing, and call stack frames."
+      "csTopicNote": "Available now (Python Core, Chapters 1–5)."
     },
     {
       "week": 2,
-      "title": "Week 2: Collections, Scope & Lazy Iteration",
+      "title": "Week 2: Python — Collections, Scope & Lazy Iteration",
       "focus": "Sequences, hash-table collections (dict/set), LEGB closures, exceptions/context managers, and iterators/generators.",
       "lessonIds": [
         "pyf-06-sequences",
@@ -194,34 +205,34 @@
         "pyf-09-exceptions-context-managers",
         "pyf-10-iterators-generators"
       ],
-      "csTopicNote": "Understand O(1) sequence indexing, hash-table lookup, and lazy iterator protocols."
+      "csTopicNote": "Available now (Python Core, Chapters 6–10)."
     },
     {
       "week": 3,
-      "title": "Week 3: Object Modeling & Package Architecture",
-      "focus": "Classes, instances, composition vs inheritance, Python's data model, and the module/package import system.",
+      "title": "Week 3: Python — Object Modeling & Package Architecture",
+      "focus": "Classes, instances, ABC/Protocol abstractions, collaborating-object composition, and Python's import/package system.",
       "lessonIds": [
         "pyf-11-classes-instances",
         "pyf-12-inheritance-data-model",
         "pyf-13-modules-imports-packages"
       ],
-      "csTopicNote": "Connect Python's data model dunder protocols and module namespace graphs to clean software boundaries."
+      "csTopicNote": "Available now (Python Core, Chapters 11–13)."
     },
     {
       "week": 4,
-      "title": "Week 4: Encodings, Files & Structured Data",
+      "title": "Week 4: Python — Encodings, Files & Structured Data",
       "focus": "Text vs bytes and UTF-8 encodings, filesystem operations with pathlib, and JSON/CSV parsing and serialization.",
       "lessonIds": [
         "pyf-14-text-bytes-encodings",
         "pyf-15-files-filesystem",
         "pyf-16-json-csv"
       ],
-      "csTopicNote": "Separate in-memory Unicode text from serialized byte streams and atomic file writes."
+      "csTopicNote": "Available now (Python Core, Chapters 14–16)."
     },
     {
       "week": 5,
-      "title": "Week 5: Testing, Debugging & CLI Engineering",
-      "focus": "Automated testing, structured debugging/logging, command-line interfaces, environments/project layout, and HTTP/Web APIs.",
+      "title": "Week 5: Python — Testing, Debugging, CLI & HTTP Clients",
+      "focus": "Automated testing, structured debugging/logging, CLI engineering, isolated environments, and defensive HTTP/Web APIs.",
       "lessonIds": [
         "pyf-17-testing",
         "pyf-18-debugging-logging",
@@ -229,20 +240,128 @@
         "pyf-20-environments-project-layout",
         "pyf-21-http-web-apis"
       ],
-      "csTopicNote": "Automate quality gates, defensive HTTP handling, and reproducible project environments."
+      "csTopicNote": "Available now (Python Core, Chapters 17–21)."
     },
     {
       "week": 6,
-      "title": "Week 6: Phase 1 Capstone — Personal Data Collector",
-      "focus": "Synthesize Python fundamentals, HTTP clients, validation, logging, and testing into a complete Personal Data Collector project.",
+      "title": "Week 6: Python Capstone — Personal Data Collector",
+      "focus": "Synthesize Python HTTP clients, schema validation, atomic persistence, structured logging, and automated tests across 8 milestones.",
       "lessonIds": [],
-      "csTopicNote": "Complete all 8 capstone milestones with clean modular structure and automated checks."
+      "csTopicNote": "Available now (Python Book Capstone · ~8h)."
+    },
+    {
+      "week": 7,
+      "title": "Week 7: Linux — Kernel/Userspace, Shell & VFS",
+      "focus": "Kernel vs. userspace boundaries on WSL2, Bash 5.2 quoting/expansion, ext4 vs. 9p VFS inodes/mounts, and FD pipelines.",
+      "lessonIds": [
+        "lin-01-kernel-userspace-wsl2",
+        "lin-02-shell-execution-quoting",
+        "lin-03-filesystem-inodes-mounts",
+        "lin-04-streams-redirection-pipelines"
+      ],
+      "csTopicNote": "Available now (Linux Core, Chapters 1–4)."
+    },
+    {
+      "week": 8,
+      "title": "Week 8: Linux — Permissions, Processes, Scripting & Packages",
+      "focus": "Least-privilege POSIX permissions and capabilities, processes/signals/PTY job control, Bash scripting, and apt/dpkg trust.",
+      "lessonIds": [
+        "lin-05-permissions-ownership-security",
+        "lin-06-processes-signals-job-control",
+        "lin-07-environment-bash-scripting",
+        "lin-08-packages-apt-dpkg"
+      ],
+      "csTopicNote": "Available now (Linux Core, Chapters 5–8)."
+    },
+    {
+      "week": 9,
+      "title": "Week 9: Linux — systemd, Networking, SSH & WSL2 Workflows",
+      "focus": "systemd units and journald diagnostics, socket/DNS troubleshooting, SSH authentication, and cross-OS WSL2 workflows.",
+      "lessonIds": [
+        "lin-09-systemd-services-logs",
+        "lin-10-networking-diagnostics",
+        "lin-11-ssh-remote-workflows",
+        "lin-12-wsl2-troubleshooting-workflows"
+      ],
+      "csTopicNote": "Available now (Linux Core, Chapters 9–12)."
+    },
+    {
+      "week": 10,
+      "title": "Week 10: Linux Capstone — Linux Service Diagnostics",
+      "focus": "Provision, harden, and diagnose a systemd-managed Python status service on Ubuntu/WSL2 using cgroups v2, journald, and ss/curl.",
+      "lessonIds": [],
+      "csTopicNote": "Available now (Linux Book Capstone · ~6h)."
+    },
+    {
+      "week": 11,
+      "title": "Week 11: Git & GitHub — Internals, History & Branch Integration",
+      "focus": "Three local areas and the .git object database, diff/log/blame/bisect, detached HEAD/reflog recovery, and merge/rebase conflicts.",
+      "lessonIds": [
+        "git-01-setup-three-areas-objects",
+        "git-02-diffs-history-and-inspection",
+        "git-03-branches-head-and-detachment",
+        "git-04-undoing-reset-revert-reflog",
+        "git-05-merge-rebase-and-conflicts"
+      ],
+      "csTopicNote": "Available now (Git & GitHub, Chapters 1–5)."
+    },
+    {
+      "week": 12,
+      "title": "Week 12: Git & GitHub — Remotes, PRs, Hygiene & CI",
+      "focus": "Remote tracking and --force-with-lease, Pull Request review workflows, .gitignore/secret hygiene, SemVer tags, and GitHub Actions CI.",
+      "lessonIds": [
+        "git-06-remotes-tracking-and-sync",
+        "git-07-pull-requests-and-code-reviews",
+        "git-08-gitignore-hygiene-and-secrets",
+        "git-09-tags-releases-and-team-workflows",
+        "git-10-github-actions-ci"
+      ],
+      "csTopicNote": "Available now (Git & GitHub, Chapters 6–10)."
+    },
+    {
+      "week": 13,
+      "title": "Week 13: Networking — Layering, IPv4/CIDR & Sockets",
+      "focus": "Encapsulation, IPv4/CIDR subnetting, longest-prefix routing, ARP/NAT/ICMP/IPv6, UDP/TCP sockets, and windowing/BDP.",
+      "lessonIds": [
+        "net-01-models-layers-encapsulation",
+        "net-02-ipv4-cidr-subnetting",
+        "net-03-routing-arp-nat-icmp-ipv6",
+        "net-04-ports-sockets-tcp-udp",
+        "net-05-tcp-reliability-flow-congestion"
+      ],
+      "csTopicNote": "Available now (Networking Fundamentals, Chapters 1–5 · ~10h)."
+    },
+    {
+      "week": 14,
+      "title": "Week 14: Networking — DNS, HTTP/TLS, Proxies & Triage",
+      "focus": "Hierarchical DNS, HTTP/1.1–3 semantics, TLS 1.3 and X.509 validation, edge firewalls/reverse proxies, and packet-capture diagnostics.",
+      "lessonIds": [
+        "net-06-dns-hierarchy-records-caching",
+        "net-07-http-semantics-and-evolution",
+        "net-08-https-tls-pki-network-security",
+        "net-09-proxies-load-balancing-cloud",
+        "net-10-diagnostics-latency-wireshark"
+      ],
+      "csTopicNote": "Available now (Networking Fundamentals, Chapters 6–10 · ~10h + ~3.5h optional individual capstone = 23.5h total)."
+    },
+    {
+      "week": 15,
+      "title": "Week 15: CS Fundamentals (Upcoming) — Hardware, Virtual Memory & OS",
+      "focus": "CPU/cache hierarchy, stack vs. heap layouts, virtual memory paging/segmentation, processes/threads, and synchronization/deadlocks.",
+      "lessonIds": [],
+      "csTopicNote": "Upcoming roadmap (CS Fundamentals, Planned Chapters 1–5 · ~12.5h)."
+    },
+    {
+      "week": 16,
+      "title": "Week 16: CS Fundamentals (Upcoming) — Syscalls, Complexity & Structures",
+      "focus": "Filesystems and system calls, Big-O/Omega/Theta bounds, recurrences and amortized analysis, and conceptual data-structure memory layouts.",
+      "lessonIds": [],
+      "csTopicNote": "Upcoming roadmap (CS Fundamentals, Planned Chapters 6–9 · ~9h)."
     }
   ],
-  "capstoneProjectPath": "../../books/python-fundamentals/projects/capstone-personal-data-collector.json",
   "metadata": {
     "targetAudience": "Engineering students and developers building technical independence across programming, systems, and tooling.",
-    "estimatedWeeks": 12,
+    "estimatedWeeks": 16,
     "createdAt": "2026-01-15T00:00:00.000Z",
     "updatedAt": "2026-12-16T00:00:00.000Z",
     "minAppVersion": "1.0.0"

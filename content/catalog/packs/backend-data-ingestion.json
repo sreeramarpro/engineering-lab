@@ -26,6 +26,9 @@
   "totalBooks": 4,
   "totalChapters": 30,
   "estimatedTotalHours": 100,
+  "releasedHours": 0,
+  "releasedProjectHours": 0,
+  "expandingHours": 78,
   "estimatedWeeks": 9,
   "prerequisites": [
     "Pack 01 & Pack 02 competencies: Python I/O & pytest, HTTP client basics, Linux CLI, SQL querying, relational PostgreSQL design, and incremental warehousing concepts.",
@@ -46,55 +49,73 @@
       "week": 1,
       "title": "Client-Server Lifecycle, REST & FastAPI",
       "focus": "ASGI request lifecycle, HTTP semantics, Pydantic v2 DTOs, and cursor vs offset pagination.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "ASGI dispatch and DTO separation"
     },
     {
       "week": 2,
       "title": "PostgreSQL Persistence, OpenAPI & Testing",
       "focus": "FastAPI Depends() pooling, OpenAPI contracts, pytest TestClient suites, and /health vs /ready probes.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Rollback-isolated integration tests"
     },
     {
       "week": 3,
       "title": "API Auth, OAuth 2.0 & Rate Limiting",
       "focus": "API keys, bearer/JWT tokens, OAuth 2.0 Client Credentials, and server/client 429 rate-limit pacing.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Token-bucket and Retry-After semantics"
     },
     {
       "week": 4,
       "title": "Retries, Idempotency & Fault Injection",
       "focus": "Transient vs permanent errors, exponential backoff + jitter, Idempotency-Key tables, and httpx.MockTransport tests.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Preventing duplicate writes under retries"
     },
     {
       "week": 5,
       "title": "ETL vs ELT, REST & File Extractors",
       "focus": "Raw immutable landing zones, paginated REST extractors, and streaming CSV/NDJSON file ingestion.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Constant-memory streaming vs OOM"
     },
     {
       "week": 6,
       "title": "RDBMS, Object Storage & Checkpoints",
       "focus": "Composite (updated_at, id) watermarks, S3-compatible dt= prefixes, introductory streaming offsets, and crash recovery.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Composite tie-breaker watermarks"
     },
     {
       "week": 7,
       "title": "Schema Contracts, Quarantine & Deduplication",
       "focus": "Pydantic/PyArrow contracts, dead-letter quarantine & replay, deterministic deduplication, and Parquet internals.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Columnar row groups and predicate pushdown"
     },
     {
       "week": 8,
       "title": "Data Quality Gates & Lineage",
       "focus": "Pre/post-load completeness, uniqueness, freshness checks, and ingestion_run_id provenance tracking.",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Fail-closed quality assertions"
     },
     {
       "week": 9,
       "title": "API-to-Warehouse Pipeline Integration",
       "focus": "End-to-end failure drills (429/503, corrupt rows, crash recovery, idempotency; 10-week extended track at ~10 hrs/week).",
-      "chapterCount": 0
+      "chapterCount": 0,
+      "availability": "released",
+      "note": "Zero-duplicate end-to-end resilience"
     }
   ],
   "practicalProjects": [
@@ -151,7 +172,7 @@
     "fileName": "backend-data-ingestion-1.0.0.zip",
     "downloadPath": "/downloads/backend-data-ingestion-1.0.0.zip",
     "sizeBytes": 2490,
-    "sha256": "6609e3596cca223f99adb4b5182089a3f6d06586c91bddbd47b8b50014ac8c11",
+    "sha256": "464f8ff3e6c22236bf9876f32edac7a1b0ba9bd81b0d3b6727860ddac4e96e1e",
     "downloadAvailable": false
   },
   "lastUpdated": "2026-12-19T00:00:00.000Z",

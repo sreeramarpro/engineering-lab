@@ -58,7 +58,8 @@
         "net03-p1",
         "net03-p2",
         "net03-q1",
-        "net03-mastery"
+        "net03-mastery",
+        "net03-p5"
       ]
     },
     {
@@ -88,63 +89,72 @@
       "key": "A",
       "type": "introduction",
       "title": "Objectives and motivation",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
     },
     {
       "id": "net-03-b",
       "key": "B",
       "type": "explanation",
       "title": "Concepts",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~35 min: LPM routing, ARP/NDP, Basic NAT, ICMP & IPv6"
     },
     {
       "id": "net-03-c",
       "key": "C",
       "type": "internals",
       "title": "How it works internally",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples & internal forwarding logic"
     },
     {
       "id": "net-03-d",
       "key": "D",
       "type": "visualization",
       "title": "Visual model",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~10 min: Visual model (net-routing-arp-nat.svg)"
     },
     {
       "id": "net-03-e",
       "key": "E",
       "type": "experiment",
       "title": "Experiment",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~15 min: Browser LPM/NAT simulation & ip route/neigh check"
     },
     {
       "id": "net-03-f",
       "key": "F",
       "type": "practice",
       "title": "Guided practice",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~25 min: Guided practice including multi-router trace"
     },
     {
       "id": "net-03-g",
       "key": "G",
       "type": "troubleshooting",
       "title": "Troubleshooting",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~10 min: Troubleshooting review"
     },
     {
       "id": "net-03-h",
       "key": "H",
       "type": "application",
       "title": "Real-world engineering",
-      "requiredForCompletion": false
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
     },
     {
       "id": "net-03-t",
       "key": "T",
       "type": "assessment",
       "title": "Assessment and mastery",
-      "requiredForCompletion": true
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment & LPM mastery challenge"
     }
   ],
   "contentSchemaVersion": "1.0.0",
@@ -158,17 +168,50 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "A kernel routing table (" },
-        { "type": "code", "text": "ip route" },
-        { "type": "text", "text": ") never matches rules top-down like a script. Instead, it tests every entry where " },
-        { "type": "code", "text": "dst_ip AND mask == route_prefix" },
-        { "type": "text", "text": " and selects the match with the " },
-        { "type": "bold", "text": "longest prefix length (/n)" },
-        { "type": "text", "text": ". A " },
-        { "type": "code", "text": "default" },
-        { "type": "text", "text": " route corresponds to " },
-        { "type": "code", "text": "0.0.0.0/0" },
-        { "type": "text", "text": " (0 bits checked), acting as a fallback default gateway whenever no more specific route matches." }
+        {
+          "type": "text",
+          "text": "A kernel routing table ("
+        },
+        {
+          "type": "code",
+          "text": "ip route"
+        },
+        {
+          "type": "text",
+          "text": ") never matches rules top-down like a script. Instead, it tests every entry where "
+        },
+        {
+          "type": "code",
+          "text": "dst_ip AND mask == route_prefix"
+        },
+        {
+          "type": "text",
+          "text": " and selects the match with the "
+        },
+        {
+          "type": "bold",
+          "text": "longest prefix length (/n)"
+        },
+        {
+          "type": "text",
+          "text": ". A "
+        },
+        {
+          "type": "code",
+          "text": "default"
+        },
+        {
+          "type": "text",
+          "text": " route corresponds to "
+        },
+        {
+          "type": "code",
+          "text": "0.0.0.0/0"
+        },
+        {
+          "type": "text",
+          "text": " (0 bits checked), acting as a fallback default gateway whenever no more specific route matches."
+        }
       ],
       "section": "B"
     },
@@ -198,37 +241,112 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Ethernet switches do not read IP headers; they deliver frames to 48-bit MAC addresses. Once routing selects the immediate next-hop IP on Ethernet, the " },
-        { "type": "bold", "text": "Address Resolution Protocol (ARP, RFC 826)" },
-        { "type": "text", "text": " resolves IPv4 to MAC using two protocol messages: 1) On a cache miss, the sender broadcasts an " },
-        { "type": "bold", "text": "ARP Request" },
-        { "type": "text", "text": " (" },
-        { "type": "code", "text": "ff:ff:ff:ff:ff:ff" },
-        { "type": "text", "text": "): 'Who has 172.31.240.1? Tell 172.31.251.67'; 2) Only the target responds with a unicast " },
-        { "type": "bold", "text": "ARP Reply" },
-        { "type": "text", "text": " carrying its MAC (" },
-        { "type": "code", "text": "00:15:5d:35:78:40" },
-        { "type": "text", "text": "). Because routers block L2 broadcasts, ARP NEVER crosses routers." }
+        {
+          "type": "text",
+          "text": "Ethernet switches do not read IP headers; they deliver frames to 48-bit MAC addresses. Once routing selects the immediate next-hop IP on Ethernet, the "
+        },
+        {
+          "type": "bold",
+          "text": "Address Resolution Protocol (ARP, RFC 826)"
+        },
+        {
+          "type": "text",
+          "text": " resolves IPv4 to MAC using two protocol messages: 1) On a cache miss, the sender broadcasts an "
+        },
+        {
+          "type": "bold",
+          "text": "ARP Request"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "ff:ff:ff:ff:ff:ff"
+        },
+        {
+          "type": "text",
+          "text": "): 'Who has 172.31.240.1? Tell 172.31.251.67'; 2) Only the target responds with a unicast "
+        },
+        {
+          "type": "bold",
+          "text": "ARP Reply"
+        },
+        {
+          "type": "text",
+          "text": " carrying its MAC ("
+        },
+        {
+          "type": "code",
+          "text": "00:15:5d:35:78:40"
+        },
+        {
+          "type": "text",
+          "text": "). Because routers block L2 broadcasts, ARP NEVER crosses routers."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Separate ARP messages from Linux NUD cache states: " },
-        { "type": "text", "text": "Terms like " },
-        { "type": "code", "text": "REACHABLE" },
-        { "type": "text", "text": " and " },
-        { "type": "code", "text": "STALE" },
-        { "type": "text", "text": " printed by " },
-        { "type": "code", "text": "ip neigh" },
-        { "type": "text", "text": " are NOT ARP protocol message types—they are Linux kernel " },
-        { "type": "bold", "text": "Neighbour Unreachability Detection (NUD)" },
-        { "type": "text", "text": " states (`ip-neighbour(8)`). Linux stores both IPv4 entries (learned via ARP) and IPv6 entries (learned via NDP) inside the same kernel neighbour cache, transitioning entries between " },
-        { "type": "code", "text": "REACHABLE" },
-        { "type": "text", "text": " (recently confirmed valid) and " },
-        { "type": "code", "text": "STALE" },
-        { "type": "text", "text": " (aging timer expired, re-verified via kernel confirmation or probes when next used)." }
+        {
+          "type": "bold",
+          "text": "Separate ARP messages from Linux NUD cache states: "
+        },
+        {
+          "type": "text",
+          "text": "Terms like "
+        },
+        {
+          "type": "code",
+          "text": "REACHABLE"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "STALE"
+        },
+        {
+          "type": "text",
+          "text": " printed by "
+        },
+        {
+          "type": "code",
+          "text": "ip neigh"
+        },
+        {
+          "type": "text",
+          "text": " are NOT ARP protocol message types—they are Linux kernel "
+        },
+        {
+          "type": "bold",
+          "text": "Neighbour Unreachability Detection (NUD)"
+        },
+        {
+          "type": "text",
+          "text": " states (`ip-neighbour(8)`). Linux stores both IPv4 entries (learned via ARP) and IPv6 entries (learned via NDP) inside the same kernel neighbour cache, transitioning entries between "
+        },
+        {
+          "type": "code",
+          "text": "REACHABLE"
+        },
+        {
+          "type": "text",
+          "text": " (recently confirmed valid) and "
+        },
+        {
+          "type": "code",
+          "text": "STALE"
+        },
+        {
+          "type": "text",
+          "text": " (aging timer expired, re-verified via kernel confirmation or probes when next used)."
+        }
       ],
       "section": "B"
     },
@@ -237,7 +355,10 @@
       "variant": "important-concept",
       "title": "Common Misconceptions: Router Forwarding & ICMP Blocking",
       "runs": [
-        { "type": "text", "text": "1) When Host A sends to remote Host B via Router R1, Host A sets Ethernet Dst MAC = R1's MAC (NEVER Host B's MAC) while setting IP Dst = Host B's IP. Each router strips L2, decrements TTL, and builds a new L2 frame toward the next hop. 2) Because firewalls often drop ICMP Echo Requests, a timed-out `ping` does NOT prove a web or database service on that server is down." }
+        {
+          "type": "text",
+          "text": "1) When Host A sends to remote Host B via Router R1, Host A sets Ethernet Dst MAC = R1's MAC (NEVER Host B's MAC) while setting IP Dst = Host B's IP. Each router strips L2, decrements TTL, and builds a new L2 frame toward the next hop. 2) Because firewalls often drop ICMP Echo Requests, a timed-out `ping` does NOT prove a web or database service on that server is down."
+        }
       ],
       "section": "B"
     },
@@ -250,9 +371,22 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Because RFC 1918 private addresses cannot cross the public Internet, a border router running " },
-        { "type": "bold", "text": "Basic NAT (RFC 3022 §§2–4)" },
-        { "type": "text", "text": " rewrites IP headers 1-to-1 at the private/public edge:" }
+        {
+          "type": "text",
+          "text": "Because RFC 1918 private addresses cannot cross the public Internet, a border router running "
+        },
+        {
+          "type": "bold",
+          "text": "Basic NAT (RFC 3022 §§2–4)"
+        },
+        {
+          "type": "text",
+          "text": " rewrites IP headers 1-to-1 at the private/public edge:"
+        },
+        {
+          "type": "text",
+          "text": " Unlike NAPT/PAT (covered in Chapter 4 once transport ports are introduced), Basic NAT maps IP addresses without multiplexing multiple private hosts onto a single public IP via TCP/UDP port numbers."
+        }
       ],
       "section": "B"
     },
@@ -275,20 +409,44 @@
       "ordered": false,
       "items": [
         [
-          { "type": "bold", "text": "Echo diagnostics (`ping`):" },
-          { "type": "text", "text": " Sends ICMP Echo Request and awaits Echo Reply, confirming two-way IP reachability and round-trip latency (`ttl=64` on Linux loopback). Firewalls filtering ICMP Echo cause false negatives even when application traffic succeeds." }
+          {
+            "type": "bold",
+            "text": "Echo diagnostics (`ping`):"
+          },
+          {
+            "type": "text",
+            "text": " Sends ICMP Echo Request and awaits Echo Reply, confirming two-way IP reachability and round-trip latency (`ttl=64` on Linux loopback). Firewalls filtering ICMP Echo cause false negatives even when application traffic succeeds."
+          }
         ],
         [
-          { "type": "bold", "text": "Hop tracing (`traceroute` / `tracert`):" },
-          { "type": "text", "text": " Sends probes starting with TTL=1, then TTL=2, TTL=3, ... Each intermediate router decrements TTL to 0, drops the probe, and returns ICMP Time Exceeded (Type 11), revealing hop-by-hop paths. Seeing `* * *` at an intermediate hop while the final destination replies usually means that router rate-limits or drops ICMP responses—not a broken network! Note: Linux `traceroute` defaults to UDP probes unless `-I` (ICMP) is passed, whereas Windows `tracert` sends ICMP Echo." }
+          {
+            "type": "bold",
+            "text": "Hop tracing (`traceroute` / `tracert`):"
+          },
+          {
+            "type": "text",
+            "text": " Sends probes starting with TTL=1, then TTL=2, TTL=3, ... Each intermediate router decrements TTL to 0, drops the probe, and returns ICMP Time Exceeded (Type 11), revealing hop-by-hop paths. Seeing `* * *` at an intermediate hop while the final destination replies usually means that router rate-limits or drops ICMP responses—not a broken network! Note: Linux `traceroute` defaults to UDP probes unless `-I` (ICMP) is passed, whereas Windows `tracert` sends ICMP Echo."
+          }
         ],
         [
-          { "type": "bold", "text": "IPv4 Fragmentation (`DF=0` vs `DF=1`):" },
-          { "type": "text", "text": " Every IPv4 header has a Don't Fragment (`DF`) flag. If `DF=0`, a router facing a smaller link MTU can split the packet into fragments. If `DF=1`, the router drops the oversized packet and returns ICMP Fragmentation Needed (Type 3, Code 4) so the sender shrinks future packets via Path MTU Discovery (PMTUD)." }
+          {
+            "type": "bold",
+            "text": "IPv4 Fragmentation (`DF=0` vs `DF=1`):"
+          },
+          {
+            "type": "text",
+            "text": " Every IPv4 header has a Don't Fragment (`DF`) flag. If `DF=0`, a router facing a smaller link MTU can split the packet into fragments. If `DF=1`, the router drops the oversized packet and returns ICMP Fragmentation Needed (Type 3, Code 4) so the sender shrinks future packets via Path MTU Discovery (PMTUD)."
+          }
         ],
         [
-          { "type": "bold", "text": "IPv6 PMTUD & 1280-Byte Minimum MTU (RFC 8200 §§4.5, 5):" },
-          { "type": "text", "text": " In IPv6, every link MUST support at least a 1280-byte MTU, and intermediate routers NEVER fragment packets in transit. A router facing an interface whose MTU is too small drops the packet and emits ICMPv6 Packet Too Big; only the originating host may shrink packets or use an IPv6 Fragment Extension Header." }
+          {
+            "type": "bold",
+            "text": "IPv6 PMTUD & 1280-Byte Minimum MTU (RFC 8200 §§4.5, 5):"
+          },
+          {
+            "type": "text",
+            "text": " In IPv6, every link MUST support at least a 1280-byte MTU, and intermediate routers NEVER fragment packets in transit. A router facing an interface whose MTU is too small drops the packet and emits ICMPv6 Packet Too Big; only the originating host may shrink packets or use an IPv6 Fragment Extension Header."
+          }
         ]
       ],
       "section": "B"
@@ -302,29 +460,98 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "IPv6 (RFC 8200) scales addresses to 128 bits written as eight 16-bit hex groups. Per RFC 4291 §2.2 and canonical display RFC 5952 §4.2.3, suppress leading zeroes inside each group and replace the longest contiguous run of all-zero 16-bit groups with " },
-        { "type": "code", "text": "::" },
-        { "type": "text", "text": " (at most once). When two or more separate all-zero runs have " },
-        { "type": "bold", "text": "equal length" },
-        { "type": "text", "text": ", RFC 5952 §4.2.3 requires compressing the " },
-        { "type": "bold", "text": "leftmost" },
-        { "type": "text", "text": " run (e.g., " },
-        { "type": "code", "text": "2001:db8::a:0:0:1" },
-        { "type": "text", "text": " rather than " },
-        { "type": "code", "text": "2001:db8:0:0:a::1" },
-        { "type": "text", "text": "). Typical IPv6 LANs receive a standard " },
-        { "type": "code", "text": "/64" },
-        { "type": "text", "text": " prefix, leaving 64 bits for interface IDs. Key prefixes: " },
-        { "type": "code", "text": "::1/128" },
-        { "type": "text", "text": " is loopback (dual-stack systems often prefer " },
-        { "type": "code", "text": "::1" },
-        { "type": "text", "text": " over " },
-        { "type": "code", "text": "127.0.0.1" },
-        { "type": "text", "text": " for `localhost`, so services bound only to IPv4 can confuse clients resolving `localhost`!), and " },
-        { "type": "code", "text": "fe80::/10" },
-        { "type": "text", "text": " is link-local (never forwarded off-link by routers). IPv6 eliminates broadcast and ARP, replacing them with ICMPv6 multicast " },
-        { "type": "bold", "text": "Neighbor Discovery Protocol (NDP)" },
-        { "type": "text", "text": "." }
+        {
+          "type": "text",
+          "text": "IPv6 (RFC 8200) scales addresses to 128 bits written as eight 16-bit hex groups. Per RFC 4291 §2.2 and canonical display RFC 5952 §4.2.3, suppress leading zeroes inside each group and replace the longest contiguous run of all-zero 16-bit groups with "
+        },
+        {
+          "type": "code",
+          "text": "::"
+        },
+        {
+          "type": "text",
+          "text": " (at most once). When two or more separate all-zero runs have "
+        },
+        {
+          "type": "bold",
+          "text": "equal length"
+        },
+        {
+          "type": "text",
+          "text": ", RFC 5952 §4.2.3 requires compressing the "
+        },
+        {
+          "type": "bold",
+          "text": "leftmost"
+        },
+        {
+          "type": "text",
+          "text": " run (e.g., "
+        },
+        {
+          "type": "code",
+          "text": "2001:db8::a:0:0:1"
+        },
+        {
+          "type": "text",
+          "text": " rather than "
+        },
+        {
+          "type": "code",
+          "text": "2001:db8:0:0:a::1"
+        },
+        {
+          "type": "text",
+          "text": "). Typical IPv6 LANs receive a standard "
+        },
+        {
+          "type": "code",
+          "text": "/64"
+        },
+        {
+          "type": "text",
+          "text": " prefix, leaving 64 bits for interface IDs. Key prefixes: "
+        },
+        {
+          "type": "code",
+          "text": "::1/128"
+        },
+        {
+          "type": "text",
+          "text": " is loopback (dual-stack systems often prefer "
+        },
+        {
+          "type": "code",
+          "text": "::1"
+        },
+        {
+          "type": "text",
+          "text": " over "
+        },
+        {
+          "type": "code",
+          "text": "127.0.0.1"
+        },
+        {
+          "type": "text",
+          "text": " for `localhost`, so services bound only to IPv4 can confuse clients resolving `localhost`!), and "
+        },
+        {
+          "type": "code",
+          "text": "fe80::/10"
+        },
+        {
+          "type": "text",
+          "text": " is link-local (never forwarded off-link by routers). IPv6 eliminates broadcast and ARP, replacing them with ICMPv6 multicast "
+        },
+        {
+          "type": "bold",
+          "text": "Neighbor Discovery Protocol (NDP)"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
       ],
       "section": "B"
     },
@@ -337,29 +564,104 @@
       ],
       "rows": [
         [
-          [{ "type": "text", "text": "Address width & notation" }],
-          [{ "type": "text", "text": "32 bits (four decimal octets)" }],
-          [{ "type": "text", "text": "128 bits (eight 16-bit hex groups, single ::)" }]
+          [
+            {
+              "type": "text",
+              "text": "Address width & notation"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "32 bits (four decimal octets)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "128 bits (eight 16-bit hex groups, single ::)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Loopback & standard LAN" }],
-          [{ "type": "code", "text": "127.0.0.0/8 (variable CIDR LANs)" }],
-          [{ "type": "code", "text": "::1/128 (standard /64 LANs)" }]
+          [
+            {
+              "type": "text",
+              "text": "Loopback & standard LAN"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "127.0.0.0/8 (variable CIDR LANs)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "::1/128 (standard /64 LANs)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Link-local prefix" }],
-          [{ "type": "code", "text": "169.254.0.0/16" }],
-          [{ "type": "code", "text": "fe80::/10 (typically /64)" }]
+          [
+            {
+              "type": "text",
+              "text": "Link-local prefix"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "169.254.0.0/16"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "fe80::/10 (typically /64)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "L2 Neighbor Resolution" }],
-          [{ "type": "text", "text": "ARP (broadcast)" }],
-          [{ "type": "text", "text": "NDP over ICMPv6 multicast (no broadcast)" }]
+          [
+            {
+              "type": "text",
+              "text": "L2 Neighbor Resolution"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "ARP (broadcast)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "NDP over ICMPv6 multicast (no broadcast)"
+            }
+          ]
         ],
         [
-          [{ "type": "text", "text": "Intermediate router fragmentation" }],
-          [{ "type": "text", "text": "Permitted when DF=0" }],
-          [{ "type": "text", "text": "Forbidden (1280 B min MTU, sender-only via Packet Too Big)" }]
+          [
+            {
+              "type": "text",
+              "text": "Intermediate router fragmentation"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Permitted when DF=0"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Forbidden (1280 B min MTU, sender-only via Packet Too Big)"
+            }
+          ]
         ]
       ],
       "caption": "Architectural comparison of IPv4 and IPv6 Layer 3 mechanics.",
@@ -392,7 +694,10 @@
       "variant": "warning",
       "title": "Path MTU Blackholes From Blind ICMP Filtering",
       "runs": [
-        { "type": "text", "text": "Blocking all ICMP or ICMPv6 breaks Path MTU Discovery: IPv6 routers cannot fragment oversized packets, so dropping their ICMPv6 Packet Too Big replies causes small pings to succeed while large transfers hang silently." }
+        {
+          "type": "text",
+          "text": "Blocking all ICMP or ICMPv6 breaks Path MTU Discovery: IPv6 routers cannot fragment oversized packets, so dropping their ICMPv6 Packet Too Big replies causes small pings to succeed while large transfers hang silently."
+        }
       ],
       "section": "C"
     },
@@ -401,7 +706,10 @@
       "variant": "tip",
       "title": "Self-Contained Python Primer for the NAT & LPM Labs",
       "runs": [
-        { "type": "text", "text": "Four short Python patterns cover Section E & F without external prerequisites: 1) `out = dict(packet)` copies a dictionary so modifying `out['src_ip']` does not mutate the caller's dict; 2) `{pub: priv for priv, pub in table.items()}` swaps keys and values to build a reverse lookup, and `mapping[key]` raises `KeyError` automatically when missing; 3) `raise LookupError('reason')` signals missing routes or ARP misses; 4) `max(matches, key=lambda item: item[0].prefixlen)` selects the match with highest `prefixlen`." }
+        {
+          "type": "text",
+          "text": "Four short Python patterns cover Section E & F without external prerequisites: 1) `out = dict(packet)` copies a dictionary so modifying `out['src_ip']` does not mutate the caller's dict; 2) `{pub: priv for priv, pub in table.items()}` swaps keys and values to build a reverse lookup, and `mapping[key]` raises `KeyError` automatically when missing; 3) `raise LookupError('reason')` signals missing routes or ARP misses; 4) `max(matches, key=lambda item: item[0].prefixlen)` selects the match with highest `prefixlen`."
+        }
       ],
       "section": "C"
     },
@@ -453,15 +761,24 @@
         "command": "ip route",
         "summary": "Display kernel routing entries sorted/inspected by destination prefix and next hop.",
         "parts": [
-          { "token": "ip", "meaning": "Linux iproute2 network configuration tool" },
-          { "token": "route", "meaning": "Inspect kernel forwarding table (default gateway and connected subnets)" }
+          {
+            "token": "ip",
+            "meaning": "Linux iproute2 network configuration tool"
+          },
+          {
+            "token": "route",
+            "meaning": "Inspect kernel forwarding table (default gateway and connected subnets)"
+          }
         ]
       },
       {
         "command": "ip neigh",
         "summary": "Display Linux kernel neighbour-cache mappings (for both IPv4 ARP and IPv6 NDP) and their NUD states.",
         "parts": [
-          { "token": "ip neigh", "meaning": "Print IP-to-MAC entries plus kernel Neighbour Unreachability Detection (NUD) states (REACHABLE, STALE, etc.) driven by confirmation and aging" }
+          {
+            "token": "ip neigh",
+            "meaning": "Print IP-to-MAC entries plus kernel Neighbour Unreachability Detection (NUD) states (REACHABLE, STALE, etc.) driven by confirmation and aging"
+          }
         ]
       }
     ],
@@ -561,10 +878,22 @@
       "title": "Trace Off-Subnet IPv4 Delivery Step by Step",
       "prompt": "Order the events from FIRST to LAST when Host A (172.31.251.67/20) sends an IPv4 packet to remote 198.51.100.20 via gateway 172.31.240.1 with an empty ARP cache.",
       "orderingItems": [
-        { "id": "s3", "text": "Host A transmits an Ethernet frame with Dst MAC = gateway MAC and Dst IP = 198.51.100.20." },
-        { "id": "s1", "text": "Host A evaluates its routing table; LPM selects default via 172.31.240.1 dev eth0." },
-        { "id": "s4", "text": "The gateway strips Ethernet, decrements TTL, and builds a new L2 frame toward the next hop." },
-        { "id": "s2", "text": "Host A broadcasts an ARP Request for 172.31.240.1 and caches its MAC from the Reply." }
+        {
+          "id": "s3",
+          "text": "Host A transmits an Ethernet frame with Dst MAC = gateway MAC and Dst IP = 198.51.100.20."
+        },
+        {
+          "id": "s1",
+          "text": "Host A evaluates its routing table; LPM selects default via 172.31.240.1 dev eth0."
+        },
+        {
+          "id": "s4",
+          "text": "The gateway strips Ethernet, decrements TTL, and builds a new L2 frame toward the next hop."
+        },
+        {
+          "id": "s2",
+          "text": "Host A broadcasts an ARP Request for 172.31.240.1 and caches its MAC from the Reply."
+        }
       ],
       "correctOrder": [
         "s1",
@@ -615,6 +944,55 @@
       "explanation": "Basic NAT swaps source IP outbound and destination IP inbound using a symmetric 1-to-1 binding table.",
       "objectiveIds": [
         "net03-obj-2"
+      ]
+    },
+    {
+      "id": "net03-p5",
+      "kind": "short-answer",
+      "gradingMode": "rubric-self",
+      "title": "Multi-Router Forwarding, ARP/NDP & Unavailable-Route Trace",
+      "prompt": "Topology: Net A (10.10.1.0/24) <-> R1 (Net A: 10.10.1.1 / MAC R1_A; Net B: 10.10.2.1 / MAC R1_B) <-> Net B (10.10.2.0/24) <-> R2 (Net B: 10.10.2.2 / MAC R2_B; Net C: 10.10.3.0/24 / MAC R2_C) <-> Net C (10.10.3.0/24).\nR1 routing table: 10.10.1.0/24 scope link; 10.10.2.0/24 scope link; 10.10.3.0/25 via 10.10.2.2; 10.10.3.0/24 via 10.10.2.2; default route 0.0.0.0/0 is UNAVAILABLE.\nTrace two packets sent by Host A (10.10.1.10, MAC AA:10) toward:\n1) Host C (10.10.3.20, MAC CC:20): identify R1's LPM route, next hop, when ARP (or IPv6 NDP on IPv6 links) is needed, and exact Src/Dst IP and Src/Dst MAC on Net A, Net B, and Net C.\n2) Remote Host X (198.51.100.5): identify R1's forwarding outcome when no route matches.",
+      "minLength": 120,
+      "expectedKeywords": [
+        "/25",
+        "10.10.2.2",
+        "ARP",
+        "R1_B",
+        "R2_B",
+        "10.10.1.10",
+        "10.10.3.20",
+        "ICMP"
+      ],
+      "rubricCriteria": [
+        {
+          "id": "mr-lpm",
+          "label": "Selects 10.10.3.0/25 via 10.10.2.2 by LPM (/25 > /24) for 10.10.3.20",
+          "required": true
+        },
+        {
+          "id": "mr-arp",
+          "label": "Identifies ARP on each hop (Host A ARPs R1_A; R1 ARPs R2_B on Net B; R2 ARPs CC:20 on Net C; NDP for IPv6)",
+          "required": true
+        },
+        {
+          "id": "mr-headers",
+          "label": "Shows SrcIP=10.10.1.10 & DstIP=10.10.3.20 stay constant while Src/Dst MAC change on Net A (AA:10->R1_A), Net B (R1_B->R2_B), Net C (R2_C->CC:20)",
+          "required": true
+        },
+        {
+          "id": "mr-noroute",
+          "label": "States R1 drops packet to 198.51.100.5 when no route/default exists and may emit ICMP Destination Unreachable",
+          "required": true
+        }
+      ],
+      "sampleResponse": "1) For 10.10.3.20: R1 selects 10.10.3.0/25 via 10.10.2.2 (LPM: /25 beats /24). ARP resolves next-hop MACs per segment (Host A ARPs 10.10.1.1->R1_A; R1 ARPs 10.10.2.2->R2_B; R2 ARPs 10.10.3.20->CC:20; IPv6 uses ICMPv6 NDP instead of ARP). Across all three segments SrcIP=10.10.1.10 and DstIP=10.10.3.20 remain constant, while L2 MACs rewrite per hop: Net A (AA:10->R1_A), Net B (R1_B->R2_B), Net C (R2_C->CC:20).\n2) For 198.51.100.5: with 0.0.0.0/0 unavailable, no route matches on R1—R1 drops the packet (NO_ROUTE) and typically replies with ICMP Destination Network/Host Unreachable.",
+      "hints": [
+        "Compare /25 vs /24 prefix lengths for 10.10.3.20.",
+        "Track L3 IP invariance separately from per-hop L2 MAC rewriting across Net A, Net B, and Net C."
+      ],
+      "explanation": "Multi-router forwarding combines LPM route selection, per-hop ARP/NDP next-hop resolution, L2 header replacement across routers, and clean NO_ROUTE failure handling.",
+      "objectiveIds": [
+        "net03-obj-1"
       ]
     }
   ],
@@ -746,6 +1124,6 @@
       ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

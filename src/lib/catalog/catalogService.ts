@@ -236,6 +236,7 @@ export interface PublicCatalogService {
   getPublishedBooks: (filter?: CatalogFilterQuery) => CatalogBookEntry[];
   getPublishedBookById: (bookId: string) => CatalogBookEntry | undefined;
   getUpcomingBooks: () => CatalogBookEntry[];
+  getInDevelopmentBooks: () => CatalogBookEntry[];
   getCatalogBookById: (bookId: string) => CatalogBookEntry | undefined;
   getPublishedSubjects: () => CatalogSubjectEntry[];
   getPublishedSubjectById: (subjectId: string) => CatalogSubjectEntry | undefined;
@@ -272,6 +273,11 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
   // Roadmap-only upcoming books (never installable or downloadable)
   const upcomingBooks = manifest.books.filter(isProposedUpcomingEntry);
   const upcomingBooksById = new Map(upcomingBooks.map((b) => [b.id, b]));
+  // In-development / re-releasing books (previewable, never installable or downloadable)
+  const inDevelopmentBooks = manifest.books.filter(
+    (b) => b.publicationStatus === 'draft' || b.publicationStatus === 'reviewed'
+  );
+  const inDevelopmentBooksById = new Map(inDevelopmentBooks.map((b) => [b.id, b]));
   const allBooksById = new Map(manifest.books.map((b) => [b.id, b]));
 
   // Discoverable packs: either fully published OR expanding paths containing >= 1 published/proposed book
@@ -527,7 +533,11 @@ export function createPublicCatalogService(rawCatalog: unknown): PublicCatalogSe
     getPublishedBooks,
     getPublishedBookById: (bookId) => publishedBooksById.get(bookId),
     getUpcomingBooks: () => upcomingBooks,
-    getCatalogBookById: (bookId) => publishedBooksById.get(bookId) ?? upcomingBooksById.get(bookId),
+    getInDevelopmentBooks: () => inDevelopmentBooks,
+    getCatalogBookById: (bookId) =>
+      publishedBooksById.get(bookId) ??
+      upcomingBooksById.get(bookId) ??
+      inDevelopmentBooksById.get(bookId),
     getPublishedSubjects: () => publishedSubjects,
     getPublishedSubjectById: (subjectId) => publishedSubjectsById.get(subjectId),
     getBooksForPack: (packId) => {

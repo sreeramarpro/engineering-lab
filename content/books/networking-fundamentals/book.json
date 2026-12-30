@@ -10,8 +10,14 @@
   "contentVersion": "1.0.0",
   "subject": "Computer Networks & Web Protocols",
   "difficulty": "foundational",
-  "estimatedHours": 17.75,
+  "estimatedHours": 20,
   "prerequisites": [],
+  "competencyIds": [
+    "comp-networking-protocols-diagnostics"
+  ],
+  "projectRefs": [
+    "network-traffic-and-outage-lab"
+  ],
   "learningOutcomes": [
     {
       "id": "networking-outcome-1",
@@ -84,6 +90,14 @@
       "assessedBy": [
         "net09-mastery"
       ]
+    },
+    {
+      "id": "networking-outcome-10",
+      "statement": "Execute a systematic 6-layer diagnostic workflow (ip, ss, ping, traceroute, getent/dig, openssl s_client, curl -v), interpret RTT/jitter/loss and traceroute limitations, distinguish tcpdump capture filters from Wireshark display filters, and isolate client, network, proxy, and origin-server failures in defensible root-cause reports.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "net10-mastery"
+      ]
     }
   ],
   "modules": [
@@ -116,6 +130,14 @@
         "net-08-https-tls-pki-network-security",
         "net-09-proxies-load-balancing-cloud"
       ]
+    },
+    {
+      "id": "net-m4-diagnostics-engineering",
+      "title": "Module 4: Network Diagnostics and Practical Engineering",
+      "description": "Synthesize interface, routing, socket, DNS, HTTP, TLS, and edge evidence using systematic layered triage, latency/loss/jitter analysis, and Wireshark/tcpdump packet-capture diagnostics.",
+      "chapterIds": [
+        "net-10-diagnostics-latency-wireshark"
+      ]
     }
   ],
   "chapterFiles": [
@@ -127,12 +149,14 @@
     "chapters/06-net-06-dns-hierarchy-records-caching.json",
     "chapters/07-net-07-http-semantics-and-evolution.json",
     "chapters/08-net-08-https-tls-pki-network-security.json",
-    "chapters/09-net-09-proxies-load-balancing-cloud.json"
+    "chapters/09-net-09-proxies-load-balancing-cloud.json",
+    "chapters/10-net-10-diagnostics-latency-wireshark.json"
   ],
   "curriculumMapPath": "curriculum-map.json",
   "glossaryPath": "glossary.json",
   "referencesPath": "references.json",
   "qualityReportPath": "quality-report.json",
   "assetsDir": "assets",
-  "lifecycleStatus": "draft"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

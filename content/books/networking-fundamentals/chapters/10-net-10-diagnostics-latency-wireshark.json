@@ -1,0 +1,1529 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "net-10-diagnostics-latency-wireshark",
+  "slug": "layered-diagnostics-latency-and-wireshark",
+  "bookId": "networking",
+  "moduleId": "net-m4-diagnostics-engineering",
+  "moduleTitle": "Module 4: Network Diagnostics and Practical Engineering",
+  "order": 10,
+  "week": 4,
+  "title": "Layered Network Diagnostics, Latency Analysis, and Wireshark Packet Captures",
+  "shortDescription": "Execute a systematic 6-layer troubleshooting workflow integrating ip, ss, ping, traceroute, getent/dig, curl -v, and openssl s_client; interpret RTT, jitter, packet loss, and traceroute blind spots; separate tcpdump BPF capture filters from Wireshark display filters; distinguish client, network, proxy, and server failures; and write evidence-based root-cause reports.",
+  "estimatedMinutes": 135,
+  "prerequisites": [
+    "net-03-routing-arp-nat-icmp-ipv6",
+    "net-06-dns-hierarchy-records-caching",
+    "net-08-https-tls-pki-network-security",
+    "net-09-proxies-load-balancing-cloud"
+  ],
+  "prerequisiteConcepts": [
+    "Longest-prefix routing, ARP, and ICMP Echo vs. Time Exceeded probes",
+    "5-tuple sockets, ss -tulnp, and TCP SYN/ACK/RST/TIME-WAIT lifecycles",
+    "DNS resolution, TTL caching, HTTP/1.1–3 status codes, TLS 1.3 SAN checks, and edge proxies"
+  ],
+  "relatedChapters": [
+    "net-03-routing-arp-nat-icmp-ipv6",
+    "net-04-ports-sockets-tcp-udp",
+    "net-05-tcp-reliability-flow-congestion",
+    "net-06-dns-hierarchy-records-caching",
+    "net-07-http-semantics-and-evolution",
+    "net-08-https-tls-pki-network-security",
+    "net-09-proxies-load-balancing-cloud"
+  ],
+  "keywords": [
+    "network troubleshooting",
+    "bottom-up triage",
+    "ip addr",
+    "ip route",
+    "ip neigh",
+    "ss -tulnp",
+    "ping",
+    "traceroute",
+    "tracepath",
+    "getent hosts",
+    "dig",
+    "curl -v",
+    "openssl s_client",
+    "latency",
+    "jitter",
+    "packet loss",
+    "tcpdump",
+    "BPF capture filter",
+    "Wireshark",
+    "display filter",
+    "SYN timeout",
+    "TCP RST",
+    "retransmission",
+    "root-cause analysis"
+  ],
+  "commands": [
+    "ip -br addr",
+    "ip route",
+    "ip neigh",
+    "ss -tulnp",
+    "ping -c 3 127.0.0.1",
+    "getent hosts localhost",
+    "curl -sv",
+    "openssl s_client",
+    "tcpdump -nn"
+  ],
+  "objectives": [
+    "Execute a systematic bottom-up or hypothesis-driven 6-layer diagnostic workflow using ip, ss, ping, traceroute, getent/dig, openssl s_client, and curl -v while knowing what each tool establishes and what it cannot prove.",
+    "Interpret RTT, jitter (mdev), packet loss, throughput ceilings, and traceroute output accurately (including UDP vs. ICMP probes and intermediate ICMP rate-limiting), and write accurate tcpdump capture filters vs. Wireshark display filters.",
+    "Correlate CLI diagnostics and packet-capture timelines to isolate client, network, edge-proxy, and origin-server failures and author defensible root-cause analysis (RCA) reports."
+  ],
+  "learningObjectives": [
+    {
+      "id": "net10-obj-1",
+      "statement": "Execute a systematic bottom-up or hypothesis-driven 6-layer diagnostic workflow using ip, ss, ping, traceroute, getent/dig, openssl s_client, and curl -v while knowing what each tool establishes and what it cannot prove.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net10-p1",
+        "net10-q1",
+        "net10-q2",
+        "net10-q5",
+        "net10-mastery",
+        "net10-q6"
+      ]
+    },
+    {
+      "id": "net10-obj-2",
+      "statement": "Interpret RTT, jitter (mdev), packet loss, throughput ceilings, and traceroute output accurately (including UDP vs. ICMP probes and intermediate ICMP rate-limiting), and write accurate tcpdump capture filters vs. Wireshark display filters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "net10-p2",
+        "net10-p3",
+        "net10-p4",
+        "net10-q2",
+        "net10-q3",
+        "net10-mastery"
+      ]
+    },
+    {
+      "id": "net10-obj-3",
+      "statement": "Correlate CLI diagnostics and packet-capture timelines to isolate client, network, edge-proxy, and origin-server failures and author defensible root-cause analysis (RCA) reports.",
+      "bloomLevel": "create",
+      "assessedBy": [
+        "net10-p2",
+        "net10-p5",
+        "net10-q4",
+        "net10-q5",
+        "net10-mastery",
+        "net10-q6"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "net-10-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
+    },
+    {
+      "id": "net-10-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~35 min: 6-layer triage, tool blind spots, latency/traceroute, filters & RCA"
+    },
+    {
+      "id": "net-10-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked timelines, verified WSL2 run & trace correlator"
+    },
+    {
+      "id": "net-10-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Visual model (net-layered-triage.svg)"
+    },
+    {
+      "id": "net-10-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Browser trace simulation & offline loopback verification"
+    },
+    {
+      "id": "net-10-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Guided practice (ordering, matching, filters, fault isolation)"
+    },
+    {
+      "id": "net-10-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Troubleshooting review"
+    },
+    {
+      "id": "net-10-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
+    },
+    {
+      "id": "net-10-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Assessment (including authored RCA report) & mastery challenge"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Systematic 6-Layer Triage: Turning Symptoms Into Ruled-Out Layers",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When an engineer hits 'connection failed', 'timeout', or '504 Gateway Timeout', guessing randomly—restarting servers, editing DNS records, or disabling TLS checks—wastes hours and often hides the true defect. Chapters 1–9 gave you the mechanics of Ethernet frames, IP routing, sockets, DNS, HTTP, TLS, and proxies. Chapter 10 integrates them into an "
+        },
+        {
+          "type": "bold",
+          "text": "evidence-driven diagnostic methodology"
+        },
+        {
+          "type": "text",
+          "text": ": every test you run must explicitly "
+        },
+        {
+          "type": "bold",
+          "text": "prove or rule out"
+        },
+        {
+          "type": "text",
+          "text": " one layer of the stack."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Two complementary strategies cover almost all incidents: "
+        },
+        {
+          "type": "bold",
+          "text": "bottom-up isolation"
+        },
+        {
+          "type": "text",
+          "text": " (start at Link/ARP and move up through Routing, DNS, TCP Sockets, TLS, and HTTP when you know nothing yet) and "
+        },
+        {
+          "type": "bold",
+          "text": "midpoint bisection"
+        },
+        {
+          "type": "text",
+          "text": " (when a verbose tool like "
+        },
+        {
+          "type": "code",
+          "text": "curl -v"
+        },
+        {
+          "type": "text",
+          "text": " already prints "
+        },
+        {
+          "type": "code",
+          "text": "Connected to 203.0.113.10 port 443"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "SSL connection using TLSv1.3"
+        },
+        {
+          "type": "text",
+          "text": ", Layers 1–3, DNS, TCP connect, and TLS verification are already proven healthy—jump straight to L7 proxy/application evidence instead of re-checking Ethernet links)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "assetId": "net-layered-triage",
+      "relativePath": "assets/net-layered-triage.svg",
+      "title": "6-Layer Bottom-Up Network Triage Workflow & Wireshark Display Filters",
+      "altText": "Bottom-up 6-layer troubleshooting stack from L1/L2 Interface and ARP through L3 Routing, DNS, L4 Transport/Sockets, L5/L6 TLS, and L7 HTTP/Edge Proxy, paired with primary CLI commands and Wireshark display filters.",
+      "caption": "Walk upward cleanly when blind, or bisect using verbose curl/openssl output—and match each layer's CLI check to its Wireshark display filter.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Diagnostic Tools: What Each Command Establishes vs. Cannot Prove",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Treating tools as command trivia is dangerous because every utility has "
+        },
+        {
+          "type": "bold",
+          "text": "blind spots"
+        },
+        {
+          "type": "text",
+          "text": ". Before acting on a tool's output, ask three questions: What packet or kernel table did this command actually inspect? What layer did a pass prove? And what failure modes remain invisible?"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Layer & Tool (Cross-OS Note)",
+        "What It Establishes",
+        "What It CANNOT Establish",
+        "Next Investigation Step"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "bold",
+              "text": "L1/L2: ip link, ip -br addr, ip neigh"
+            },
+            {
+              "type": "text",
+              "text": " (Win: ipconfig, arp -a; macOS: ifconfig)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "NIC carrier UP/LOWER_UP, configured CIDR IP, and whether the default gateway MAC is REACHABLE in the neighbor cache."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Does not prove upstream Internet routing, DNS accuracy, or whether remote ports are open."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Inspect ip route if local IP/MAC look healthy, or check DHCP/cable/VM NIC if DOWN or INCOMPLETE."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "L3 Route/ICMP: ip route, ping"
+            },
+            {
+              "type": "text",
+              "text": " (Win: route print, ping -n)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Longest-prefix next-hop route, ICMP Echo RTT, mdev jitter, and ICMP reachability along permitted paths."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "ping failure does NOT prove TCP :443 is down (many firewalls block ICMP), and ping success NEVER proves port 443 is listening."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Run traceroute/tracepath for hop-level loss or test actual TCP/HTTP connectivity directly."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "L3 Path: traceroute, tracepath"
+            },
+            {
+              "type": "text",
+              "text": " (Win: tracert)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Hop sequence and per-hop RTT jumps using incrementing IP TTLs to trigger ICMP Time Exceeded."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "* * * at an intermediate hop does NOT prove packet loss; return paths may be asymmetric; Linux defaults to UDP probes (33434+) whereas tracert uses ICMP."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Check whether downstream hops respond with 0% loss, or try traceroute -I (ICMP) / -T (TCP, privileged)."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "DNS: getent hosts vs. dig"
+            },
+            {
+              "type": "text",
+              "text": " (Win: Resolve-DnsName)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "getent tests OS NSS (/etc/hosts + stub); dig queries a specific resolver (@8.8.8.8) showing status (NXDOMAIN/SERVFAIL) and TTL."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "dig @8.8.8.8 bypasses /etc/hosts and local stub caches, so dig passing does NOT prove curl/Python resolve the same IP."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Compare getent hosts <name> against dig <name> to isolate local overrides vs. authoritative DNS."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "L4 Sockets: ss -tulnp, ss -tan"
+            },
+            {
+              "type": "text",
+              "text": " (Win: netstat -ano; macOS: lsof -i)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Exact host bind IP (127.0.0.1 vs. 0.0.0.0), TCP states (LISTEN, SYN-RECV, ESTAB, TIME-WAIT), and user-owned PIDs."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Unprivileged ss -tulnp hides root-owned PIDs (blank Process column); local LISTEN alone cannot reveal upstream firewalls or NAT."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Confirm bind matches client path (LAN/VPC needs non-loopback) and test live TCP SYN handshake."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "L5–L7: openssl s_client & curl -iv"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "s_client exposes TLS version, cipher, SNI certificate chain, and verification result; curl -iv logs DNS IP, TCP connect, TLS, HTTP headers/status."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Omitting -servername in s_client can fetch the wrong default cert; curl cannot directly show dropped intermediate network packets."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Inspect HTTP status/headers (502/503/504) alongside proxy logs or packet captures when TLS/TCP fails."
+            }
+          ]
+        ]
+      ],
+      "caption": "Diagnostic commands verify concrete hypotheses; minimal container/WSL2 images often include ip, ss, ping, getent, curl, and openssl out of the box, while dig and traceroute may require optional package installation.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Interpreting Latency, Packet Loss, Jitter, Throughput & Traceroute",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In Chapter 5 you saw that throughput is bounded by "
+        },
+        {
+          "type": "code",
+          "text": "min(rwnd, cwnd) / RTT"
+        },
+        {
+          "type": "text",
+          "text": ". During live triage, numbers from "
+        },
+        {
+          "type": "code",
+          "text": "ping"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "traceroute"
+        },
+        {
+          "type": "text",
+          "text": " separate four very different transport degradations:"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Baseline propagation RTT vs. queuing jitter (mdev):"
+          },
+          {
+            "type": "text",
+            "text": " In ping summary stats (min/avg/max/mdev), min RTT reflects physical distance plus fixed serialization overhead. When min is 12 ms while max spikes to 185 ms and mdev is 62 ms with 0% loss, latency is highly variable; router queuing (bufferbloat) is one possible cause alongside wireless interference, route changes, or endpoint scheduling delays—correlate latency spikes with link load or hop measurements before concluding bufferbloat is the root cause."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Missing intermediate-hop responses (* * *) vs. persistent downstream loss in traceroute:"
+          },
+          {
+            "type": "text",
+            "text": " Seeing * * * at an intermediate hop (e.g., hop 4) while later hops and the destination respond cleanly means only that no probe response arrived from hop 4—filtering, ICMP Time Exceeded rate-limiting, or probe-handling differences can all cause missing responses, so the exact reason remains unknown without further probing. Real path loss is more strongly indicated when loss or * * * begins at hop N and persists through the destination."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Probe protocol & asymmetric path pitfalls:"
+          },
+          {
+            "type": "text",
+            "text": " Linux traceroute sends UDP probes (ports 33434+) unless -I (ICMP) or -T (TCP) is passed, whereas Windows tracert uses ICMP Echo. Firewalls often drop UDP probes mid-path while passing TCP :443. Furthermore, routing asymmetry means a 40 ms jump at hop 6 can reflect latency on the return path back from hop 6 rather than the forward link itself."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "High-BDP throughput bottlenecks at 0% loss:"
+          },
+          {
+            "type": "text",
+            "text": " When ping shows 0% loss and steady 80 ms RTT across regions, yet single-connection TCP downloads stall far below NIC link speed, inspect TCP window ceilings and retransmissions—recall Bandwidth-Delay Product = Bandwidth x RTT."
+          }
+        ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Packet Capture Architecture: tcpdump Capture Filters vs. Wireshark Display Filters",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When endpoint logs and CLI checks disagree—such as a service claiming 'never received connection' while a client times out—a packet capture provides objective ground truth. Packet analysis has two distinct stages with "
+        },
+        {
+          "type": "bold",
+          "text": "different filter engines and syntaxes"
+        },
+        {
+          "type": "text",
+          "text": ":"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Dimension",
+        "Capture Filter (tcpdump / libpcap BPF)",
+        "Display Filter (Wireshark / tshark)"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "bold",
+              "text": "When It Runs"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "In the kernel/capture engine BEFORE writing packets to disk (drops non-matching packets permanently)."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "In Wireshark / tshark AFTER full packets are saved/decoded (hides non-matching rows non-destructively)."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Syntax Grammar"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Berkeley Packet Filter (BPF): host 198.51.100.10 and tcp port 443"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Dissected field expressions (wireshark-filter(4)): ip.addr == 198.51.100.10 && tcp.port == 443"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Inspects Application State?"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "No—operates strictly on link/IP/transport byte offsets; cannot filter on HTTP status or DNS NXDOMAIN cleanly."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Yes—filters deep protocol fields: dns.flags.rcode != 0, tls.handshake.type == 1, http.response.code >= 500."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "bold",
+              "text": "Essential Operational Flag"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Always pass tcpdump -nn -i <iface> -c <N> -w out.pcap (-nn disables slow, noisy DNS & port lookups; -w writes clean pcap)."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Combine tcp.flags.syn == 1 && tcp.flags.ack == 0, tcp.flags.reset == 1, or tcp.analysis.retransmission."
+            }
+          ]
+        ]
+      ],
+      "caption": "Never type Wireshark display syntax (==, &&, ip.addr) into a tcpdump BPF filter, or BPF syntax into Wireshark's display filter bar.",
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "note",
+      "title": "Execution Boundaries: Browser Simulation vs. WSL2 CLI vs. Host Wireshark",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In-browser Python cells in Engineering Lab run inside Pyodide WebAssembly with NO access to raw sockets, OS NICs, or live traffic—they simulate capture filtering and triage over structured trace records. Locally, capturing packets with tcpdump or tshark/Wireshark requires elevated privileges (CAP_NET_RAW / wireshark group / Administrator), and WSL2 virtual eth0 only observes WSL2 guest traffic rather than host physical Wi-Fi frames directly. Always treat provided trace records as sample diagnostic datasets."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "5. Failure Fingerprints: Separating Client, Network, Proxy, and Server Causes",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Reading packet timelines together with endpoint commands lets you assign fault accurately instead of blaming 'the network' or 'the server' vaguely. Notice also how HTTPS encryption interacts with Wireshark: while application payloads inside TLS 1.3 are encrypted ciphertext (unless local session keys are loaded via SSLKEYLOGFILE), "
+        },
+        {
+          "type": "bold",
+          "text": "DNS, TCP handshakes, retransmissions, RSTs, ClientHello SNI (absent ECH), and abrupt connection termination during handshake"
+        },
+        {
+          "type": "text",
+          "text": " remain clearly observable on the wire."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Observed Packet & CLI Fingerprint",
+        "Wireshark Filter",
+        "Probable Root Layer & Fault Owner",
+        "Verification & Next Action"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "DNS Query returns rcode=3 (NXDOMAIN) or rcode=2 (SERVFAIL), or no DNS query leaves host while wrong IP appears"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "dns || dns.flags.rcode != 0"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "DNS / Client Config:"
+            },
+            {
+              "type": "text",
+              "text": " Stale /etc/hosts override, bad zone record, or resolver failure before TCP starts."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Compare getent hosts vs. dig @8.8.8.8 and inspect TTL/SOA negative cache."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Client sends TCP SYN, retransmits at ~1s, 3s, 7s; ZERO SYN-ACK and ZERO RST return"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "tcp.flags.syn == 1 && tcp.flags.ack == 0"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Network / Firewall DROP:"
+            },
+            {
+              "type": "text",
+              "text": " Stateful firewall DROP, missing NACL ephemeral return rule, routing blackhole, or dead host."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Inspect Security Groups, NACLs, ip route, and server-side capture to see if SYNs even arrive."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Client sends TCP SYN -> immediate RST, ACK within ~1 RTT (no handshake completed)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "tcp.flags.reset == 1"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Origin Host / Firewall REJECT:"
+            },
+            {
+              "type": "text",
+              "text": " Process crashed, wrong port, bound only to 127.0.0.1 instead of 0.0.0.0, or firewall REJECT rule."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Run ss -tulnp on the target host to confirm bind IP/port vs. firewall REJECT."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "3-way handshake succeeds, followed by burst of [TCP Dup ACK] and [TCP Retransmission] stalls"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "tcp.analysis.retransmission"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Network Congestion / Path Loss:"
+            },
+            {
+              "type": "text",
+              "text": " Link drop or congested queue forcing RTO/Fast Retransmit and cwnd backoff."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Measure ping RTT/mdev across segments and isolate where loss begins."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "TCP handshake finishes; ClientHello (SNI) sent, then handshake aborts (plaintext pre-key Alert or post-ServerHello FIN/RST) & client logs CERTIFICATE_VERIFY_FAILED"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "tls.handshake || tls.alert_message"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "TLS Trust / SAN / Chain (Client or Server Cert):"
+            },
+            {
+              "type": "text",
+              "text": " Expired cert, SAN mismatch, missing Intermediate CA, or untrusted private CA."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Inspect exact chain & dates with openssl s_client -connect h:443 -servername h."
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Client <-> Edge Proxy TCP/TLS succeed cleanly; proxy returns HTTP 502, 503, or 504 (read/connect timeout) to client"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "http.response.code >= 500"
+            }
+          ],
+          [
+            {
+              "type": "bold",
+              "text": "Edge Proxy or Upstream Origin:"
+            },
+            {
+              "type": "text",
+              "text": " Frontside healthy! Fault is proxy pool empty (503), upstream reset/DNS/TLS (502), or upstream slow/dropped SYN (504)."
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Correlate proxy error logs + capture on proxy <-> upstream private subnet."
+            }
+          ]
+        ]
+      ],
+      "caption": "Note: Under TLS 1.3 (RFC 8446), alerts emitted after handshake keys are derived are encrypted; client stderr/logs plus wire timing right after ClientHello/ServerHello identify which side aborted.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "6. Evidence-Based Root-Cause Analysis (RCA) & Incident Reports",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Fixing an outage is incomplete until you communicate a concise, falsifiable "
+        },
+        {
+          "type": "bold",
+          "text": "troubleshooting report"
+        },
+        {
+          "type": "text",
+          "text": ". Never write 'fixed network glitch' or confuse a symptom ('users saw 504') with its cause ('proxy read timeout 2s fired before backend slow query completed at 4.5s'). Structure every report cleanly across six parts: "
+        },
+        {
+          "type": "bold",
+          "text": "(1) Observed Symptom"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "bold",
+          "text": "(2) Diagnostic Evidence Collected"
+        },
+        {
+          "type": "text",
+          "text": " (exact command output and packet indices), "
+        },
+        {
+          "type": "bold",
+          "text": "(3) Ruled-Out Layers"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "bold",
+          "text": "(4) Proven Root Cause & Owner"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "bold",
+          "text": "(5) Minimal Fix Applied"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "bold",
+          "text": "(6) Post-Fix Verification Proof"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Common Misconceptions: Filter Mixing, tcpdump -nn, Traceroute Stars & Encrypted HTTPS",
+      "runs": [
+        {
+          "type": "text",
+          "text": "1) Never put Wireshark display expressions (ip.addr == ...) inside tcpdump capture arguments, or tcpdump BPF expressions inside Wireshark's display filter bar. 2) Running tcpdump without -nn forces reverse-DNS PTR lookups on every captured IP, delaying output and polluting your capture with extra DNS traffic. 3) Seeing * * * at an intermediate traceroute hop does not automatically prove packet loss when later hops respond cleanly. 4) Even without decrypting HTTPS payloads, Wireshark captures still expose DNS failures, SYN drops, immediate RSTs, retransmissions, ClientHello SNI, and handshake aborts."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Examples: Packet Timelines, Live WSL2 Verification & Trace Correlation",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example 1: Reading Four Capture Timelines to Isolate Layer & Owner",
+      "code": "TIMELINE A — Silent Firewall DROP (Network / Firewall, NOT App Hang):\n  t=0.000s  198.51.100.25:51420 -> 203.0.113.10:443  TCP [SYN] seq=0\n  t=1.012s  198.51.100.25:51420 -> 203.0.113.10:443  TCP [TCP Retransmission] [SYN]\n  t=3.040s  198.51.100.25:51420 -> 203.0.113.10:443  TCP [TCP Retransmission] [SYN]\n  -> Conclusion: Zero SYN-ACK and zero RST. Check SG/NACL/firewall rules or host route.\n\nTIMELINE B — Closed Port or Loopback Bind (Origin Host / Firewall REJECT):\n  t=0.000s  198.51.100.25:51421 -> 203.0.113.10:8000 TCP [SYN] seq=0\n  t=0.008s  203.0.113.10:8000   -> 198.51.100.25:51421 TCP [RST, ACK]\n  -> Conclusion: Host/edge is reachable at L3, yet nothing accepts :8000 externally. Inspect ss -tulnp.\n\nTIMELINE C — TLS Handshake Abort (L5/L6 PKI Trust, AFTER TCP Succeeded):\n  t=0.000s–0.015s  3-way handshake [SYN -> SYN-ACK -> ACK] completes cleanly\n  t=0.018s  Client -> Server  TLS 1.3 ClientHello (SNI=api.internal)\n  t=0.032s  Server -> Client  ServerHello + {Certificate, CertificateVerify}\n  t=0.035s  Client -> Server  Client closes with TLS Failure / log: CERTIFICATE_VERIFY_FAILED\n  -> Conclusion: Network/port worked; validate chain & SAN via openssl s_client -servername api.internal.\n\nTIMELINE D — Edge Proxy Frontside Healthy, Upstream Failing (504 Connect Timeout):\n  Client <-> Edge Proxy (:443): TCP+TLS healthy; Proxy emits HTTP/1.1 504 Gateway Timeout at t=5.002s\n  Edge Proxy -> 10.0.2.15:8000: TCP [SYN], [Retransmission SYN] -> zero SYN-ACK\n  -> Conclusion: Client, DNS, edge TLS, and proxy frontside are all healthy; fault is proxy-to-upstream path/SG.",
+      "caption": "Inspect timestamps and SYN/RST/TLS sequence position: an earlier failing layer eliminates blame on higher layers.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "title": "Worked Example 2: Verified Local Loopback Diagnostic Run on Ubuntu 24.04 WSL2",
+      "code": "$ ip -br addr\nlo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128\neth0             UP             172.31.251.67/20 fe80::215:5dff:fe66:8647/64\n\n$ ping -c 3 127.0.0.1\n3 packets transmitted, 3 received, 0% packet loss, time 2056ms\nrtt min/avg/max/mdev = 0.019/0.026/0.030/0.005 ms\n\n$ getent hosts localhost\n::1             localhost\n\n# Generate a temporary self-signed cert and inspect local TLS 1.3 + HTTP with OpenSSL & curl:\n$ d=$(mktemp -d)\n$ openssl req -x509 -newkey rsa:2048 -nodes -keyout \"$d/k.pem\" -out \"$d/c.pem\" -days 1 -subj \"/CN=localhost\" -addext \"subjectAltName=DNS:localhost,IP:127.0.0.1\" 2>/dev/null\n$ openssl s_server -accept 18443 -cert \"$d/c.pem\" -key \"$d/k.pem\" -www >/dev/null 2>&1 & p=$!\n$ openssl s_client -connect 127.0.0.1:18443 -servername localhost -CAfile \"$d/c.pem\" -brief </dev/null\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN = localhost\nVerification: OK\n$ curl -sv -o /dev/null --cacert \"$d/c.pem\" --resolve localhost:18443:127.0.0.1 https://localhost:18443/ 2>&1 | head -n 12\n$ kill $p; rm -rf \"$d\"",
+      "caption": "100% offline reproducible verification using standard WSL2/Linux tools without sudo or external internet targets.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "title": "Worked Example 3: Deterministic Multi-Layer Trace Correlator (Educational Simulation)",
+      "code": "# SIMULATION ONLY: demonstrates evidence correlation logic (browser Pyodide has no live packet access)\nsample_trace = [\n    {'idx': 0, 'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 0, 'summary': 'A api.internal -> 203.0.113.10'},\n    {'idx': 1, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 3, 'summary': 'ClientHello never reached; SYN unanswered'},\n]\nfor pkt in sample_trace:\n    if pkt['proto'] == 'TCP' and pkt.get('flags') == 'SYN' and pkt.get('retransmissions', 0) >= 2:\n        print(f'Packet #{pkt[\"idx\"]}: DNS passed (203.0.113.10), failed at L3/L4 FIREWALL_DROP_TIMEOUT -> check SG/NACL/route')",
+      "caption": "Notice how Packet #0 passing rules out DNS before Packet #1 isolates the firewall/network drop.",
+      "section": "C"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Layered troubleshooting replaces trial-and-error with falsifiable checks across Link/ARP, Routing, DNS, L4 Sockets/TCP, TLS Trust, and L7 HTTP/Proxy—either walking bottom-up or bisecting from verbose curl -v / openssl output.",
+      "Interpreting RTT/jitter (min vs. max/mdev), packet loss, BDP ceilings, and traceroute output requires remembering blind spots: ICMP blocks do not prove TCP ports are closed, mid-path * * * can reflect ICMP rate-limiting, dig @8.8.8.8 skips /etc/hosts (unlike getent), and tcpdump BPF capture filters differ cleanly from Wireshark display filters.",
+      "Correlating client, network, proxy, and origin signatures isolates exact fault owners and supports crisp 6-part Root-Cause Analysis reports."
+    ],
+    "whyItExists": "Complex production failures exhibit deceptive surface symptoms—such as a browser 504 error caused by an upstream security-group DROP, or curl failing because /etc/hosts overrides healthy DNS.",
+    "problemItSolves": "Integrates addressing, sockets, DNS, HTTP, TLS, and proxy mechanics into one repeatable diagnostic discipline backed by CLI and packet-capture evidence.",
+    "definitions": [
+      {
+        "term": "Bottom-Up vs. Bisection Triage",
+        "definition": "Testing lowest physical/link/route layers upward when blind, or jumping directly above the highest layer already proven working in verbose logs."
+      },
+      {
+        "term": "Capture Filter (BPF) vs. Display Filter",
+        "definition": "tcpdump BPF expressions filter packets before capture storage (e.g., host X and port 443), while Wireshark display expressions filter dissected protocol fields interactively after capture (e.g., ip.addr == X && tls)."
+      },
+      {
+        "term": "Control-Plane ICMP Rate-Limiting",
+        "definition": "Router policy throttling ICMP Time Exceeded replies so traceroute prints * * * mid-path even while later hops and end-to-end TCP payloads deliver with 0% loss."
+      }
+    ],
+    "realWorldExamples": [
+      "A microservice times out calling payment.internal; dig @8.8.8.8 shows a healthy IP, yet getent hosts reveals a stale 127.0.0.1 test entry left in /etc/hosts.",
+      "An HTTPS reverse proxy reports 504 Gateway Timeout while frontside client TLS succeeds cleanly; upstream tcpdump proves the proxy's TCP SYN packets never received a SYN-ACK across a misconfigured VPC Network ACL."
+    ],
+    "codeExamples": [
+      {
+        "title": "Educational Wireshark Display-Filter Simulator",
+        "language": "python",
+        "code": "# SIMULATION ONLY: filter structured packet dicts with Wireshark-style predicates\npkts = [\n    {'proto': 'DNS', 'src': '10.0.0.5', 'dst': '10.0.0.2', 'rcode': 3, 'flags': ''},\n    {'proto': 'TCP', 'src': '10.0.0.5', 'dst': '203.0.113.9', 'flags': 'RST,ACK', 'rcode': 0},\n]\nprint('DNS failures:', [p for p in pkts if p['proto'] == 'DNS' and p['rcode'] != 0])\nprint('TCP resets:  ', [p for p in pkts if 'RST' in p['flags']])",
+        "caption": "Mirrors dns.flags.rcode != 0 and tcp.flags.reset == 1 triage queries deterministically."
+      }
+    ],
+    "commandExamples": [
+      {
+        "command": "tcpdump -nn -i eth0 -c 50 -w trace.pcap 'host 198.51.100.10 and port 443'",
+        "summary": "Capture 50 numeric TCP/UDP packets to/from 198.51.100.10:443 without reverse DNS lookups and save cleanly to trace.pcap (requires host tcpdump and capture privileges).",
+        "parts": [
+          {
+            "token": "-nn",
+            "meaning": "Skip reverse DNS hostname and service-name lookups"
+          },
+          {
+            "token": "-i eth0 -c 50",
+            "meaning": "Capture from eth0 and stop automatically after 50 packets"
+          },
+          {
+            "token": "-w trace.pcap",
+            "meaning": "Write binary pcap file for offline inspection in Wireshark or tcpdump -r"
+          }
+        ]
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Intermediate * * * timeouts in traceroute prove the network is dropping real data there, OR uniquely prove ICMP rate-limiting.",
+        "reality": "Missing intermediate responses show only that the probe received no reply from that hop; filtering, rate-limiting, or probe-handling behavior can all cause * * *, so the exact cause may remain unknown when downstream hops succeed."
+      },
+      {
+        "myth": "Running tcpdump without -nn only affects formatting and is harmless during incidents.",
+        "reality": "Omitting -nn triggers live PTR DNS lookups for every observed IP, slowing terminal output and adding extra DNS packets into the trace."
+      }
+    ]
+  },
+  "internals": {
+    "summary": "Diagnostic tools interrogate distinct kernel tables and wire exchanges: ip reads Netlink interface/route/neighbor state, ss inspects socket tables, ping/traceroute probe IP TTL and ICMP responses, getent calls glibc NSS vs. dig's raw DNS wire queries, openssl/curl run TLS+HTTP handshakes, and libpcap/Wireshark decode saved packet captures.",
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Inspect Local OS Stack State",
+        "detail": "Verify physical/virtual link flags (ip link), local prefix routes (ip route), neighbor MAC cache (ip neigh), and socket bind addresses (ss -tulnp)."
+      },
+      {
+        "step": 2,
+        "title": "Probe Resolution, Path & Handshakes",
+        "detail": "Cross-check NSS vs. DNS servers (getent vs. dig), latency/jitter (ping), hop path (traceroute), TLS chain/SNI (openssl s_client), and HTTP status/headers (curl -v)."
+      },
+      {
+        "step": 3,
+        "title": "Filter & Correlate Wire Captures",
+        "detail": "Capture targeted BPF slices cleanly (tcpdump -nn -w) and apply Wireshark display filters (dns, tcp.flags.reset == 1, tcp.analysis.retransmission, tls, http) to prove root-cause owner."
+      }
+    ],
+    "deepDiveNote": "Pyodide 0.27.3 executes purely deterministic trace parsing and filter evaluation over Python dicts inside the browser; live kernel probing runs in WSL2/local shells, and privileged NIC packet capture runs externally in Wireshark/tcpdump."
+  },
+  "assets": [
+    {
+      "id": "net-layered-triage",
+      "relativePath": "assets/net-layered-triage.svg",
+      "type": "diagram",
+      "mimeType": "image/svg+xml",
+      "title": "6-Layer Bottom-Up Network Triage Workflow & Wireshark Display Filters",
+      "altText": "Bottom-up 6-layer diagnostic stack mapping Link/ARP, Routing, DNS, Transport/Sockets, TLS, and HTTP/Proxy to primary CLI commands and Wireshark display filters.",
+      "caption": "Pair every diagnostic hypothesis with the lowest unverified layer and its matching Wireshark display filter."
+    }
+  ],
+  "visualization": {
+    "id": "net-layered-triage-visual",
+    "title": "6-Layer Diagnostic Stack & Capture Correlation Model",
+    "description": "Use the 6-layer triage diagram above alongside this diagnostic model to connect CLI checks (ip, ss, ping, traceroute, getent/dig, openssl, curl) directly to Wireshark display filters.",
+    "whatYouAreSeeing": "Passing a lower layer eliminates it from blame; failing a layer points straight to the exact Wireshark display filter (arp, icmp, dns.flags.rcode != 0, tcp.flags.reset == 1, tls.handshake, http) and fault owner."
+  },
+  "experiment": {
+    "title": "Run Deterministic Packet-Trace Triage & Offline Local Loopback Inspection",
+    "instructions": "[browser] Run this deterministic Python simulation analyzing captured multi-layer events against Wireshark-style display predicates and classifying each incident scenario (# SIMULATION ONLY: browser Pyodide has no raw socket or NIC capture access). Then [local-wsl2] execute the zero-install loopback verification workflow (ip, ping, getent, ss, and disposable openssl s_server + s_client) and optionally inspect captures in external Wireshark.",
+    "runtime": "network-sim",
+    "starterCode": "# SIMULATION (browser-only): Filter & summarize synthetic packet captures across 4 outages\ncaptures = {\n    'case_dns': [\n        {'ts_ms': 2, 'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 3, 'flags': '', 'retransmissions': 0, 'http_status': None},\n    ],\n    'case_fw_drop': [\n        {'ts_ms': 0, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 3, 'rcode': 0, 'http_status': None},\n    ],\n    'case_port_rst': [\n        {'ts_ms': 0, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 0, 'rcode': 0, 'http_status': None},\n        {'ts_ms': 6, 'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'RST,ACK', 'retransmissions': 0, 'rcode': 0, 'http_status': None},\n    ],\n    'case_proxy_504': [\n        {'ts_ms': 10, 'proto': 'TLS', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'ClientHello', 'tls_alert': None, 'retransmissions': 0, 'http_status': None},\n        {'ts_ms': 5012, 'proto': 'HTTP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': '', 'retransmissions': 0, 'http_status': 504},\n    ],\n}\n\nfor name, pkts in captures.items():\n    dns_err = [p for p in pkts if p['proto'] == 'DNS' and p.get('rcode', 0) != 0]\n    syn_drop = [p for p in pkts if p['proto'] == 'TCP' and p.get('flags') == 'SYN' and p.get('retransmissions', 0) >= 2]\n    resets = [p for p in pkts if 'RST' in p.get('flags', '')]\n    gw_5xx = [p for p in pkts if (p.get('http_status') or 0) >= 500]\n    print(f'{name:15s} -> dns_err={len(dns_err)} syn_drop={len(syn_drop)} rst={len(resets)} 5xx={len(gw_5xx)}')\n",
+    "suggestedTweaks": [
+      "Add a TLS failure trace with 'tls_alert': 'unknown_ca' and print an extra tls_err counter.",
+      "For sample_rtts = [11.2, 12.0, 94.5, 11.8, 12.1], compare the peak-to-peak jitter range (max(rtts) - min(rtts)) against the mean absolute deviation from mean(rtts) (ping mdev intuition)."
+    ],
+    "whyItHappens": "Isolating exact event signatures (SYN retransmits vs. RST vs. NXDOMAIN vs. 504 after clean frontside TLS) eliminates guesswork across layers.",
+    "localGuide": {
+      "environmentLabel": "[local-wsl2] Non-privileged Ubuntu 24.04 / Linux checks + [optional-external] host Wireshark / tcpdump",
+      "filename": "lab10_layered_triage.sh",
+      "terminalCommands": [
+        "ip -br addr && ip route && ip neigh && getent hosts localhost && ping -c 3 127.0.0.1",
+        "d=$(mktemp -d); openssl req -x509 -newkey rsa:2048 -nodes -keyout \"$d/k.pem\" -out \"$d/c.pem\" -days 1 -subj \"/CN=localhost\" -addext \"subjectAltName=DNS:localhost,IP:127.0.0.1\" 2>/dev/null; openssl s_server -accept 18443 -cert \"$d/c.pem\" -key \"$d/k.pem\" -www >/dev/null 2>&1 & p=$!; sleep 0.5; openssl s_client -connect 127.0.0.1:18443 -servername localhost -CAfile \"$d/c.pem\" -brief </dev/null; curl -sv -o /dev/null --cacert \"$d/c.pem\" --resolve localhost:18443:127.0.0.1 https://localhost:18443/ 2>&1 | head -n 22; kill $p; wait $p 2>/dev/null || true; rm -rf \"$d\"",
+        "# Optional host/privileged capture (requires tcpdump/Wireshark installed + CAP_NET_RAW / Admin): tcpdump -nn -i lo -c 20 -w /tmp/lo.pcap && tcpdump -nn -r /tmp/lo.pcap"
+      ],
+      "comparisonNote": "Windows equivalents: ipconfig, route print, arp -a, Resolve-DnsName localhost, ping -n 3 127.0.0.1, tracert. macOS equivalents: ifconfig, netstat -rn, lsof -i, ping -c 3 127.0.0.1. Optional Wireshark GUI / tshark inspection runs outside browser Pyodide."
+    }
+  },
+  "practice": [
+    {
+      "id": "net10-p1",
+      "kind": "ordering",
+      "title": "Order the 6-Layer Bottom-Up Diagnostic Sequence",
+      "prompt": "A developer cannot reach https://api.metrics.internal/health from a fresh Linux VM and has zero prior diagnostic output. Arrange the bottom-up troubleshooting checks in optimal dependency order (FIRST to LAST).",
+      "orderingItems": [
+        {
+          "id": "l4",
+          "text": "L4 Transport/Sockets: confirm local listener bind (ss -tulnp) or test TCP SYN vs. RST outcome."
+        },
+        {
+          "id": "l2",
+          "text": "L3 Routing & Path: inspect ip route default gateway, ping RTT/loss, and traceroute if needed."
+        },
+        {
+          "id": "l6",
+          "text": "L7 HTTP & Proxy: run curl -iv to examine status codes (4xx/502/503/504), headers, and proxy hops."
+        },
+        {
+          "id": "l1",
+          "text": "L1/L2 Interface & ARP: run ip link, ip -br addr, and ip neigh to confirm NIC link, IP, and gateway MAC."
+        },
+        {
+          "id": "l5",
+          "text": "L5/L6 TLS & Trust: verify certificate chain, SAN, and SNI using openssl s_client -servername."
+        },
+        {
+          "id": "l3",
+          "text": "DNS Resolution: compare getent hosts (NSS / /etc/hosts) against dig to isolate name-to-IP mapping."
+        }
+      ],
+      "correctOrder": [
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5",
+        "l6"
+      ],
+      "hints": [
+        "Verify local link/IP/gateway ARP first, then routes, then DNS resolution, then TCP/TLS, and HTTP last."
+      ],
+      "explanation": "Bottom-up triage tests each prerequisite layer cleanly: Link/ARP -> Routing -> DNS -> Transport -> TLS -> HTTP, avoiding wasted debugging on higher layers when a lower layer is broken.",
+      "objectiveIds": [
+        "net10-obj-1"
+      ]
+    },
+    {
+      "id": "net10-p2",
+      "kind": "matching",
+      "title": "Match Capture & Traceroute Evidence to Root Interpretations",
+      "prompt": "Match each observed diagnostic capture or traceroute signature to its most accurate engineering interpretation.",
+      "matchingPairs": [
+        {
+          "id": "s1",
+          "left": "Client sends TCP SYN retries at 0s, 1s, 3s, 7s with zero SYN-ACK or RST",
+          "right": "Silent firewall DROP, missing stateless NACL return rule, or routing blackhole"
+        },
+        {
+          "id": "s2",
+          "left": "Client sends TCP SYN and receives immediate RST, ACK in 2 ms",
+          "right": "Port closed on reachable host (stopped daemon, 127.0.0.1 bind, or active REJECT rule)"
+        },
+        {
+          "id": "s3",
+          "left": "traceroute prints * * * at hop 4 while hops 5–8 and curl return 0% loss cleanly",
+          "right": "No probe reply arrived from hop 4 (filtering, rate-limiting, or probe behavior—exact cause unknown; not end-to-end loss)"
+        },
+        {
+          "id": "s4",
+          "left": "3-way handshake finishes, ClientHello sent, client aborts CERTIFICATE_VERIFY_FAILED",
+          "right": "Network/port succeeded; failure is TLS chain, missing intermediate CA, expiry, or SAN mismatch"
+        }
+      ],
+      "hints": [
+        "Distinguish zero response (DROP) from active RST, and control-plane * * * from downstream path health."
+      ],
+      "explanation": "Packet timing and flags cleanly separate firewall DROP timeouts, closed/loopback RSTs, benign traceroute ICMP throttling, and TLS trust aborts.",
+      "objectiveIds": [
+        "net10-obj-2",
+        "net10-obj-3"
+      ]
+    },
+    {
+      "id": "net10-p3",
+      "kind": "mcq",
+      "title": "Choose Accurate tcpdump Capture & Wireshark Display Syntax",
+      "prompt": "An engineer wants to capture 100 packets to or from 198.51.100.10 on TCP port 443 to trace.pcap on eth0 without slow DNS lookups, then filter saved captures in Wireshark for TCP resets or retransmissions. Which command and display filter pair is correct?",
+      "options": [
+        "Capture: tcpdump -i eth0 'ip.addr == 198.51.100.10 && tcp.port == 443' | Display: host 198.51.100.10",
+        "Capture: tcpdump -nn -i eth0 -c 100 -w trace.pcap 'host 198.51.100.10 and tcp port 443' | Display: tcp.flags.reset == 1 || tcp.analysis.retransmission",
+        "Capture: tcpdump -c 100 'dns.flags.rcode != 0' | Display: tcpdump -r trace.pcap",
+        "Capture: tcpdump -v -i eth0 'tls.alert_message' | Display: net 198.51.100.10/32"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "tcpdump uses BPF syntax ('host X and tcp port Y') and -nn disables name/port resolution; Wireshark uses == and ||."
+      ],
+      "explanation": "tcpdump requires BPF capture filter syntax plus -nn (numeric IPs and ports, avoiding spurious DNS PTR lookups) and -w for raw pcap output; Wireshark uses dissected display syntax such as tcp.flags.reset == 1 || tcp.analysis.retransmission.",
+      "objectiveIds": [
+        "net10-obj-2"
+      ]
+    },
+    {
+      "id": "net10-p4",
+      "kind": "code-challenge",
+      "title": "Implement Deterministic Wireshark Display-Filter Evaluator",
+      "prompt": "Implement filter_trace(packets: list[dict], display_filter: str) -> list[dict] (# SIMULATION ONLY).\nTreat missing or None field values safely (rcode -> 0, flags -> '', retransmissions -> 0, http_status -> 0).\nSupport && conjunctions (trimmed) over these Wireshark-style predicates:\n- 'dns': p.get('proto') == 'DNS'\n- 'http': p.get('proto') == 'HTTP'\n- 'tls': p.get('proto') == 'TLS'\n- 'dns.flags.rcode != 0': p.get('proto') == 'DNS' and (p.get('rcode') if p.get('rcode') is not None else 0) != 0\n- 'tcp.flags.reset == 1': p.get('proto') == 'TCP' and 'RST' in str(p.get('flags') or '')\n- 'tcp.flags.syn == 1': p.get('proto') == 'TCP' and 'SYN' in str(p.get('flags') or '')\n- 'tcp.analysis.retransmission': p.get('proto') == 'TCP' and (p.get('retransmissions') or 0) > 0\n- 'http.response.code >= 500': p.get('proto') == 'HTTP' and (p.get('http_status') or 0) >= 500\n- 'ip.addr == <ip>': p.get('src') == <ip> or p.get('dst') == <ip>\nRaise ValueError if display_filter is empty or contains an unsupported clause.",
+      "starterCode": "def filter_trace(packets: list[dict], display_filter: str) -> list[dict]:\n    # SIMULATION ONLY: evaluate Wireshark-style display filters over synthetic capture dicts\n    pass\n",
+      "solutionCode": "def filter_trace(packets: list[dict], display_filter: str) -> list[dict]:\n    if not isinstance(display_filter, str) or not display_filter.strip():\n        raise ValueError('Display filter must be a non-empty string')\n    clauses = [c.strip() for c in display_filter.split('&&')]\n    if any(not c for c in clauses):\n        raise ValueError(f'Malformed filter expression: {display_filter}')\n\n    def matches_clause(p: dict, c: str) -> bool:\n        proto = p.get('proto')\n        flags = str(p.get('flags') or '')\n        rcode = p.get('rcode') if p.get('rcode') is not None else 0\n        retx = p.get('retransmissions') if p.get('retransmissions') is not None else 0\n        http_status = p.get('http_status') if p.get('http_status') is not None else 0\n        if c == 'dns':\n            return proto == 'DNS'\n        if c == 'http':\n            return proto == 'HTTP'\n        if c == 'tls':\n            return proto == 'TLS'\n        if c == 'dns.flags.rcode != 0':\n            return proto == 'DNS' and rcode != 0\n        if c == 'tcp.flags.reset == 1':\n            return proto == 'TCP' and 'RST' in flags\n        if c == 'tcp.flags.syn == 1':\n            return proto == 'TCP' and 'SYN' in flags\n        if c == 'tcp.analysis.retransmission':\n            return proto == 'TCP' and retx > 0\n        if c == 'http.response.code >= 500':\n            return proto == 'HTTP' and http_status >= 500\n        if c.startswith('ip.addr == '):\n            target = c[len('ip.addr == '):].strip()\n            if not target:\n                raise ValueError('Empty IP target')\n            return p.get('src') == target or p.get('dst') == target\n        raise ValueError(f'Unsupported display filter clause: {c}')\n\n    return [p for p in packets if all(matches_clause(p, c) for c in clauses)]\n",
+      "pythonTestHarness": "pkts = [\n    {'idx': 0, 'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 3},\n    {'idx': 1, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 2},\n    {'idx': 2, 'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'RST,ACK', 'retransmissions': 0},\n    {'idx': 3, 'proto': 'HTTP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'http_status': 504},\n    {'idx': 4, 'proto': 'TLS', 'src': '10.0.1.9', 'dst': '203.0.113.10', 'flags': 'ClientHello'},\n    {'idx': 5, 'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': None},\n    {'idx': 6, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': None},\n    {'idx': 7, 'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': None, 'retransmissions': None},\n]\nassert [p['idx'] for p in filter_trace(pkts, 'dns')] == [0, 5]\nassert [p['idx'] for p in filter_trace(pkts, 'dns.flags.rcode != 0')] == [0]\nassert [p['idx'] for p in filter_trace(pkts, 'http')] == [3]\nassert [p['idx'] for p in filter_trace(pkts, 'tcp.flags.syn == 1')] == [1, 6]\nassert [p['idx'] for p in filter_trace(pkts, 'ip.addr == 203.0.113.10 && tcp.flags.reset == 1')] == [2]\nassert [p['idx'] for p in filter_trace(pkts, 'tcp.flags.syn == 1 && tcp.analysis.retransmission')] == [1]\nassert [p['idx'] for p in filter_trace(pkts, 'http.response.code >= 500')] == [3]\nassert [p['idx'] for p in filter_trace(pkts, 'tls')] == [4]\ntry:\n    filter_trace(pkts, '')\n    raise AssertionError('Expected ValueError on empty filter')\nexcept ValueError:\n    pass\ntry:\n    filter_trace(pkts, 'ip.addr = 10.0.1.5')\n    raise AssertionError('Expected ValueError on unsupported single = operator')\nexcept ValueError:\n    pass\n",
+      "hints": [
+        "Split by '&&', strip whitespace on each clause, and require all clauses to evaluate True per packet.",
+        "Raise ValueError cleanly on empty strings, malformed '&&', or unsupported clauses."
+      ],
+      "explanation": "Evaluates Wireshark-style display predicates deterministically over structured event dictionaries while catching BPF/operator typos cleanly.",
+      "objectiveIds": [
+        "net10-obj-2"
+      ]
+    },
+    {
+      "id": "net10-p5",
+      "kind": "mcq",
+      "title": "Differentiate Client, Network, Proxy, and Server Faults",
+      "prompt": "Alice runs curl https://api.lab.dev/orders from her laptop and receives HTTP/1.1 502 Bad Gateway. curl -v confirms TLSv1.3 verified cleanly against edge-lb-1 (198.51.100.20). On the backend VM (10.0.2.15), ss -tulnp shows gunicorn listening ONLY on 127.0.0.1:8000, while edge-lb-1 forwards upstream requests to 10.0.2.15:8000. Which component caused the outage?",
+      "options": [
+        "Client DNS or Alice's /etc/hosts failed.",
+        "Origin backend server misconfiguration: gunicorn bound exclusively to loopback 127.0.0.1:8000 instead of the private NIC 10.0.2.15 / 0.0.0.0:8000, causing edge-lb-1's upstream TCP connect to receive RST -> 502 Bad Gateway.",
+        "The TLS certificate on edge-lb-1 expired.",
+        "Alice's home router blocked outbound UDP/443."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "curl -v already proved Alice -> edge-lb-1 DNS, TCP, and TLS succeeded; inspect where edge-lb-1 connects upstream."
+      ],
+      "explanation": "Client-to-proxy connectivity and TLS are proven healthy by curl -v. The backend VM binding only to 127.0.0.1 rejects remote connections from edge-lb-1 with TCP RST, producing 502 Bad Gateway.",
+      "objectiveIds": [
+        "net10-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Running tcpdump -i eth0 lags badly in the terminal and fills captures with reverse DNS PTR traffic.",
+      "cause": "Without -nn, tcpdump resolves captured IP addresses via PTR queries and port numbers via /etc/services, generating extra DNS packets during an incident.",
+      "fix": "Always include -nn (and usually -c <limit> -w out.pcap) when capturing traffic."
+    },
+    {
+      "symptom": "Running tcpdump or tshark inside WSL2 misses physical Wi-Fi frames or Windows desktop browser requests.",
+      "cause": "WSL2 runs inside a virtualized guest VM whose eth0 sees only WSL2 guest traffic behind the Hyper-V virtual switch.",
+      "fix": "Capture inside WSL2 for Linux-originated flows, or run Wireshark directly on the Windows/macOS host NIC (with capture privileges) for host-browser captures."
+    },
+    {
+      "symptom": "dig @8.8.8.8 api.internal returns 10.20.1.50 (NOERROR), yet curl tries connecting to 127.0.0.1 and fails.",
+      "cause": "dig queries 8.8.8.8 directly over DNS, bypassing /etc/hosts and the OS Name Service Switch (NSS) order that curl actually uses.",
+      "fix": "Run getent hosts api.internal to inspect OS resolution and remove stale overrides from /etc/hosts."
+    },
+    {
+      "symptom": "traceroute prints * * * at hops 4 and 5 while hops 6–8 and curl https://example.com succeed quickly.",
+      "cause": "Intermediate routers may filter probes, rate-limit ICMP Time Exceeded replies, or drop specific UDP/ICMP probe types while forwarding real data-plane packets normally.",
+      "fix": "Evaluate packet loss only when * * * or loss persists continuously through the destination, or compare traceroute -I / -T."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Systematic 6-layer diagnostics, accurate latency/loss interpretation, and packet-capture analysis turn vague outage escalations into fast, falsifiable engineering fixes.",
+    "useCases": [
+      {
+        "role": "Site Reliability / Infrastructure Engineer",
+        "scenario": "Isolating a VPC outage between firewall SYN drops, DNS failures, and proxy 504 upstream timeouts without restarting healthy services blindly."
+      },
+      {
+        "role": "Backend / Data Platform Engineer",
+        "scenario": "Diagnosing slow cross-region ingestion streams via RTT/mdev, TCP retransmissions, bind scope (127.0.0.1 vs. 0.0.0.0), and TLS intermediate chain checks."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Apply the 6-layer workflow accurately, interpret latency/traceroute/packet captures, isolate client/network/proxy/server faults, write defensible RCAs, and pass all assertions in triage_packet_trace.",
+    "questions": [
+      {
+        "id": "net10-q1",
+        "kind": "mcq",
+        "title": "Diagnostic Blind Spots: ICMP Timeout vs. Reachability",
+        "prompt": "Running ping -c 3 203.0.113.50 reports 100% packet loss, yet ip route has a valid default gateway and getent hosts api.example.com resolves to 203.0.113.50. What does the failed ping establish, and what should you run next?",
+        "options": [
+          "100% ping loss proves TCP port 443 is closed and the application process crashed.",
+          "ping failure proves ICMP Echo did not return—it CANNOT prove TCP/HTTPS is blocked, because edge firewalls frequently drop ICMP while allowing TCP 443. Test HTTPS/TCP directly with curl -v or openssl s_client -servername.",
+          "ping failure proves the local /etc/hosts file is corrupt.",
+          "You should flush local ARP cache immediately because ARP controls remote Internet ICMP filtering."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall how firewalls often filter ICMP Echo differently from TCP port 443."
+        ],
+        "explanation": "ICMP Echo probes test ICMP reachability only; firewalls frequently block ping while passing TCP 443, so test the target port/protocol with curl -v or openssl s_client before declaring the host unreachable.",
+        "objectiveIds": [
+          "net10-obj-1"
+        ]
+      },
+      {
+        "id": "net10-q2",
+        "kind": "mcq",
+        "title": "Latency, Jitter & Traceroute Interpretation",
+        "prompt": "A developer observes traceroute hops 1–3 at 4 ms, hop 4 at * * *, hops 5–7 at 14 ms, and destination ping stats: min/avg/max/mdev = 12.1 / 46.8 / 184.0 / 61.5 ms with 0% packet loss. What is the most defensible conclusion?",
+        "options": [
+          "Hop 4 is dropping 100% of user traffic and needs immediate replacement.",
+          "No probe response arrived from hop 4 (filtering, rate-limiting, or probe-handling behavior could explain * * *, so the exact cause at hop 4 is unknown without further probing), while high max (184 ms) and mdev (61.5 ms) show variable latency where queuing/bufferbloat is one possible cause requiring load-correlation evidence.",
+          "Router hop 4 is failing its TLS certificate validation, inflating ping mdev above 60 ms.",
+          "High mdev guarantees permanent DNS NXDOMAIN failures on TCP ports 80 and 443."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Do not overclaim: * * * shows only no reply arrived from hop 4, and high mdev alone is not proof of bufferbloat without additional evidence."
+        ],
+        "explanation": "Downstream hops (5–7) and 0% destination loss show traffic reaches the destination, while * * * at hop 4 only establishes that no probe response arrived (filtering, rate-limiting, or other behavior). Likewise, high RTT variation (mdev) indicates variable latency—queuing/bufferbloat is one candidate alongside wireless interference or path changes, requiring additional load-correlated evidence.",
+        "objectiveIds": [
+          "net10-obj-1",
+          "net10-obj-2"
+        ]
+      },
+      {
+        "id": "net10-q3",
+        "kind": "mcq",
+        "title": "Packet Capture Scope Under HTTPS & Filter Syntax",
+        "prompt": "An engineer captures traffic for an HTTPS failure without TLS decryption keys (SSLKEYLOGFILE unset). Which statement accurately describes what Wireshark can still diagnose from the pcap?",
+        "options": [
+          "Nothing—once HTTPS is used, IP addresses, TCP flags, retransmissions, and DNS disappear from the wire.",
+          "Wireshark still reveals DNS failures (dns.flags.rcode != 0), TCP SYN timeouts vs. immediate RST (tcp.flags.reset == 1), packet-loss retransmissions (tcp.analysis.retransmission), ClientHello SNI (unless ECH), and handshake-phase aborts, though encrypted TLS 1.3 app HTTP bodies remain opaque.",
+          "Wireshark automatically breaks TLS 1.3 ECDHE encryption in display filters using tcp.port == 443.",
+          "You must run tcpdump 'ip.addr == 10.0.0.5' so Wireshark can open the file."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Separate cleartext L2–L4 headers, DNS, and ClientHello SNI from TLS-encrypted L7 payloads."
+        ],
+        "explanation": "TCP/IP headers, DNS exchanges, retransmissions, RSTs, and unencrypted ClientHello SNI (without ECH) remain visible in pcaps even without TLS session decryption keys.",
+        "objectiveIds": [
+          "net10-obj-2"
+        ]
+      },
+      {
+        "id": "net10-q4",
+        "kind": "mcq",
+        "title": "Isolating Client vs. Network vs. Proxy vs. Server Ownership",
+        "prompt": "Users report intermittent '504 Gateway Timeout' after 5 seconds. Packet captures show: (1) Client <-> Edge LB completes DNS, 3-way handshake, and TLS 1.3 cleanly; (2) On the private backend subnet, Edge LB sends TCP SYN to worker-2 (10.0.2.20:8000) and retransmits SYN at 1s and 3s with zero SYN-ACK or RST; (3) worker-1 (10.0.2.19:8000) replies SYN-ACK in 1 ms. Which layer and fault owner fits this evidence?",
+        "options": [
+          "Client browser DNS failure—flush local stub cache on users' laptops.",
+          "Public Internet congestion between users and Edge LB.",
+          "Proxy-to-worker-2 network/firewall DROP or worker-2 host down (L3/L4 path between Edge LB and 10.0.2.20:8000), while frontside client/DNS/TLS and worker-1 are proven healthy.",
+          "worker-2 returned an invalid HTTP Content-Length header after finishing SQL queries."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Notice Edge LB sent SYNs to worker-2 and received zero SYN-ACK and zero RST—no HTTP bytes were even exchanged with worker-2."
+        ],
+        "explanation": "Zero SYN-ACK on Edge LB -> worker-2 isolates an upstream connect timeout (SYN dropped by firewall/SG/NACL or dead worker-2 host), leaving client, DNS, edge TLS, and worker-1 exonerated.",
+        "objectiveIds": [
+          "net10-obj-3"
+        ]
+      },
+      {
+        "id": "net10-q5",
+        "kind": "mcq",
+        "title": "Evaluating an Evidence-Based Troubleshooting RCA Report",
+        "prompt": "Before closing an outage ticket where internal clients received Connection Refused (ECONNREFUSED), which incident report entry represents a verified root-cause conclusion rather than a vague symptom or false proof?",
+        "options": [
+          "Root cause: Internet latency was high, so we restarted the server and ping works now.",
+          "Root cause: Clients saw Connection Refused because TLS certificates were missing in Wireshark.",
+          "Evidence: Client SYN -> 10.0.2.15:8080 returned immediate RST, ACK (packet #2); on target host, ss -tulnp showed python3 bound only to 127.0.0.1:8080 (DNS/route already verified healthy). Fix: rebound service to 0.0.0.0:8080 (behind SG); verified curl -iv returns HTTP/1.1 200 OK.",
+          "Evidence: traceroute showed * * * at hop 3, proving the backend bound 0.0.0.0 incorrectly."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Check which option cites wire RST + ss -tulnp bind address + post-fix HTTP verification cleanly."
+        ],
+        "explanation": "Strong RCA reports cite falsifiable wire and host evidence (immediate RST + ss -tulnp showing 127.0.0.1 bind), explicitly rule out unrelated layers, and document post-fix verification.",
+        "objectiveIds": [
+          "net10-obj-1",
+          "net10-obj-3"
+        ]
+      },
+      {
+        "id": "net10-q6",
+        "kind": "short-answer",
+        "gradingMode": "rubric-self",
+        "title": "Author an Evidence-Based Incident RCA Report",
+        "prompt": "Scenario: At 14:10 UTC, checkout clients report intermittent 504 Gateway Timeout errors after 5.0s. CLI & capture evidence: (1) At 14:12 UTC, curl -iv from client to edge-lb (198.51.100.20:443) completes DNS and TLSv1.3 cleanly, then receives HTTP/1.1 504 Gateway Timeout at 5.002s; (2) On edge-lb at 14:15 UTC, tcpdump -nn -i eth0 shows SYNs to worker-2 (10.0.2.20:8000) retransmitted at 1.0s and 3.0s with zero SYN-ACK or RST, while worker-1 (10.0.2.19:8000) replies SYN-ACK in 1 ms; (3) Security Group / NACL audit at 14:20 UTC finds a new subnet NACL omitted outbound ephemeral return ports 1024-65535 for worker-2's subnet. Adding the return rule at 14:24 UTC restores 200 OK on curl -iv.\nAuthor a complete Incident RCA Report containing ALL 11 required sections: (1) Incident summary, (2) Observed symptoms, (3) Timeline, (4) Evidence collected, (5) Layers investigated, (6) Hypotheses considered, (7) Hypotheses ruled out and supporting reasons, (8) Root cause (or explicitly stated uncertainty), (9) Corrective action, (10) Verification after remediation, and (11) Prevention recommendations.",
+        "minLength": 250,
+        "expectedKeywords": [
+          "Summary",
+          "Symptoms",
+          "Timeline",
+          "Evidence",
+          "Layers",
+          "Hypotheses",
+          "Root Cause",
+          "Corrective",
+          "Verification",
+          "Prevention"
+        ],
+        "rubricCriteria": [
+          {
+            "id": "rca-evidence",
+            "label": "Evidence Quality: cites exact curl -iv, tcpdump SYN retransmission, and NACL evidence accurately",
+            "required": true
+          },
+          {
+            "id": "rca-correctness",
+            "label": "Technical Correctness: isolates missing stateless NACL ephemeral return ports (1024-65535) for worker-2",
+            "required": true
+          },
+          {
+            "id": "rca-causal",
+            "label": "Causal Reasoning: explicitly lists layers investigated, hypotheses considered, and hypotheses ruled out with reasons (DNS/client TLS/worker-1)",
+            "required": true
+          },
+          {
+            "id": "rca-clarity",
+            "label": "Clarity & Completeness: includes all 11 required RCA sections cleanly",
+            "required": true
+          },
+          {
+            "id": "rca-verify",
+            "label": "Verification & Prevention: documents post-fix HTTP 200 verification and concrete prevention steps",
+            "required": true
+          }
+        ],
+        "sampleResponse": "1. Incident Summary: Intermittent HTTP 504 errors on checkout traffic routed to worker-2 from 14:10–14:24 UTC due to a missing stateless NACL return rule.\n2. Observed Symptoms: Clients experienced 504 Gateway Timeout after ~5.0s.\n3. Timeline: 14:10 UTC alerts began; 14:12 curl -iv confirmed frontside TLS OK; 14:15 tcpdump showed unanswered SYNs to worker-2; 14:20 NACL gap found; 14:24 rule added and service recovered.\n4. Evidence Collected: curl -iv (TLSv1.3 OK -> HTTP 504 at 5.002s); tcpdump -nn (SYN retransmits to 10.0.2.20:8000, zero SYN-ACK/RST; worker-1 healthy at 1 ms); NACL audit (missing outbound 1024-65535).\n5. Layers Investigated: DNS, Client-to-Edge L3/L4/TLS, Edge-to-Upstream L3/L4, Subnet NACL.\n6. Hypotheses Considered: Client DNS/TLS failure; backend app crash (RST); upstream firewall/NACL drop; backend slow DB query.\n7. Hypotheses Ruled Out: Client DNS/TLS ruled out by curl -iv TLSv1.3 success; app crash/loopback bind ruled out by absence of TCP RST; global LB outage ruled out by healthy worker-1.\n8. Root Cause: Stateless NACL on worker-2's subnet lacked outbound ephemeral return-port allowance (1024-65535), silently dropping return SYN-ACKs.\n9. Corrective Action: Added stateless outbound TCP 1024-65535 rule on worker-2's subnet NACL.\n10. Verification After Remediation: Re-tested curl -iv and worker-2 upstream health; confirmed HTTP/1.1 200 OK and 0 SYN retransmissions.\n11. Prevention Recommendations: Add automated NACL bidirectional-ephemeral policy checks in CI/IaC reviews and alert on upstream connect-timeout spikes.",
+        "hints": [
+          "Include all 11 labeled sections explicitly so a peer engineer can audit your reasoning.",
+          "Show why DNS, client TLS, and app crash (RST) were ruled out by the collected evidence."
+        ],
+        "explanation": "Authoring a full 11-section RCA proves causal reasoning from raw command/capture evidence rather than merely recognizing a multiple-choice summary.",
+        "objectiveIds": [
+          "net10-obj-1",
+          "net10-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "net10-mastery",
+      "kind": "code-challenge",
+      "title": "Multi-Layer Packet Capture Triage & RCA Classifier",
+      "prompt": "Implement triage_packet_trace(packets: list[dict]) -> dict (# SIMULATION ONLY).\nValidate input: raise ValueError if packets is not a non-empty list, any entry is not a dict, lacks non-empty 'proto'/'src'/'dst', has 'proto' outside {'DNS','TCP','TLS','HTTP'}, or has 'retransmissions' that is a bool, non-int (when present and not None), or < 0.\nCorrelate chronological trace events in causal failure priority and return {'root_cause', 'failing_layer', 'fault_owner', 'trigger_index', 'evidence_summary', 'next_action'}:\n1. DNS failure (proto=='DNS' and (rcode or 0) != 0): rcode==3 -> 'DNS_NXDOMAIN', rcode==2 -> 'DNS_SERVFAIL', other non-zero -> 'DNS_ERROR'; failing_layer='DNS', fault_owner='dns_or_config'.\n2. Firewall/Network SYN drop timeout (proto=='TCP', 'SYN' in flags and 'ACK' not in flags, (retransmissions or 0)>=2, and NO packet in trace establishes SYN-ACK or RST): root_cause='FIREWALL_DROP_TIMEOUT', failing_layer='L3_L4_NETWORK_OR_FIREWALL', fault_owner='network_or_firewall'.\n3. Closed Port / Pre-Establishment RST (proto=='TCP' and 'RST' in flags occurring BEFORE any SYN-ACK, TLS, or HTTP packet in chronological order): root_cause='PORT_CLOSED_RST', failing_layer='L4_TRANSPORT_OR_HOST_BIND', fault_owner='origin_or_firewall_reject'.\n4. TLS error (proto=='TLS' and bool(tls_alert)): root_cause='TLS_CERT_ERROR', failing_layer='L5_L6_TLS', fault_owner='tls_certificate_or_trust'.\n5. Gateway / Proxy 5xx (proto=='HTTP' and (http_status or 0) in {502, 503, 504}): root_cause='UPSTREAM_GATEWAY_5XX', failing_layer='L7_PROXY_OR_UPSTREAM', fault_owner='proxy_or_origin'.\n6. Post-establishment abrupt RST (proto=='TCP' and 'RST' in flags occurring AFTER handshake/higher-layer packets when NO HTTP 200..399 response succeeded earlier in the trace): root_cause='CONNECTION_ABORTED_RST', failing_layer='L4_APPLICATION_OR_PEER_RESET', fault_owner='origin_or_peer_reset'.\n7. Mid-stream Transport Loss (proto=='TCP' and (retransmissions or 0) > 0): root_cause='TRANSPORT_LOSS_DEGRADED', failing_layer='L4_NETWORK_PATH', fault_owner='network_path'.\n8. Otherwise (including trailing idle RST after a clean HTTP 200..399 response): root_cause='HEALTHY', failing_layer='NONE', fault_owner='none', trigger_index=None.",
+      "starterCode": "def triage_packet_trace(packets: list[dict]) -> dict:\n    # SIMULATION ONLY: validate events and isolate lowest/causative failing layer with trigger_index\n    pass\n",
+      "solutionCode": "def triage_packet_trace(packets: list[dict]) -> dict:\n    if not isinstance(packets, list) or len(packets) == 0:\n        raise ValueError('packets must be a non-empty list')\n    valid_protos = {'DNS', 'TCP', 'TLS', 'HTTP'}\n    for i, pkt in enumerate(packets):\n        if not isinstance(pkt, dict):\n            raise ValueError(f'Packet at index {i} must be a dict')\n        for req in ('proto', 'src', 'dst'):\n            if not pkt.get(req):\n                raise ValueError(f'Packet at index {i} missing required field: {req}')\n        if pkt['proto'] not in valid_protos:\n            raise ValueError(f'Unsupported protocol at index {i}: {pkt[\"proto\"]}')\n        retx = pkt.get('retransmissions')\n        if retx is not None and (isinstance(retx, bool) or not isinstance(retx, int) or retx < 0):\n            raise ValueError(f'Invalid retransmissions at index {i}: {retx!r}')\n\n    def has_syn_ack(p: dict) -> bool:\n        if p.get('proto') != 'TCP':\n            return False\n        f = str(p.get('flags') or '')\n        return 'SYN-ACK' in f or ('SYN' in f and 'ACK' in f)\n\n    has_syn_ack_or_rst = any(\n        has_syn_ack(p) or (p.get('proto') == 'TCP' and 'RST' in str(p.get('flags') or ''))\n        for p in packets\n    )\n\n    for idx, p in enumerate(packets):\n        rcode = p.get('rcode') if p.get('rcode') is not None else 0\n        if p['proto'] == 'DNS' and rcode != 0:\n            rc = 'DNS_NXDOMAIN' if rcode == 3 else ('DNS_SERVFAIL' if rcode == 2 else 'DNS_ERROR')\n            return {\n                'root_cause': rc,\n                'failing_layer': 'DNS',\n                'fault_owner': 'dns_or_config',\n                'trigger_index': idx,\n                'evidence_summary': f'DNS rcode={rcode} between {p[\"src\"]} and {p[\"dst\"]}',\n                'next_action': 'Compare getent hosts vs. dig and verify zone records/SOA negative cache.',\n            }\n\n    for idx, p in enumerate(packets):\n        flags = str(p.get('flags') or '')\n        retx = p.get('retransmissions') or 0\n        if p['proto'] == 'TCP' and 'SYN' in flags and 'ACK' not in flags and retx >= 2 and not has_syn_ack_or_rst:\n            return {\n                'root_cause': 'FIREWALL_DROP_TIMEOUT',\n                'failing_layer': 'L3_L4_NETWORK_OR_FIREWALL',\n                'fault_owner': 'network_or_firewall',\n                'trigger_index': idx,\n                'evidence_summary': f'Unanswered SYN with {retx} retransmissions to {p[\"dst\"]}',\n                'next_action': 'Inspect firewall/Security Group/NACL rules and ip route along the target path.',\n            }\n\n    established_seen = False\n    for idx, p in enumerate(packets):\n        flags = str(p.get('flags') or '')\n        if has_syn_ack(p) or p['proto'] in ('TLS', 'HTTP'):\n            established_seen = True\n        elif p['proto'] == 'TCP' and 'RST' in flags and not established_seen:\n            return {\n                'root_cause': 'PORT_CLOSED_RST',\n                'failing_layer': 'L4_TRANSPORT_OR_HOST_BIND',\n                'fault_owner': 'origin_or_firewall_reject',\n                'trigger_index': idx,\n                'evidence_summary': f'Pre-establishment TCP RST from {p[\"src\"]} to {p[\"dst\"]}',\n                'next_action': 'Run ss -tulnp on target host to verify listener bind IP (127.0.0.1 vs 0.0.0.0) or REJECT rule.',\n            }\n\n    for idx, p in enumerate(packets):\n        if p['proto'] == 'TLS' and p.get('tls_alert'):\n            return {\n                'root_cause': 'TLS_CERT_ERROR',\n                'failing_layer': 'L5_L6_TLS',\n                'fault_owner': 'tls_certificate_or_trust',\n                'trigger_index': idx,\n                'evidence_summary': f'TLS alert={p[\"tls_alert\"]} after TCP handshake succeeded',\n                'next_action': 'Run openssl s_client -servername <host> to inspect chain, SAN, and validity dates.',\n            }\n\n    for idx, p in enumerate(packets):\n        if p['proto'] == 'HTTP' and p.get('http_status') in (502, 503, 504):\n            return {\n                'root_cause': 'UPSTREAM_GATEWAY_5XX',\n                'failing_layer': 'L7_PROXY_OR_UPSTREAM',\n                'fault_owner': 'proxy_or_origin',\n                'trigger_index': idx,\n                'evidence_summary': f'Client-proxy TCP/TLS passed; proxy emitted HTTP {p[\"http_status\"]}',\n                'next_action': 'Check proxy logs and proxy-to-upstream network capture for reset, pool exhaustion, or timeout.',\n            }\n\n    http_ok_seen = False\n    for idx, p in enumerate(packets):\n        st = p.get('http_status') or 0\n        if p['proto'] == 'HTTP' and 200 <= st < 400:\n            http_ok_seen = True\n        if p['proto'] == 'TCP' and 'RST' in str(p.get('flags') or '') and not http_ok_seen:\n            return {\n                'root_cause': 'CONNECTION_ABORTED_RST',\n                'failing_layer': 'L4_APPLICATION_OR_PEER_RESET',\n                'fault_owner': 'origin_or_peer_reset',\n                'trigger_index': idx,\n                'evidence_summary': f'Post-handshake TCP RST from {p[\"src\"]} to {p[\"dst\"]} before any HTTP success',\n                'next_action': 'Check application crash/timeout logs or inspect intermediate NAT/firewall state expiry.',\n            }\n\n    for idx, p in enumerate(packets):\n        retx = p.get('retransmissions') or 0\n        if p['proto'] == 'TCP' and retx > 0:\n            return {\n                'root_cause': 'TRANSPORT_LOSS_DEGRADED',\n                'failing_layer': 'L4_NETWORK_PATH',\n                'fault_owner': 'network_path',\n                'trigger_index': idx,\n                'evidence_summary': f'Mid-stream TCP retransmissions ({retx}) between {p[\"src\"]} and {p[\"dst\"]}',\n                'next_action': 'Measure ping RTT/mdev and inspect bottleneck path congestion.',\n            }\n\n    return {\n        'root_cause': 'HEALTHY',\n        'failing_layer': 'NONE',\n        'fault_owner': 'none',\n        'trigger_index': None,\n        'evidence_summary': 'No DNS, firewall DROP, RST, TLS alert, 5xx gateway, or retransmission anomalies observed.',\n        'next_action': 'No network remediation required.',\n    }\n",
+      "pythonTestHarness": "# 1. DNS NXDOMAIN, SERVFAIL & generic REFUSED error\nr_nx = triage_packet_trace([{'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 3}])\nassert r_nx['root_cause'] == 'DNS_NXDOMAIN' and r_nx['failing_layer'] == 'DNS' and r_nx['trigger_index'] == 0\nr_sf = triage_packet_trace([{'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 2}])\nassert r_sf['root_cause'] == 'DNS_SERVFAIL' and r_sf['trigger_index'] == 0\nr_ref = triage_packet_trace([{'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 5}])\nassert r_ref['root_cause'] == 'DNS_ERROR' and r_ref['trigger_index'] == 0\n# 2. Firewall DROP (repeated SYN, zero reply)\nr_drop = triage_packet_trace([\n    {'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': 0},\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 3},\n])\nassert r_drop['root_cause'] == 'FIREWALL_DROP_TIMEOUT' and r_drop['trigger_index'] == 1\n# 3. Closed Port pre-establishment RST\nr_rst = triage_packet_trace([\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN', 'retransmissions': 0},\n    {'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'RST,ACK', 'retransmissions': 0},\n])\nassert r_rst['root_cause'] == 'PORT_CLOSED_RST' and r_rst['trigger_index'] == 1\n# 4. TLS Alert followed by teardown RST stays TLS_CERT_ERROR (not PORT_CLOSED_RST)\nr_tls = triage_packet_trace([\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN,ACK'},\n    {'proto': 'TLS', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'tls_alert': 'unknown_ca'},\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'RST,ACK'},\n])\nassert r_tls['root_cause'] == 'TLS_CERT_ERROR' and r_tls['trigger_index'] == 1\n# 5. Gateway 504 followed by teardown RST stays UPSTREAM_GATEWAY_5XX\nr_gw = triage_packet_trace([\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN,ACK'},\n    {'proto': 'HTTP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'http_status': 504},\n    {'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'RST,ACK'},\n])\nassert r_gw['root_cause'] == 'UPSTREAM_GATEWAY_5XX' and r_gw['trigger_index'] == 1\n# 6. Post-handshake abrupt RST (port was open via SYN,ACK; app reset before HTTP success)\nr_abort = triage_packet_trace([\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN'},\n    {'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'SYN,ACK'},\n    {'proto': 'TCP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'flags': 'RST,ACK'},\n])\nassert r_abort['root_cause'] == 'CONNECTION_ABORTED_RST' and r_abort['trigger_index'] == 2\n# 7. Mid-stream transport loss\nr_loss = triage_packet_trace([\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN,ACK', 'retransmissions': 0},\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'PSH,ACK', 'retransmissions': 2},\n])\nassert r_loss['root_cause'] == 'TRANSPORT_LOSS_DEGRADED' and r_loss['trigger_index'] == 1\n# 8. Healthy (including None fields and trailing idle RST after clean HTTP 200)\nr_ok = triage_packet_trace([\n    {'proto': 'DNS', 'src': '10.0.1.5', 'dst': '10.0.0.2', 'rcode': None},\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'SYN,ACK', 'retransmissions': None},\n    {'proto': 'HTTP', 'src': '203.0.113.10', 'dst': '10.0.1.5', 'http_status': 200},\n    {'proto': 'TCP', 'src': '10.0.1.5', 'dst': '203.0.113.10', 'flags': 'RST'},\n])\nassert r_ok['root_cause'] == 'HEALTHY' and r_ok['trigger_index'] is None\n# 9. Invalid inputs\nfor bad in ('not-a-list', [], ['not-a-dict'], [{'src': 'a', 'dst': 'b'}], [{'proto': 'ICMP', 'src': 'a', 'dst': 'b'}], [{'proto': 'TCP', 'src': 'a', 'dst': 'b', 'retransmissions': -1}], [{'proto': 'TCP', 'src': 'a', 'dst': 'b', 'retransmissions': '2'}], [{'proto': 'TCP', 'src': 'a', 'dst': 'b', 'retransmissions': True}]):\n    try:\n        triage_packet_trace(bad)\n        raise AssertionError(f'Expected ValueError for {bad!r}')\n    except ValueError:\n        pass\n",
+      "hints": [
+        "Validate packet list and required fields first, then check DNS rcode -> unanswered SYN -> RST -> TLS alert -> 5xx -> mid-stream loss -> HEALTHY.",
+        "Be careful to distinguish unanswered SYN retransmissions (no SYN-ACK/RST anywhere) from mid-stream PSH,ACK retransmissions after SYN-ACK."
+      ],
+      "explanation": "Synthesizes layered evidence chronologically, ruling out earlier passing layers and isolating the exact packet index, failing layer, fault owner, and verification action.",
+      "objectiveIds": [
+        "net10-obj-1",
+        "net10-obj-2",
+        "net10-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

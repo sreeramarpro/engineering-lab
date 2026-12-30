@@ -198,9 +198,18 @@ export function createLocalLibraryService(deps?: {
       }
 
       const canonicalStatus = canonical.qualityReport.lifecycleStatus;
+      const canonicalSource =
+        canonicalStatus === 'published' && item.record.sourceKind !== 'zip-import'
+          ? catalog.getBookPackage(item.record.bookId)
+          : null;
+      const chaptersChanged =
+        Boolean(canonicalSource) &&
+        item.packageData.chapters.map((c) => c.id).join(',') !==
+          canonicalSource!.packageData.chapters.map((c) => c.id).join(',');
       const needsLifecyclePromo =
         canonicalStatus === 'published' &&
-        (item.record.lifecycleStatus !== 'published' ||
+        (chaptersChanged ||
+          item.record.lifecycleStatus !== 'published' ||
           item.packageData.manifest.lifecycleStatus !== 'published' ||
           item.packageData.qualityReport.lifecycleStatus !== 'published' ||
           (canonical.qualityReport.pedagogicalVerification === 'verified' &&
@@ -213,28 +222,53 @@ export function createLocalLibraryService(deps?: {
 
       const updatedRecord: InstalledBookRecord = {
         ...item.record,
+        ...(chaptersChanged && canonicalSource
+          ? {
+              slug: canonicalSource.packageData.manifest.slug,
+              title: canonicalSource.packageData.manifest.title,
+              contentVersion: canonicalSource.packageData.manifest.contentVersion,
+              packageSchemaVersion: canonicalSource.packageData.manifest.schemaVersion,
+            }
+          : {}),
         lifecycleStatus: canonicalStatus,
         updatedAt: now,
       };
+      const basePkg = chaptersChanged && canonicalSource ? canonicalSource.packageData : item.packageData;
       const updatedPkg: LoadedBookPackage = {
-        ...item.packageData,
+        ...basePkg,
         manifest: {
-          ...item.packageData.manifest,
+          ...basePkg.manifest,
           lifecycleStatus: canonicalStatus,
         },
         qualityReport: {
-          ...item.packageData.qualityReport,
+          ...basePkg.qualityReport,
           lifecycleStatus: canonicalStatus,
           pedagogicalVerification: canonical.qualityReport.pedagogicalVerification,
           reviewedBy:
-            item.packageData.qualityReport.reviewedBy ?? canonical.qualityReport.reviewedBy,
+            basePkg.qualityReport.reviewedBy ?? canonical.qualityReport.reviewedBy,
         },
       };
 
+      const upgradedAssets: StoredBookAssetRecord[] | undefined =
+        chaptersChanged && canonicalSource
+          ? canonicalSource.assets.map((asset) => ({
+              assetKey: `${updatedRecord.bookId}::${asset.relativePath}`,
+              bookId: updatedRecord.bookId,
+              relativePath: asset.relativePath,
+              mimeType: asset.mimeType,
+              data: asset.data,
+              storedAt: now,
+            }))
+          : undefined;
+
       try {
-        const writeRes = await idb.putBookAtomic(updatedRecord, updatedPkg, {
-          preserveExistingAssets: true,
-        });
+        const writeRes = await idb.putBookAtomic(
+          updatedRecord,
+          updatedPkg,
+          chaptersChanged
+            ? { assets: upgradedAssets, preserveExistingAssets: false }
+            : { preserveExistingAssets: true }
+        );
         if (writeRes.ok) {
           reconciledBookIds.push(item.record.bookId);
           nextBooks.push(writeRes.data);

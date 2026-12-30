@@ -231,9 +231,10 @@ export default async function PackDetailPage({
                   </h3>
                   <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
                     {membership.inDevelopment.map((book) => (
-                      <div
+                      <Link
                         key={book.id}
-                        className="flex flex-wrap items-center justify-between gap-4 p-4"
+                        href={`/catalog/books/${book.id}`}
+                        className="flex flex-wrap items-center justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)]"
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -257,10 +258,15 @@ export default async function PackDetailPage({
                             {book.shortDescription}
                           </p>
                         </div>
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          Pending pack release
-                        </span>
-                      </div>
+                        <div className="flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                          <span>
+                            {book.chapterCount > 0 ? `${book.chapterCount} ch · ` : ''}
+                            {book.estimatedHours > 0 ? `~${book.estimatedHours}h · ` : ''}
+                            Pending pack release
+                          </span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                      </Link>
                     ))}
                     {membership.upcoming.map((book) => (
                       <Link
@@ -341,14 +347,51 @@ export default async function PackDetailPage({
               <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
                 {pack.learningSequence.map((wk) => (
                   <div key={wk.week} className="flex flex-wrap items-start justify-between gap-2 p-4">
-                    <div className="space-y-0.5">
-                      <div className="text-sm font-semibold">{wk.title}</div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold">{wk.title}</span>
+                        {wk.availability && (
+                          <span
+                            className="rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase"
+                            style={
+                              wk.availability === 'released'
+                                ? {
+                                    borderColor: 'var(--status-success)',
+                                    backgroundColor: 'var(--status-success-bg)',
+                                    color: 'var(--status-success)',
+                                  }
+                                : {
+                                    borderColor: 'var(--border-strong)',
+                                    backgroundColor: 'var(--bg-elevated)',
+                                    color: 'var(--text-secondary)',
+                                  }
+                            }
+                          >
+                            {wk.availability === 'released'
+                              ? 'Available'
+                              : wk.availability === 'in-development'
+                                ? 'Re-releasing'
+                                : 'Upcoming'}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                         {wk.focus}
                       </p>
+                      {wk.note && (
+                        <p className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                          {wk.note}
+                        </p>
+                      )}
                     </div>
-                    <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {wk.chapterCount > 0 ? `${wk.chapterCount} chapters` : 'Capstone Week'}
+                    <span className="shrink-0 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      {wk.chapterCount > 0
+                        ? `${wk.chapterCount} chapters`
+                        : wk.availability === 'upcoming'
+                          ? 'Planned Book'
+                          : wk.availability === 'in-development'
+                            ? 'Re-releasing Book'
+                            : 'Book Capstone'}
                     </span>
                   </div>
                 ))}
@@ -467,6 +510,38 @@ export default async function PackDetailPage({
                   combined pack ZIP is not offered as a complete download yet. You can install
                   released books individually today.
                 </p>
+                <dl
+                  className="space-y-1.5 rounded-md border p-3 text-xs"
+                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+                >
+                  {(pack.releasedHours ?? 0) > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Released Books</dt>
+                      <dd className="font-mono font-semibold">~{pack.releasedHours}h</dd>
+                    </div>
+                  )}
+                  {(pack.releasedProjectHours ?? 0) > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Book Capstones</dt>
+                      <dd className="font-mono font-semibold">~{pack.releasedProjectHours}h</dd>
+                    </div>
+                  )}
+                  {(pack.expandingHours ?? 0) > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <dt style={{ color: 'var(--text-secondary)' }}>Expanding (Approx.)</dt>
+                      <dd className="font-mono font-semibold">~{pack.expandingHours}h</dd>
+                    </div>
+                  )}
+                  <div
+                    className="flex justify-between gap-2 border-t pt-1.5"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <dt style={{ color: 'var(--text-secondary)' }}>Projected Total</dt>
+                    <dd className="font-mono font-semibold">
+                      ~{pack.estimatedTotalHours}h · {pack.estimatedWeeks}w
+                    </dd>
+                  </div>
+                </dl>
                 <div className="space-y-2 pt-1">
                   {membership.available.map((book) => (
                     <Link

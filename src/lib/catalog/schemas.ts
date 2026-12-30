@@ -212,6 +212,9 @@ export const CatalogPackEntrySchema = z.object({
   totalBooks: z.number().int().positive(),
   totalChapters: z.number().int().positive(),
   estimatedTotalHours: z.number().positive(),
+  releasedHours: z.number().nonnegative().optional(),
+  releasedProjectHours: z.number().nonnegative().optional(),
+  expandingHours: z.number().nonnegative().optional(),
   estimatedWeeks: z.number().int().positive(),
   prerequisites: z.array(z.string()),
   learningOutcomes: z.array(z.string().min(1)).min(1),
@@ -221,6 +224,8 @@ export const CatalogPackEntrySchema = z.object({
       title: z.string().min(1),
       focus: z.string().min(1),
       chapterCount: z.number().int().nonnegative(),
+      availability: z.enum(['released', 'in-development', 'upcoming']).optional(),
+      note: z.string().min(1).optional(),
     })
   ),
   practicalProjects: z.array(CatalogProjectSummarySchema),

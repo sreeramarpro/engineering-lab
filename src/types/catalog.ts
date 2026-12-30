@@ -153,6 +153,9 @@ export interface CatalogPackEntry {
   totalBooks: number;
   totalChapters: number;
   estimatedTotalHours: number;
+  releasedHours?: number;
+  releasedProjectHours?: number;
+  expandingHours?: number;
   estimatedWeeks: number;
   prerequisites: string[];
   learningOutcomes: string[];
@@ -161,6 +164,8 @@ export interface CatalogPackEntry {
     title: string;
     focus: string;
     chapterCount: number;
+    availability?: 'released' | 'in-development' | 'upcoming';
+    note?: string;
   }[];
   practicalProjects: CatalogProjectSummary[];
   keywords: string[];

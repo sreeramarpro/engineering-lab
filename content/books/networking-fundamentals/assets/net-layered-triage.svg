@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" role="img" aria-label="Bottom-Up 6-Layer Network Diagnostic Tree Pairing CLI Checks with Wireshark Display Filters">
+  <defs>
+    <marker id="arrow-up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="480" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2" />
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">6-Layer Bottom-Up Network Triage Workflow &amp; Wireshark Display Filters</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Isolate the lowest failing layer: PASS moves up one rung; FAIL isolates root cause with targeted packet filters</text>
+
+  <!-- Column Headers -->
+  <text x="48" y="80" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">LAYER / DIAGNOSTIC STEP</text>
+  <text x="278" y="80" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">PRIMARY CLI CHECKS (WHAT PASS ESTABLISHES)</text>
+  <text x="646" y="80" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">FAIL SIGNATURE &amp; WIRESHARK FILTER</text>
+
+  <!-- Vertical progression rail (Bottom Step 1 -> Top Step 6) -->
+  <line x1="28" y1="398" x2="28" y2="106" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrow-up)" />
+  <text x="16" y="422" fill="#34d399" font-family="ui-monospace, monospace" font-size="9" font-weight="700">START</text>
+
+  <!-- Step 6 (Top): L7 HTTP / Proxy -->
+  <rect x="48" y="90" width="848" height="46" rx="6" fill="#1e293b" stroke="#60a5fa" />
+  <text x="62" y="110" fill="#93c5fd" font-family="ui-monospace, monospace" font-size="11" font-weight="700">6. L7 HTTP &amp; Edge Proxy</text>
+  <text x="62" y="126" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Status, headers, proxy hops</text>
+  <text x="278" y="110" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">curl -iv https://host/path</text>
+  <text x="278" y="126" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">Checks 4xx/5xx/502/503/504, Location, Retry-After</text>
+  <rect x="646" y="97" width="238" height="32" rx="4" fill="#0f172a" stroke="#3b82f6" />
+  <text x="656" y="112" fill="#bfdbfe" font-family="ui-monospace, monospace" font-size="9.5">http || http.response.code &gt;= 500</text>
+  <text x="656" y="124" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">TLS payload opaque without local keylog</text>
+
+  <!-- Step 5: TLS Identity & Chain -->
+  <rect x="48" y="144" width="848" height="46" rx="6" fill="#1e293b" stroke="#a78bfa" />
+  <text x="62" y="164" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="11" font-weight="700">5. L5/L6 TLS &amp; PKI Trust</text>
+  <text x="62" y="180" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Chain, dates, SAN &amp; SNI</text>
+  <text x="278" y="164" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">openssl s_client -connect h:443 -servername h</text>
+  <text x="278" y="180" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">Verifies TLS 1.3 handshake, intermediate bundle &amp; SAN</text>
+  <rect x="646" y="151" width="238" height="32" rx="4" fill="#0f172a" stroke="#8b5cf6" />
+  <text x="656" y="166" fill="#ddd6fe" font-family="ui-monospace, monospace" font-size="9.5">tls.handshake || tls.alert_message</text>
+  <text x="656" y="178" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">Alert 48 Unknown CA / SNI in ClientHello</text>
+
+  <!-- Step 4: L4 Transport & Ports -->
+  <rect x="48" y="198" width="848" height="46" rx="6" fill="#1e293b" stroke="#38bdf8" />
+  <text x="62" y="218" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="11" font-weight="700">4. L4 Transport &amp; Sockets</text>
+  <text x="62" y="234" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Port bind, SYN vs RST, loss</text>
+  <text x="278" y="218" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">ss -tulnp  |  ss -tan  |  TCP connect test</text>
+  <text x="278" y="234" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">Separates 127.0.0.1 bind/RST from firewall SYN DROP</text>
+  <rect x="646" y="205" width="238" height="32" rx="4" fill="#0f172a" stroke="#0284c7" />
+  <text x="656" y="220" fill="#bae6fd" font-family="ui-monospace, monospace" font-size="9.2">tcp.flags.reset == 1</text>
+  <text x="656" y="232" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.6">tcp.analysis.retransmission</text>
+
+  <!-- Step 3: DNS Resolution -->
+  <rect x="48" y="252" width="848" height="46" rx="6" fill="#1e293b" stroke="#fbbf24" />
+  <text x="62" y="272" fill="#fde68a" font-family="ui-monospace, monospace" font-size="11" font-weight="700">3. DNS Name Resolution</text>
+  <text x="62" y="288" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">/etc/hosts vs DNS hierarchy</text>
+  <text x="278" y="272" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">getent hosts &lt;name&gt;  |  dig [@server] &lt;name&gt;</text>
+  <text x="278" y="288" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">getent tests OS NSS (/etc/hosts); dig bypasses /etc/hosts</text>
+  <rect x="646" y="259" width="238" height="32" rx="4" fill="#0f172a" stroke="#d97706" />
+  <text x="656" y="274" fill="#fde68a" font-family="ui-monospace, monospace" font-size="9.5">dns || dns.flags.rcode != 0</text>
+  <text x="656" y="286" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">rcode 3 = NXDOMAIN, rcode 2 = SERVFAIL</text>
+
+  <!-- Step 2: L3 Routing & Path -->
+  <rect x="48" y="306" width="848" height="46" rx="6" fill="#1e293b" stroke="#34d399" />
+  <text x="62" y="326" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="11" font-weight="700">2. L3 Routing &amp; Path</text>
+  <text x="62" y="342" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">LPM route, RTT, jitter, loss</text>
+  <text x="278" y="326" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">ip route  |  ping -c 5  |  traceroute / tracert</text>
+  <text x="278" y="342" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">ICMP timeout never proves TCP port 443 is unreachable</text>
+  <rect x="646" y="313" width="238" height="32" rx="4" fill="#0f172a" stroke="#10b981" />
+  <text x="656" y="328" fill="#a7f3d0" font-family="ui-monospace, monospace" font-size="9.5">icmp || icmpv6</text>
+  <text x="656" y="340" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">Mid-path * * * = no reply (cause unknown)</text>
+
+  <!-- Step 1 (Bottom): L1/L2 Interface & ARP -->
+  <rect x="48" y="360" width="848" height="46" rx="6" fill="#1e293b" stroke="#fb923c" />
+  <text x="62" y="380" fill="#fdba74" font-family="ui-monospace, monospace" font-size="11" font-weight="700">1. L1/L2 Interface &amp; ARP</text>
+  <text x="62" y="396" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9.5">Link carrier, IP, gateway MAC</text>
+  <text x="278" y="380" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="10">ip link  |  ip -br addr  |  ip neigh</text>
+  <text x="278" y="396" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="9.5">Verifies UP/LOWER_UP, CIDR subnet &amp; gateway REACHABLE</text>
+  <rect x="646" y="367" width="238" height="32" rx="4" fill="#0f172a" stroke="#ea580c" />
+  <text x="656" y="382" fill="#fed7aa" font-family="ui-monospace, monospace" font-size="9">arp || icmpv6.type in {135 136}</text>
+  <text x="656" y="394" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">Unanswered ARP Req =&gt; L2/link fault</text>
+
+  <!-- Footer Note -->
+  <rect x="48" y="418" width="848" height="46" rx="6" fill="#111827" stroke="#334155" />
+  <text x="62" y="437" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10" font-weight="700">Capture vs. Display Filters: tcpdump BPF capture filters (-nn -i eth0 -w out.pcap 'host 10.0.0.5 and port 443') run BEFORE disk write;</text>
+  <text x="62" y="453" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Wireshark display filters (ip.addr == 10.0.0.5 &amp;&amp; tcp.port == 443) inspect already-captured traffic. Always pass tcpdump -nn.</text>
+</svg>

@@ -74,7 +74,8 @@
       "assessedBy": [
         "net06-p1",
         "net06-p4",
-        "net06-q2"
+        "net06-q2",
+        "net06-p5"
       ]
     },
     {
@@ -85,20 +86,84 @@
         "net06-p3",
         "net06-q3",
         "net06-q4",
-        "net06-mastery"
+        "net06-mastery",
+        "net06-p5"
       ]
     }
   ],
   "sections": [
-    { "id": "net-06-a", "key": "A", "type": "introduction", "title": "Objectives and motivation", "requiredForCompletion": false },
-    { "id": "net-06-b", "key": "B", "type": "explanation", "title": "Concepts", "requiredForCompletion": false },
-    { "id": "net-06-c", "key": "C", "type": "internals", "title": "How it works internally", "requiredForCompletion": false },
-    { "id": "net-06-d", "key": "D", "type": "visualization", "title": "Visual model", "requiredForCompletion": false },
-    { "id": "net-06-e", "key": "E", "type": "experiment", "title": "Experiment", "requiredForCompletion": true },
-    { "id": "net-06-f", "key": "F", "type": "practice", "title": "Guided practice", "requiredForCompletion": true },
-    { "id": "net-06-g", "key": "G", "type": "troubleshooting", "title": "Troubleshooting", "requiredForCompletion": false },
-    { "id": "net-06-h", "key": "H", "type": "application", "title": "Real-world engineering", "requiredForCompletion": false },
-    { "id": "net-06-t", "key": "T", "type": "assessment", "title": "Assessment and mastery", "requiredForCompletion": true }
+    {
+      "id": "net-06-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Objectives and motivation"
+    },
+    {
+      "id": "net-06-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: NSS/hosts, recursive vs. iterative DNS, records & caching"
+    },
+    {
+      "id": "net-06-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples & internal resolver trace"
+    },
+    {
+      "id": "net-06-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Interactive DNS explorer"
+    },
+    {
+      "id": "net-06-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Browser CNAME/TTL simulation & getent hosts check"
+    },
+    {
+      "id": "net-06-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Guided practice including DNS migration incident"
+    },
+    {
+      "id": "net-06-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Troubleshooting review"
+    },
+    {
+      "id": "net-06-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Real-world engineering context"
+    },
+    {
+      "id": "net-06-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~5 min: Assessment & resolver mastery challenge"
+    }
   ],
   "contentSchemaVersion": "1.0.0",
   "contentBlocks": [
@@ -111,27 +176,72 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Early networks tracked hostnames in a single centralized `HOSTS.TXT` file—an approach that collapsed as soon as thousands of organizations connected. The " },
-        { "type": "bold", "text": "Domain Name System (DNS, RFC 1034 / RFC 1035)" },
-        { "type": "text", "text": " solves scaling by delegating a hierarchical namespace read right-to-left from the unnamed " },
-        { "type": "bold", "text": "Root (.)" },
-        { "type": "text", "text": ", to " },
-        { "type": "bold", "text": "Top-Level Domains (TLDs)" },
-        { "type": "text", "text": " like `.com` or `.org`, down to " },
-        { "type": "bold", "text": "Authoritative nameservers" },
-        { "type": "text", "text": " for `example.com`." }
+        {
+          "type": "text",
+          "text": "Early networks tracked hostnames in a single centralized `HOSTS.TXT` file—an approach that collapsed as soon as thousands of organizations connected. The "
+        },
+        {
+          "type": "bold",
+          "text": "Domain Name System (DNS, RFC 1034 / RFC 1035)"
+        },
+        {
+          "type": "text",
+          "text": " solves scaling by delegating a hierarchical namespace read right-to-left from the unnamed "
+        },
+        {
+          "type": "bold",
+          "text": "Root (.)"
+        },
+        {
+          "type": "text",
+          "text": ", to "
+        },
+        {
+          "type": "bold",
+          "text": "Top-Level Domains (TLDs)"
+        },
+        {
+          "type": "text",
+          "text": " like `.com` or `.org`, down to "
+        },
+        {
+          "type": "bold",
+          "text": "Authoritative nameservers"
+        },
+        {
+          "type": "text",
+          "text": " for `example.com`."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "bold", "text": "Domain vs. DNS Zone: " },
-        { "type": "text", "text": "A " },
-        { "type": "bold", "text": "domain" },
-        { "type": "text", "text": " is a complete subtree of the namespace (e.g., `example.com` plus all subdomains). A " },
-        { "type": "bold", "text": "DNS zone" },
-        { "type": "text", "text": " is the specific administrative subset of that tree managed in one authoritative zone file: if `example.com` places `NS` delegation records for `dev.example.com` pointing to another team's nameserver, `dev.example.com` remains inside the `example.com` domain tree but becomes its own separate delegated DNS zone." }
+        {
+          "type": "bold",
+          "text": "Domain vs. DNS Zone: "
+        },
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "domain"
+        },
+        {
+          "type": "text",
+          "text": " is a complete subtree of the namespace (e.g., `example.com` plus all subdomains). A "
+        },
+        {
+          "type": "bold",
+          "text": "DNS zone"
+        },
+        {
+          "type": "text",
+          "text": " is the specific administrative subset of that tree managed in one authoritative zone file: if `example.com` places `NS` delegation records for `dev.example.com` pointing to another team's nameserver, `dev.example.com` remains inside the `example.com` domain tree but becomes its own separate delegated DNS zone."
+        }
       ],
       "section": "B"
     },
@@ -146,17 +256,81 @@
       "ordered": true,
       "items": [
         [
-          { "type": "bold", "text": "Step 0 — Local /etc/hosts & OS Stub Cache:" },
-          { "type": "text", "text": " Before touching UDP/53, the OS stub resolver checks local overrides in `/etc/hosts` (verified via `getent hosts localhost` returning `::1 localhost`) and any OS/browser cache." }
+          {
+            "type": "bold",
+            "text": "Step 0 — Local /etc/hosts & OS Stub Cache:"
+          },
+          {
+            "type": "text",
+            "text": " Before touching UDP/53, the OS stub resolver checks local overrides in `/etc/hosts` (verified via `getent hosts localhost` returning `::1 localhost`) and any OS/browser cache."
+          }
         ],
         [
-          { "type": "bold", "text": "Step 1 — Recursive Query (Stub -> Recursive Resolver):" },
-          { "type": "text", "text": " On a miss, your OS stub sends ONE recursive query (`RD=1`) to its configured recursive resolver (e.g., ISP, corporate DNS, or `1.1.1.1`/`8.8.8.8`), asking for the final resolved answer." }
+          {
+            "type": "bold",
+            "text": "Step 1 — Recursive Query (Stub -> Recursive Resolver):"
+          },
+          {
+            "type": "text",
+            "text": " On a miss, your OS stub sends ONE recursive query (`RD=1`) to its configured recursive resolver (e.g., ISP, corporate DNS, or `1.1.1.1`/`8.8.8.8`), asking for the final resolved answer."
+          }
         ],
         [
-          { "type": "bold", "text": "Steps 2–4 — Iterative Referrals (Resolver -> Root -> TLD -> Auth):" },
-          { "type": "text", "text": " On a cold resolver cache, the recursive resolver queries Root (`.`) -> Root replies with an iterative referral (no recursion!) pointing to `.com` TLD NS -> Resolver queries `.com` TLD -> TLD refers to `example.com` Authoritative NS -> Authoritative NS returns the authoritative answer + TTL, which the recursive resolver caches and hands back to the stub." }
+          {
+            "type": "bold",
+            "text": "Steps 2–4 — Iterative Referrals (Resolver -> Root -> TLD -> Auth):"
+          },
+          {
+            "type": "text",
+            "text": " On a cold resolver cache, the recursive resolver queries Root (`.`) -> Root replies with an iterative referral (no recursion!) pointing to `.com` TLD NS -> Resolver queries `.com` TLD -> TLD refers to `example.com` Authoritative NS -> Authoritative NS returns the authoritative answer + TTL, which the recursive resolver caches and hands back to the stub."
+          }
         ]
+      ],
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "bold",
+          "text": "Full Name-Resolution Chain (/etc/hosts -> NSS -> Stub -> Recursive -> Authoritative): "
+        },
+        {
+          "type": "text",
+          "text": "On Linux, glibc consults Name Service Switch ("
+        },
+        {
+          "type": "code",
+          "text": "/etc/nsswitch.conf"
+        },
+        {
+          "type": "text",
+          "text": " hosts: line) first: "
+        },
+        {
+          "type": "code",
+          "text": "/etc/hosts"
+        },
+        {
+          "type": "text",
+          "text": " static overrides normally win before DNS queries ever leave the host. Next, the local stub resolver (e.g., "
+        },
+        {
+          "type": "code",
+          "text": "127.0.0.53"
+        },
+        {
+          "type": "text",
+          "text": " in systemd-resolved or WSL2's generated "
+        },
+        {
+          "type": "code",
+          "text": "/etc/resolv.conf"
+        },
+        {
+          "type": "text",
+          "text": ") forwards to a configured recursive DNS resolver, which walks Root -> TLD -> Authoritative nameservers iteratively on cache miss."
+        }
       ],
       "section": "B"
     },
@@ -168,47 +342,171 @@
     },
     {
       "type": "table",
-      "headers": ["Type", "Purpose & Value", "Realistic Example & Key Engineering Rules"],
+      "headers": [
+        "Type",
+        "Purpose & Value",
+        "Realistic Example & Key Engineering Rules"
+      ],
       "rows": [
         [
-          [{ "type": "code", "text": "A" }],
-          [{ "type": "text", "text": "Maps hostname -> 32-bit IPv4 address" }],
-          [{ "type": "text", "text": "api.example.com. 300 IN A 198.51.100.42 (multiple A records enable round-robin distribution)" }]
+          [
+            {
+              "type": "code",
+              "text": "A"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Maps hostname -> 32-bit IPv4 address"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "api.example.com. 300 IN A 198.51.100.42 (multiple A records enable round-robin distribution)"
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "AAAA" }],
-          [{ "type": "text", "text": "Maps hostname -> 128-bit IPv6 address" }],
-          [{ "type": "text", "text": "api.example.com. 300 IN AAAA 2001:db8::10" }]
+          [
+            {
+              "type": "code",
+              "text": "AAAA"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Maps hostname -> 128-bit IPv6 address"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "api.example.com. 300 IN AAAA 2001:db8::10"
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "CNAME" }],
-          [{ "type": "text", "text": "Canonical alias pointing one name to another hostname" }],
-          [{ "type": "text", "text": "www.example.com. 300 IN CNAME edge.example.net. (RFC 1034 forbids CNAME from coexisting with ordinary RR types at the same owner name—which prevents CNAME at a zone apex because apexes must hold SOA and NS)" }]
+          [
+            {
+              "type": "code",
+              "text": "CNAME"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Canonical alias pointing one name to another hostname"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "www.example.com. 300 IN CNAME edge.example.net. (RFC 1034 forbids CNAME from coexisting with ordinary RR types at the same owner name—which prevents CNAME at a zone apex because apexes must hold SOA and NS)"
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "NS" }],
-          [{ "type": "text", "text": "Delegates a DNS zone to authoritative nameservers" }],
-          [{ "type": "text", "text": "example.com. 86400 IN NS ns1.example.net." }]
+          [
+            {
+              "type": "code",
+              "text": "NS"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Delegates a DNS zone to authoritative nameservers"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "example.com. 86400 IN NS ns1.example.net."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "MX" }],
-          [{ "type": "text", "text": "Mail exchanger hostname + numeric priority (lower wins)" }],
-          [{ "type": "text", "text": "example.com. 3600 IN MX 10 mail1.example.com." }]
+          [
+            {
+              "type": "code",
+              "text": "MX"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Mail exchanger hostname + numeric priority (lower wins)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "example.com. 3600 IN MX 10 mail1.example.com."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "TXT" }],
-          [{ "type": "text", "text": "Arbitrary text strings for domain ownership & email SPF/DKIM" }],
-          [{ "type": "text", "text": "example.com. 300 IN TXT \"v=spf1 include:_spf.example.net -all\"" }]
+          [
+            {
+              "type": "code",
+              "text": "TXT"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Arbitrary text strings for domain ownership & email SPF/DKIM"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "example.com. 300 IN TXT \"v=spf1 include:_spf.example.net -all\""
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "PTR" }],
-          [{ "type": "text", "text": "Reverse DNS mapping IP -> canonical hostname" }],
-          [{ "type": "text", "text": "42.100.51.198.in-addr.arpa. 300 IN PTR api.example.com." }]
+          [
+            {
+              "type": "code",
+              "text": "PTR"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Reverse DNS mapping IP -> canonical hostname"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "42.100.51.198.in-addr.arpa. 300 IN PTR api.example.com."
+            }
+          ]
         ],
         [
-          [{ "type": "code", "text": "SOA" }],
-          [{ "type": "text", "text": "Start of Authority: primary NS, serial, refresh timers, MINIMUM" }],
-          [{ "type": "text", "text": "Governs zone administration and caps negative (NXDOMAIN / NODATA) cache lifetimes at min(SOA.TTL, SOA.MINIMUM) per RFC 2308." }]
+          [
+            {
+              "type": "code",
+              "text": "SOA"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Start of Authority: primary NS, serial, refresh timers, MINIMUM"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Governs zone administration and caps negative (NXDOMAIN / NODATA) cache lifetimes at min(SOA.TTL, SOA.MINIMUM) per RFC 2308."
+            }
+          ]
         ]
       ],
       "caption": "Every RR carries Name, TTL (seconds), Class (IN), Type, and RDATA value.",
@@ -223,30 +521,84 @@
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Resolvers, OS stub caches, and browsers cache valid answers for " },
-        { "type": "bold", "text": "TTL seconds" },
-        { "type": "text", "text": " (positive caching). Because you cannot push a global cache-invalidation message to millions of resolvers, changing an `A` record with `TTL=3600` takes up to 1 hour to roll out everywhere—so engineers lower TTL to 60s before planned IP cutovers. Even misses are cached: both " },
-        { "type": "bold", "text": "NXDOMAIN" },
-        { "type": "text", "text": " (the domain name does not exist at all, `RCODE=3`) and " },
-        { "type": "bold", "text": "NODATA" },
-        { "type": "text", "text": " (the name exists—for example it has an `A` record—but has no records of the requested type like `AAAA`, returning `NOERROR` with an empty Answer section) are negatively cached for up to " },
-        { "type": "code", "text": "min(SOA.TTL, SOA.MINIMUM)" },
-        { "type": "text", "text": " seconds (RFC 2308 §3/§5) so repeated negative queries do not flood authoritative servers." }
+        {
+          "type": "text",
+          "text": "Resolvers, OS stub caches, and browsers cache valid answers for "
+        },
+        {
+          "type": "bold",
+          "text": "TTL seconds"
+        },
+        {
+          "type": "text",
+          "text": " (positive caching). Because you cannot push a global cache-invalidation message to millions of resolvers, changing an `A` record with `TTL=3600` takes up to 1 hour to roll out everywhere—so engineers lower TTL to 60s before planned IP cutovers. Even misses are cached: both "
+        },
+        {
+          "type": "bold",
+          "text": "NXDOMAIN"
+        },
+        {
+          "type": "text",
+          "text": " (the domain name does not exist at all, `RCODE=3`) and "
+        },
+        {
+          "type": "bold",
+          "text": "NODATA"
+        },
+        {
+          "type": "text",
+          "text": " (the name exists—for example it has an `A` record—but has no records of the requested type like `AAAA`, returning `NOERROR` with an empty Answer section) are negatively cached for up to "
+        },
+        {
+          "type": "code",
+          "text": "min(SOA.TTL, SOA.MINIMUM)"
+        },
+        {
+          "type": "text",
+          "text": " seconds (RFC 2308 §3/§5) so repeated negative queries do not flood authoritative servers."
+        }
       ],
       "section": "B"
     },
     {
       "type": "paragraph",
       "runs": [
-        { "type": "text", "text": "Traditional DNS queries travel over " },
-        { "type": "bold", "text": "UDP port 53" },
-        { "type": "text", "text": " with no connection-establishment handshake. Classic RFC 1035 capped UDP DNS messages at 512 bytes (expanded via " },
-        { "type": "bold", "text": "EDNS(0), RFC 6891" },
-        { "type": "text", "text": "). If a response exceeds the UDP limit, the server sets the " },
-        { "type": "bold", "text": "TC (Truncated)" },
-        { "type": "text", "text": " header flag, prompting the client to retry immediately over " },
-        { "type": "bold", "text": "TCP port 53" },
-        { "type": "text", "text": " (also used for large zone transfers). Encrypted DNS transports (such as DNS-over-TLS and DNS-over-HTTPS) build on TLS/HTTP concepts covered in Module 3." }
+        {
+          "type": "text",
+          "text": "Traditional DNS queries travel over "
+        },
+        {
+          "type": "bold",
+          "text": "UDP port 53"
+        },
+        {
+          "type": "text",
+          "text": " with no connection-establishment handshake. Classic RFC 1035 capped UDP DNS messages at 512 bytes (expanded via "
+        },
+        {
+          "type": "bold",
+          "text": "EDNS(0), RFC 6891"
+        },
+        {
+          "type": "text",
+          "text": "). If a response exceeds the UDP limit, the server sets the "
+        },
+        {
+          "type": "bold",
+          "text": "TC (Truncated)"
+        },
+        {
+          "type": "text",
+          "text": " header flag, prompting the client to retry immediately over "
+        },
+        {
+          "type": "bold",
+          "text": "TCP port 53"
+        },
+        {
+          "type": "text",
+          "text": " (also used for large zone transfers). Encrypted DNS transports (such as DNS-over-TLS and DNS-over-HTTPS) build on TLS/HTTP concepts covered in Module 3."
+        }
       ],
       "section": "B"
     },
@@ -255,7 +607,10 @@
       "variant": "warning",
       "title": "Common Misconceptions: Authoritative Recursion & Instant Propagation",
       "runs": [
-        { "type": "text", "text": "1) Root and TLD servers NEVER chase referrals recursively for clients—only recursive resolvers perform the iterative walk. 2) DNS updates do NOT propagate instantaneously: positive and negative caches obey old TTLs until expiration." }
+        {
+          "type": "text",
+          "text": "1) Root and TLD servers NEVER chase referrals recursively for clients—only recursive resolvers perform the iterative walk. 2) DNS updates do NOT propagate instantaneously: positive and negative caches obey old TTLs until expiration."
+        }
       ],
       "section": "B"
     },
@@ -278,7 +633,10 @@
       "variant": "tip",
       "title": "Browser Simulation vs. Live Network DNS",
       "runs": [
-        { "type": "text", "text": "Browser Pyodide cannot send live UDP port 53 packets, so Sections E & F deterministically model hierarchical referrals, CNAME chasing, and positive/negative TTL expiration in memory. Use `getent hosts localhost` (or `dig` when installed) in your local terminal (`localGuide`) to inspect live OS resolution." }
+        {
+          "type": "text",
+          "text": "Browser Pyodide cannot send live UDP port 53 packets, so Sections E & F deterministically model hierarchical referrals, CNAME chasing, and positive/negative TTL expiration in memory. Use `getent hosts localhost` (or `dig` when installed) in your local terminal (`localGuide`) to inspect live OS resolution."
+        }
       ],
       "section": "C"
     }
@@ -292,9 +650,18 @@
     "whyItExists": "Flat central `hosts.txt` files could not scale globally, and remembering raw IPv4/IPv6 addresses for millions of services is brittle and unmaintainable.",
     "problemItSolves": "Provides decentralized administrative delegation, resilient caching, and flexible service aliasing and routing.",
     "definitions": [
-      { "term": "Recursive vs. Iterative Query", "definition": "Stub clients ask recursive resolvers for a complete answer (recursive); resolvers follow NS referrals step-by-step across Root/TLD/Auth (iterative)." },
-      { "term": "NXDOMAIN vs. NODATA & Negative Caching", "definition": "NXDOMAIN (RCODE=3) means the owner name does not exist at all; NODATA means the name exists for another RR type but has zero records of the requested type (NOERROR + empty Answer). Both are negatively cached for min(SOA.TTL, SOA.MINIMUM) per RFC 2308." },
-      { "term": "CNAME Coexistence & Apex Rule", "definition": "Under RFC 1034 §3.6.2, a CNAME cannot coexist with ordinary resource record types at the same owner name; this forbids CNAME at a zone apex because apexes must carry SOA and NS records." }
+      {
+        "term": "Recursive vs. Iterative Query",
+        "definition": "Stub clients ask recursive resolvers for a complete answer (recursive); resolvers follow NS referrals step-by-step across Root/TLD/Auth (iterative)."
+      },
+      {
+        "term": "NXDOMAIN vs. NODATA & Negative Caching",
+        "definition": "NXDOMAIN (RCODE=3) means the owner name does not exist at all; NODATA means the name exists for another RR type but has zero records of the requested type (NOERROR + empty Answer). Both are negatively cached for min(SOA.TTL, SOA.MINIMUM) per RFC 2308."
+      },
+      {
+        "term": "CNAME Coexistence & Apex Rule",
+        "definition": "Under RFC 1034 §3.6.2, a CNAME cannot coexist with ordinary resource record types at the same owner name; this forbids CNAME at a zone apex because apexes must carry SOA and NS records."
+      }
     ],
     "realWorldExamples": [
       "Lowering an A record's TTL from 3600s to 60s at least 1 hour before migrating load balancer IPs so cached clients drain smoothly.",
@@ -313,21 +680,42 @@
         "command": "getent hosts localhost",
         "summary": "Query the OS Name Service Switch (/etc/hosts + configured DNS) just as normal applications do.",
         "parts": [
-          { "token": "getent hosts", "meaning": "Resolves hostnames via OS NSS order (/etc/hosts before DNS)" }
+          {
+            "token": "getent hosts",
+            "meaning": "Resolves hostnames via OS NSS order (/etc/hosts before DNS)"
+          }
         ]
       }
     ],
     "misconceptions": [
-      { "myth": "Root servers look up the entire domain recursively for you.", "reality": "Root and TLD servers only return iterative NS referrals; recursive resolvers do the chasing." },
-      { "myth": "Deleting a DNS record updates all users immediately.", "reality": "Existing positive and negative caches persist until their TTL expires." }
+      {
+        "myth": "Root servers look up the entire domain recursively for you.",
+        "reality": "Root and TLD servers only return iterative NS referrals; recursive resolvers do the chasing."
+      },
+      {
+        "myth": "Deleting a DNS record updates all users immediately.",
+        "reality": "Existing positive and negative caches persist until their TTL expires."
+      }
     ]
   },
   "internals": {
     "summary": "Stub resolvers check `/etc/hosts` first, then send recursive queries to a caching resolver that walks iterative NS delegations on misses and enforces positive/negative TTL expiration plus TCP retry on `TC=1`.",
     "mechanismSteps": [
-      { "step": 1, "title": "Local Stub & /etc/hosts", "detail": "Application calls OS resolver; `/etc/hosts` overrides network DNS when matched." },
-      { "step": 2, "title": "Iterative Referral Walk", "detail": "On cache miss, recursive resolver queries Root -> TLD -> Authoritative NS." },
-      { "step": 3, "title": "Cache & Transport Fallback", "detail": "Resolver caches RR for TTL (or NXDOMAIN / NODATA for min(SOA.TTL, SOA.MINIMUM) per RFC 2308); truncated UDP answers (`TC=1`) trigger TCP :53 retry." }
+      {
+        "step": 1,
+        "title": "Local Stub & /etc/hosts",
+        "detail": "Application calls OS resolver; `/etc/hosts` overrides network DNS when matched."
+      },
+      {
+        "step": 2,
+        "title": "Iterative Referral Walk",
+        "detail": "On cache miss, recursive resolver queries Root -> TLD -> Authoritative NS."
+      },
+      {
+        "step": 3,
+        "title": "Cache & Transport Fallback",
+        "detail": "Resolver caches RR for TTL (or NXDOMAIN / NODATA for min(SOA.TTL, SOA.MINIMUM) per RFC 2308); truncated UDP answers (`TC=1`) trigger TCP :53 retry."
+      }
     ],
     "deepDiveNote": "Notice `dig` bypasses `/etc/hosts` and talks straight to DNS servers, whereas `getent hosts` follows OS NSS rules (so `/etc/hosts` can mask DNS for apps while `dig` disagrees!)."
   },
@@ -365,17 +753,39 @@
       "title": "Match DNS Record Types to Engineering Tasks",
       "prompt": "Match each DNS resource record type to the engineering scenario it solves.",
       "matchingPairs": [
-        { "id": "m1", "left": "A / AAAA", "right": "Map a hostname directly to an IPv4 or IPv6 address" },
-        { "id": "m2", "left": "CNAME", "right": "Alias www.example.com to edge.cdn.example.net" },
-        { "id": "m3", "left": "MX", "right": "Route incoming domain email to prioritized mail servers" },
-        { "id": "m4", "left": "TXT", "right": "Publish domain ownership tokens and SPF sender policies" },
-        { "id": "m5", "left": "PTR", "right": "Perform reverse DNS lookup from an IP back to a hostname" }
+        {
+          "id": "m1",
+          "left": "A / AAAA",
+          "right": "Map a hostname directly to an IPv4 or IPv6 address"
+        },
+        {
+          "id": "m2",
+          "left": "CNAME",
+          "right": "Alias www.example.com to edge.cdn.example.net"
+        },
+        {
+          "id": "m3",
+          "left": "MX",
+          "right": "Route incoming domain email to prioritized mail servers"
+        },
+        {
+          "id": "m4",
+          "left": "TXT",
+          "right": "Publish domain ownership tokens and SPF sender policies"
+        },
+        {
+          "id": "m5",
+          "left": "PTR",
+          "right": "Perform reverse DNS lookup from an IP back to a hostname"
+        }
       ],
       "hints": [
         "A/AAAA hold IP addresses; CNAME aliases names; MX directs mail; TXT stores verification/SPF strings; PTR maps IPs back to names."
       ],
       "explanation": "Each RR type encodes a distinct piece of zone metadata without conflating host IPs, aliases, mail routing, or reverse lookups.",
-      "objectiveIds": ["net06-obj-2"]
+      "objectiveIds": [
+        "net06-obj-2"
+      ]
     },
     {
       "id": "net06-p2",
@@ -383,18 +793,41 @@
       "title": "Order Cold-Cache DNS Resolution Steps",
       "prompt": "Put the cold-cache resolution steps for api.example.com in chronological order from FIRST to LAST.",
       "orderingItems": [
-        { "id": "d3", "text": "Recursive resolver queries Root (.) and receives an iterative referral to .com TLD." },
-        { "id": "d1", "text": "OS stub checks /etc/hosts and local stub cache (miss)." },
-        { "id": "d5", "text": "Authoritative NS returns the A record and TTL; resolver caches and replies to stub." },
-        { "id": "d2", "text": "Stub sends one recursive query to its configured recursive resolver." },
-        { "id": "d4", "text": "Recursive resolver queries .com TLD and receives a referral to example.com Authoritative NS." }
+        {
+          "id": "d3",
+          "text": "Recursive resolver queries Root (.) and receives an iterative referral to .com TLD."
+        },
+        {
+          "id": "d1",
+          "text": "OS stub checks /etc/hosts and local stub cache (miss)."
+        },
+        {
+          "id": "d5",
+          "text": "Authoritative NS returns the A record and TTL; resolver caches and replies to stub."
+        },
+        {
+          "id": "d2",
+          "text": "Stub sends one recursive query to its configured recursive resolver."
+        },
+        {
+          "id": "d4",
+          "text": "Recursive resolver queries .com TLD and receives a referral to example.com Authoritative NS."
+        }
       ],
-      "correctOrder": ["d1", "d2", "d3", "d4", "d5"],
+      "correctOrder": [
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5"
+      ],
       "hints": [
         "Local checks precede network queries; stub sends recursive query once, then resolver walks Root -> TLD -> Authoritative."
       ],
       "explanation": "Resolution checks /etc/hosts first, sends a recursive query to the resolver, and walks iterative referrals Root -> TLD -> Authoritative.",
-      "objectiveIds": ["net06-obj-1"]
+      "objectiveIds": [
+        "net06-obj-1"
+      ]
     },
     {
       "id": "net06-p3",
@@ -412,7 +845,9 @@
         "Compare the 10-minute wait against the old 3600-second (1-hour) TTL."
       ],
       "explanation": "Resolvers serve cached answers until their remaining TTL hits 0; lowering TTL beforehand (e.g. to 60s) speeds cutovers.",
-      "objectiveIds": ["net06-obj-3"]
+      "objectiveIds": [
+        "net06-obj-3"
+      ]
     },
     {
       "id": "net06-p4",
@@ -426,7 +861,63 @@
         "Keep a visited set and a hop counter inside the loop."
       ],
       "explanation": "Recursive resolvers bound CNAME chains and detect loops so misconfigured aliases cannot cause infinite recursion.",
-      "objectiveIds": ["net06-obj-2"]
+      "objectiveIds": [
+        "net06-obj-2"
+      ]
+    },
+    {
+      "id": "net06-p5",
+      "kind": "short-answer",
+      "gradingMode": "rubric-self",
+      "title": "DNS Migration Incident: Stale Cache, Negative Cache, /etc/hosts & Status Triage",
+      "prompt": "During a server migration of app.internal from 203.0.113.10 to 203.0.113.20 (old TTL=3600) and launch of new name v2.app.internal (SOA MINIMUM=300):\n- Host A: getent hosts app.internal returns 127.0.0.1, while dig @8.8.8.8 app.internal returns status: NOERROR with 203.0.113.20.\n- Host B: dig @10.0.0.2 app.internal returns status: NOERROR with 203.0.113.10 (TTL remaining 2410).\n- Host C: dig @10.0.0.2 v2.app.internal returns status: NXDOMAIN (AUTHORITY SOA MINIMUM 300) right after the record was added.\n- Host D: dig @10.0.0.5 app.internal returns status: SERVFAIL, while dig @10.0.0.9 times out (connection timed out; no servers could be reached).\nDiagnose each host's failure mode, explain the /etc/hosts -> NSS -> stub -> recursive -> authoritative relationship, and distinguish DNS server timeout vs. NXDOMAIN vs. SERVFAIL vs. NOERROR returning an unwanted/stale IP.",
+      "minLength": 120,
+      "expectedKeywords": [
+        "/etc/hosts",
+        "NSS",
+        "2410",
+        "NXDOMAIN",
+        "SERVFAIL",
+        "NOERROR",
+        "TTL"
+      ],
+      "rubricCriteria": [
+        {
+          "id": "dns-chain",
+          "label": "Explains /etc/hosts -> /etc/nsswitch.conf (NSS) -> local stub -> recursive resolver -> authoritative server",
+          "required": true
+        },
+        {
+          "id": "dns-hosts",
+          "label": "Host A: /etc/hosts override intercepted getent/apps (NOERROR on dig @8.8.8.8 bypasses /etc/hosts)",
+          "required": true
+        },
+        {
+          "id": "dns-pos",
+          "label": "Host B: stale positive cache on recursive resolver 10.0.0.2 (2410s TTL left before expiry)",
+          "required": true
+        },
+        {
+          "id": "dns-neg",
+          "label": "Host C: negative NXDOMAIN cache from pre-creation query bounded by min(SOA.TTL, SOA.MINIMUM)=300s",
+          "required": true
+        },
+        {
+          "id": "dns-err",
+          "label": "Host D: distinguishes SERVFAIL (authoritative/DNSSEC/upstream failure) from unreachable/timed-out DNS server vs. NOERROR with wrong/stale IP",
+          "required": true
+        }
+      ],
+      "sampleResponse": "Resolution flows /etc/hosts -> NSS (/etc/nsswitch.conf) -> local stub -> recursive resolver -> authoritative server.\n- Host A: /etc/hosts contains a stale 127.0.0.1 override; dig @8.8.8.8 bypasses NSS/hosts and gets NOERROR 203.0.113.20 (unwanted local override vs. valid DNS).\n- Host B: Resolver 10.0.0.2 holds a stale positive cache entry (TTL 2410s remaining from old TTL=3600).\n- Host C: Resolver 10.0.0.2 cached NXDOMAIN (non-existent name) from an earlier lookup for up to 300s (SOA MINIMUM).\n- Host D: 10.0.0.5 returned SERVFAIL (server answered that upstream/DNSSEC resolution failed), whereas 10.0.0.9 timed out (DNS server unreachable/down). Distinct from NOERROR returning an incorrect/stale IP.",
+      "hints": [
+        "Remember dig queries DNS directly and skips /etc/hosts, whereas getent hosts uses NSS.",
+        "Separate NXDOMAIN (name absent), SERVFAIL (resolution error), timeout (server unreachable), and NOERROR with stale/wrong IP."
+      ],
+      "explanation": "Real DNS migrations fail across multiple layers simultaneously: NSS/hosts overrides, high positive TTLs, SOA negative caching, and upstream SERVFAIL/timeouts.",
+      "objectiveIds": [
+        "net06-obj-2",
+        "net06-obj-3"
+      ]
     }
   ],
   "troubleshooting": [
@@ -449,8 +940,14 @@
   "practicalApplication": {
     "summary": "Understanding DNS hierarchy, record restrictions, TTL/negative caching, and `/etc/hosts` precedence prevents outage-inducing cutovers and name-resolution misdiagnoses.",
     "useCases": [
-      { "role": "Site Reliability Engineer", "scenario": "Planning zero-downtime migrations by lowering TTLs ahead of time and distinguishing `SERVFAIL` delegation breaks from `NXDOMAIN`." },
-      { "role": "Backend / Platform Engineer", "scenario": "Debugging why local `/etc/hosts` entries override DNS for application traffic while `dig` shows updated records." }
+      {
+        "role": "Site Reliability Engineer",
+        "scenario": "Planning zero-downtime migrations by lowering TTLs ahead of time and distinguishing `SERVFAIL` delegation breaks from `NXDOMAIN`."
+      },
+      {
+        "role": "Backend / Platform Engineer",
+        "scenario": "Debugging why local `/etc/hosts` entries override DNS for application traffic while `dig` shows updated records."
+      }
     ]
   },
   "assessment": {
@@ -472,7 +969,9 @@
           "Separate the stub's single query from the resolver's referral loop."
         ],
         "explanation": "Stub resolvers send one recursive request; recursive resolvers perform iterative walks following NS referrals.",
-        "objectiveIds": ["net06-obj-1"]
+        "objectiveIds": [
+          "net06-obj-1"
+        ]
       },
       {
         "id": "net06-q2",
@@ -490,7 +989,9 @@
           "Think about RFC 1034 §3.6.2's general rule for CNAME coexistence, and which records must exist at every zone apex."
         ],
         "explanation": "RFC 1034 §3.6.2 prohibits CNAME from coexisting with ordinary RR types (e.g. A, MX, TXT, SOA, NS) at the same owner name; because every zone apex requires SOA and NS, apexes cannot hold a CNAME.",
-        "objectiveIds": ["net06-obj-2"]
+        "objectiveIds": [
+          "net06-obj-2"
+        ]
       },
       {
         "id": "net06-q3",
@@ -508,7 +1009,9 @@
           "What does the TC flag in a DNS response instruct the client to do?"
         ],
         "explanation": "When TC=1 indicates UDP truncation, the client automatically retries the query over TCP port 53.",
-        "objectiveIds": ["net06-obj-3"]
+        "objectiveIds": [
+          "net06-obj-3"
+        ]
       },
       {
         "id": "net06-q4",
@@ -526,7 +1029,9 @@
           "Separate: non-existent name vs. existing name lacking the queried RR type vs. upstream resolver/delegation failure."
         ],
         "explanation": "NXDOMAIN (name missing) and NODATA (name exists, queried RR type absent) are authoritative negative results cached up to min(SOA.TTL, SOA.MINIMUM); SERVFAIL signals upstream resolution failure.",
-        "objectiveIds": ["net06-obj-3"]
+        "objectiveIds": [
+          "net06-obj-3"
+        ]
       }
     ],
     "masteryChallenge": {
@@ -542,9 +1047,12 @@
         "Record each CNAME TTL alongside the final target TTL so `eff_ttl = min(chain_ttls + [ttl])`, and distinguish `owner_exists = any(owner == cur for owner, _ in self.auth)` (`NODATA`) from missing names (`NXDOMAIN`)."
       ],
       "explanation": "Models positive caching bounded by the minimum CNAME-chain TTL, RFC 2308 negative caching (simplified `neg_ttl` standing in for `min(SOA.TTL, SOA.MINIMUM)`) across both `NXDOMAIN` and `NODATA`, and CNAME cycle detection cleanly.",
-      "objectiveIds": ["net06-obj-1", "net06-obj-3"]
+      "objectiveIds": [
+        "net06-obj-1",
+        "net06-obj-3"
+      ]
     }
   },
-  "lifecycleStatus": "draft",
-  "pedagogicalVerification": "pending_human_review"
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
 }

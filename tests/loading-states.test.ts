@@ -156,18 +156,20 @@ test('Pack installation progress: reports accurate ordered book progress and sup
   });
 
   assert.equal(res.ok, true);
-  assert.equal(events.length, 3);
+  assert.equal(events.length, 4);
   assert.deepEqual(
     events.map((e) => [e.currentIndex, e.total]),
     [
-      [1, 3],
-      [2, 3],
-      [3, 3],
+      [1, 4],
+      [2, 4],
+      [3, 4],
+      [4, 4],
     ]
   );
   assert.equal(events[0].currentBookId, 'python');
   assert.equal(events[1].currentBookId, 'linux');
   assert.equal(events[2].currentBookId, 'git');
+  assert.equal(events[3].currentBookId, 'networking');
 
   // Invalid ZIP inspect cleans up gracefully with actionable error
   const badZip = lib.inspectZipPackage({

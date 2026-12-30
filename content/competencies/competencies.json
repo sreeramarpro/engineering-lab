@@ -108,6 +108,37 @@
       "lifecycleStatus": "published"
     },
     {
+      "id": "comp-networking-protocols-diagnostics",
+      "name": "Networking Protocols & Diagnostics",
+      "description": "Explain layered packet encapsulation, design IPv4/CIDR subnets and longest-prefix routing, inspect transport sockets and TCP lifecycles, trace DNS and HTTP/1.1-3 semantics, verify TLS 1.3 and X.509/SAN constraints, and isolate multi-layer outages with systematic triage and packet traces.",
+      "domain": "networking",
+      "observableOutcomes": [
+        "Trace L2-L4 encapsulation, design non-overlapping IPv4 CIDR allocations (including RFC 3021 /31), and resolve longest-prefix routing, ARP, and NAT forwarding.",
+        "Diagnose socket bindings, TCP handshakes/teardowns (TIME-WAIT, RST -> CLOSED), rwnd/cwnd/BDP bottlenecks, and hierarchical DNS TTL/negative-caching behavior.",
+        "Apply RFC 9110-9114 HTTP framing, caching, and retry safety alongside TLS 1.3/X.509 SAN validation, edge firewall/proxy triage, and 6-layer packet-trace root-cause analysis."
+      ],
+      "prerequisites": [],
+      "evidenceExpectations": [
+        {
+          "kind": "chapter-assessment",
+          "description": "Master Networking Fundamentals chapters (net-01 through net-10) covering encapsulation, IPv4/CIDR, routing, TCP/UDP, DNS, HTTP, TLS, edge infrastructure, and diagnostics.",
+          "minCount": 10
+        },
+        {
+          "kind": "project-milestone",
+          "description": "Complete all six diagnostic milestones (M1-M6) in Network Traffic & Outage Investigation Lab.",
+          "minCount": 6
+        },
+        {
+          "kind": "project-submission",
+          "description": "Submit a verified Network Traffic & Outage Investigation Lab deliverable with RUNBOOK.md and passing diagnostic tests.",
+          "minCount": 1
+        }
+      ],
+      "proficiencyLevels": ["foundational", "practitioner", "independent"],
+      "lifecycleStatus": "published"
+    },
+    {
       "id": "comp-sql-core-querying",
       "name": "Core SQL Querying & Relational Logic",
       "description": "Write accurate single- and multi-table SQL queries with correct NULL three-valued logic, GROUP BY/HAVING, joins, duplicate detection, and date/time operations.",
