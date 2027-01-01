@@ -413,20 +413,19 @@ export function CurriculumExplorerClient() {
                             )}
 
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              {book.hasCatalogPage ? (
-                                <Link
-                                  href={action.href}
-                                  className="inline-flex items-center gap-1 font-mono text-xs font-medium underline"
-                                  style={{ color: 'var(--text-primary)' }}
-                                >
-                                  <BookOpen className="h-3 w-3" aria-hidden="true" />
-                                  {isPublished && isInstalled
-                                    ? 'Installed · View Book'
-                                    : action.label}
-                                </Link>
-                              ) : (
-                                <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                                  Not installable ({LIFECYCLE_STATUS_LABELS[status].toLowerCase()})
+                              <Link
+                                href={action.href}
+                                className="inline-flex items-center gap-1 font-mono text-xs font-medium underline"
+                                style={{ color: 'var(--text-primary)' }}
+                              >
+                                <BookOpen className="h-3 w-3" aria-hidden="true" />
+                                {isPublished && isInstalled
+                                  ? 'Installed · View Book'
+                                  : action.label}
+                              </Link>
+                              {!isPublished && (
+                                <span className="font-mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                                  Not installable
                                 </span>
                               )}
                             </div>

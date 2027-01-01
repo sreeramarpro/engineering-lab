@@ -629,11 +629,11 @@ export function LearningPathwaysClient() {
                             </Link>
                           ) : (
                             <Link
-                              href="/curriculum#book-nosql-document-cache-search"
+                              href="/curriculum/books/nosql-document-cache-search"
                               className="inline-flex items-center gap-1 font-mono text-[11px] underline"
                             >
                               <BookOpen className="h-3 w-3" aria-hidden="true" />
-                              <span>View Approved Blueprint</span>
+                              <span>Preview Book Roadmap</span>
                             </Link>
                           )}
                         </div>

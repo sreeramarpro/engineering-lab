@@ -228,9 +228,9 @@ test('Lifecycle-dependent Book actions and stage-level competency outcomes are a
   assert.equal(prop.href, '/catalog/books/analytical-sql');
 
   const bp = getBookActionDescriptor({ id: 'containers-and-ci-automation', hasCatalogPage: false }, 'blueprint-approved');
-  assert.equal(bp.label, 'View Approved Blueprint');
+  assert.equal(bp.label, 'Preview Book Roadmap');
   assert.equal(bp.installable, false);
-  assert.equal(bp.href, '/curriculum#book-containers-and-ci-automation');
+  assert.equal(bp.href, '/curriculum/books/containers-and-ci-automation');
 
   const dev = getBookActionDescriptor({ id: 'draft-book', hasCatalogPage: false }, 'authoring-in-progress');
   assert.equal(dev.label, 'View Development Status');

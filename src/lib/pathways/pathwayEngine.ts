@@ -91,21 +91,21 @@ export function getBookActionDescriptor(
   }
   if (status === 'blueprint-approved') {
     return {
-      label: 'View Approved Blueprint',
-      href: `/curriculum#book-${book.id}`,
+      label: 'Preview Book Roadmap',
+      href: `/curriculum/books/${book.id}`,
       installable: false,
     };
   }
   if (status === 'authoring-in-progress') {
     return {
       label: 'View Development Status',
-      href: `/curriculum#book-${book.id}`,
+      href: `/curriculum/books/${book.id}`,
       installable: false,
     };
   }
   return {
-    label: book.hasCatalogPage ? 'Preview Book Roadmap' : 'View Approved Blueprint',
-    href: book.hasCatalogPage ? `/catalog/books/${book.id}` : `/curriculum#book-${book.id}`,
+    label: 'Preview Book Roadmap',
+    href: book.hasCatalogPage ? `/catalog/books/${book.id}` : `/curriculum/books/${book.id}`,
     installable: false,
   };
 }
