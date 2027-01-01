@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
+import { Check, Clock, GripVertical, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
 import {
   configureSessionGoal,
   createIdleSessionTimerState,
@@ -26,6 +26,50 @@ import {
 
 const RING_RADIUS = 13;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const TIMER_POSITION_STORAGE_KEY = 'engineering-lab.session-timer-position.v1';
+
+interface TimerPosition {
+  x: number;
+  y: number;
+}
+
+function clampTimerPosition(pos: TimerPosition, width: number, height: number): TimerPosition {
+  if (typeof window === 'undefined') return pos;
+  const maxX = Math.max(8, window.innerWidth - width - 8);
+  const maxY = Math.max(8, window.innerHeight - height - 8);
+  return {
+    x: Math.min(Math.max(8, Math.round(pos.x)), maxX),
+    y: Math.min(Math.max(8, Math.round(pos.y)), maxY),
+  };
+}
+
+function loadTimerPosition(): TimerPosition | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(TIMER_POSITION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<TimerPosition>;
+    if (typeof parsed.x === 'number' && Number.isFinite(parsed.x) && typeof parsed.y === 'number' && Number.isFinite(parsed.y)) {
+      return { x: parsed.x, y: parsed.y };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveTimerPosition(pos: TimerPosition | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (pos === null) {
+      window.localStorage.removeItem(TIMER_POSITION_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(TIMER_POSITION_STORAGE_KEY, JSON.stringify(pos));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function FloatingSessionTimer() {
   const [timer, setTimer] = useState<SessionTimerState>(() => createIdleSessionTimerState(0));
@@ -36,7 +80,16 @@ export function FloatingSessionTimer() {
   const [customInput, setCustomInput] = useState('');
   const [customError, setCustomError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const [position, setPosition] = useState<TimerPosition | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    offsetX: number;
+    offsetY: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   const syncFromStorage = useCallback(() => {
     const now = Date.now();
@@ -47,6 +100,13 @@ export function FloatingSessionTimer() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate client-only localStorage timer state.
     syncFromStorage();
+    const savedPos = loadTimerPosition();
+    if (savedPos && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      setPosition(clampTimerPosition(savedPos, rect.width || 180, rect.height || 44));
+    } else if (savedPos) {
+      setPosition(savedPos);
+    }
     setHydrated(true);
 
     const onUpdated = () => syncFromStorage();
@@ -94,6 +154,79 @@ export function FloatingSessionTimer() {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [hydrated, timer.status]);
+
+  // Keep dragged position inside viewport on window resize
+  useEffect(() => {
+    if (!position) return;
+    const onResize = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      const clamped = clampTimerPosition(position, rect?.width ?? 180, rect?.height ?? 44);
+      if (clamped.x !== position.x || clamped.y !== position.y) {
+        setPosition(clamped);
+        saveTimerPosition(clamped);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [position]);
+
+  // Pointer drag-and-move handlers
+  useEffect(() => {
+    if (!isDragging) return;
+    const onPointerMove = (e: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const next = clampTimerPosition(
+        { x: e.clientX - drag.offsetX, y: e.clientY - drag.offsetY },
+        drag.width,
+        drag.height
+      );
+      setPosition(next);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const finalPos = clampTimerPosition(
+        { x: e.clientX - drag.offsetX, y: e.clientY - drag.offsetY },
+        drag.width,
+        drag.height
+      );
+      dragStateRef.current = null;
+      setIsDragging(false);
+      setPosition(finalPos);
+      saveTimerPosition(finalPos);
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [isDragging]);
+
+  const handlePillPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button, input, a')) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    setIsDragging(true);
+    e.preventDefault();
+  }, []);
+
+  const handleResetPosition = useCallback(() => {
+    setPosition(null);
+    saveTimerPosition(null);
+  }, []);
 
   // Escape key & outside click close open popovers
   useEffect(() => {
@@ -217,13 +350,23 @@ export function FloatingSessionTimer() {
   const isConfigured = timer.status === 'configured';
   const isCompleted = timer.status === 'completed';
 
+  const alignLeft =
+    position !== null &&
+    typeof window !== 'undefined' &&
+    position.x < window.innerWidth / 2;
+
   return (
     <div
       ref={containerRef}
       role="region"
       aria-label="Learning session timer"
       data-testid="floating-session-timer"
-      className="fixed right-3 top-[100px] z-[35] flex max-w-[calc(100vw-64px)] flex-col items-end gap-2 sm:right-5 sm:top-[76px] sm:max-w-xs"
+      className={
+        position === null
+          ? 'fixed right-3 top-[100px] z-[35] flex max-w-[calc(100vw-64px)] flex-col items-end gap-2 sm:right-5 sm:top-[76px] sm:max-w-xs'
+          : `fixed z-[35] flex max-w-[calc(100vw-16px)] flex-col gap-2 sm:max-w-xs ${alignLeft ? 'items-start' : 'items-end'}`
+      }
+      style={position !== null ? { left: `${position.x}px`, top: `${position.y}px` } : undefined}
     >
       {/* Screen-reader status announcements only on state transitions */}
       <div role="status" aria-live="polite" className="sr-only">
@@ -232,7 +375,16 @@ export function FloatingSessionTimer() {
 
       {/* Compact Floating Pill */}
       <div
-        className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 shadow-md backdrop-blur-sm transition-colors"
+        onPointerDown={handlePillPointerDown}
+        onDoubleClick={(e) => {
+          if (!(e.target as HTMLElement).closest('button, input, a')) {
+            handleResetPosition();
+          }
+        }}
+        title="Drag to move timer (double-click to reset position)"
+        className={`flex touch-none select-none items-center gap-2 rounded-lg border px-2.5 py-1.5 shadow-md backdrop-blur-sm transition-colors ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
         style={{
           borderColor: isCompleted
             ? 'var(--status-success)'
@@ -243,6 +395,11 @@ export function FloatingSessionTimer() {
           color: 'var(--text-primary)',
         }}
       >
+        <GripVertical
+          className="h-3.5 w-3.5 shrink-0 opacity-60"
+          style={{ color: 'var(--text-secondary)' }}
+          aria-hidden="true"
+        />
         {/* Icon or Circular Progress Ring */}
         {isRunning || isPaused || isConfigured || isCompleted ? (
           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
