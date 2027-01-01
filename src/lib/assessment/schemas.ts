@@ -14,6 +14,7 @@ export const CanonicalAssessmentTypeSchema = z.enum([
   'predict-output',
   'fill-code',
   'code-challenge',
+  'sql-challenge',
   'debugging',
   'ordering',
   'matching',
@@ -51,6 +52,19 @@ export const RubricCriterionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   required: z.boolean().optional(),
+});
+
+export const SqlTestHarnessSchema = z.object({
+  datasetId: z.string().min(1).optional(),
+  seedSql: z.string().optional(),
+  expectedSql: z.string().optional(),
+  expectedColumns: z.array(z.string().min(1)).optional(),
+  expectedRows: z.array(z.array(z.unknown())).optional(),
+  orderMatters: z.boolean().optional(),
+  floatTolerance: z.number().nonnegative().optional(),
+  readOnly: z.boolean().optional(),
+  assertionSql: z.string().optional(),
+  timeoutMs: z.number().int().min(500).max(30000).optional(),
 });
 
 export const ExerciseBaseObjectSchema = z.object({
@@ -96,6 +110,9 @@ export const ExerciseBaseObjectSchema = z.object({
 
   checklistCriteria: z.array(z.string().min(1)).optional(),
   localCommands: z.array(z.string().min(1)).optional(),
+
+  datasetId: z.string().min(1).optional(),
+  sqlTestHarness: SqlTestHarnessSchema.optional(),
 
   hints: z.array(z.string()),
   explanation: z.string().min(1),

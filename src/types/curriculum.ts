@@ -17,7 +17,7 @@ export type CoreCourseId = 'python' | 'linux' | 'git' | 'networking' | 'cs';
 
 export type TopicStatus = 'not_started' | 'in_progress' | 'practiced' | 'mastered';
 
-export type RuntimeEnvironment = 'pyodide' | 'wsl-local' | 'git-sim' | 'network-sim' | 'declarative';
+export type RuntimeEnvironment = 'pyodide' | 'pglite' | 'wsl-local' | 'git-sim' | 'network-sim' | 'declarative';
 
 /** Registered visualization widget ID or custom declarative diagram key. */
 export type VisualizationId = string;
@@ -103,6 +103,10 @@ export interface LabExperiment {
   title: string;
   instructions: string;
   runtime: RuntimeEnvironment;
+  datasetId?: string;
+  seedSql?: string;
+  timeoutMs?: number;
+  readOnly?: boolean;
   starterCode: string;
   suggestedTweaks: string[];
   whyItHappens: string;

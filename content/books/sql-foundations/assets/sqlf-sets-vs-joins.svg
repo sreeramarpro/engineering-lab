@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" role="img" aria-label="Comparison of SQL Set Operations, Joins, and Derived Tables">
+  <rect width="820" height="270" rx="12" fill="#0f172a"/>
+  <text x="410" y="30" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Set Operations vs. Joins vs. Derived Tables</text>
+
+  <!-- Set Operations -->
+  <rect x="24" y="54" width="244" height="190" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="24" y="54" width="244" height="30" rx="8" fill="#0284c7"/>
+  <text x="146" y="74" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Set Ops (Vertical Stack)</text>
+  <text x="38" y="106" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">UNION / UNION ALL</text>
+  <text x="38" y="124" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">INTERSECT / EXCEPT</text>
+  <text x="38" y="152" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Stacks rows with matching</text>
+  <text x="38" y="170" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">column count &amp; types.</text>
+  <text x="38" y="202" fill="#fde047" font-family="system-ui, sans-serif" font-size="11">NULL = NULL matches in</text>
+  <text x="38" y="218" fill="#fde047" font-family="system-ui, sans-serif" font-size="11">UNION, INTERSECT, EXCEPT.</text>
+
+  <!-- Joins -->
+  <rect x="288" y="54" width="244" height="190" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+  <rect x="288" y="54" width="244" height="30" rx="8" fill="#059669"/>
+  <text x="410" y="74" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Joins (Horizontal Combine)</text>
+  <text x="302" y="106" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">INNER / LEFT / FULL JOIN</text>
+  <text x="302" y="152" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Combines columns across</text>
+  <text x="302" y="170" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">matching keys (1:1, 1:N).</text>
+  <text x="302" y="202" fill="#fca5a5" font-family="system-ui, sans-serif" font-size="11">NULL = NULL is UNKNOWN</text>
+  <text x="302" y="218" fill="#fca5a5" font-family="system-ui, sans-serif" font-size="11">(does NOT match in ON).</text>
+
+  <!-- Derived Tables & EXISTS -->
+  <rect x="552" y="54" width="244" height="190" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/>
+  <rect x="552" y="54" width="244" height="30" rx="8" fill="#7c3aed"/>
+  <text x="674" y="74" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">Subqueries &amp; Derived Tables</text>
+  <text x="566" y="106" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">FROM (...) AS sub</text>
+  <text x="566" y="124" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">WHERE EXISTS / NOT EXISTS</text>
+  <text x="566" y="152" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Pre-aggregates 1:N children</text>
+  <text x="566" y="170" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">to 1:1 grain before joining;</text>
+  <text x="566" y="198" fill="#4ade80" font-family="system-ui, sans-serif" font-size="11">NOT EXISTS is immune to</text>
+  <text x="566" y="214" fill="#4ade80" font-family="system-ui, sans-serif" font-size="11">the NOT IN (..., NULL) trap.</text>
+</svg>

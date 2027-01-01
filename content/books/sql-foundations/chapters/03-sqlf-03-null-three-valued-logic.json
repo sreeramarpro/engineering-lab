@@ -1,0 +1,992 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-03-null-three-valued-logic",
+  "slug": "null-three-valued-logic",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m1-foundations",
+  "moduleTitle": "Module 1: Relational Foundations & Single-Table Querying",
+  "order": 3,
+  "week": 1,
+  "title": "Three-Valued Logic, NULL Semantics & Defensive Expressions",
+  "shortDescription": "Master SQL's three-valued logic (TRUE, FALSE, UNKNOWN), NULL-safe predicates (IS NULL, IS DISTINCT FROM), COALESCE/NULLIF common-type rules, PostgreSQL NULLS FIRST/LAST sorting, and the NOT IN (NULL) trap.",
+  "estimatedMinutes": 135,
+  "prerequisites": [
+    "sqlf-02-select-where-order-limit"
+  ],
+  "prerequisiteConcepts": [
+    "WHERE predicate evaluation and ORDER BY sorting"
+  ],
+  "relatedChapters": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-04-safe-dml-and-returning"
+  ],
+  "keywords": [
+    "NULL",
+    "three-valued logic",
+    "UNKNOWN",
+    "IS NULL",
+    "IS DISTINCT FROM",
+    "COALESCE",
+    "NULLIF",
+    "NULLS FIRST",
+    "NULLS LAST",
+    "NOT IN trap"
+  ],
+  "commands": [
+    "IS NULL",
+    "IS DISTINCT FROM",
+    "COALESCE",
+    "NULLIF",
+    "ORDER BY ... NULLS FIRST"
+  ],
+  "objectives": [
+    "Predict boolean outcomes under SQL three-valued logic (TRUE, FALSE, UNKNOWN) and explain why WHERE drops UNKNOWN rows.",
+    "Apply IS [NOT] NULL, IS [NOT] DISTINCT FROM, COALESCE, and NULLIF safely (respecting PostgreSQL common-type coercion rules).",
+    "Control NULL placement in ORDER BY (NULLS FIRST/LAST) and avoid the NOT IN (..., NULL) zero-row trap."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf03-obj-1",
+      "statement": "Predict boolean outcomes under SQL three-valued logic (TRUE, FALSE, UNKNOWN) and explain why WHERE drops UNKNOWN rows.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf03-p1",
+        "sqlf03-q1"
+      ]
+    },
+    {
+      "id": "sqlf03-obj-2",
+      "statement": "Apply IS [NOT] NULL, IS [NOT] DISTINCT FROM, COALESCE, and NULLIF safely (respecting PostgreSQL common-type coercion rules).",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf03-p2",
+        "sqlf03-q2",
+        "sqlf03-mastery"
+      ]
+    },
+    {
+      "id": "sqlf03-obj-3",
+      "statement": "Control NULL placement in ORDER BY (NULLS FIRST/LAST) and avoid the NOT IN (..., NULL) zero-row trap.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf03-p3",
+        "sqlf03-p4",
+        "sqlf03-q3",
+        "sqlf03-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-03-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why NULL causes silent data loss"
+    },
+    {
+      "id": "sqlf-03-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~30 min: 3VL truth tables, IS DISTINCT FROM, COALESCE/NULLIF & sorting"
+    },
+    {
+      "id": "sqlf-03-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked examples on orders.discount_pct & NOT IN (NULL)"
+    },
+    {
+      "id": "sqlf-03-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: 3VL truth table & NULL sorting defaults"
+    },
+    {
+      "id": "sqlf-03-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite experiments on discount_pct NULL vs 0.00"
+    },
+    {
+      "id": "sqlf-03-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~25 min: 3VL prediction, COALESCE, NULLS FIRST & NOT IN fix"
+    },
+    {
+      "id": "sqlf-03-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Common-type errors in COALESCE and <> NULL traps"
+    },
+    {
+      "id": "sqlf-03-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Defensive ETL and zero-division protection"
+    },
+    {
+      "id": "sqlf-03-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. NULL Is a Marker, Not a Value: Three-Valued Logic (3VL)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In SQL, "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " means \"missing or unknown\"—it is not zero, not an empty string, and not equal to anything (not even another "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "). Whenever "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " appears in a standard comparison ("
+        },
+        {
+          "type": "code",
+          "text": "="
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "<>"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "<"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": ">"
+        },
+        {
+          "type": "text",
+          "text": "), the result is "
+        },
+        {
+          "type": "bold",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": " (displayed as "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " in PostgreSQL). Crucially, "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " keeps only rows where the predicate evaluates to "
+        },
+        {
+          "type": "code",
+          "text": "TRUE"
+        },
+        {
+          "type": "text",
+          "text": "—both "
+        },
+        {
+          "type": "code",
+          "text": "FALSE"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": " are silently dropped! And "
+        },
+        {
+          "type": "code",
+          "text": "NOT (UNKNOWN)"
+        },
+        {
+          "type": "text",
+          "text": " is still "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "A",
+        "B",
+        "A AND B",
+        "A OR B"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "TRUE"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "TRUE"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "FALSE"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "FALSE"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "UNKNOWN"
+            }
+          ]
+        ]
+      ],
+      "caption": "Three-Valued Logic (3VL) Truth Table for AND / OR with UNKNOWN",
+      "section": "D"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. NULL-Safe Operators: IS NULL, IS DISTINCT FROM, COALESCE & NULLIF",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "To test missingness reliably, use "
+        },
+        {
+          "type": "code",
+          "text": "IS NULL"
+        },
+        {
+          "type": "text",
+          "text": " / "
+        },
+        {
+          "type": "code",
+          "text": "IS NOT NULL"
+        },
+        {
+          "type": "text",
+          "text": ", or "
+        },
+        {
+          "type": "code",
+          "text": "a IS DISTINCT FROM b"
+        },
+        {
+          "type": "text",
+          "text": " (ISO SQL:1999 / PostgreSQL), which always returns boolean "
+        },
+        {
+          "type": "code",
+          "text": "TRUE"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "FALSE"
+        },
+        {
+          "type": "text",
+          "text": " (treating two "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "s as not distinct, and "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " vs. any non-null value as distinct). Use "
+        },
+        {
+          "type": "code",
+          "text": "COALESCE(a, b, ...)"
+        },
+        {
+          "type": "text",
+          "text": " to return the first non-NULL argument, and "
+        },
+        {
+          "type": "code",
+          "text": "NULLIF(a, b)"
+        },
+        {
+          "type": "text",
+          "text": " to turn a sentinel value (such as "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " in a denominator) into "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": ". All arguments to "
+        },
+        {
+          "type": "code",
+          "text": "COALESCE"
+        },
+        {
+          "type": "text",
+          "text": " must share a compatible common type (e.g., cast "
+        },
+        {
+          "type": "code",
+          "text": "discount_pct::text"
+        },
+        {
+          "type": "text",
+          "text": " before using "
+        },
+        {
+          "type": "code",
+          "text": "'none'"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Sorting NULLs & The NOT IN (..., NULL) Zero-Row Trap",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "PostgreSQL treats "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " as larger than any non-null value by default: "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY col ASC"
+        },
+        {
+          "type": "text",
+          "text": " places "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "s last ("
+        },
+        {
+          "type": "code",
+          "text": "NULLS LAST"
+        },
+        {
+          "type": "text",
+          "text": "), while "
+        },
+        {
+          "type": "code",
+          "text": "DESC"
+        },
+        {
+          "type": "text",
+          "text": " places them first ("
+        },
+        {
+          "type": "code",
+          "text": "NULLS FIRST"
+        },
+        {
+          "type": "text",
+          "text": "). Always specify "
+        },
+        {
+          "type": "code",
+          "text": "NULLS FIRST"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "NULLS LAST"
+        },
+        {
+          "type": "text",
+          "text": " explicitly so intent is crystal clear. Finally, beware "
+        },
+        {
+          "type": "code",
+          "text": "x NOT IN (1, 2, NULL)"
+        },
+        {
+          "type": "text",
+          "text": ": it expands to "
+        },
+        {
+          "type": "code",
+          "text": "x <> 1 AND x <> 2 AND x <> NULL"
+        },
+        {
+          "type": "text",
+          "text": ". Since "
+        },
+        {
+          "type": "code",
+          "text": "x <> NULL"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": ", the entire "
+        },
+        {
+          "type": "code",
+          "text": "AND"
+        },
+        {
+          "type": "text",
+          "text": " chain evaluates to "
+        },
+        {
+          "type": "code",
+          "text": "FALSE"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": " for every row, returning "
+        },
+        {
+          "type": "bold",
+          "text": "0 rows"
+        },
+        {
+          "type": "text",
+          "text": "!"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: orders.discount_pct (NULL vs 0.00) & IS DISTINCT FROM",
+      "code": "-- BUG: skips orders 1002 and 1004 because NULL <> 10.00 is UNKNOWN\nSELECT order_id, discount_pct FROM orders WHERE discount_pct <> 10.00;\n\n-- SAFE: returns 1002 (NULL), 1003 (0.00), 1004 (NULL), 1005 (15.00)\nSELECT order_id, COALESCE(discount_pct, 0.00) AS effective_discount\nFROM orders\nWHERE discount_pct IS DISTINCT FROM 10.00\nORDER BY order_id ASC;",
+      "expectedOutput": "First query: 2 rows (1003, 1005).\nSecond query: 4 rows (1002, 1003, 1004, 1005).",
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting NULL Errors",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "COALESCE types numeric and text cannot be matched: "
+          },
+          {
+            "type": "text",
+            "text": "Cast numeric columns to ::text if returning a text fallback like 'none', or supply numeric 0.00."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "NOT IN subquery suddenly returns 0 rows: "
+          },
+          {
+            "type": "text",
+            "text": "A single NULL in the list poisons every row via 3VL. Filter WHERE col IS NOT NULL inside the list or use NOT EXISTS (Ch 8)."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "SQL uses Three-Valued Logic (TRUE, FALSE, UNKNOWN) whenever NULL participates in comparisons. WHERE retains only TRUE rows, silently discarding UNKNOWN."
+    ],
+    "whyItExists": "Databases must distinguish 'known zero' (e.g., 0.00% discount) from 'missing/unknown' (NULL discount) without inventing fake sentinel values.",
+    "problemItSolves": "Prevents silent row drops in <> filters, unexpected NULL ordering across database engines, and division-by-zero crashes.",
+    "definitions": [
+      {
+        "term": "Three-Valued Logic (3VL)",
+        "definition": "Boolean logic with TRUE, FALSE, and UNKNOWN; WHERE discards both FALSE and UNKNOWN."
+      },
+      {
+        "term": "IS DISTINCT FROM",
+        "definition": "Null-safe inequality operator that always returns TRUE or FALSE, treating NULLs as equal to NULL and distinct from non-NULL values."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "WHERE discount_pct <> 10 returns rows where discount_pct is NULL.",
+        "reality": "NULL <> 10 evaluates to UNKNOWN, so WHERE drops those rows; use IS DISTINCT FROM 10 instead."
+      },
+      {
+        "myth": "x NOT IN (1, 2, NULL) returns rows where x is 3.",
+        "reality": "3 <> NULL is UNKNOWN, so (3 <> 1 AND 3 <> 2 AND UNKNOWN) evaluates to UNKNOWN and returns 0 rows."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Production ETL and reporting pipelines frequently encounter missing attributes (NULL discounts, optional dates); 3VL fluency prevents silent row drops and division-by-zero crashes."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Predicate Evaluation Produces 3VL Truth Value",
+        "detail": "Comparison operators return UNKNOWN if either operand is NULL; IS NULL and IS DISTINCT FROM always return TRUE or FALSE.",
+        "memoryOrStateNote": "TRUE != UNKNOWN"
+      },
+      {
+        "step": 2,
+        "title": "WHERE Gate Filters Out FALSE and UNKNOWN",
+        "detail": "Only rows yielding TRUE pass to SELECT.",
+        "memoryOrStateNote": "1002 and 1004 fail discount_pct <> 10."
+      },
+      {
+        "step": 3,
+        "title": "ORDER BY Places NULLs via NULLS FIRST/LAST",
+        "detail": "PostgreSQL treats NULL > non-null by default unless overridden with NULLS FIRST or NULLS LAST.",
+        "memoryOrStateNote": "Differs from SQLite/MySQL default."
+      }
+    ],
+    "deepDiveNote": "Notice in commerce-orders-v1 that order 1003 has discount_pct = 0.00 (explicit zero discount), while orders 1002 and 1004 have discount_pct IS NULL (no discount recorded).",
+    "summary": "Notice in commerce-orders-v1 that order 1003 has discount_pct = 0.00 (explicit zero discount), while orders 1002 and 1004 have discount_pct IS NULL (no discount recorded)."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "3VL Truth Table & NULL-Safe Predicate Matrix",
+    "description": "Compare standard = / <> against IS NULL and IS DISTINCT FROM across NULL and 0.00.",
+    "whatYouAreSeeing": "Compare standard = / <> against IS NULL and IS DISTINCT FROM across NULL and 0.00."
+  },
+  "experiment": {
+    "title": "Inspect NULL vs. 0.00 and NOT IN (NULL) in PGlite",
+    "instructions": "Run the starter query to compare <> against IS DISTINCT FROM on orders.discount_pct, and test ORDER BY discount_pct ASC NULLS FIRST.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare unsafe <> vs safe IS DISTINCT FROM\nSELECT order_id, discount_pct\nFROM orders\nWHERE discount_pct <> 10.00;\n\n-- Now test:\n-- SELECT order_id, discount_pct FROM orders WHERE discount_pct IS DISTINCT FROM 10.00 ORDER BY discount_pct ASC NULLS FIRST, order_id ASC;\n",
+    "suggestedTweaks": [
+      "Run SELECT order_id FROM orders WHERE customer_id NOT IN (1, NULL); and observe 0 rows.",
+      "Test COALESCE(discount_pct, 0.00) vs COALESCE(discount_pct::text, 'none')."
+    ],
+    "whyItHappens": "Orders 1002 and 1004 have NULL discount_pct. Standard <> yields UNKNOWN and drops them; IS DISTINCT FROM yields TRUE and retains them.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-03.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-03.sql"
+      ],
+      "comparisonNote": "In psql, \\pset null '[NULL]' makes NULL cells visually unmistakable."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf03-p1",
+      "kind": "predict-output",
+      "title": "Predict 3VL NOT IN Outcome",
+      "prompt": "With `promo_exclusions(customer_id)` containing `(3)` and `(NULL)`, how many rows does `SELECT customer_id FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM promo_exclusions);` return?",
+      "codeSnippet": "SELECT customer_id FROM customers\nWHERE customer_id NOT IN (SELECT customer_id FROM promo_exclusions);",
+      "options": [
+        "3 rows (customers 1, 2, 4)",
+        "4 rows",
+        "0 rows",
+        "1 row (customer 3)"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "Expand NOT IN (3, NULL) into (customer_id <> 3 AND customer_id <> NULL).",
+        "What is TRUE AND UNKNOWN?"
+      ],
+      "explanation": "Because promo_exclusions contains a NULL, customer_id <> NULL evaluates to UNKNOWN for every customer, causing the AND expression to fail for all rows and return 0 rows.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf03-obj-1",
+        "sqlf03-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf03-p2",
+      "kind": "sql-challenge",
+      "title": "Normalize Missing Discounts with COALESCE",
+      "prompt": "Return order_id and effective_discount (exact column names, replacing NULL discount_pct with 0.00 via COALESCE) for all orders, sorted by effective_discount ASC, order_id ASC.",
+      "starterCode": "-- Return order_id and effective_discount using COALESCE\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT order_id, COALESCE(discount_pct, 0.00) AS effective_discount FROM orders ORDER BY effective_discount ASC, order_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COALESCE(discount_pct, 0.00) AS effective_discount."
+      ],
+      "explanation": "COALESCE(discount_pct, 0.00) turns NULL into 0.00 so orders 1002, 1003, and 1004 sort cleanly before 1001 (10.00) and 1005 (15.00).",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf03-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf03-p3",
+      "kind": "sql-challenge",
+      "title": "Fix NULL-Poisoned NOT IN Exclusion",
+      "prompt": "A promo_exclusions table contains customer_id values (3) and (NULL). Fix the starter query so it returns customer_id and full_name (exact column names) for all customers NOT excluded (i.e., 1, 2, 4), ordered by customer_id ASC.",
+      "starterCode": "-- Fix the NULL-poisoned NOT IN filter\nSELECT customer_id, full_name\nFROM customers\nWHERE customer_id NOT IN (SELECT customer_id FROM promo_exclusions)\nORDER BY customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE promo_exclusions (customer_id INT); INSERT INTO promo_exclusions VALUES (3), (NULL);",
+        "expectedSql": "SELECT customer_id, full_name FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM promo_exclusions WHERE customer_id IS NOT NULL) ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Exclude NULL inside the subquery with WHERE customer_id IS NOT NULL (or use NOT EXISTS)."
+      ],
+      "explanation": "Filtering WHERE customer_id IS NOT NULL inside the subquery removes the NULL poison so NOT IN evaluates to TRUE for customers 1, 2, and 4.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf03-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf03-p4",
+      "kind": "sql-challenge",
+      "title": "Sort Orders with Missing Discounts First",
+      "prompt": "Return order_id and discount_pct (exact column names) for all orders sorted so NULL discount_pct rows appear FIRST, then ascending discount_pct, breaking ties by order_id ASC.",
+      "starterCode": "-- Sort NULLs first, then discount_pct ASC, then order_id ASC\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT order_id, discount_pct FROM orders ORDER BY discount_pct ASC NULLS FIRST, order_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "PostgreSQL defaults ASC to NULLS LAST; add NULLS FIRST explicitly."
+      ],
+      "explanation": "ORDER BY discount_pct ASC NULLS FIRST, order_id ASC puts orders 1002 and 1004 first, followed by 1003 (0.00), 1001 (10.00), and 1005 (15.00).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf03-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ERROR: COALESCE types numeric and text cannot be matched.",
+      "cause": "Mixing a NUMERIC column with a string fallback like 'N/A'.",
+      "fix": "Cast the numeric column to ::text first: COALESCE(discount_pct::text, 'N/A')."
+    },
+    {
+      "symptom": "WHERE col != 'x' omits rows where col is NULL.",
+      "cause": "NULL != 'x' is UNKNOWN, and WHERE drops UNKNOWN.",
+      "fix": "Use WHERE col IS DISTINCT FROM 'x'."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Production ETL and reporting pipelines frequently encounter missing attributes (NULL discounts, optional dates); 3VL fluency prevents silent row drops and division-by-zero crashes.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Preventing silent row drops in ETL exclusion filters by replacing NULL-poisoned NOT IN lists with IS NOT NULL guards or anti-joins."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Distinguishing explicit 0.00 discounts from missing NULL discounts with IS DISTINCT FROM and COALESCE."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Protecting ratio calculations against zero-division crashes using NULLIF(denom, 0) and explicit NULLS LAST/FIRST sorting."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf03-q1",
+        "kind": "mcq",
+        "title": "3VL Evaluation of NOT (UNKNOWN)",
+        "prompt": "In SQL three-valued logic, what is the result of `NOT (NULL = 5)`?",
+        "options": [
+          "TRUE",
+          "FALSE",
+          "UNKNOWN",
+          "0"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "NULL = 5 evaluates to UNKNOWN. Negating UNKNOWN still leaves the truth value unknown."
+        ],
+        "explanation": "NULL = 5 is UNKNOWN, and NOT (UNKNOWN) remains UNKNOWN, so WHERE drops the row.",
+        "objectiveIds": [
+          "sqlf03-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf03-q2",
+        "kind": "mcq",
+        "title": "Safe Division with NULLIF",
+        "prompt": "Which expression safely returns NULL instead of throwing a division-by-zero error when `denom` is `0`?",
+        "options": [
+          "num / COALESCE(denom, 0)",
+          "num / NULLIF(denom, 0)",
+          "NULLIF(num / denom, 0)",
+          "num / IS NULL(denom)"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "NULLIF(a, b) returns NULL when a equals b."
+        ],
+        "explanation": "NULLIF(denom, 0) turns 0 into NULL, and dividing by NULL yields NULL rather than an error.",
+        "objectiveIds": [
+          "sqlf03-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf03-q3",
+        "kind": "predict-output",
+        "title": "Default PostgreSQL NULL Sort Order",
+        "prompt": "In PostgreSQL, what is the default placement of NULL values in `ORDER BY discount_pct ASC`?",
+        "codeSnippet": "SELECT order_id, discount_pct FROM orders ORDER BY discount_pct ASC;",
+        "options": [
+          "NULLs appear first (NULLS FIRST).",
+          "NULLs appear last (NULLS LAST).",
+          "NULLs are filtered out automatically.",
+          "PostgreSQL raises an error unless NULLS FIRST/LAST is written."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "PostgreSQL treats NULL as larger than any non-null value."
+        ],
+        "explanation": "Because PostgreSQL treats NULL as larger than all non-null values, ASC defaults to NULLS LAST (and DESC defaults to NULLS FIRST).",
+        "objectiveIds": [
+          "sqlf03-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf03-mastery",
+      "kind": "sql-challenge",
+      "title": "Null-Safe Discount Audit & Fallback",
+      "prompt": "Query orders to return order_id and safe_discount (exact column names, using COALESCE(discount_pct, 0.00)) for all orders where discount_pct IS DISTINCT FROM 10.00, sorted by safe_discount DESC, order_id ASC.",
+      "starterCode": "-- Return order_id and safe_discount for orders where discount_pct is distinct from 10.00\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT order_id, COALESCE(discount_pct, 0.00) AS safe_discount FROM orders WHERE discount_pct IS DISTINCT FROM 10.00 ORDER BY safe_discount DESC, order_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use WHERE discount_pct IS DISTINCT FROM 10.00 so NULL rows (1002, 1004) are included.",
+        "Project COALESCE(discount_pct, 0.00) AS safe_discount."
+      ],
+      "explanation": "IS DISTINCT FROM 10.00 retains NULL rows 1002 and 1004 alongside 1003 and 1005, and COALESCE normalizes NULL to 0.00.",
+      "objectiveIds": [
+        "sqlf03-obj-2",
+        "sqlf03-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

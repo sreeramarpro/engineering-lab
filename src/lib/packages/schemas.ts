@@ -155,7 +155,11 @@ export const TroubleshootingItemSchema = z.object({
 export const LabExperimentSchema = z.object({
   title: z.string().min(1),
   instructions: z.string().min(1),
-  runtime: z.enum(['pyodide', 'wsl-local', 'git-sim', 'network-sim', 'declarative']),
+  runtime: z.enum(['pyodide', 'pglite', 'wsl-local', 'git-sim', 'network-sim', 'declarative']),
+  datasetId: z.string().min(1).optional(),
+  seedSql: z.string().optional(),
+  timeoutMs: z.number().int().min(500).max(30000).optional(),
+  readOnly: z.boolean().optional(),
   starterCode: z.string(),
   suggestedTweaks: z.array(z.string()),
   whyItHappens: z.string().min(1),

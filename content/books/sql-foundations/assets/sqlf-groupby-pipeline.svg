@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 260" role="img" aria-label="SQL GROUP BY and HAVING pipeline showing WHERE filtering individual rows before GROUP BY partitions them and HAVING filters groups">
+  <rect width="820" height="260" rx="12" fill="#0f172a"/>
+  <text x="410" y="30" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Row-to-Group Pipeline: WHERE vs. GROUP BY vs. HAVING</text>
+
+  <!-- Step 1: FROM + WHERE -->
+  <rect x="24" y="56" width="175" height="140" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="24" y="56" width="175" height="30" rx="8" fill="#0284c7"/>
+  <text x="111" y="76" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">1. FROM + WHERE</text>
+  <text x="36" y="108" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">Filters individual</text>
+  <text x="36" y="126" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">input rows BEFORE</text>
+  <text x="36" y="144" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">groups are formed.</text>
+  <text x="36" y="176" fill="#fde047" font-family="ui-monospace, monospace" font-size="11">WHERE status = 'paid'</text>
+
+  <line x1="199" y1="126" x2="225" y2="126" stroke="#94a3b8" stroke-width="2"/>
+  <polygon points="225,126 216,121 216,131" fill="#94a3b8"/>
+
+  <!-- Step 2: GROUP BY -->
+  <rect x="225" y="56" width="180" height="140" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+  <rect x="225" y="56" width="180" height="30" rx="8" fill="#059669"/>
+  <text x="315" y="76" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">2. GROUP BY</text>
+  <text x="237" y="108" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">Partitions surviving</text>
+  <text x="237" y="126" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">rows by key; NULLs</text>
+  <text x="237" y="144" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">form their own group.</text>
+  <text x="237" y="176" fill="#fde047" font-family="ui-monospace, monospace" font-size="11">GROUP BY customer_id</text>
+
+  <line x1="405" y1="126" x2="431" y2="126" stroke="#94a3b8" stroke-width="2"/>
+  <polygon points="431,126 422,121 422,131" fill="#94a3b8"/>
+
+  <!-- Step 3: HAVING -->
+  <rect x="431" y="56" width="175" height="140" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/>
+  <rect x="431" y="56" width="175" height="30" rx="8" fill="#7c3aed"/>
+  <text x="518" y="76" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">3. HAVING</text>
+  <text x="443" y="108" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">Filters whole groups</text>
+  <text x="443" y="126" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">using aggregate</text>
+  <text x="443" y="144" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">expressions.</text>
+  <text x="443" y="176" fill="#fde047" font-family="ui-monospace, monospace" font-size="11">HAVING COUNT(*) &gt;= 2</text>
+
+  <line x1="606" y1="126" x2="632" y2="126" stroke="#94a3b8" stroke-width="2"/>
+  <polygon points="632,126 623,121 623,131" fill="#94a3b8"/>
+
+  <!-- Step 4: SELECT + ORDER BY -->
+  <rect x="632" y="56" width="164" height="140" rx="8" fill="#1e293b" stroke="#fb923c" stroke-width="2"/>
+  <rect x="632" y="56" width="164" height="30" rx="8" fill="#ea580c"/>
+  <text x="714" y="76" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, monospace" font-size="12" font-weight="700">4. SELECT / ORDER</text>
+  <text x="644" y="108" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">Emits 1 row per</text>
+  <text x="644" y="126" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">surviving group,</text>
+  <text x="644" y="144" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="12">then sorts output.</text>
+  <text x="644" y="176" fill="#fde047" font-family="ui-monospace, monospace" font-size="11">1 row / group</text>
+
+  <text x="410" y="232" text-anchor="middle" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">Key rule: Empty filtered input -&gt; scalar aggregate returns 1 row (0 / NULL); GROUP BY returns 0 rows.</text>
+</svg>

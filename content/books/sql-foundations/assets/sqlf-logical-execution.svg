@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" role="img" aria-labelledby="sqlf-exec-title sqlf-exec-desc">
+  <title id="sqlf-exec-title">SQL Lexical vs. Logical Query Execution Order</title>
+  <desc id="sqlf-exec-desc">Contrasts written SQL clause order (SELECT, FROM, WHERE, ORDER BY, LIMIT) with logical evaluation order (FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT).</desc>
+  <rect width="880" height="260" rx="12" fill="#0f172a" />
+  <text x="28" y="34" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700">SQL Logical Execution Pipeline (PostgreSQL / ISO 9075)</text>
+  <text x="28" y="54" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Written lexically as SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT, but evaluated as successive virtual tables:</text>
+
+  <rect x="28" y="76" width="118" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+  <text x="87" y="100" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">1. FROM / JOIN</text>
+  <text x="87" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Source relations</text>
+
+  <path d="M 150 105 L 168 105" stroke="#64748b" stroke-width="2" />
+  <polygon points="168,100 176,105 168,110" fill="#64748b" />
+
+  <rect x="178" y="76" width="118" height="58" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5" />
+  <text x="237" y="100" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="12" font-weight="700">2. WHERE</text>
+  <text x="237" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Keep TRUE rows</text>
+
+  <path d="M 300 105 L 318 105" stroke="#64748b" stroke-width="2" />
+  <polygon points="318,100 326,105 318,110" fill="#64748b" />
+
+  <rect x="328" y="76" width="128" height="58" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5" />
+  <text x="392" y="100" text-anchor="middle" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">3. GROUP / HAVING</text>
+  <text x="392" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Collapse &amp; filter (Ch 5)</text>
+
+  <path d="M 460 105 L 478 105" stroke="#64748b" stroke-width="2" />
+  <polygon points="478,100 486,105 478,110" fill="#64748b" />
+
+  <rect x="488" y="76" width="118" height="58" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+  <text x="547" y="100" text-anchor="middle" fill="#fde68a" font-family="ui-monospace, monospace" font-size="12" font-weight="700">4. SELECT</text>
+  <text x="547" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Project &amp; aliases</text>
+
+  <path d="M 610 105 L 628 105" stroke="#64748b" stroke-width="2" />
+  <polygon points="628,100 636,105 628,110" fill="#64748b" />
+
+  <rect x="638" y="76" width="104" height="58" rx="8" fill="#1e293b" stroke="#f472b6" stroke-width="1.5" />
+  <text x="690" y="100" text-anchor="middle" fill="#f9a8d4" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">5. DISTINCT</text>
+  <text x="690" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Deduplicate bag</text>
+
+  <path d="M 746 105 L 764 105" stroke="#64748b" stroke-width="2" />
+  <polygon points="764,100 772,105 764,110" fill="#64748b" />
+
+  <rect x="774" y="76" width="82" height="58" rx="8" fill="#1e293b" stroke="#fb923c" stroke-width="1.5" />
+  <text x="815" y="100" text-anchor="middle" fill="#fdba74" font-family="ui-monospace, monospace" font-size="11" font-weight="700">6. ORDER</text>
+  <text x="815" y="118" text-anchor="middle" fill="#fdba74" font-family="ui-monospace, monospace" font-size="10.5">/ LIMIT</text>
+
+  <rect x="28" y="158" width="828" height="78" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="1" />
+  <text x="44" y="182" fill="#93c5fd" font-family="ui-sans-serif, sans-serif" font-size="12" font-weight="700">Why This Mental Model Prevents Real Bugs:</text>
+  <text x="44" y="202" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="11">1. WHERE (Step 2) cannot reference a SELECT alias (Step 4) — the alias does not exist yet.</text>
+  <text x="44" y="220" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="11">2. ORDER BY / LIMIT (Step 6) runs last; LIMIT without ORDER BY returns an arbitrary subset of rows.</text>
+</svg>

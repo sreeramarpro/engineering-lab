@@ -1,0 +1,1049 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-07-joins-and-cardinality",
+  "slug": "joins-and-cardinality",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m3-joins-sets-time",
+  "moduleTitle": "Module 3: Multi-Table Reasoning, Sets & Time",
+  "order": 7,
+  "week": 2,
+  "title": "Multi-Table Joins, Cardinality & Fan-Out Reasoning",
+  "shortDescription": "Combine normalized tables with INNER, LEFT, RIGHT, FULL, CROSS, and self-joins; prevent outer-join collapse (ON vs WHERE); and diagnose 1:N fan-out inflation before aggregating.",
+  "estimatedMinutes": 180,
+  "prerequisites": [
+    "sqlf-01-relational-model-and-bag-semantics",
+    "sqlf-03-null-three-valued-logic",
+    "sqlf-05-aggregation-groupby-having"
+  ],
+  "prerequisiteConcepts": [
+    "Primary/foreign keys, 3VL UNKNOWN in WHERE, and GROUP BY aggregation"
+  ],
+  "relatedChapters": [
+    "sqlf-01-relational-model-and-bag-semantics",
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-08-set-ops-duplicates-and-subqueries"
+  ],
+  "keywords": [
+    "INNER JOIN",
+    "LEFT JOIN",
+    "RIGHT JOIN",
+    "FULL OUTER JOIN",
+    "CROSS JOIN",
+    "self-join",
+    "ON vs WHERE",
+    "cardinality",
+    "fan-out",
+    "NATURAL JOIN"
+  ],
+  "commands": [
+    "INNER JOIN ... ON",
+    "LEFT JOIN ... ON",
+    "FULL OUTER JOIN ... ON",
+    "CROSS JOIN"
+  ],
+  "objectives": [
+    "Construct INNER, LEFT, RIGHT, FULL OUTER, CROSS, and self-joins from schema foreign keys while avoiding legacy comma joins and NATURAL JOIN.",
+    "Preserve unmatched outer-join rows by placing right-table filters in ON rather than WHERE, and predict NULL join-key behavior.",
+    "Predict 1:1, 1:N, and M:N join cardinality and diagnose 1:N fan-out inflation before aggregating."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf07-obj-1",
+      "statement": "Construct INNER, LEFT, RIGHT, FULL OUTER, CROSS, and self-joins from schema foreign keys while avoiding legacy comma joins and NATURAL JOIN.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf07-p4",
+        "sqlf07-q1",
+        "sqlf07-q3"
+      ]
+    },
+    {
+      "id": "sqlf07-obj-2",
+      "statement": "Preserve unmatched outer-join rows by placing right-table filters in ON rather than WHERE, and predict NULL join-key behavior.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf07-p1",
+        "sqlf07-p2",
+        "sqlf07-q2",
+        "sqlf07-mastery"
+      ]
+    },
+    {
+      "id": "sqlf07-obj-3",
+      "statement": "Predict 1:1, 1:N, and M:N join cardinality and diagnose 1:N fan-out inflation before aggregating.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf07-p3",
+        "sqlf07-p5",
+        "sqlf07-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-07-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Why joins are the #1 source of production SQL bugs"
+    },
+    {
+      "id": "sqlf-07-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~45 min: Join types, NULL keys, ON vs WHERE, and 1:N fan-out cardinality"
+    },
+    {
+      "id": "sqlf-07-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~25 min: Tracing customers -> orders -> order_items row counts"
+    },
+    {
+      "id": "sqlf-07-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~15 min: 1:N fan-out multiplication & ON vs WHERE diagram"
+    },
+    {
+      "id": "sqlf-07-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~25 min: PGlite experiments on Devon Brooks LEFT JOIN & fan-out"
+    },
+    {
+      "id": "sqlf-07-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~30 min: Outer joins, revenue calculation, self-join & fan-out bug fix"
+    },
+    {
+      "id": "sqlf-07-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Outer-join collapse, missing join predicate & NATURAL JOIN"
+    },
+    {
+      "id": "sqlf-07-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Revenue reporting and hierarchical lookups"
+    },
+    {
+      "id": "sqlf-07-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Join Types, NULL Keys & Explicit ON Syntax",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Joins recombine normalized tables using matching keys. "
+        },
+        {
+          "type": "code",
+          "text": "INNER JOIN"
+        },
+        {
+          "type": "text",
+          "text": " keeps only pairs where the "
+        },
+        {
+          "type": "code",
+          "text": "ON"
+        },
+        {
+          "type": "text",
+          "text": " predicate evaluates to "
+        },
+        {
+          "type": "code",
+          "text": "TRUE"
+        },
+        {
+          "type": "text",
+          "text": " (ordinary "
+        },
+        {
+          "type": "code",
+          "text": "="
+        },
+        {
+          "type": "text",
+          "text": " joins do not match "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " keys because "
+        },
+        {
+          "type": "code",
+          "text": "NULL = NULL"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": "; PostgreSQL also supports "
+        },
+        {
+          "type": "code",
+          "text": "IS NOT DISTINCT FROM"
+        },
+        {
+          "type": "text",
+          "text": " for NULL-safe joins only when the data model genuinely requires matching missing values, whereas foreign-key joins use ordinary "
+        },
+        {
+          "type": "code",
+          "text": "="
+        },
+        {
+          "type": "text",
+          "text": "). "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN"
+        },
+        {
+          "type": "text",
+          "text": " preserves every left row—emitting "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " for right-table columns when no match exists (e.g., Devon Brooks, "
+        },
+        {
+          "type": "code",
+          "text": "customer_id = 4"
+        },
+        {
+          "type": "text",
+          "text": ", who has 0 orders). "
+        },
+        {
+          "type": "code",
+          "text": "RIGHT JOIN"
+        },
+        {
+          "type": "text",
+          "text": " mirrors this for the right table, "
+        },
+        {
+          "type": "code",
+          "text": "FULL OUTER JOIN"
+        },
+        {
+          "type": "text",
+          "text": " preserves unmatched rows from both sides, "
+        },
+        {
+          "type": "code",
+          "text": "CROSS JOIN"
+        },
+        {
+          "type": "text",
+          "text": " produces the full Cartesian product, and a "
+        },
+        {
+          "type": "bold",
+          "text": "self-join"
+        },
+        {
+          "type": "text",
+          "text": " joins a table to itself via distinct aliases (e.g., "
+        },
+        {
+          "type": "code",
+          "text": "employees e LEFT JOIN employees m ON e.manager_id = m.emp_id"
+        },
+        {
+          "type": "text",
+          "text": "). Always write explicit "
+        },
+        {
+          "type": "code",
+          "text": "JOIN ... ON"
+        },
+        {
+          "type": "text",
+          "text": ": legacy comma joins hide accidental Cartesian products, and "
+        },
+        {
+          "type": "code",
+          "text": "NATURAL JOIN"
+        },
+        {
+          "type": "text",
+          "text": " silently joins on unrelated shared column names (such as "
+        },
+        {
+          "type": "code",
+          "text": "created_at"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "unit_price"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. The Outer-Join Trap: ON vs. WHERE",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In a "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "ON"
+        },
+        {
+          "type": "text",
+          "text": " decides which right-table rows attach to each left row, while "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " runs "
+        },
+        {
+          "type": "italic",
+          "text": "after"
+        },
+        {
+          "type": "text",
+          "text": " the join completes. If you write "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.status = 'paid'"
+        },
+        {
+          "type": "text",
+          "text": ", Devon Brooks gets a "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " for "
+        },
+        {
+          "type": "code",
+          "text": "o.status"
+        },
+        {
+          "type": "text",
+          "text": ", then "
+        },
+        {
+          "type": "code",
+          "text": "NULL = 'paid'"
+        },
+        {
+          "type": "text",
+          "text": " evaluates to "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " drops Devon—silently turning your "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN"
+        },
+        {
+          "type": "text",
+          "text": " into an "
+        },
+        {
+          "type": "code",
+          "text": "INNER JOIN"
+        },
+        {
+          "type": "text",
+          "text": "! Move right-table conditions into "
+        },
+        {
+          "type": "code",
+          "text": "ON (... AND o.status = 'paid')"
+        },
+        {
+          "type": "text",
+          "text": " to keep Devon with "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " paid orders. Conversely, if you intentionally want to find customers with "
+        },
+        {
+          "type": "italic",
+          "text": "no"
+        },
+        {
+          "type": "text",
+          "text": " matching orders, use the "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.order_id IS NULL"
+        },
+        {
+          "type": "text",
+          "text": " anti-join pattern."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Cardinality & 1:N Fan-Out Inflation",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Always track the "
+        },
+        {
+          "type": "bold",
+          "text": "grain"
+        },
+        {
+          "type": "text",
+          "text": " (what one row represents) after each join. Joining "
+        },
+        {
+          "type": "code",
+          "text": "customers"
+        },
+        {
+          "type": "text",
+          "text": " (4 rows) to "
+        },
+        {
+          "type": "code",
+          "text": "orders"
+        },
+        {
+          "type": "text",
+          "text": " (5 rows) is "
+        },
+        {
+          "type": "code",
+          "text": "1:N"
+        },
+        {
+          "type": "text",
+          "text": ", shifting grain to 1 row per order. Joining "
+        },
+        {
+          "type": "code",
+          "text": "order_items"
+        },
+        {
+          "type": "text",
+          "text": " (6 rows) is another "
+        },
+        {
+          "type": "code",
+          "text": "1:N"
+        },
+        {
+          "type": "text",
+          "text": ", shifting grain to 1 row per line item (so order "
+        },
+        {
+          "type": "code",
+          "text": "1001"
+        },
+        {
+          "type": "text",
+          "text": " duplicates across 2 rows). If you also join another "
+        },
+        {
+          "type": "code",
+          "text": "1:N"
+        },
+        {
+          "type": "text",
+          "text": " child table (such as "
+        },
+        {
+          "type": "code",
+          "text": "order_notes"
+        },
+        {
+          "type": "text",
+          "text": "), every line item multiplies by the number of notes—doubling or tripling "
+        },
+        {
+          "type": "code",
+          "text": "SUM()"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(*)"
+        },
+        {
+          "type": "text",
+          "text": "!"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "warning",
+      "title": "Do Not Misuse SUM(DISTINCT ...) for Fan-Out",
+      "runs": [
+        {
+          "type": "text",
+          "text": "While COUNT(DISTINCT pk) safely deduplicates primary keys across a 1:N join, never write SUM(DISTINCT amount) to fix inflated totals—it silently collapses two legitimate orders that happen to share the same dollar amount!"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Multi-table LEFT JOIN preserving 0-order customers",
+      "code": "-- Compute paid revenue per customer while keeping Devon Brooks (0 orders)\nSELECT c.customer_id,\n       c.full_name,\n       ROUND(COALESCE(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 0), 2) AS net_paid_revenue\nFROM customers c\nLEFT JOIN orders o\n  ON o.customer_id = c.customer_id AND o.status = 'paid'\nLEFT JOIN order_items oi\n  ON oi.order_id = o.order_id\nLEFT JOIN products p\n  ON p.sku = oi.sku\nGROUP BY c.customer_id, c.full_name\nORDER BY c.customer_id ASC;",
+      "expectedOutput": "1: Asha Nair (418.95), 2: Ben Carter (89.00), 3: Cara Silva (0.00), 4: Devon Brooks (0.00).",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-join-fanout.svg",
+      "altText": "Diagram illustrating 1:N join fan-out multiplication and why WHERE filters on outer-joined columns drop unmatched left rows.",
+      "caption": "Track grain across 1:N joins and keep right-table filters inside LEFT JOIN ... ON.",
+      "section": "D",
+      "title": "Join Cardinality & ON vs. WHERE"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Customer",
+        "ON (o.status = 'paid')",
+        "WHERE o.status = 'paid'"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "3: Cara Silva (cancelled 1005)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Kept with NULL order cols (0 paid)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Dropped (cancelled != paid)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "4: Devon Brooks (0 orders)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Kept with NULL order cols (0 paid)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Dropped (NULL = paid is UNKNOWN)"
+            }
+          ]
+        ]
+      ],
+      "caption": "Intermediate LEFT JOIN trace for unmatched customers",
+      "section": "D"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Join Bugs",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Unmatched rows vanished from LEFT JOIN: "
+          },
+          {
+            "type": "text",
+            "text": "Check WHERE for any predicate on the right table (other than IS NULL); move it into ON."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "SUM() or COUNT() doubled after adding a JOIN: "
+          },
+          {
+            "type": "text",
+            "text": "You joined across a 1:N relationship. Use COUNT(DISTINCT pk) for counts, or pre-aggregate in a derived table (Ch 8) before joining."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Explicit JOIN ... ON combines normalized tables; outer joins preserve unmatched rows only when right-table filters stay in ON, and 1:N joins multiply parent rows."
+    ],
+    "whyItExists": "Normalized databases split entities across tables to avoid redundancy; joins reassemble them for querying.",
+    "problemItSolves": "Prevents outer-join collapse, silent NATURAL JOIN mismatches, and 1:N fan-out inflation of sums and counts.",
+    "definitions": [
+      {
+        "term": "Join Fan-Out",
+        "definition": "Row multiplication that occurs when joining a parent table to a 1:N (or M:N) child table, inflating parent-level aggregates."
+      },
+      {
+        "term": "Self-Join",
+        "definition": "Joining a table to itself using two distinct table aliases to resolve hierarchical or peer relationships."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "LEFT JOIN always preserves all left rows regardless of WHERE.",
+        "reality": "WHERE runs after LEFT JOIN; filtering a right-table column in WHERE discards NULL-padded left rows."
+      },
+      {
+        "myth": "Adding a JOIN cannot change SUM() on an existing table.",
+        "reality": "Joining a 1:N child table duplicates parent rows once per child, multiplying SUM()."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Production revenue and fulfillment queries routinely combine 3–5 tables; verifying join cardinality and ON-clause filter placement is critical before shipping."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Evaluate Join Pairing (ON)",
+        "detail": "Pairs satisfying ON = TRUE are emitted; in LEFT JOIN, unmatched left rows emit one row with NULLs on the right.",
+        "memoryOrStateNote": "NULL = NULL in ON is UNKNOWN (no match)."
+      },
+      {
+        "step": 2,
+        "title": "Check Output Grain",
+        "detail": "Joining customers -> orders -> order_items changes grain from customer -> order -> line item.",
+        "memoryOrStateNote": "Parent columns repeat once per matching child."
+      },
+      {
+        "step": 3,
+        "title": "Apply Post-Join WHERE & Grouping",
+        "detail": "WHERE filters the joined virtual table; GROUP BY aggregates at the target output grain.",
+        "memoryOrStateNote": "Right-table WHERE filters collapse LEFT JOIN."
+      }
+    ],
+    "deepDiveNote": "In Chapter 8, you will learn how derived tables (FROM (...)) pre-aggregate 1:N children before joining so SUM() never inflates.",
+    "summary": "In Chapter 8, you will learn how derived tables (FROM (...)) pre-aggregate 1:N children before joining so SUM() never inflates."
+  },
+  "assets": [
+    {
+      "id": "sqlf-join-fanout-svg",
+      "type": "diagram",
+      "title": "Join Cardinality & ON vs. WHERE",
+      "relativePath": "assets/sqlf-join-fanout.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram illustrating 1:N join fan-out multiplication and why WHERE filters on outer-joined columns drop unmatched left rows."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Join Cardinality & Outer-Join Filter Placement",
+    "description": "Compare 1:N row multiplication and ON vs WHERE behavior on Devon Brooks (customer_id = 4).",
+    "whatYouAreSeeing": "Compare 1:N row multiplication and ON vs WHERE behavior on Devon Brooks (customer_id = 4)."
+  },
+  "experiment": {
+    "title": "Observe Outer-Join Collapse & 1:N Row Multiplication in PGlite",
+    "instructions": "Run the starter query in SqlLab to see how WHERE o.status = 'paid' drops Devon Brooks, then move the filter into ON.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Buggy: WHERE drops Devon Brooks (customer_id = 4) despite LEFT JOIN\nSELECT c.customer_id, c.full_name, COUNT(o.order_id) AS paid_orders\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'paid'\nGROUP BY c.customer_id, c.full_name\nORDER BY c.customer_id ASC;\n\n-- Fix: move o.status = 'paid' into ON:\n-- LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid'\n",
+    "suggestedTweaks": [
+      "Move o.status = 'paid' into ON and observe customer_id = 4 reappear with 0.",
+      "Join order_items to orders without GROUP BY and count the rows (6 instead of 5)."
+    ],
+    "whyItHappens": "Devon Brooks has no orders, so LEFT JOIN emits NULL for o.status; WHERE o.status = 'paid' evaluates to UNKNOWN and drops the row.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-07.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-07.sql"
+      ],
+      "comparisonNote": "Explicit JOIN ... ON is universal across PostgreSQL and ISO SQL."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf07-p1",
+      "kind": "predict-output",
+      "title": "Predict Outer-Join Collapse",
+      "prompt": "On the Commerce Orders dataset (4 customers; customer 4 has 0 orders; customer 3 has only a cancelled order), how many rows does `SELECT DISTINCT c.customer_id FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.status = 'paid';` return?",
+      "codeSnippet": "SELECT DISTINCT c.customer_id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'paid';",
+      "options": [
+        "4 rows (customers 1, 2, 3, 4)",
+        "3 rows (customers 1, 2, 3)",
+        "2 rows (customers 1, 2)",
+        "0 rows"
+      ],
+      "correctAnswer": 2,
+      "hints": [
+        "WHERE o.status = 'paid' runs after LEFT JOIN, dropping both NULL (customer 4) and 'cancelled' (customer 3)."
+      ],
+      "explanation": "Only customers 1 and 2 have 'paid' orders; WHERE o.status = 'paid' eliminates customers 3 and 4.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf07-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf07-p2",
+      "kind": "sql-challenge",
+      "title": "Paid Order Count for All Customers",
+      "prompt": "Return customer_id, full_name, and paid_order_count (exact column names) for all 4 customers, counting only orders with status = 'paid' (Devon Brooks and Cara Silva should show 0). Order by customer_id ASC.",
+      "starterCode": "-- Keep all 4 customers and count only 'paid' orders\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS paid_order_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Put o.status = 'paid' in the LEFT JOIN ON clause, and count o.order_id (not *)."
+      ],
+      "explanation": "COUNT(o.order_id) ignores NULLs from unmatched LEFT JOIN rows, returning (1: 2), (2: 1), (3: 0), (4: 0).",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf07-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf07-p3",
+      "kind": "sql-challenge",
+      "title": "Customer Net Paid Revenue Across Four Tables",
+      "prompt": "Join customers, orders (status = 'paid'), order_items, and products to return customer_id, full_name, and net_paid_revenue (exact column names, computed as `ROUND(COALESCE(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 0), 2)`). Keep all 4 customers and order by customer_id ASC.",
+      "starterCode": "-- Compute net_paid_revenue across customers -> orders -> order_items -> products\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT c.customer_id, c.full_name, ROUND(COALESCE(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 0), 2) AS net_paid_revenue FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid' LEFT JOIN order_items oi ON oi.order_id = o.order_id LEFT JOIN products p ON p.sku = oi.sku GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use LEFT JOIN for orders (with AND o.status = 'paid'), order_items, and products (on p.sku = oi.sku) because unit_price lives on products."
+      ],
+      "explanation": "Chaining LEFT JOINs through products preserves customers 3 and 4 at 0.00 while summing line-item net revenue for customers 1 (418.95) and 2 (89.00).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf07-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf07-p4",
+      "kind": "sql-challenge",
+      "title": "Self-Join Employee-Manager Hierarchy",
+      "prompt": "An `employees(emp_id, emp_name, manager_id)` table is seeded alongside commerce-orders-v1. Use a self-join to return emp_name and manager_name (exact column names, using `COALESCE(m.emp_name, 'TOP_LEVEL')` when manager_id is NULL), ordered by e.emp_id ASC.",
+      "starterCode": "-- Self-join employees e to employees m\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE employees (emp_id INT PRIMARY KEY, emp_name TEXT NOT NULL, manager_id INT); INSERT INTO employees VALUES (1, 'Maya', NULL), (2, 'Liam', 1), (3, 'Noah', 2);",
+        "expectedSql": "SELECT e.emp_name, COALESCE(m.emp_name, 'TOP_LEVEL') AS manager_name FROM employees e LEFT JOIN employees m ON e.manager_id = m.emp_id ORDER BY e.emp_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use LEFT JOIN employees m ON e.manager_id = m.emp_id so Maya (NULL manager_id) is preserved."
+      ],
+      "explanation": "A LEFT self-join matches Liam -> Maya and Noah -> Liam while preserving Maya with manager_name = 'TOP_LEVEL'.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf07-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf07-p5",
+      "kind": "sql-challenge",
+      "title": "Fix 1:N Fan-Out in Order & Note Counts",
+      "prompt": "An `order_notes(note_id, order_id, note_text)` table has multiple notes for order 1001. The starter query joins customers, paid orders, and order_notes, but COUNT(o.order_id) over-counts order 1001 because of 1:N fan-out. Fix it to return customer_id, paid_order_count (distinct paid orders), and note_count (count of attached notes), ordered by customer_id ASC.",
+      "starterCode": "-- Fix 1:N fan-out inflating paid_order_count\nSELECT c.customer_id,\n       COUNT(o.order_id) AS paid_order_count,\n       COUNT(n.note_id) AS note_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid'\nLEFT JOIN order_notes n ON n.order_id = o.order_id\nGROUP BY c.customer_id\nORDER BY c.customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE order_notes (note_id INT PRIMARY KEY, order_id INT NOT NULL, note_text TEXT); INSERT INTO order_notes VALUES (1, 1001, 'Gift wrap'), (2, 1001, 'Call on arrival'), (3, 1003, 'Leave at desk');",
+        "expectedSql": "SELECT c.customer_id, COUNT(DISTINCT o.order_id) AS paid_order_count, COUNT(n.note_id) AS note_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'paid' LEFT JOIN order_notes n ON n.order_id = o.order_id GROUP BY c.customer_id ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COUNT(DISTINCT o.order_id) so duplicate order rows caused by multiple notes are counted once."
+      ],
+      "explanation": "Order 1001 has 2 notes, duplicating its row in the join; COUNT(DISTINCT o.order_id) recovers the true count (2) while COUNT(n.note_id) counts both notes.",
+      "difficulty": "intermediate",
+      "objectiveIds": [
+        "sqlf07-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf07-p6",
+      "kind": "sql-challenge",
+      "title": "Reconcile CRM vs Billing Accounts with FULL OUTER JOIN",
+      "prompt": "Two tables `crm_users(user_id, email)` and `billing_users(user_id, plan)` are seeded. Use `FULL OUTER JOIN` to return `user_id` (`COALESCE(c.user_id, b.user_id)`), `email`, and `plan` (exact column names) across all users in either table, ordered by `user_id ASC`.",
+      "starterCode": "-- Reconcile crm_users and billing_users with FULL OUTER JOIN\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE crm_users (user_id INT PRIMARY KEY, email TEXT); INSERT INTO crm_users VALUES (1, 'a@ex.com'), (2, 'b@ex.com'); CREATE TABLE billing_users (user_id INT PRIMARY KEY, plan TEXT); INSERT INTO billing_users VALUES (2, 'pro'), (3, 'team');",
+        "expectedSql": "SELECT COALESCE(c.user_id, b.user_id) AS user_id, c.email, b.plan FROM crm_users c FULL OUTER JOIN billing_users b ON c.user_id = b.user_id ORDER BY user_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COALESCE(c.user_id, b.user_id) AS user_id so user 3 (billing-only) has a non-NULL user_id."
+      ],
+      "explanation": "FULL OUTER JOIN preserves user 1 (CRM only, plan=NULL), user 2 (matched), and user 3 (billing only, email=NULL).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf07-obj-1"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Row count explodes into thousands on small tables.",
+      "cause": "Missing or wrong ON join condition created a Cartesian product.",
+      "fix": "Verify every JOIN has an explicit ON key-matching condition."
+    },
+    {
+      "symptom": "LEFT JOIN drops rows that have no matches.",
+      "cause": "A WHERE filter tested a right-table column.",
+      "fix": "Move the right-table condition into the LEFT JOIN ... ON clause."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Production revenue and fulfillment queries routinely combine 3–5 tables; verifying join cardinality and ON-clause filter placement is critical before shipping.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Tracing 1:N join fan-out across orders, line items, and notes before computing revenue totals."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Preserving zero-activity customers and unsold catalog SKUs with LEFT JOIN ... ON filters."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf07-q1",
+        "kind": "mcq",
+        "title": "NULL Join Keys in INNER JOIN",
+        "prompt": "If both `left_tbl(k)` and `right_tbl(k)` contain a row with `k = NULL`, does `left_tbl INNER JOIN right_tbl ON left_tbl.k = right_tbl.k` match those two rows?",
+        "options": [
+          "Yes, because both values are NULL.",
+          "No, because NULL = NULL evaluates to UNKNOWN.",
+          "Yes, in PostgreSQL but not MySQL.",
+          "Only if ORDER BY is included."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Apply 3VL to the ON equality condition."
+        ],
+        "explanation": "Standard equality (=) returns UNKNOWN for NULL = NULL, so ordinary = in INNER JOIN ON does not match NULL keys (use IS NOT DISTINCT FROM only when business semantics explicitly require matching missing values).",
+        "objectiveIds": [
+          "sqlf07-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf07-q2",
+        "kind": "predict-output",
+        "title": "FULL OUTER JOIN Unmatched Row Count",
+        "prompt": "Table A has keys `(1, 2)` and Table B has keys `(2, 3)`. How many rows does `SELECT * FROM A FULL OUTER JOIN B ON A.k = B.k;` return?",
+        "codeSnippet": "SELECT * FROM A FULL OUTER JOIN B ON A.k = B.k;",
+        "options": [
+          "1 row",
+          "2 rows",
+          "3 rows",
+          "4 rows"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Key 2 matches (1 row); key 1 is unmatched in A (1 row); key 3 is unmatched in B (1 row)."
+        ],
+        "explanation": "FULL OUTER JOIN emits 1 matched row (2=2), 1 left-only row (1, NULL), and 1 right-only row (NULL, 3) = 3 rows.",
+        "objectiveIds": [
+          "sqlf07-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf07-q3",
+        "kind": "mcq",
+        "title": "Why NATURAL JOIN Is Dangerous",
+        "prompt": "Why do engineering teams avoid `NATURAL JOIN` in production SQL?",
+        "options": [
+          "PostgreSQL does not support NATURAL JOIN.",
+          "It silently joins on every identically named column (such as created_at or unit_price), breaking if schemas evolve.",
+          "It cannot be combined with GROUP BY.",
+          "It always performs a CROSS JOIN."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Think about what happens when both orders and customers have a created_at column."
+        ],
+        "explanation": "NATURAL JOIN implicitly matches all same-named columns; adding an unrelated column like updated_at silently corrupts join semantics.",
+        "objectiveIds": [
+          "sqlf07-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf07-mastery",
+      "kind": "sql-challenge",
+      "title": "Catalog Product Paid Units Including Unsold SKUs",
+      "prompt": "A new unsold product `'CASE-05'` is seeded into `products`. Query `products` left-joined to `order_items` and `orders` to return `sku`, `product_name`, and `paid_units_sold` (exact column names: total quantity sold on orders with `status = 'paid'`, showing `0` for `'CASE-05'`), ordered by `paid_units_sold DESC, sku ASC`.",
+      "starterCode": "-- Return sku, product_name, paid_units_sold across all products including unsold 'CASE-05'\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO products (sku, product_name, category, unit_price) VALUES ('CASE-05', 'Laptop Sleeve', 'accessories', 35.00);",
+        "expectedSql": "SELECT p.sku, p.product_name, COALESCE(SUM(CASE WHEN o.status = 'paid' THEN oi.quantity ELSE 0 END), 0) AS paid_units_sold FROM products p LEFT JOIN order_items oi ON oi.sku = p.sku LEFT JOIN orders o ON o.order_id = oi.order_id GROUP BY p.sku, p.product_name ORDER BY paid_units_sold DESC, p.sku ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "LEFT JOIN products -> order_items -> orders so 'CASE-05' is preserved, and use CASE WHEN o.status = 'paid' THEN oi.quantity ELSE 0 END inside SUM."
+      ],
+      "explanation": "Preserving all products via LEFT JOIN and summing quantity only when o.status = 'paid' yields BK-03 (3), KB-01 (2), HUB-04 (1), MS-02 (1), and CASE-05 (0).",
+      "objectiveIds": [
+        "sqlf07-obj-2",
+        "sqlf07-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

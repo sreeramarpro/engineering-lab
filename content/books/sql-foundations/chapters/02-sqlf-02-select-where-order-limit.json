@@ -1,0 +1,850 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-02-select-where-order-limit",
+  "slug": "select-where-order-limit",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m1-foundations",
+  "moduleTitle": "Module 1: Relational Foundations & Single-Table Querying",
+  "order": 2,
+  "week": 1,
+  "title": "Projection, Filtering, Sorting & Logical Execution Order",
+  "shortDescription": "Master WHERE predicate evaluation, LIKE/ILIKE wildcard escaping, PostgreSQL integer-division truncation vs ::numeric casting, deterministic ORDER BY tie-breaking, and logical vs. lexical clause order.",
+  "estimatedMinutes": 120,
+  "prerequisites": [
+    "sqlf-01-relational-model-and-bag-semantics"
+  ],
+  "prerequisiteConcepts": [
+    "Relations, tuples, attributes, and bag vs. set semantics"
+  ],
+  "relatedChapters": [
+    "sqlf-01-relational-model-and-bag-semantics",
+    "sqlf-03-null-three-valued-logic"
+  ],
+  "keywords": [
+    "logical execution order",
+    "WHERE",
+    "AND OR NOT",
+    "BETWEEN",
+    "IN",
+    "LIKE",
+    "ILIKE",
+    "ESCAPE",
+    "integer division",
+    "NUMERIC",
+    "ORDER BY",
+    "LIMIT",
+    "OFFSET",
+    "FETCH FIRST WITH TIES"
+  ],
+  "commands": [
+    "WHERE",
+    "ORDER BY",
+    "LIMIT",
+    "OFFSET",
+    "FETCH FIRST ... WITH TIES"
+  ],
+  "objectives": [
+    "Trace SQL's logical evaluation pipeline (FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and explain why SELECT aliases fail in WHERE.",
+    "Construct accurate predicates using boolean precedence, IN, BETWEEN, and LIKE/ILIKE with ESCAPE for literal % and _ characters.",
+    "Prevent PostgreSQL integer-division truncation via ::numeric casting and write deterministic ORDER BY + LIMIT/FETCH FIRST queries with tie-breakers."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf02-obj-1",
+      "statement": "Trace SQL's logical evaluation pipeline (FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT) and explain why SELECT aliases fail in WHERE.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf02-p1",
+        "sqlf02-q1"
+      ]
+    },
+    {
+      "id": "sqlf02-obj-2",
+      "statement": "Construct accurate predicates using boolean precedence, IN, BETWEEN, and LIKE/ILIKE with ESCAPE for literal % and _ characters.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf02-p2",
+        "sqlf02-q2",
+        "sqlf02-mastery"
+      ]
+    },
+    {
+      "id": "sqlf02-obj-3",
+      "statement": "Prevent PostgreSQL integer-division truncation via ::numeric casting and write deterministic ORDER BY + LIMIT/FETCH FIRST queries with tie-breakers.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf02-p3",
+        "sqlf02-p4",
+        "sqlf02-q3",
+        "sqlf02-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-02-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why lexical SQL order misleads beginners"
+    },
+    {
+      "id": "sqlf-02-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: Logical execution order, predicates, LIKE ESCAPE & numeric casting"
+    },
+    {
+      "id": "sqlf-02-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked examples for alias-in-WHERE, 5/2 truncation & tie-breakers"
+    },
+    {
+      "id": "sqlf-02-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: SQL logical execution pipeline diagram"
+    },
+    {
+      "id": "sqlf-02-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite experiments on integer division, LIKE ESCAPE & ORDER BY"
+    },
+    {
+      "id": "sqlf-02-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Debugging alias/division bugs & deterministic sorting"
+    },
+    {
+      "id": "sqlf-02-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Precedence, unescaped _ wildcards & unstable LIMIT"
+    },
+    {
+      "id": "sqlf-02-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Deterministic pagination and exact financial ratios"
+    },
+    {
+      "id": "sqlf-02-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Lexical Written Order vs. Logical Evaluation Order",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "You write a SQL query starting with "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": ", then "
+        },
+        {
+          "type": "code",
+          "text": "FROM"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "LIMIT"
+        },
+        {
+          "type": "text",
+          "text": ". However, PostgreSQL and the SQL standard evaluate clauses logically in a different order: "
+        },
+        {
+          "type": "code",
+          "text": "FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT/OFFSET"
+        },
+        {
+          "type": "text",
+          "text": ". Each stage transforms a virtual table and hands it to the next stage. Because "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " runs "
+        },
+        {
+          "type": "italic",
+          "text": "before"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": ", any column alias created in "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " does not exist yet when "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " executes—whereas "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": " runs "
+        },
+        {
+          "type": "italic",
+          "text": "after"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " and can sort by "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " aliases."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-logical-execution.svg",
+      "altText": "Diagram comparing SQL written order with logical execution order from FROM/JOIN through WHERE, GROUP BY/HAVING, SELECT, DISTINCT, and ORDER BY/LIMIT.",
+      "caption": "SQL Logical Execution Pipeline: WHERE runs before SELECT aliases exist; ORDER BY/LIMIT runs last.",
+      "section": "D",
+      "title": "SQL Logical Execution Pipeline"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Boolean Precedence & Pattern Escaping (LIKE / ILIKE)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Boolean operators bind in strict precedence: "
+        },
+        {
+          "type": "code",
+          "text": "NOT"
+        },
+        {
+          "type": "text",
+          "text": " highest, then "
+        },
+        {
+          "type": "code",
+          "text": "AND"
+        },
+        {
+          "type": "text",
+          "text": ", then "
+        },
+        {
+          "type": "code",
+          "text": "OR"
+        },
+        {
+          "type": "text",
+          "text": ". Always wrap mixed "
+        },
+        {
+          "type": "code",
+          "text": "AND"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "OR"
+        },
+        {
+          "type": "text",
+          "text": " conditions in parentheses. For pattern matching, "
+        },
+        {
+          "type": "code",
+          "text": "LIKE"
+        },
+        {
+          "type": "text",
+          "text": " is case-sensitive (ISO SQL), while "
+        },
+        {
+          "type": "code",
+          "text": "ILIKE"
+        },
+        {
+          "type": "text",
+          "text": " is a PostgreSQL case-insensitive extension (portable equivalent: "
+        },
+        {
+          "type": "code",
+          "text": "LOWER(col) LIKE ..."
+        },
+        {
+          "type": "text",
+          "text": "). Crucially, "
+        },
+        {
+          "type": "code",
+          "text": "%"
+        },
+        {
+          "type": "text",
+          "text": " matches zero or more characters and "
+        },
+        {
+          "type": "code",
+          "text": "_"
+        },
+        {
+          "type": "text",
+          "text": " matches any single character—to match a literal underscore or percent sign, specify an escape character with "
+        },
+        {
+          "type": "code",
+          "text": "ESCAPE"
+        },
+        {
+          "type": "text",
+          "text": " (for example, "
+        },
+        {
+          "type": "code",
+          "text": "sku LIKE 'KB!_%' ESCAPE '!'"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. PostgreSQL Integer Division vs. NUMERIC & Deterministic Sorting",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Unlike Python 3 where "
+        },
+        {
+          "type": "code",
+          "text": "5 / 2"
+        },
+        {
+          "type": "text",
+          "text": " produces "
+        },
+        {
+          "type": "code",
+          "text": "2.5"
+        },
+        {
+          "type": "text",
+          "text": ", PostgreSQL truncates integer division toward zero: "
+        },
+        {
+          "type": "code",
+          "text": "5 / 2 = 2"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "1 / 2 = 0"
+        },
+        {
+          "type": "text",
+          "text": ". Whenever a ratio or percentage uses integer columns (such as "
+        },
+        {
+          "type": "code",
+          "text": "quantity"
+        },
+        {
+          "type": "text",
+          "text": "), cast at least one operand with "
+        },
+        {
+          "type": "code",
+          "text": "::numeric"
+        },
+        {
+          "type": "text",
+          "text": " or multiply by "
+        },
+        {
+          "type": "code",
+          "text": "1.0"
+        },
+        {
+          "type": "text",
+          "text": ". When paginating with "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY ... LIMIT"
+        },
+        {
+          "type": "text",
+          "text": ", include a unique tie-breaker (such as the primary key) so equal sort keys never shuffle across pages; to keep all tied rows at the cutoff, PostgreSQL supports ISO SQL's "
+        },
+        {
+          "type": "code",
+          "text": "FETCH FIRST n ROWS WITH TIES"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Logical order, ::numeric cast, and deterministic tie-breaker",
+      "code": "-- Fails: WHERE runs before SELECT, so 'discounted_price' is unknown\n-- SELECT product_name, unit_price * 0.9 AS discounted_price FROM products WHERE discounted_price < 100;\n\n-- Correct: filter on expression in WHERE, sort deterministically with PK tie-breaker\nSELECT sku, product_name, ROUND(unit_price * 0.9, 2) AS discounted_price\nFROM products\nWHERE unit_price * 0.9 < 100\nORDER BY discounted_price DESC, sku ASC;",
+      "expectedOutput": "3 rows: HUB-04 (80.10), MS-02 (58.95), BK-03 (43.20)",
+      "section": "C"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Common Filtering & Sorting Bugs",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "OR without parentheses: "
+          },
+          {
+            "type": "text",
+            "text": "WHERE region = 'eu' OR region = 'apac' AND tier = 'pro' binds AND tighter than OR, leaking non-pro 'eu' rows. Always write (region = 'eu' OR region = 'apac') AND tier = 'pro'."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Silent 0% ratio from INT / INT: "
+          },
+          {
+            "type": "text",
+            "text": "Cast numerator to ::numeric before dividing."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "SQL evaluates queries logically from FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT, even though SELECT is written first. Mastering boolean precedence, LIKE escaping, ::numeric casting, and tie-breaking ORDER BY prevents silent logic bugs."
+    ],
+    "whyItExists": "Understanding logical evaluation order explains scoping rules for aliases and ensures deterministic sorting and exact arithmetic.",
+    "problemItSolves": "Prevents undefined-alias errors in WHERE, OR precedence leaks, integer-division truncation to 0, and non-deterministic pagination.",
+    "definitions": [
+      {
+        "term": "Logical Query Execution Order",
+        "definition": "The conceptual evaluation sequence FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT."
+      },
+      {
+        "term": "Integer Division Truncation",
+        "definition": "In PostgreSQL, INT / INT discards fractional remainders toward zero unless cast to NUMERIC."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "WHERE can filter on a column alias defined in the SELECT list.",
+        "reality": "WHERE executes before SELECT, so SELECT aliases do not exist during WHERE evaluation."
+      },
+      {
+        "myth": "5 / 2 evaluates to 2.5 in PostgreSQL SQL.",
+        "reality": "PostgreSQL performs integer division on two integers (5 / 2 = 2); cast with ::numeric for 2.5."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Backend pagination endpoints and analytics filters depend on deterministic ORDER BY tie-breakers, safe boolean grouping, and exact numeric casting."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "FROM & WHERE Row Filtering",
+        "detail": "PostgreSQL scans the source table and evaluates WHERE predicates using table column names (not SELECT aliases).",
+        "memoryOrStateNote": "AND binds tighter than OR."
+      },
+      {
+        "step": 2,
+        "title": "SELECT Expressions & Type Resolution",
+        "detail": "Target expressions compute derived columns (watching out for INT / INT truncation) and bind output aliases.",
+        "memoryOrStateNote": "Aliases become visible to ORDER BY."
+      },
+      {
+        "step": 3,
+        "title": "ORDER BY & LIMIT / FETCH FIRST",
+        "detail": "Surviving tuples are sorted deterministically when unique tie-breakers are included, then sliced by LIMIT/OFFSET or FETCH FIRST ... WITH TIES.",
+        "memoryOrStateNote": "Runs last in the single-query pipeline."
+      }
+    ],
+    "deepDiveNote": "Note that BETWEEN a AND b is inclusive on both endpoints (x >= a AND x <= b), which requires extra care on timestamps as covered in Chapter 9.",
+    "summary": "Note that BETWEEN a AND b is inclusive on both endpoints (x >= a AND x <= b), which requires extra care on timestamps as covered in Chapter 9."
+  },
+  "assets": [
+    {
+      "id": "sqlf-logical-execution-svg",
+      "type": "diagram",
+      "title": "SQL Logical Execution Pipeline",
+      "relativePath": "assets/sqlf-logical-execution.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of SQL logical execution order from FROM/JOIN through WHERE, GROUP BY/HAVING, SELECT, DISTINCT, and ORDER BY/LIMIT."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "SQL Logical Execution Pipeline",
+    "description": "Trace how rows flow through FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT.",
+    "whatYouAreSeeing": "Trace how rows flow through FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT."
+  },
+  "experiment": {
+    "title": "Observe Integer Division, Escaped Wildcards & Logical Order in PGlite",
+    "instructions": "Run the starter queries in PGlite to observe PostgreSQL integer division (5 / 2) versus ::numeric, and test LIKE ESCAPE.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare integer division vs ::numeric\nSELECT 5 / 2 AS int_div, 5::numeric / 2 AS exact_div;\n\n-- Test LIKE with ESCAPE for literal '-' or '_'\n-- SELECT sku, product_name FROM products WHERE sku LIKE 'KB!-%' ESCAPE '!';\n",
+    "suggestedTweaks": [
+      "Test ORDER BY unit_price DESC LIMIT 2 vs ORDER BY category ASC, unit_price DESC, sku ASC.",
+      "Compare SELECT order_id, status FROM orders ORDER BY status LIMIT 2 against FETCH FIRST 2 ROWS WITH TIES to see how ties are preserved.",
+      "Uncomment a WHERE clause referencing an alias defined in SELECT and read the PostgreSQL error message."
+    ],
+    "whyItHappens": "PostgreSQL types integer literals as int4 and dispatches int4div, truncating toward zero; casting one operand to ::numeric promotes the division to exact decimal arithmetic.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-02.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-02.sql"
+      ],
+      "comparisonNote": "In psql, run \\pset null '(null)' to distinguish NULLs from empty strings."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf02-p1",
+      "kind": "mcq",
+      "title": "Why Alias Fails in WHERE",
+      "prompt": "Why does `SELECT unit_price * 1.1 AS taxed FROM products WHERE taxed > 100;` fail in PostgreSQL?",
+      "options": [
+        "PostgreSQL forbids multiplication inside WHERE.",
+        "WHERE is evaluated before SELECT, so the alias taxed does not exist yet.",
+        "Aliases can only be used with ORDER BY DESC.",
+        "Numeric literals like 1.1 cannot be multiplied by NUMERIC columns."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Recall the logical execution pipeline: FROM -> WHERE -> SELECT -> ORDER BY."
+      ],
+      "explanation": "WHERE runs before SELECT in SQL's logical execution order, so SELECT column aliases are not in scope inside WHERE.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf02-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf02-p2",
+      "kind": "sql-challenge",
+      "title": "Fix Boolean Precedence Leak",
+      "prompt": "The starter query intends to return customer_id and full_name (exact column names) for customers who are in region 'eu' OR 'apac', AND have tier = 'pro'. Fix the missing parentheses bug and order by customer_id ASC.",
+      "starterCode": "SELECT customer_id, full_name\nFROM customers\nWHERE region = 'eu' OR region = 'apac' AND tier = 'pro'\nORDER BY customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, full_name FROM customers WHERE (region = 'eu' OR region = 'apac') AND tier = 'pro' ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "AND binds tighter than OR, so region = 'eu' alone matched Cara Silva ('free' tier).",
+        "Wrap (region = 'eu' OR region = 'apac') in parentheses or use region IN ('eu', 'apac')."
+      ],
+      "explanation": "Adding parentheses around (region = 'eu' OR region = 'apac') ensures AND tier = 'pro' applies to both regions, returning only Devon Brooks (customer_id = 4).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf02-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf02-p3",
+      "kind": "sql-challenge",
+      "title": "Fix Integer Division in Order Item Share",
+      "prompt": "On order_items, compute order_id, sku, and pct_of_ten_units (exact column names) as `ROUND((quantity::numeric / 10) * 100, 1)`. The starter query currently returns 0.0 due to integer division. Order by order_id ASC, sku ASC.",
+      "starterCode": "SELECT order_id, sku, ROUND((quantity / 10) * 100, 1) AS pct_of_ten_units\nFROM order_items\nORDER BY order_id ASC, sku ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT order_id, sku, ROUND((quantity::numeric / 10) * 100, 1) AS pct_of_ten_units FROM order_items ORDER BY order_id ASC, sku ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "quantity is INT and 10 is INT, so quantity / 10 truncates to 0.",
+        "Cast quantity::numeric before dividing by 10."
+      ],
+      "explanation": "Casting quantity::numeric prevents integer division truncation so quantity = 2 yields 20.0 instead of 0.0.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf02-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf02-p4",
+      "kind": "predict-output",
+      "title": "Predict LIKE Escaping Match",
+      "prompt": "Suppose a table `tags(code)` contains two rows: `'KB_01'` and `'KBX01'`. Which rows match `WHERE code LIKE 'KB!_%' ESCAPE '!'`?",
+      "codeSnippet": "SELECT code FROM tags WHERE code LIKE 'KB!_%' ESCAPE '!';",
+      "options": [
+        "Both 'KB_01' and 'KBX01'",
+        "Only 'KB_01'",
+        "Only 'KBX01'",
+        "Neither row"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "ESCAPE '!' makes !_ match a literal underscore rather than any single character."
+      ],
+      "explanation": "Unescaped '_' matches any single character (matching both rows), whereas '!_' with ESCAPE '!' matches only the literal underscore in 'KB_01'.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf02-obj-2",
+        "sqlf02-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ERROR: column \"alias_name\" does not exist in WHERE.",
+      "cause": "Referencing a SELECT output alias inside WHERE.",
+      "fix": "Repeat the underlying expression in WHERE (or wrap in a derived table in Ch 8)."
+    },
+    {
+      "symptom": "Percentage or ratio column returns 0 across all rows.",
+      "cause": "PostgreSQL integer division truncated numerator / denominator toward zero.",
+      "fix": "Cast numerator::numeric before division."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Backend pagination endpoints and analytics filters depend on deterministic ORDER BY tie-breakers, safe boolean grouping, and exact numeric casting.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Implementing stable, tie-broken ORDER BY ... LIMIT pagination endpoints so records never jump across pages."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Escaping literal '%' and '_' characters in LIKE/ILIKE SKU filters and casting integer counts with ::numeric before ratio calculations."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Filtering catalog pricing with explicit boolean parentheses and deterministic top-N tie handling."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf02-q1",
+        "kind": "mcq",
+        "title": "Logical Execution Sequence",
+        "prompt": "Which sequence reflects SQL's logical query evaluation order?",
+        "options": [
+          "SELECT -> FROM -> WHERE -> ORDER BY -> LIMIT",
+          "FROM -> WHERE -> SELECT -> DISTINCT -> ORDER BY -> LIMIT",
+          "FROM -> SELECT -> WHERE -> DISTINCT -> ORDER BY -> LIMIT",
+          "WHERE -> FROM -> SELECT -> ORDER BY -> LIMIT"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Source tables are loaded first, rows filtered next, columns projected after filtering, and sorting/slicing happens last."
+        ],
+        "explanation": "SQL evaluates FROM -> WHERE -> (GROUP BY -> HAVING) -> SELECT -> DISTINCT -> ORDER BY -> LIMIT.",
+        "objectiveIds": [
+          "sqlf02-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf02-q2",
+        "kind": "mcq",
+        "title": "Escaping Wildcards in LIKE",
+        "prompt": "You want to find promo codes starting with literal '10%'. Which LIKE predicate is correct?",
+        "options": [
+          "WHERE code LIKE '10%%'",
+          "WHERE code LIKE '10!%%' ESCAPE '!'",
+          "WHERE code LIKE '10[%]%'",
+          "WHERE code = '10%'"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "In standard SQL/PostgreSQL LIKE, % is a wildcard unless preceded by the ESCAPE character."
+        ],
+        "explanation": "With ESCAPE '!', '!%' matches a literal '%' while the trailing '%' matches any remaining suffix.",
+        "objectiveIds": [
+          "sqlf02-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf02-q3",
+        "kind": "predict-output",
+        "title": "Predict Integer Division Result",
+        "prompt": "What does `SELECT 3 / 4 AS ratio;` return in PostgreSQL?",
+        "codeSnippet": "SELECT 3 / 4 AS ratio;",
+        "options": [
+          "0.75",
+          "0",
+          "1",
+          "An overflow error"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Both 3 and 4 are integers."
+        ],
+        "explanation": "PostgreSQL performs integer division when both operands are integers, truncating 0.75 toward zero to 0.",
+        "objectiveIds": [
+          "sqlf02-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf02-mastery",
+      "kind": "sql-challenge",
+      "title": "Top 2 Non-Hardware Products by Price",
+      "prompt": "Query products to return sku, product_name, and half_price (exact column names, computed as ROUND(unit_price / 2::numeric, 2)) for products whose category is NOT 'hardware', ordered by unit_price DESC, sku ASC, limited to 2 rows.",
+      "starterCode": "-- Return top 2 non-hardware products by unit_price DESC, sku ASC\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT sku, product_name, ROUND(unit_price / 2::numeric, 2) AS half_price FROM products WHERE category <> 'hardware' ORDER BY unit_price DESC, sku ASC LIMIT 2;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Filter with WHERE category <> 'hardware'.",
+        "Sort by unit_price DESC, sku ASC and apply LIMIT 2."
+      ],
+      "explanation": "Filtering out 'hardware', computing ROUND(unit_price / 2::numeric, 2) AS half_price, and sorting by unit_price DESC, sku ASC LIMIT 2 returns HUB-04 (44.50) and BK-03 (24.00).",
+      "objectiveIds": [
+        "sqlf02-obj-2",
+        "sqlf02-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

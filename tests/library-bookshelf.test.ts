@@ -211,11 +211,11 @@ test('1. First launch starts with empty bookshelf and separates Available vs Ins
 
   assert.equal(initial.data.installedBooks.length, 0);
   const catalog = service.listCatalogBooks([]);
-  assert.equal(catalog.length, 4);
+  assert.equal(catalog.length, 5);
   assert.ok(catalog.every((b) => b.installed === false));
   assert.deepEqual(
     catalog.map((b) => b.bookId),
-    ['python', 'linux', 'git', 'networking']
+    ['python', 'linux', 'git', 'networking', 'sql-foundations']
   );
 
   // Empty engine exposes 0 courses and 0 lessons
@@ -462,5 +462,49 @@ test('6. Networking Fundamentals resolves via LocalCatalogSource, installs all 1
   const engine = service.buildInstalledEngine(snap.data.installedBooks);
   assert.equal(engine.courses.length, 1);
   assert.equal(engine.courses[0].id, 'networking');
+  assert.equal(engine.lessons.length, 10);
+});
+
+test('7. SQL Querying & Relational Foundations resolves via LocalCatalogSource, installs all 10 published chapters, and opens all 10 lessons', async () => {
+  const mem = createMemoryIDBFactory();
+  const service = createLocalLibraryService({ idb: createIndexedDBLibraryStore(mem.factory) });
+
+  const available = service.listCatalogBooks([]);
+  const sqlEntry = available.find((b) => b.bookId === 'sql-foundations');
+  assert.ok(sqlEntry);
+  assert.equal(sqlEntry.lifecycleStatus, 'published');
+  assert.equal(sqlEntry.chapterCount, 10);
+
+  const installRes = await service.installBook('sql-foundations', []);
+  assert.equal(installRes.ok, true);
+  if (!installRes.ok) return;
+  assert.equal(installRes.data.record.lifecycleStatus, 'published');
+  assert.equal(installRes.data.packageData.chapters.length, 10);
+
+  const snap = await service.loadInstalledState();
+  assert.equal(snap.ok, true);
+  if (!snap.ok) return;
+
+  const expectedChapterIds = [
+    'sqlf-01-relational-model-and-bag-semantics',
+    'sqlf-02-select-where-order-limit',
+    'sqlf-03-null-three-valued-logic',
+    'sqlf-04-safe-dml-and-returning',
+    'sqlf-05-aggregation-groupby-having',
+    'sqlf-06-case-and-conditional-aggregation',
+    'sqlf-07-joins-and-cardinality',
+    'sqlf-08-set-ops-duplicates-and-subqueries',
+    'sqlf-09-date-time-and-timezones',
+    'sqlf-10-query-correctness-and-integration',
+  ];
+  for (const cid of expectedChapterIds) {
+    const hit = service.getInstalledChapter(cid, snap.data.installedBooks);
+    assert.ok(hit, `Missing installed SQL Foundations chapter ${cid}`);
+    assert.equal(hit.book.record.bookId, 'sql-foundations');
+  }
+
+  const engine = service.buildInstalledEngine(snap.data.installedBooks);
+  assert.equal(engine.courses.length, 1);
+  assert.equal(engine.courses[0].id, 'sql-foundations');
   assert.equal(engine.lessons.length, 10);
 });

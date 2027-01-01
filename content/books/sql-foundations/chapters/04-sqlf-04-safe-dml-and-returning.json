@@ -1,0 +1,852 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-04-safe-dml-and-returning",
+  "slug": "safe-dml-and-returning",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m1-foundations",
+  "moduleTitle": "Module 1: Relational Foundations & Single-Table Querying",
+  "order": 4,
+  "week": 1,
+  "title": "Safe Data Manipulation: INSERT, UPDATE, DELETE & RETURNING",
+  "shortDescription": "Perform targeted single- and multi-row INSERT, UPDATE, and DELETE mutations safely using WHERE preview checks, 3VL-safe predicates, FK constraint awareness, and PostgreSQL's RETURNING clause.",
+  "estimatedMinutes": 105,
+  "prerequisites": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-03-null-three-valued-logic"
+  ],
+  "prerequisiteConcepts": [
+    "WHERE predicate evaluation and three-valued NULL logic"
+  ],
+  "relatedChapters": [
+    "sqlf-03-null-three-valued-logic"
+  ],
+  "keywords": [
+    "DML",
+    "INSERT",
+    "UPDATE",
+    "DELETE",
+    "RETURNING",
+    "atomicity",
+    "ON DELETE RESTRICT",
+    "ON DELETE CASCADE"
+  ],
+  "commands": [
+    "INSERT INTO ... VALUES",
+    "UPDATE ... SET ... WHERE",
+    "DELETE FROM ... WHERE",
+    "RETURNING"
+  ],
+  "objectives": [
+    "Insert single and multiple rows into relational tables while respecting PRIMARY KEY, UNIQUE, CHECK, and FOREIGN KEY constraints.",
+    "Execute targeted UPDATE and DELETE statements safely by previewing WHERE predicates (including 3VL NULLs) and understanding statement atomicity.",
+    "Use PostgreSQL's RETURNING clause in interactive SQL workflows and distinguish persistent sandbox mutations (until Reset DB) from isolated per-submission exercise grading."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf04-obj-1",
+      "statement": "Insert single and multiple rows into relational tables while respecting PRIMARY KEY, UNIQUE, CHECK, and FOREIGN KEY constraints.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf04-p1",
+        "sqlf04-q1"
+      ]
+    },
+    {
+      "id": "sqlf04-obj-2",
+      "statement": "Execute targeted UPDATE and DELETE statements safely by previewing WHERE predicates (including 3VL NULLs) and understanding statement atomicity.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf04-p2",
+        "sqlf04-p3",
+        "sqlf04-q2",
+        "sqlf04-mastery"
+      ]
+    },
+    {
+      "id": "sqlf04-obj-3",
+      "statement": "Use PostgreSQL's RETURNING clause in interactive SQL workflows and distinguish persistent sandbox mutations (until Reset DB) from isolated per-submission exercise grading.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf04-p4",
+        "sqlf04-q3"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-04-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why unguarded DML destroys production data"
+    },
+    {
+      "id": "sqlf-04-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: INSERT, UPDATE, DELETE, atomicity, FK behavior & RETURNING"
+    },
+    {
+      "id": "sqlf-04-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked examples for preview-first UPDATE and RETURNING"
+    },
+    {
+      "id": "sqlf-04-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Interactive workspace persistence vs. isolated exercise grading"
+    },
+    {
+      "id": "sqlf-04-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Interactive INSERT/UPDATE/RETURNING & Reset DB in SqlLab"
+    },
+    {
+      "id": "sqlf-04-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Controlled DML tasks graded via post-mutation state"
+    },
+    {
+      "id": "sqlf-04-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: FK RESTRICT violations & missing WHERE clauses"
+    },
+    {
+      "id": "sqlf-04-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Single-round-trip RETURNING in backend services"
+    },
+    {
+      "id": "sqlf-04-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Assessment checks & unassisted DML mastery challenge"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. INSERT, Statement Atomicity & Constraint Enforcement",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Data Manipulation Language (DML) statements—"
+        },
+        {
+          "type": "code",
+          "text": "INSERT"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "UPDATE"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "DELETE"
+        },
+        {
+          "type": "text",
+          "text": "—modify stored rows. In PostgreSQL, every single DML statement is "
+        },
+        {
+          "type": "bold",
+          "text": "atomic"
+        },
+        {
+          "type": "text",
+          "text": ": if you insert 3 rows in one "
+        },
+        {
+          "type": "code",
+          "text": "INSERT INTO ... VALUES (...), (...), (...)"
+        },
+        {
+          "type": "text",
+          "text": " statement and the 3rd row violates a "
+        },
+        {
+          "type": "code",
+          "text": "CHECK"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "UNIQUE"
+        },
+        {
+          "type": "text",
+          "text": " constraint, the entire statement rolls back and zero rows are inserted. Foreign keys also govern deletes: in "
+        },
+        {
+          "type": "code",
+          "text": "commerce-orders-v1"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "orders.customer_id"
+        },
+        {
+          "type": "text",
+          "text": " uses "
+        },
+        {
+          "type": "code",
+          "text": "ON DELETE RESTRICT"
+        },
+        {
+          "type": "text",
+          "text": " (blocking deletion of customers who have orders), while "
+        },
+        {
+          "type": "code",
+          "text": "order_items.order_id"
+        },
+        {
+          "type": "text",
+          "text": " uses "
+        },
+        {
+          "type": "code",
+          "text": "ON DELETE CASCADE"
+        },
+        {
+          "type": "text",
+          "text": " (deleting an order deletes its line items)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Safe UPDATE & DELETE: Preview First, Watch 3VL",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Running "
+        },
+        {
+          "type": "code",
+          "text": "UPDATE orders SET status = 'cancelled';"
+        },
+        {
+          "type": "text",
+          "text": " without a "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " clause updates "
+        },
+        {
+          "type": "bold",
+          "text": "every row in the table"
+        },
+        {
+          "type": "text",
+          "text": ". Always test your "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " predicate with a "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " first, and remember Chapter 3's 3VL rule: "
+        },
+        {
+          "type": "code",
+          "text": "WHERE discount_pct <> 10.00"
+        },
+        {
+          "type": "text",
+          "text": " skips "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " rows—use "
+        },
+        {
+          "type": "code",
+          "text": "IS NULL"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "IS DISTINCT FROM"
+        },
+        {
+          "type": "text",
+          "text": " when targeting missing values."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. RETURNING & Workspace vs. Exercise State",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "PostgreSQL's "
+        },
+        {
+          "type": "code",
+          "text": "RETURNING"
+        },
+        {
+          "type": "text",
+          "text": " clause (this Book targets PostgreSQL 16+; support in other engines varies by statement and version—for example, MariaDB added DELETE RETURNING in 10.0.5, INSERT/REPLACE RETURNING in 10.5.0, and single-table UPDATE RETURNING in 13.0.1, while multi-table UPDATE does not support RETURNING—contrasting with ISO SQL:2003's "
+        },
+        {
+          "type": "code",
+          "text": "SELECT * FROM NEW TABLE (...)"
+        },
+        {
+          "type": "text",
+          "text": ") lets "
+        },
+        {
+          "type": "code",
+          "text": "INSERT"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "UPDATE"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "DELETE"
+        },
+        {
+          "type": "text",
+          "text": " return modified row values in one round-trip. In Engineering Lab, changes made in the interactive SQL workspace persist across queries until you click "
+        },
+        {
+          "type": "bold",
+          "text": "Reset DB"
+        },
+        {
+          "type": "text",
+          "text": "—whereas graded DML submissions always run against a fresh, isolated database copy and verify the post-mutation table state."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Preview-first UPDATE with RETURNING",
+      "code": "-- Step 1: Preview target rows\nSELECT order_id, status, discount_pct FROM orders WHERE status = 'pending' AND discount_pct IS NULL;\n\n-- Step 2: Apply targeted UPDATE and inspect modified row via RETURNING\nUPDATE orders\nSET discount_pct = 5.00\nWHERE status = 'pending' AND discount_pct IS NULL\nRETURNING order_id, status, discount_pct;",
+      "expectedOutput": "Returns 1 modified row: (1004, 'pending', 5.00)",
+      "section": "C"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Context",
+        "State Behavior",
+        "Effect on Next Query"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "Interactive SqlLab Experiment"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Persists in browser storage until you click Reset DB"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Subsequent queries see your inserted/updated/deleted rows"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "Graded DML Exercises"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Runs in a fresh, isolated database per submission"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Earlier attempts never leak into or break new attempts"
+            }
+          ]
+        ]
+      ],
+      "caption": "Interactive Sandbox Persistence vs. Isolated Exercise Grading",
+      "section": "D"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Safe DML requires explicit WHERE predicates verified by SELECT first, awareness of 3VL NULLs and foreign-key RESTRICT/CASCADE rules, and understanding single-statement atomicity."
+    ],
+    "whyItExists": "Applications must create, repair, and delete records reliably without partial writes or unintended full-table overwrites.",
+    "problemItSolves": "Prevents catastrophic WHERE-less updates/deletes, silent NULL-skipping updates, and extra round-trips when RETURNING modified values.",
+    "definitions": [
+      {
+        "term": "Statement Atomicity",
+        "definition": "A single INSERT/UPDATE/DELETE statement either succeeds completely or rolls back completely if any row violates a constraint."
+      },
+      {
+        "term": "RETURNING Clause",
+        "definition": "A PostgreSQL extension on INSERT/UPDATE/DELETE that projects affected row columns in the same statement."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If row 2 of a 3-row INSERT fails a CHECK constraint, row 1 still stays inserted.",
+        "reality": "Each SQL DML statement is atomic: constraint failure rolls back the entire statement."
+      },
+      {
+        "myth": "SqlLab mutations reset automatically after every query.",
+        "reality": "Changes in the interactive SQL workspace persist until you click Reset DB; graded exercises run against a fresh, isolated database copy."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Backend services use parameterized INSERT/UPDATE/DELETE ... RETURNING statements to persist state and read generated keys or timestamps in one database round-trip."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Evaluate WHERE & Constraint Checks",
+        "detail": "PostgreSQL identifies matching target rows (requiring TRUE predicates) and validates NOT NULL, CHECK, UNIQUE, and FK rules.",
+        "memoryOrStateNote": "Any constraint error aborts the entire statement."
+      },
+      {
+        "step": 2,
+        "title": "Apply Mutation & Cascade Rules",
+        "detail": "Rows are inserted/updated/deleted; ON DELETE CASCADE removes child rows while ON DELETE RESTRICT aborts if children exist.",
+        "memoryOrStateNote": "Occurs atomically within the statement."
+      },
+      {
+        "step": 3,
+        "title": "Project RETURNING Expressions",
+        "detail": "In interactive queries, RETURNING evaluates expressions over the new (INSERT/UPDATE) or deleted (DELETE) row values.",
+        "memoryOrStateNote": "Grader checks post-mutation table state directly."
+      }
+    ],
+    "deepDiveNote": "In this course's DML exercises, the grader executes your statement and verifies the resulting table state directly—so you do not need to append RETURNING to pass an exercise, even though RETURNING is valuable in interactive queries and application code.",
+    "summary": "In this course's DML exercises, the grader executes your statement and verifies the resulting table state directly—so you do not need to append RETURNING to pass an exercise, even though RETURNING is valuable in interactive queries and application code."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "DML Atomicity & FK Constraint Propagation",
+    "description": "Compare ON DELETE RESTRICT (orders -> customers) with ON DELETE CASCADE (order_items -> orders) and interactive vs. graded state.",
+    "whatYouAreSeeing": "Compare ON DELETE RESTRICT (orders -> customers) with ON DELETE CASCADE (order_items -> orders) and interactive vs. graded state."
+  },
+  "experiment": {
+    "title": "Practice Safe DML with RETURNING & Reset DB in SqlLab",
+    "instructions": "Run the DML statements in SqlLab, observe RETURNING output, test Reset DB to restore commerce-orders-v1, and try deleting customer 1 to observe ON DELETE RESTRICT.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Preview first, then insert and return the new row\nINSERT INTO products (sku, product_name, category, unit_price)\nVALUES ('MAT-05', 'Desk Mat', 'accessories', 29.00)\nRETURNING sku, product_name, unit_price;\n\n-- Try deleting customer 1 to observe ON DELETE RESTRICT:\n-- DELETE FROM customers WHERE customer_id = 1;\n",
+    "suggestedTweaks": [
+      "Run UPDATE orders SET discount_pct = 5.00 WHERE order_id = 1004 RETURNING order_id, discount_pct;",
+      "Click Reset DB in SqlLab and verify products returns to 4 rows."
+    ],
+    "whyItHappens": "The interactive workspace persists mutations across runs until Reset DB is clicked, whereas customer 1 deletion fails because orders.customer_id has ON DELETE RESTRICT.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-04.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-04.sql"
+      ],
+      "comparisonNote": "In psql, wrap experimental DML in BEGIN; ... ROLLBACK; to test safely without committing."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf04-p1",
+      "kind": "sql-challenge",
+      "title": "Insert a New Product Row",
+      "prompt": "Insert a single product into products with sku = 'USB-05', product_name = 'USB Hub Mini', category = 'accessories', unit_price = 35.00.",
+      "starterCode": "-- Insert ('USB-05', 'USB Hub Mini', 'accessories', 35.00) into products\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "readOnly": false,
+        "assertionSql": "SELECT sku, product_name, category, unit_price FROM products WHERE sku = 'USB-05';",
+        "expectedColumns": [
+          "sku",
+          "product_name",
+          "category",
+          "unit_price"
+        ],
+        "expectedRows": [
+          [
+            "USB-05",
+            "USB Hub Mini",
+            "accessories",
+            35
+          ]
+        ],
+        "orderMatters": true
+      },
+      "hints": [
+        "Use INSERT INTO products (sku, product_name, category, unit_price) VALUES (...);"
+      ],
+      "explanation": "Explicitly listing target columns ensures values map safely even if column order changes later.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf04-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf04-p2",
+      "kind": "sql-challenge",
+      "title": "Targeted NULL-Safe UPDATE",
+      "prompt": "Update orders so that every row with status = 'pending' AND discount_pct IS NULL receives discount_pct = 5.00. Do not modify any other orders.",
+      "starterCode": "-- Update only pending orders with NULL discount_pct to 5.00\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "readOnly": false,
+        "assertionSql": "SELECT order_id, status, discount_pct FROM orders ORDER BY order_id ASC;",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "discount_pct"
+        ],
+        "expectedRows": [
+          [
+            1001,
+            "paid",
+            10
+          ],
+          [
+            1002,
+            "paid",
+            null
+          ],
+          [
+            1003,
+            "paid",
+            0
+          ],
+          [
+            1004,
+            "pending",
+            5
+          ],
+          [
+            1005,
+            "cancelled",
+            15
+          ]
+        ],
+        "orderMatters": true
+      },
+      "hints": [
+        "Use WHERE status = 'pending' AND discount_pct IS NULL."
+      ],
+      "explanation": "Only order 1004 matches status = 'pending' AND discount_pct IS NULL; order 1002 remains NULL because its status is 'paid'.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf04-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf04-p3",
+      "kind": "sql-challenge",
+      "title": "Delete Cancelled Order Safely",
+      "prompt": "Delete all orders where status = 'cancelled' from the orders table.",
+      "starterCode": "-- Delete cancelled orders safely\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "readOnly": false,
+        "assertionSql": "SELECT order_id, status FROM orders ORDER BY order_id ASC;",
+        "expectedColumns": [
+          "order_id",
+          "status"
+        ],
+        "expectedRows": [
+          [
+            1001,
+            "paid"
+          ],
+          [
+            1002,
+            "paid"
+          ],
+          [
+            1003,
+            "paid"
+          ],
+          [
+            1004,
+            "pending"
+          ]
+        ],
+        "orderMatters": true
+      },
+      "hints": [
+        "Use DELETE FROM orders WHERE status = 'cancelled';"
+      ],
+      "explanation": "Deleting order 1005 removes it from orders and cascades to its order_items rows via ON DELETE CASCADE.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf04-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf04-p4",
+      "kind": "predict-output",
+      "title": "Predict DELETE ... RETURNING Output",
+      "prompt": "On commerce-orders-v1, what does `DELETE FROM orders WHERE order_id = 1005 RETURNING order_id, status;` return?",
+      "codeSnippet": "DELETE FROM orders WHERE order_id = 1005 RETURNING order_id, status;",
+      "options": [
+        "0 rows because the row was deleted",
+        "1 row: (1005, 'cancelled')",
+        "All 5 rows of orders",
+        "An error because RETURNING only works on INSERT"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "DELETE ... RETURNING projects columns from each deleted row."
+      ],
+      "explanation": "PostgreSQL's RETURNING clause works on INSERT, UPDATE, and DELETE, returning (1005, 'cancelled') for the deleted row.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf04-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ERROR: update or delete on table \"customers\" violates foreign key constraint.",
+      "cause": "orders.customer_id uses ON DELETE RESTRICT, blocking deletion of a customer with existing orders.",
+      "fix": "Only delete customers with zero orders (like Devon Brooks, id=4) or handle child orders explicitly first."
+    },
+    {
+      "symptom": "SqlLab still shows rows inserted in a previous query.",
+      "cause": "The interactive SQL workspace persists mutations until reset.",
+      "fix": "Click Reset DB in SqlLab to restore the clean commerce-orders-v1 seed."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Backend services use parameterized INSERT/UPDATE/DELETE ... RETURNING statements to persist state and read generated keys or timestamps in one database round-trip.",
+    "useCases": [
+      {
+        "role": "Backend Engineer",
+        "scenario": "Writing parameterized INSERT/UPDATE ... RETURNING statements to persist records and retrieve generated fields in one round-trip."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Running preview-verified data backfills with NULL-safe WHERE predicates and atomic multi-row INSERT statements."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted DML mastery challenge.",
+    "questions": [
+      {
+        "id": "sqlf04-q1",
+        "kind": "mcq",
+        "title": "Multi-Row INSERT Atomicity",
+        "prompt": "You run one `INSERT INTO products ... VALUES (row1), (row2), (row3);` statement where `row3` has `unit_price = -5.00` (violating `CHECK (unit_price > 0)`). What happens in PostgreSQL?",
+        "options": [
+          "row1 and row2 are saved; only row3 is skipped.",
+          "The entire statement fails and 0 rows are inserted.",
+          "row3 is inserted with unit_price = 0.",
+          "PostgreSQL inserts row1 and pauses for confirmation."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall single-statement atomicity."
+        ],
+        "explanation": "PostgreSQL executes each DML statement atomically, so a constraint violation on row3 rolls back the entire INSERT.",
+        "objectiveIds": [
+          "sqlf04-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf04-q2",
+        "kind": "mcq",
+        "title": "3VL Hazard in UPDATE",
+        "prompt": "Why does `UPDATE orders SET discount_pct = 0 WHERE discount_pct <> 10;` fail to update orders 1002 and 1004?",
+        "options": [
+          "UPDATE cannot compare NUMERIC columns with integers.",
+          "Orders 1002 and 1004 have NULL discount_pct, so NULL <> 10 evaluates to UNKNOWN.",
+          "PostgreSQL blocks UPDATE on more than 1 row at a time.",
+          "discount_pct is a primary key."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Apply Chapter 3's three-valued logic rule to WHERE."
+        ],
+        "explanation": "WHERE in UPDATE obeys the same 3VL rules as SELECT: NULL <> 10 is UNKNOWN, so those rows are skipped.",
+        "objectiveIds": [
+          "sqlf04-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf04-q3",
+        "kind": "mcq",
+        "title": "RETURNING Portability",
+        "prompt": "Which statement accurately describes `INSERT ... RETURNING`?",
+        "options": [
+          "It is a PostgreSQL extension; support in other engines varies by statement and version (contrasting with ISO SQL:2003's SELECT * FROM NEW TABLE (...)).",
+          "It only works inside readOnly queries.",
+          "It is required on every INSERT in PostgreSQL.",
+          "It automatically resets the database after execution."
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Compare PostgreSQL's RETURNING syntax with ISO/IEC 9075 SQL:2003."
+        ],
+        "explanation": "RETURNING is a PostgreSQL extension whose support in other engines varies by statement and version (for example, MariaDB added DELETE RETURNING in 10.0.5, INSERT/REPLACE RETURNING in 10.5.0, and single-table UPDATE RETURNING in 13.0.1, with multi-table UPDATE unsupported); ISO SQL:2003 standardized data-change-delta-tables (NEW TABLE / OLD TABLE) instead.",
+        "objectiveIds": [
+          "sqlf04-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf04-mastery",
+      "kind": "sql-challenge",
+      "title": "Promote a Specific Customer Tier Safely",
+      "prompt": "Promote customer_id = 3 ('Cara Silva') from tier = 'free' to tier = 'pro' in the customers table without modifying any other customer.",
+      "starterCode": "-- Update Cara Silva (customer_id = 3) to tier = 'pro'\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "readOnly": false,
+        "assertionSql": "SELECT customer_id, tier FROM customers ORDER BY customer_id ASC;",
+        "expectedColumns": [
+          "customer_id",
+          "tier"
+        ],
+        "expectedRows": [
+          [
+            1,
+            "enterprise"
+          ],
+          [
+            2,
+            "pro"
+          ],
+          [
+            3,
+            "pro"
+          ],
+          [
+            4,
+            "pro"
+          ]
+        ],
+        "orderMatters": true
+      },
+      "hints": [
+        "Use UPDATE customers SET tier = 'pro' WHERE customer_id = 3;"
+      ],
+      "explanation": "Targeting by primary key (WHERE customer_id = 3) guarantees only Cara Silva's tier changes.",
+      "objectiveIds": [
+        "sqlf04-obj-2"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

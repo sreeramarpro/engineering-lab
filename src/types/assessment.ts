@@ -6,6 +6,7 @@ export type CanonicalAssessmentType =
   | 'predict-output'
   | 'fill-code'
   | 'code-challenge'
+  | 'sql-challenge'
   | 'debugging'
   | 'ordering'
   | 'matching'
@@ -80,4 +81,8 @@ export interface ExtendedAssessmentFields {
   // practical-challenge
   checklistCriteria?: string[];
   localCommands?: string[];
+
+  // sql-challenge
+  datasetId?: string;
+  sqlTestHarness?: import('@/lib/sql/sqlGrader').SqlTestHarnessConfig;
 }

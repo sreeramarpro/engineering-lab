@@ -1,0 +1,862 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-06-case-and-conditional-aggregation",
+  "slug": "case-and-conditional-aggregation",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m2-aggregation",
+  "moduleTitle": "Module 2: Aggregation & Conditional Logic",
+  "order": 6,
+  "week": 2,
+  "title": "Conditional Logic, Safe Arithmetic & Conditional Aggregation",
+  "shortDescription": "Express branching logic with simple/searched CASE, avoid ELSE NULL and branch-order bugs, pivot metrics with SUM(CASE ...) and PostgreSQL FILTER (WHERE ...), and guard ratios with NULLIF.",
+  "estimatedMinutes": 105,
+  "prerequisites": [
+    "sqlf-03-null-three-valued-logic",
+    "sqlf-05-aggregation-groupby-having"
+  ],
+  "prerequisiteConcepts": [
+    "Three-valued NULL logic, GROUP BY, and aggregate NULL handling"
+  ],
+  "relatedChapters": [
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-07-joins-and-cardinality"
+  ],
+  "keywords": [
+    "CASE",
+    "WHEN",
+    "ELSE NULL",
+    "conditional aggregation",
+    "FILTER (WHERE ...)",
+    "pivot",
+    "NULLIF",
+    "safe division"
+  ],
+  "commands": [
+    "CASE WHEN ... THEN ... ELSE ... END",
+    "FILTER (WHERE ...)",
+    "NULLIF"
+  ],
+  "objectives": [
+    "Construct simple and searched CASE expressions, predicting first-match sequential evaluation and the default ELSE NULL behavior.",
+    "Combine CASE or FILTER (WHERE ...) with aggregate functions to pivot row categories into summary columns.",
+    "Compute safe ratios and percentages using ::numeric casting and NULLIF(..., 0) division-by-zero guards."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf06-obj-1",
+      "statement": "Construct simple and searched CASE expressions, predicting first-match sequential evaluation and the default ELSE NULL behavior.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf06-p1",
+        "sqlf06-p2",
+        "sqlf06-q1"
+      ]
+    },
+    {
+      "id": "sqlf06-obj-2",
+      "statement": "Combine CASE or FILTER (WHERE ...) with aggregate functions to pivot row categories into summary columns.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf06-p3",
+        "sqlf06-q2",
+        "sqlf06-q3",
+        "sqlf06-mastery"
+      ]
+    },
+    {
+      "id": "sqlf06-obj-3",
+      "statement": "Compute safe ratios and percentages using ::numeric casting and NULLIF(..., 0) division-by-zero guards.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf06-p4",
+        "sqlf06-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-06-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why reports need bucketing and pivoted status counts"
+    },
+    {
+      "id": "sqlf-06-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: CASE evaluation rules, ELSE NULL, and FILTER vs SUM(CASE)"
+    },
+    {
+      "id": "sqlf-06-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked pivot and safe-percentage examples"
+    },
+    {
+      "id": "sqlf-06-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Conditional aggregation equivalence & COUNT(ELSE 0) trap"
+    },
+    {
+      "id": "sqlf-06-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: PGlite experiments comparing FILTER (WHERE) and SUM(CASE)"
+    },
+    {
+      "id": "sqlf-06-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Bucketing, status pivoting, and safe-ratio debugging"
+    },
+    {
+      "id": "sqlf-06-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Overlapping WHEN branches & COUNT(CASE ... ELSE 0)"
+    },
+    {
+      "id": "sqlf-06-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Conversion rates and executive status matrices"
+    },
+    {
+      "id": "sqlf-06-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Simple vs. Searched CASE & Sequential Evaluation",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "SQL's "
+        },
+        {
+          "type": "code",
+          "text": "CASE"
+        },
+        {
+          "type": "text",
+          "text": " expression computes conditional values row by row. "
+        },
+        {
+          "type": "bold",
+          "text": "Simple CASE"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "CASE status WHEN 'paid' THEN 1 ... END"
+        },
+        {
+          "type": "text",
+          "text": ") compares one expression with "
+        },
+        {
+          "type": "code",
+          "text": "="
+        },
+        {
+          "type": "text",
+          "text": " (so "
+        },
+        {
+          "type": "code",
+          "text": "WHEN NULL"
+        },
+        {
+          "type": "text",
+          "text": " never matches!). "
+        },
+        {
+          "type": "bold",
+          "text": "Searched CASE"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "CASE WHEN cond1 THEN ... WHEN cond2 THEN ... END"
+        },
+        {
+          "type": "text",
+          "text": ") supports arbitrary predicates including "
+        },
+        {
+          "type": "code",
+          "text": "IS NULL"
+        },
+        {
+          "type": "text",
+          "text": " and range checks. PostgreSQL evaluates "
+        },
+        {
+          "type": "code",
+          "text": "WHEN"
+        },
+        {
+          "type": "text",
+          "text": " branches top-to-bottom and stops at the "
+        },
+        {
+          "type": "bold",
+          "text": "first TRUE"
+        },
+        {
+          "type": "text",
+          "text": " branch; if no branch matches and you omit "
+        },
+        {
+          "type": "code",
+          "text": "ELSE"
+        },
+        {
+          "type": "text",
+          "text": ", the result is "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Conditional Aggregation: SUM(CASE ...) vs. FILTER (WHERE ...)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Wrapping "
+        },
+        {
+          "type": "code",
+          "text": "CASE"
+        },
+        {
+          "type": "text",
+          "text": " inside "
+        },
+        {
+          "type": "code",
+          "text": "SUM"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "COUNT"
+        },
+        {
+          "type": "text",
+          "text": " pivots multiple category counts into separate columns in one table scan. Watch out for a classic bug: "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)"
+        },
+        {
+          "type": "text",
+          "text": " counts "
+        },
+        {
+          "type": "bold",
+          "text": "every row"
+        },
+        {
+          "type": "text",
+          "text": " because "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " is non-NULL! Use "
+        },
+        {
+          "type": "code",
+          "text": "SUM(CASE WHEN ... THEN 1 ELSE 0 END)"
+        },
+        {
+          "type": "text",
+          "text": " or omit "
+        },
+        {
+          "type": "code",
+          "text": "ELSE"
+        },
+        {
+          "type": "text",
+          "text": " with "
+        },
+        {
+          "type": "code",
+          "text": "COUNT"
+        },
+        {
+          "type": "text",
+          "text": ". In PostgreSQL (and ISO SQL:2003), "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(*) FILTER (WHERE status = 'paid')"
+        },
+        {
+          "type": "text",
+          "text": " expresses the exact same intent more cleanly and reads naturally with "
+        },
+        {
+          "type": "code",
+          "text": "SUM"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "AVG"
+        },
+        {
+          "type": "text",
+          "text": " too (note: MySQL and SQL Server require the portable "
+        },
+        {
+          "type": "code",
+          "text": "CASE"
+        },
+        {
+          "type": "text",
+          "text": " form)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Safe Ratios: ::numeric + NULLIF(..., 0)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "When computing conversion rates or shares from conditional counts, combine Chapter 2's "
+        },
+        {
+          "type": "code",
+          "text": "::numeric"
+        },
+        {
+          "type": "text",
+          "text": " cast with Chapter 3's "
+        },
+        {
+          "type": "code",
+          "text": "NULLIF(denom, 0)"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "ROUND((paid::numeric / NULLIF(total, 0)) * 100, 1)"
+        },
+        {
+          "type": "text",
+          "text": ". If a group has zero denominator, PostgreSQL returns "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " instead of crashing the query."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Status pivot & safe paid-rate percentage per customer",
+      "code": "-- Customer 3 (Cara) has 0 paid orders, so NULLIF(..., 0) prevents division by zero and returns NULL\nSELECT customer_id,\n       COUNT(*) FILTER (WHERE status = 'paid') AS paid_orders,\n       SUM(CASE WHEN status <> 'paid' THEN 1 ELSE 0 END) AS non_paid_orders,\n       ROUND(SUM(CASE WHEN status = 'paid' THEN COALESCE(discount_pct, 0) ELSE 0 END)::numeric / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0), 1) AS avg_paid_discount_pct\nFROM orders\nGROUP BY customer_id\nORDER BY customer_id ASC;",
+      "expectedOutput": "customer 1: (2, 0, 5.0); customer 2: (1, 1, 0.0); customer 3: (0, 1, NULL).",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Simple CASE Trap: WHEN NULL Never Matches",
+      "code": "-- BUG: simple CASE compares discount_pct = NULL -> UNKNOWN (never matches!)\nSELECT order_id, CASE discount_pct WHEN NULL THEN 'missing' ELSE 'present' END AS trap\nFROM orders;\n\n-- FIX: use searched CASE with IS NULL\nSELECT order_id, CASE WHEN discount_pct IS NULL THEN 'missing' ELSE 'present' END AS safe_label\nFROM orders;",
+      "expectedOutput": "First query labels orders 1002 and 1004 as 'present'; second query correctly labels them 'missing'.",
+      "section": "C"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Pattern",
+        "Portability",
+        "Behavior on Non-Matching Row"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "SUM(CASE WHEN cond THEN 1 ELSE 0 END)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Universal ISO SQL"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Adds 0 (safe; returns 0 if all rows fail)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "COUNT(CASE WHEN cond THEN 1 END)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Universal ISO SQL"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Returns NULL, ignored by COUNT (safe)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "COUNT(CASE WHEN cond THEN 1 ELSE 0 END)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "BUG in every SQL engine"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Counts 0 as non-NULL (wrong total!)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "COUNT(*) FILTER (WHERE cond)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "SQL:2003 / PostgreSQL / DuckDB / SQLite"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Excluded before COUNT (clean & safe)"
+            }
+          ]
+        ]
+      ],
+      "caption": "Conditional aggregation patterns compared",
+      "section": "D"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting CASE & Conditional Metrics",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Later WHEN branch never triggers: "
+          },
+          {
+            "type": "text",
+            "text": "CASE stops at the first TRUE branch. Put more specific thresholds (e.g. >= 100) before broader ones (>= 50)."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Paid count equals total count: "
+          },
+          {
+            "type": "text",
+            "text": "You wrote COUNT(CASE WHEN ... THEN 1 ELSE 0 END). Switch to SUM(...) or COUNT(*) FILTER (WHERE ...)."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "CASE evaluates WHEN predicates sequentially and defaults to ELSE NULL; pairing CASE or PostgreSQL FILTER (WHERE ...) with aggregates pivots categories into columns in one scan."
+    ],
+    "whyItExists": "Reporting queries frequently need side-by-side status counts and safe percentages without running separate queries per category.",
+    "problemItSolves": "Eliminates COUNT(ELSE 0) bugs, overlapping threshold mistakes, and division-by-zero crashes.",
+    "definitions": [
+      {
+        "term": "Conditional Aggregation",
+        "definition": "Applying an aggregate only to rows satisfying a condition via SUM(CASE WHEN ... THEN 1 ELSE 0 END) or COUNT(*) FILTER (WHERE ...)."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "COUNT(CASE WHEN cond THEN 1 ELSE 0 END) counts only matching rows.",
+        "reality": "COUNT counts all non-NULL values, including 0; use SUM(...) or FILTER (WHERE ...) instead."
+      },
+      {
+        "myth": "Omitting ELSE in CASE returns 0 or empty string.",
+        "reality": "Omitting ELSE returns NULL whenever no WHEN condition evaluates to TRUE."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Analytics and backend engineers use FILTER (WHERE ...) and CASE pivots to build funnel conversion rates, SLA compliance percentages, and status dashboards."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Evaluate WHEN Predicates Sequentially",
+        "detail": "First TRUE branch wins and short-circuits remaining branches; UNKNOWN is treated as non-matching.",
+        "memoryOrStateNote": "Missing ELSE yields NULL."
+      },
+      {
+        "step": 2,
+        "title": "Aggregate Filtered Inputs",
+        "detail": "FILTER (WHERE ...) passes only matching rows into the aggregate state; SUM(CASE ...) adds 1 or 0 per row.",
+        "memoryOrStateNote": "Single scan over grouped rows."
+      },
+      {
+        "step": 3,
+        "title": "Guard Denominators with ::numeric and NULLIF",
+        "detail": "Cast numerator to ::numeric and wrap denominator in NULLIF(..., 0) to prevent truncation and zero-division errors.",
+        "memoryOrStateNote": "Zero denominator -> NULL result."
+      }
+    ],
+    "deepDiveNote": "Every branch of a CASE expression must resolve to a single compatible result type, just like COALESCE.",
+    "summary": "Every branch of a CASE expression must resolve to a single compatible result type, just like COALESCE."
+  },
+  "assets": [],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Conditional Aggregation & CASE Evaluation Matrix",
+    "description": "Compare SUM(CASE ...), COUNT(CASE ...), and FILTER (WHERE ...) across matching and non-matching rows.",
+    "whatYouAreSeeing": "Compare SUM(CASE ...), COUNT(CASE ...), and FILTER (WHERE ...) across matching and non-matching rows."
+  },
+  "experiment": {
+    "title": "Compare FILTER (WHERE ...), CASE & NULLIF in PGlite",
+    "instructions": "Run the starter query in SqlLab to compare FILTER (WHERE ...) against SUM(CASE ...) and observe the COUNT(ELSE 0) trap.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare FILTER (WHERE ...) vs SUM(CASE ...) vs broken COUNT(ELSE 0)\nSELECT status,\n       COUNT(*) AS rows_in_group,\n       COUNT(*) FILTER (WHERE discount_pct > 0) AS with_pos_discount,\n       SUM(CASE WHEN discount_pct > 0 THEN 1 ELSE 0 END) AS sum_case_discount,\n       COUNT(CASE WHEN discount_pct > 0 THEN 1 ELSE 0 END) AS buggy_count_else_zero\nFROM orders\nGROUP BY status\nORDER BY status ASC;\n",
+    "suggestedTweaks": [
+      "Observe why buggy_count_else_zero returns 3 for 'paid' instead of 1 (order 1002 is NULL and order 1003 is 0.00, so neither satisfies discount_pct > 0).",
+      "Bucket products by unit_price (< 50, 50..99.99, >= 100) and test swapping the WHEN branch order."
+    ],
+    "whyItHappens": "In 'paid', order 1002 has NULL discount_pct and order 1003 has 0.00, so only order 1001 satisfies discount_pct > 0. In buggy_count_else_zero, CASE evaluates to 0 for 1002 and 1003, and COUNT counts 0 as non-NULL!",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-06.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-06.sql"
+      ],
+      "comparisonNote": "FILTER (WHERE ...) is standard SQL:2003 and supported in PostgreSQL, DuckDB, and SQLite 3.30+, whereas SUM(CASE ...) works everywhere."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf06-p1",
+      "kind": "predict-output",
+      "title": "Predict CASE Branch Order & Missing ELSE",
+      "prompt": "What does `SELECT CASE WHEN 120 >= 50 THEN 'standard' WHEN 120 >= 100 THEN 'premium' END AS band;` return?",
+      "codeSnippet": "SELECT CASE\n  WHEN 120 >= 50 THEN 'standard'\n  WHEN 120 >= 100 THEN 'premium'\nEND AS band;",
+      "options": [
+        "'premium'",
+        "'standard'",
+        "NULL",
+        "An error because two branches are TRUE"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "CASE stops at the first TRUE WHEN branch."
+      ],
+      "explanation": "120 >= 50 is evaluated first and is TRUE, so CASE immediately returns 'standard' without reaching >= 100.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf06-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf06-p2",
+      "kind": "sql-challenge",
+      "title": "Bucket Products into Price Bands",
+      "prompt": "Query products to return sku, unit_price, and price_band (exact column names): 'premium' when unit_price >= 100, 'standard' when unit_price >= 50, and 'budget' otherwise. Order by unit_price DESC, sku ASC.",
+      "starterCode": "-- Bucket products into 'premium', 'standard', and 'budget' price_band\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT sku, unit_price, CASE WHEN unit_price >= 100 THEN 'premium' WHEN unit_price >= 50 THEN 'standard' ELSE 'budget' END AS price_band FROM products ORDER BY unit_price DESC, sku ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Check >= 100 before >= 50 so 120.00 is classified as 'premium'."
+      ],
+      "explanation": "Ordered thresholds classify KB-01 (120.00) as 'premium', HUB-04 (89.00) and MS-02 (65.50) as 'standard', and BK-03 (48.00) as 'budget'.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf06-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf06-p3",
+      "kind": "sql-challenge",
+      "title": "Pivot Paid vs Non-Paid Orders per Customer",
+      "prompt": "Query orders grouped by customer_id to return customer_id, paid_orders, and non_paid_orders (exact column names), ordered by customer_id ASC.",
+      "starterCode": "-- Pivot paid_orders and non_paid_orders per customer_id\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, COUNT(*) FILTER (WHERE status = 'paid') AS paid_orders, COUNT(*) FILTER (WHERE status <> 'paid') AS non_paid_orders FROM orders GROUP BY customer_id ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COUNT(*) FILTER (WHERE status = 'paid') or SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)."
+      ],
+      "explanation": "Both FILTER (WHERE ...) and SUM(CASE ... ELSE 0 END) produce (1: 2,0), (2: 1,1), (3: 0,1).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf06-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf06-p4",
+      "kind": "sql-challenge",
+      "title": "Fix Integer Division & Conditional Zero-Denominator Guard",
+      "prompt": "Query `orders` grouped by `customer_id` to compute `customer_id` and `avg_paid_discount_pct` (exact column name: average discount percentage per **paid** order, treating a missing discount on a paid order as `0` and dividing by the count of paid orders, rounded to 1 decimal). Customer 3 has `0` paid orders, so guard the conditional denominator with `NULLIF(..., 0)` so it safely returns `NULL` instead of raising a division-by-zero error. Order by `customer_id ASC`.",
+      "starterCode": "-- Fix missing ::numeric precision and add NULLIF(..., 0) for Customer 3 (0 paid orders)\nSELECT customer_id,\n       ROUND(SUM(CASE WHEN status = 'paid' THEN COALESCE(discount_pct, 0) ELSE 0 END) / COUNT(*) FILTER (WHERE status = 'paid'), 1) AS avg_paid_discount_pct\nFROM orders\nGROUP BY customer_id\nORDER BY customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, ROUND(SUM(CASE WHEN status = 'paid' THEN COALESCE(discount_pct, 0) ELSE 0 END)::numeric / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0), 1) AS avg_paid_discount_pct FROM orders GROUP BY customer_id ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Cast the numerator SUM(...)::numeric and wrap COUNT(*) FILTER (WHERE status = 'paid') in NULLIF(..., 0) so Customer 3 returns NULL rather than failing with division by zero."
+      ],
+      "explanation": "Because Customer 3 has 0 paid orders, COUNT(*) FILTER (WHERE status = 'paid') is 0; NULLIF(..., 0) turns 0 into NULL so Customer 3 returns NULL while Customer 1 returns 5.0 and Customer 2 returns 0.0.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf06-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "CASE returns NULL for rows that didn't match any WHEN clause.",
+      "cause": "ELSE was omitted.",
+      "fix": "Add an explicit ELSE fallback value whenever NULL is not intended."
+    },
+    {
+      "symptom": "ERROR: CASE types integer and text cannot be matched.",
+      "cause": "Returning an integer in THEN (e.g., THEN 1) and text in ELSE (e.g., ELSE 'N/A').",
+      "fix": "Ensure every THEN and ELSE branch shares one compatible type (e.g., cast THEN 1::text)."
+    },
+    {
+      "symptom": "Conditional COUNT returns total row count.",
+      "cause": "Used ELSE 0 inside COUNT(CASE ...).",
+      "fix": "Remove ELSE 0 (so non-matches become NULL) or switch to SUM(CASE ... ELSE 0 END) or FILTER (WHERE ...)."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Analytics and backend engineers use FILTER (WHERE ...) and CASE pivots to build funnel conversion rates, SLA compliance percentages, and status dashboards.",
+    "useCases": [
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Pivoting multi-status order or ticket counts into single-row-per-entity dashboard summaries."
+      },
+      {
+        "role": "Data Engineer",
+        "scenario": "Bucketing numeric metrics with ordered CASE thresholds and guarding conversion ratios with NULLIF."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf06-q1",
+        "kind": "mcq",
+        "title": "Default Result When CASE ELSE Is Omitted",
+        "prompt": "What does `SELECT CASE WHEN 1 = 2 THEN 'yes' END;` evaluate to?",
+        "options": [
+          "'' (empty string)",
+          "'false'",
+          "NULL",
+          "An error because ELSE is required"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "In SQL, ELSE is optional and defaults to NULL."
+        ],
+        "explanation": "When no WHEN condition is TRUE and ELSE is omitted, CASE evaluates to NULL.",
+        "objectiveIds": [
+          "sqlf06-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf06-q2",
+        "kind": "mcq",
+        "title": "Spot the Conditional COUNT Bug",
+        "prompt": "Why does `SELECT COUNT(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) FROM orders;` return `5` instead of `3`?",
+        "options": [
+          "COUNT() ignores WHEN clauses.",
+          "COUNT() counts every non-NULL value, including 0.",
+          "ELSE 0 converts NULL statuses to 'paid'.",
+          "PostgreSQL does not support CASE inside COUNT()."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "What does COUNT(0) return?"
+        ],
+        "explanation": "Because 0 is not NULL, COUNT() counts both 1 and 0. Use SUM(CASE ... ELSE 0 END) or COUNT(*) FILTER (WHERE ...) instead.",
+        "objectiveIds": [
+          "sqlf06-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf06-q3",
+        "kind": "mcq",
+        "title": "Portability of FILTER (WHERE ...)",
+        "prompt": "Which statement accurately describes `COUNT(*) FILTER (WHERE status = 'paid')`?",
+        "options": [
+          "It is a PostgreSQL-only syntax with no SQL standard origin.",
+          "It is part of ISO SQL:2003 (supported in PostgreSQL, DuckDB, and SQLite), while SUM(CASE ...) works across virtually all engines.",
+          "It executes after ORDER BY.",
+          "It returns NULL instead of 0 when zero rows match."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Contrast PostgreSQL/SQLite/DuckDB support with MySQL/SQL Server."
+        ],
+        "explanation": "FILTER (WHERE ...) is SQL:2003 and clean in PostgreSQL, whereas SUM(CASE WHEN ... THEN 1 ELSE 0 END) is universally supported across SQL dialects.",
+        "objectiveIds": [
+          "sqlf06-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf06-mastery",
+      "kind": "sql-challenge",
+      "title": "Customer Order & Discounted Paid Rate",
+      "prompt": "Query orders grouped by customer_id to return customer_id, total_orders, paid_orders, discounted_paid_orders (status = 'paid' AND COALESCE(discount_pct, 0) > 0), and discounted_paid_pct (exact column name: `ROUND((COUNT(*) FILTER (WHERE status = 'paid' AND COALESCE(discount_pct, 0) > 0)::numeric / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0)) * 100, 1)`), ordered by customer_id ASC.",
+      "starterCode": "-- Return customer_id, total_orders, paid_orders, discounted_paid_orders, discounted_paid_pct\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, COUNT(*) AS total_orders, COUNT(*) FILTER (WHERE status = 'paid') AS paid_orders, COUNT(*) FILTER (WHERE status = 'paid' AND COALESCE(discount_pct, 0) > 0) AS discounted_paid_orders, ROUND((COUNT(*) FILTER (WHERE status = 'paid' AND COALESCE(discount_pct, 0) > 0)::numeric / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0)) * 100, 1) AS discounted_paid_pct FROM orders GROUP BY customer_id ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use FILTER (WHERE ...) for the counts, cast the numerator to ::numeric, and wrap paid_orders in NULLIF(..., 0) so customer 3 returns NULL instead of dividing by zero."
+      ],
+      "explanation": "Customer 1 has (2, 2, 1, 50.0); Customer 2 has (2, 1, 0, 0.0); Customer 3 has 0 paid orders so NULLIF(..., 0) safely produces NULL.",
+      "objectiveIds": [
+        "sqlf06-obj-2",
+        "sqlf06-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

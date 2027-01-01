@@ -1,0 +1,960 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-10-query-correctness-and-integration",
+  "slug": "query-correctness-and-integration",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m4-integration",
+  "moduleTitle": "Module 4: Verification & Integrated SQL Engineering",
+  "order": 10,
+  "week": 2,
+  "title": "Query Correctness, Integrity Constraints & Integrated Problem-Solving",
+  "shortDescription": "Synthesize all Book 2.1 skills: read PK/FK/UNIQUE/CHECK constraints as query invariants, apply the 5-step verification checklist, triage multi-bug queries, and solve unfamiliar specs.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "sqlf-04-safe-dml-and-returning",
+    "sqlf-06-case-and-conditional-aggregation",
+    "sqlf-08-set-ops-duplicates-and-subqueries",
+    "sqlf-09-date-time-and-timezones"
+  ],
+  "prerequisiteConcepts": [
+    "All Module 1-3 concepts: relational grain, 3VL NULLs, DML, aggregation, joins, set ops, and temporal ranges"
+  ],
+  "relatedChapters": [
+    "sqlf-07-joins-and-cardinality",
+    "sqlf-08-set-ops-duplicates-and-subqueries",
+    "sqlf-09-date-time-and-timezones"
+  ],
+  "keywords": [
+    "query verification",
+    "schema invariants",
+    "PRIMARY KEY",
+    "UNIQUE",
+    "CHECK",
+    "FOREIGN KEY",
+    "fan-out triage",
+    "integrated problem solving"
+  ],
+  "commands": [
+    "SELECT",
+    "LEFT JOIN",
+    "GROUP BY",
+    "NOT EXISTS",
+    "DATE_TRUNC",
+    "UPDATE ... WHERE"
+  ],
+  "objectives": [
+    "Infer query invariants from PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, and CHECK schema constraints.",
+    "Diagnose and repair multi-defect SQL queries (outer-join collapse, 1:N fan-out, 3VL NULL propagation, integer division, and temporal boundary truncation) using a 5-step verification checklist.",
+    "Independently translate unfamiliar multi-table business specifications into verified, deterministic PostgreSQL queries."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf10-obj-1",
+      "statement": "Infer query invariants from PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, and CHECK schema constraints.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf10-p1",
+        "sqlf10-q1"
+      ]
+    },
+    {
+      "id": "sqlf10-obj-2",
+      "statement": "Diagnose and repair multi-defect SQL queries (outer-join collapse, 1:N fan-out, 3VL NULL propagation, integer division, and temporal boundary truncation) using a 5-step verification checklist.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "sqlf10-p2",
+        "sqlf10-p4",
+        "sqlf10-q2",
+        "sqlf10-q3"
+      ]
+    },
+    {
+      "id": "sqlf10-obj-3",
+      "statement": "Independently translate unfamiliar multi-table business specifications into verified, deterministic PostgreSQL queries.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "sqlf10-p3",
+        "sqlf10-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-10-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Why a query that runs without errors can still be dangerously wrong"
+    },
+    {
+      "id": "sqlf-10-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~35 min: Schema constraints as query invariants & the 5-step checklist"
+    },
+    {
+      "id": "sqlf-10-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Multi-bug triage walkthrough on a broken fulfillment report"
+    },
+    {
+      "id": "sqlf-10-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: 5-step SQL query verification checklist diagram"
+    },
+    {
+      "id": "sqlf-10-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite sanity-check drills (row counts, totals & NULL checks)"
+    },
+    {
+      "id": "sqlf-10-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~25 min: Constraint reasoning, multi-bug audit, safe DML & checklist defense"
+    },
+    {
+      "id": "sqlf-10-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Plausible-looking wrong numbers & unverified assumptions"
+    },
+    {
+      "id": "sqlf-10-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Code-reviewing SQL PRs and preparing for Book 2.2"
+    },
+    {
+      "id": "sqlf-10-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Assessment checks & integrated Level-5 mastery challenge"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Reading Constraints as Query Invariants",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Before writing a query, inspect the table constraints—they tell you which guarantees already hold and where traps hide. In the Commerce Orders schema, "
+        },
+        {
+          "type": "code",
+          "text": "products(sku)"
+        },
+        {
+          "type": "text",
+          "text": " is a "
+        },
+        {
+          "type": "code",
+          "text": "PRIMARY KEY"
+        },
+        {
+          "type": "text",
+          "text": ", so joining "
+        },
+        {
+          "type": "code",
+          "text": "order_items -> products"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "N:1"
+        },
+        {
+          "type": "text",
+          "text": " and can never multiply rows. Meanwhile, "
+        },
+        {
+          "type": "code",
+          "text": "orders.status"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "NOT NULL"
+        },
+        {
+          "type": "text",
+          "text": " with a "
+        },
+        {
+          "type": "code",
+          "text": "CHECK"
+        },
+        {
+          "type": "text",
+          "text": " constraint ("
+        },
+        {
+          "type": "code",
+          "text": "'paid', 'pending', 'cancelled'"
+        },
+        {
+          "type": "text",
+          "text": "), whereas "
+        },
+        {
+          "type": "code",
+          "text": "orders.discount_pct"
+        },
+        {
+          "type": "text",
+          "text": " explicitly allows "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " (meaning \"no discount recorded / unknown\"). Do "
+        },
+        {
+          "type": "bold",
+          "text": "not"
+        },
+        {
+          "type": "text",
+          "text": " blindly replace every "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " with "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " or rewrite every predicate with "
+        },
+        {
+          "type": "code",
+          "text": "IS DISTINCT FROM"
+        },
+        {
+          "type": "text",
+          "text": ": (1) in arithmetic like "
+        },
+        {
+          "type": "code",
+          "text": "1 - discount_pct / 100.0"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " propagates to "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": ", so use "
+        },
+        {
+          "type": "code",
+          "text": "COALESCE(discount_pct, 0)"
+        },
+        {
+          "type": "text",
+          "text": " only when the business rule justifies treating an unrecorded discount as "
+        },
+        {
+          "type": "code",
+          "text": "0%"
+        },
+        {
+          "type": "text",
+          "text": "; (2) in "
+        },
+        {
+          "type": "code",
+          "text": "WHERE discount_pct > 10"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " evaluates to "
+        },
+        {
+          "type": "code",
+          "text": "UNKNOWN"
+        },
+        {
+          "type": "text",
+          "text": " and is excluded by three-valued logic—which is "
+        },
+        {
+          "type": "italic",
+          "text": "correct"
+        },
+        {
+          "type": "text",
+          "text": " if you only want confirmed discounts above 10%, whereas replacing "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " with "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": " would falsely treat unknown discounts as 0% (affecting "
+        },
+        {
+          "type": "code",
+          "text": "COALESCE(discount_pct, 0) < 10"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "AVG"
+        },
+        {
+          "type": "text",
+          "text": "); and (3) use "
+        },
+        {
+          "type": "code",
+          "text": "discount_pct IS DISTINCT FROM 10"
+        },
+        {
+          "type": "text",
+          "text": " only when the requirement explicitly asks to treat "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " as different from "
+        },
+        {
+          "type": "code",
+          "text": "10"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "NULL Semantics Contrast: > 10 vs. COALESCE(..., 0) > 10 vs. IS DISTINCT FROM 10",
+      "code": "-- 1. Excludes NULL (UNKNOWN -> dropped; valid if you only want confirmed > 10%)\nSELECT order_id FROM orders WHERE discount_pct > 10;\n\n-- 2. Treats NULL as 0.00 (same rows as > 10 here, but changes <= 10 or AVG!)\nSELECT order_id FROM orders WHERE COALESCE(discount_pct, 0) > 10;\n\n-- 3. NULL-safe inequality: keeps NULL rows (1002, 1004) alongside 0.00 (1003) and 15.00 (1005)\nSELECT order_id FROM orders WHERE discount_pct IS DISTINCT FROM 10;",
+      "expectedOutput": "First two return (1005); third returns (1002, 1003, 1004, 1005). Never treat these three expressions as interchangeable.",
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. The 5-Step SQL Verification Checklist",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A query that runs without syntax errors can still silently double revenue or drop active customers. Before trusting any non-trivial query, run it through five checks: (1) "
+        },
+        {
+          "type": "bold",
+          "text": "Grain"
+        },
+        {
+          "type": "text",
+          "text": " (what 1 row represents before and after "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY"
+        },
+        {
+          "type": "text",
+          "text": "), (2) "
+        },
+        {
+          "type": "bold",
+          "text": "Join Cardinality & Outer Filters"
+        },
+        {
+          "type": "text",
+          "text": " (any "
+        },
+        {
+          "type": "code",
+          "text": "1:N"
+        },
+        {
+          "type": "text",
+          "text": " fan-out or right-table "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " filter collapsing a "
+        },
+        {
+          "type": "code",
+          "text": "LEFT JOIN"
+        },
+        {
+          "type": "text",
+          "text": "?), (3) "
+        },
+        {
+          "type": "bold",
+          "text": "NULL / 3VL"
+        },
+        {
+          "type": "text",
+          "text": " (any "
+        },
+        {
+          "type": "code",
+          "text": "NOT IN"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "<>"
+        },
+        {
+          "type": "text",
+          "text": ", or missing "
+        },
+        {
+          "type": "code",
+          "text": "COALESCE"
+        },
+        {
+          "type": "text",
+          "text": "?), (4) "
+        },
+        {
+          "type": "bold",
+          "text": "Types & Precision"
+        },
+        {
+          "type": "text",
+          "text": " (any "
+        },
+        {
+          "type": "code",
+          "text": "INT / INT"
+        },
+        {
+          "type": "text",
+          "text": " truncation or missing "
+        },
+        {
+          "type": "code",
+          "text": "NULLIF(..., 0)"
+        },
+        {
+          "type": "text",
+          "text": "?), and (5) "
+        },
+        {
+          "type": "bold",
+          "text": "Temporal Boundaries & Sorting"
+        },
+        {
+          "type": "text",
+          "text": " (half-open "
+        },
+        {
+          "type": "code",
+          "text": "[start, end)"
+        },
+        {
+          "type": "text",
+          "text": ", UTC "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": ", and unique "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": " tie-breakers)."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Auditing a broken query with 3 hidden defects",
+      "code": "-- BROKEN: (1) WHERE drops Devon, (2) missing COALESCE(discount_pct, 0) turns order 1002 NULL, (3) BETWEEN drops Mar 31 18:30Z\nSELECT c.customer_id, ROUND(SUM(oi.quantity * p.unit_price * (1 - o.discount_pct / 100.0)), 2)\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.sku = oi.sku\nWHERE o.status = 'paid' AND o.ordered_at BETWEEN '2026-03-01' AND '2026-03-31'\nGROUP BY c.customer_id;",
+      "expectedOutput": "Fails silently: drops customers 3 & 4 and nulls out order 1002 (Asha drops from 418.95 to 274.95)!",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-verification-checklist.svg",
+      "altText": "Five-step SQL verification checklist: Grain, Joins, NULL/3VL, Types/Math, and Time & Sort.",
+      "caption": "Run every production query through the 5-step verification checklist before trusting its numbers.",
+      "section": "D",
+      "title": "5-Step SQL Query Verification Checklist"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Plausible-Looking Wrong Results",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Totals are higher than base-table SUM(): "
+          },
+          {
+            "type": "text",
+            "text": "Compare base-table SUM against your joined query; if higher, isolate the 1:N child table in a derived table."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Expected customers or days are missing: "
+          },
+          {
+            "type": "text",
+            "text": "Check for WHERE on outer-joined columns, INNER JOIN hiding 0-activity entities, or BETWEEN dropping late-day timestamps."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Reliable SQL engineering pairs schema-constraint reasoning with a 5-step verification checklist (grain, join cardinality, 3VL NULLs, arithmetic precision, and half-open temporal bounds)."
+    ],
+    "whyItExists": "Most production SQL bugs do not throw syntax errors—they silently return plausible-looking wrong numbers.",
+    "problemItSolves": "Builds systematic debugging habits so engineers verify correctness before shipping reports, APIs, or ETL pipelines.",
+    "definitions": [
+      {
+        "term": "Query Invariant",
+        "definition": "A structural guarantee derived from table constraints (PK, UNIQUE, NOT NULL, CHECK, FK) that governs join cardinality and NULL safety."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "If a SQL query runs without errors and returns numbers, it is correct.",
+        "reality": "Fan-out, 3VL UNKNOWN, integer division, and BETWEEN truncation all produce valid-looking but wrong numbers."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Reviewing SQL pull requests and debugging production dashboard discrepancies rely on checking grain, cardinality, NULL handling, and date boundaries."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Read Schema Constraints First",
+        "detail": "Identify PK/UNIQUE keys (which bound join fan-out) and nullable columns (which require 3VL guards).",
+        "memoryOrStateNote": "Schema tells you where bugs can occur."
+      },
+      {
+        "step": 2,
+        "title": "Verify Intermediate Grain & Totals",
+        "detail": "Compare parent-table row counts and base sums against joined outputs before finalizing GROUP BY.",
+        "memoryOrStateNote": "Catches 1:N fan-out and outer-join collapse immediately."
+      },
+      {
+        "step": 3,
+        "title": "Audit Edge Cases (0, NULL, Month-End, Ties)",
+        "detail": "Test 0-activity entities, NULL denominators/filters, 23:59 timestamps, and tied sort keys.",
+        "memoryOrStateNote": "Completes Book 2.1 foundations; prepares for Book 2.2 CTEs & windows."
+      }
+    ],
+    "deepDiveNote": "You are now ready for Book 2.2 (Analytical SQL & Query Composition), where WITH CTEs, recursive queries, and window functions build directly on these relational foundations.",
+    "summary": "You are now ready for Book 2.2 (Analytical SQL & Query Composition), where WITH CTEs, recursive queries, and window functions build directly on these relational foundations."
+  },
+  "assets": [
+    {
+      "id": "sqlf-verification-checklist-svg",
+      "type": "diagram",
+      "title": "5-Step SQL Query Verification Checklist",
+      "relativePath": "assets/sqlf-verification-checklist.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Five-step SQL verification checklist: Grain, Joins, NULL/3VL, Types/Math, and Time & Sort."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "5-Step SQL Verification & Invariant Model",
+    "description": "Audit grain, join cardinality, 3VL NULLs, numeric precision, and temporal bounds systematically.",
+    "whatYouAreSeeing": "Audit grain, join cardinality, 3VL NULLs, numeric precision, and temporal bounds systematically."
+  },
+  "experiment": {
+    "title": "Run Sanity-Check Comparisons in PGlite",
+    "instructions": "Run the starter query in SqlLab to compare base-table paid order counts against joined line-item counts and spot how 1:N fan-out changes row counts.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Sanity check: 3 paid orders vs 4 paid order_items\nSELECT (SELECT COUNT(*) FROM orders WHERE status = 'paid') AS paid_orders,\n       COUNT(*) AS paid_line_items,\n       COUNT(DISTINCT o.order_id) AS distinct_paid_orders\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.status = 'paid';\n",
+    "suggestedTweaks": [
+      "Verify that base order_items SUM(quantity) for paid orders equals your joined query's total units.",
+      "Check which columns in orders allow NULL by inspecting Schema Explorer."
+    ],
+    "whyItHappens": "Comparing base-table aggregates against joined aggregates is the fastest empirical check for 1:N fan-out or accidental row drops.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-10.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-10.sql"
+      ],
+      "comparisonNote": "Always run a quick row-count and base-sum sanity check when developing analytical queries against production schemas."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf10-p1",
+      "kind": "mcq",
+      "title": "Inferring Fan-Out Safety from Schema Constraints",
+      "prompt": "In the Commerce Orders schema, `products(sku)` is a `PRIMARY KEY` and `order_items(sku)` references it. Why can joining `order_items -> products` never multiply `order_items` rows?",
+      "options": [
+        "Because PostgreSQL automatically deduplicates JOIN outputs.",
+        "Because products(sku) is unique (PRIMARY KEY), so each order_items row matches at most 1 product row (N:1).",
+        "Because order_items has a CHECK constraint on quantity.",
+        "Because products has only 4 rows."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "What cardinality does a foreign key referencing a PRIMARY KEY have from child to parent?"
+      ],
+      "explanation": "A PRIMARY KEY or UNIQUE constraint on the referenced column guarantees at most one matching parent row per child row (N:1), preventing fan-out.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf10-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf10-p2",
+      "kind": "sql-challenge",
+      "title": "Multi-Bug Fulfillment Report Audit",
+      "prompt": "Order `1006` (`'2026-03-31T18:30:00Z'`, `'paid'`, customer 4) and `order_notes` (2 notes on 1001) are seeded. Fix all 4 bugs in the starter query (outer-join collapse, 1:N `order_notes` fan-out, missing `COALESCE(discount_pct, 0)`, and `BETWEEN` March 31 cutoff) to return `customer_id`, `full_name`, and `march_paid_revenue` (rounded to 2 decimals, `0.00` if none) for all 4 customers, ordered by `customer_id ASC`.",
+      "starterCode": "-- Fix all 4 bugs: LEFT JOIN collapse, 1:N notes fan-out, NULL discount_pct, and BETWEEN cutoff\nSELECT c.customer_id,\n       c.full_name,\n       ROUND(SUM(oi.quantity * p.unit_price * (1 - o.discount_pct / 100.0)), 2) AS march_paid_revenue\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.sku = oi.sku\nLEFT JOIN order_notes n ON n.order_id = o.order_id\nWHERE o.status = 'paid'\n  AND o.ordered_at BETWEEN TIMESTAMPTZ '2026-03-01T00:00:00Z' AND TIMESTAMPTZ '2026-03-31T00:00:00Z'\nGROUP BY c.customer_id, c.full_name\nORDER BY c.customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1006, 4, 'paid', '2026-03-31T18:30:00Z', 0.00); INSERT INTO order_items (order_id, sku, quantity) VALUES (1006, 'HUB-04', 1); CREATE TABLE order_notes (note_id INT PRIMARY KEY, order_id INT NOT NULL, note_text TEXT); INSERT INTO order_notes VALUES (1, 1001, 'Gift'), (2, 1001, 'Urgent');",
+        "expectedSql": "SELECT c.customer_id, c.full_name, COALESCE(rev.march_paid_revenue, 0.00) AS march_paid_revenue FROM customers c LEFT JOIN (SELECT o.customer_id, ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS march_paid_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.sku = oi.sku WHERE o.status = 'paid' AND o.ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND o.ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z' GROUP BY o.customer_id) AS rev ON rev.customer_id = c.customer_id ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Remove the unneeded order_notes join causing 1:N fan-out (or isolate it in a derived table), pre-aggregate March paid revenue per customer_id with COALESCE(o.discount_pct, 0) and half-open [2026-03-01, 2026-04-01), and LEFT JOIN back to customers."
+      ],
+      "explanation": "Returns Asha (418.95), Ben (89.00), Cara (0.00), and Devon (89.00 from March 31 18:30Z).",
+      "difficulty": "intermediate",
+      "objectiveIds": [
+        "sqlf10-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf10-p3",
+      "kind": "sql-challenge",
+      "title": "Targeted Temporal & NULL-Safe DML Update",
+      "prompt": "Two extra pending orders (`1008` in April 2026 with `NULL` discount, and `1009` in March 2026 with `10.00` discount) are seeded alongside `1004`. Update `orders` to set `discount_pct = 5.00` only for `'pending'` orders placed in March 2026 (`[2026-03-01, 2026-04-01)` UTC) that currently have `discount_pct IS NULL`. Do not modify any other orders.",
+      "starterCode": "-- Apply targeted UPDATE combining status, IS NULL, and half-open March 2026 bounds\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1008, 2, 'pending', '2026-04-02T01:00:00Z', NULL), (1009, 3, 'pending', '2026-03-15T12:00:00Z', 10.00);",
+        "readOnly": false,
+        "assertionSql": "SELECT order_id, status, discount_pct FROM orders ORDER BY order_id ASC;",
+        "expectedColumns": [
+          "order_id",
+          "status",
+          "discount_pct"
+        ],
+        "expectedRows": [
+          [
+            1001,
+            "paid",
+            10
+          ],
+          [
+            1002,
+            "paid",
+            null
+          ],
+          [
+            1003,
+            "paid",
+            0
+          ],
+          [
+            1004,
+            "pending",
+            5
+          ],
+          [
+            1005,
+            "cancelled",
+            15
+          ],
+          [
+            1008,
+            "pending",
+            null
+          ],
+          [
+            1009,
+            "pending",
+            10
+          ]
+        ],
+        "orderMatters": true
+      },
+      "hints": [
+        "Combine status = 'pending', discount_pct IS NULL, and ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z'."
+      ],
+      "explanation": "Only order 1004 matches all three conditions; paid order 1002 (NULL discount_pct) remains untouched.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf10-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf10-p4",
+      "kind": "short-answer",
+      "title": "Explain How to Verify an Unfamiliar Revenue Query",
+      "prompt": "A teammate sends a 4-table SQL revenue query that runs with zero errors and returns plausible numbers. Briefly explain the 5 checks you would perform before approving it.",
+      "rubricCriteria": [
+        {
+          "id": "rc-grain-fanout",
+          "label": "Checks output grain and compares base-table totals against joined totals to rule out 1:N fan-out.",
+          "required": true
+        },
+        {
+          "id": "rc-outer-join",
+          "label": "Checks outer-join filter placement (ON vs WHERE) so 0-activity entities are not silently dropped.",
+          "required": true
+        },
+        {
+          "id": "rc-null-math-time",
+          "label": "Audits NULL/3VL behavior (IS NULL, COALESCE, NOT IN vs NOT EXISTS), ::numeric/NULLIF arithmetic, and half-open [start, end) temporal bounds.",
+          "required": true
+        }
+      ],
+      "sampleResponse": "1. Verify grain before and after joins/GROUP BY and compare SUM against base tables to catch 1:N fan-out. 2. Check LEFT JOIN filters are in ON, not WHERE. 3. Audit nullable columns for COALESCE, IS DISTINCT FROM, and NOT EXISTS instead of NOT IN. 4. Check ratios for ::numeric casts and NULLIF(..., 0). 5. Verify half-open [start, end) UTC ranges and unique ORDER BY tie-breakers.",
+      "hints": [
+        "Walk through the 5-step verification checklist: Grain, Joins, NULL/3VL, Types/Math, and Time & Sort."
+      ],
+      "explanation": "Systematic verification catches silent logic bugs that never trigger SQL syntax or runtime errors.",
+      "difficulty": "intermediate",
+      "objectiveIds": [
+        "sqlf10-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Query returns plausible numbers that fail reconciliation against finance totals.",
+      "cause": "Hidden 1:N fan-out, un-coalesced NULL discount, or BETWEEN end-of-month cutoff.",
+      "fix": "Run the 5-step verification checklist and compare base-table sums against derived-table sums."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Reviewing SQL pull requests and debugging production dashboard discrepancies rely on checking grain, cardinality, NULL handling, and date boundaries.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Auditing multi-table ETL transformations against source-table invariants before promoting to production."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Defending metric definitions and reconciliation checks during SQL code reviews and technical interviews."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the integrated Level-5 mastery challenge.",
+    "questions": [
+      {
+        "id": "sqlf10-q1",
+        "kind": "mcq",
+        "title": "Constraint Guarantee Against Fan-Out",
+        "prompt": "Which constraint on `b(k)` guarantees that joining `a` to `b` on `a.k = b.k` cannot multiply rows of `a`?",
+        "options": [
+          "CHECK (k > 0)",
+          "NOT NULL on b(k)",
+          "PRIMARY KEY or UNIQUE on b(k)",
+          "DEFAULT 0 on b(k)"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Which constraint enforces at most one row per k in b?"
+        ],
+        "explanation": "PRIMARY KEY or UNIQUE on b(k) guarantees at most one matching row in b for each row in a.",
+        "objectiveIds": [
+          "sqlf10-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf10-q2",
+        "kind": "mcq",
+        "title": "Diagnosing a Silent Zero-Row Result",
+        "prompt": "A query `SELECT c.customer_id FROM customers c WHERE c.customer_id NOT IN (SELECT customer_id FROM promo_exclusions);` returns 0 rows even though only 1 of 4 customers is excluded. What is the cause?",
+        "options": [
+          "customers has no primary key.",
+          "promo_exclusions contains at least one NULL value, making NOT IN evaluate to UNKNOWN for every row.",
+          "NOT IN requires ORDER BY.",
+          "WHERE executes after SELECT."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Recall Chapter 3 and Chapter 8 3VL anti-join rules."
+        ],
+        "explanation": "A single NULL in promo_exclusions poisons NOT IN via 3VL; replace with NOT EXISTS.",
+        "objectiveIds": [
+          "sqlf10-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf10-q3",
+        "kind": "predict-output",
+        "title": "Combined NULLIF, FILTER & ::numeric Zero-Denominator Trace",
+        "prompt": "For customer 3 (Cara Silva: 1 cancelled order, 0 paid orders), what does this conditional average discount per paid order return: `ROUND(SUM(CASE WHEN status = 'paid' THEN COALESCE(discount_pct, 0) ELSE 0 END)::numeric / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0), 1)`?",
+        "codeSnippet": "ROUND(\n  SUM(CASE WHEN status = 'paid' THEN COALESCE(discount_pct, 0) ELSE 0 END)::numeric\n  / NULLIF(COUNT(*) FILTER (WHERE status = 'paid'), 0),\n  1\n)",
+        "options": [
+          "NULL",
+          "0.0",
+          "100.0",
+          "Division by zero error"
+        ],
+        "correctAnswer": 0,
+        "hints": [
+          "Cara has 0 paid orders, so COUNT(*) FILTER (WHERE status = 'paid') evaluates to 0 before NULLIF(..., 0) runs."
+        ],
+        "explanation": "Because Cara has 0 paid orders, the conditional denominator COUNT(*) FILTER (WHERE status = 'paid') is 0; NULLIF(0, 0) converts 0 to NULL so division safely returns NULL instead of raising a division-by-zero error.",
+        "objectiveIds": [
+          "sqlf10-obj-2"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf10-mastery",
+      "kind": "sql-challenge",
+      "title": "Integrated March 2026 Executive Customer Revenue Report",
+      "prompt": "Integrating Chapters 1–9: excluding customers in `promo_exclusions` (which has `(3)` and `(NULL)`) via `NOT EXISTS`, and using `orders` (with `1006` on `'2026-03-31T18:30:00Z'` and `1007` on `'2026-04-02T01:15:00Z'`), `order_items`, and `products`, return `customer_id`, `full_name`, `march_paid_orders` (half-open UTC `[2026-03-01, 2026-04-01)`), `march_net_paid_revenue` (rounded to 2 decimals, `0.00` if none), and `march_avg_order_value` (`ROUND(march_net_paid_revenue / NULLIF(march_paid_orders, 0), 2)`, `NULL` if 0 paid orders) for all remaining customers, ordered by `march_net_paid_revenue DESC, customer_id ASC`.",
+      "starterCode": "-- Integrated Level-5 challenge: combine NOT EXISTS, derived table, half-open March 2026 UTC bounds, COALESCE, NULLIF, and deterministic sorting\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE promo_exclusions (customer_id INT); INSERT INTO promo_exclusions VALUES (3), (NULL); INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1006, 4, 'paid', '2026-03-31T18:30:00Z', 0.00), (1007, 1, 'paid', '2026-04-02T01:15:00Z', NULL); INSERT INTO order_items (order_id, sku, quantity) VALUES (1006, 'HUB-04', 1), (1007, 'KB-01', 1);",
+        "expectedSql": "SELECT c.customer_id, c.full_name, COALESCE(mar.march_paid_orders, 0) AS march_paid_orders, COALESCE(mar.march_net_paid_revenue, 0.00) AS march_net_paid_revenue, ROUND(COALESCE(mar.march_net_paid_revenue, 0.00) / NULLIF(COALESCE(mar.march_paid_orders, 0), 0), 2) AS march_avg_order_value FROM customers c LEFT JOIN (SELECT o.customer_id, COUNT(DISTINCT o.order_id) AS march_paid_orders, ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS march_net_paid_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.sku = oi.sku WHERE o.status = 'paid' AND o.ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND o.ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z' GROUP BY o.customer_id) AS mar ON mar.customer_id = c.customer_id WHERE NOT EXISTS (SELECT 1 FROM promo_exclusions pe WHERE pe.customer_id = c.customer_id) ORDER BY march_net_paid_revenue DESC, c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Pre-aggregate March 2026 paid orders (COUNT(DISTINCT o.order_id)) and net revenue in a derived table filtered to [2026-03-01, 2026-04-01) UTC, LEFT JOIN to customers, filter with NOT EXISTS, and guard march_avg_order_value with NULLIF(..., 0)."
+      ],
+      "explanation": "Excludes customer 3 safely despite NULL in promo_exclusions, excludes April order 1007, includes March 31 18:30Z order 1006, and returns Asha (2, 418.95, 209.48), Ben (1, 89.00, 89.00), and Devon (1, 89.00, 89.00).",
+      "objectiveIds": [
+        "sqlf10-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

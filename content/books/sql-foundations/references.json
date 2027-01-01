@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sql-foundations",
+  "contentVersion": "1.0.0",
+  "references": [
+    {
+      "id": "ref-codd-1970",
+      "title": "E. F. Codd — A Relational Model of Data for Large Shared Data Banks (CACM, 1970)",
+      "url": "https://dl.acm.org/doi/10.1145/362384.362685",
+      "kind": "specification",
+      "notes": "Foundational paper defining mathematical relations, domains, tuples, unordered rows, set semantics, and logical data independence.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics"
+      ]
+    },
+    {
+      "id": "ref-pg16-queries",
+      "title": "PostgreSQL 16 Documentation — Chapter 7: Queries",
+      "url": "https://www.postgresql.org/docs/16/queries.html",
+      "kind": "official-docs",
+      "notes": "Authoritative semantics for table expressions (FROM, WHERE, GROUP BY, HAVING), select lists, ORDER BY (NULLS FIRST/LAST defaults), and LIMIT/OFFSET.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-05-aggregation-groupby-having",
+        "sqlf-07-joins-and-cardinality",
+        "sqlf-08-set-ops-duplicates-and-subqueries",
+        "sqlf-10-query-correctness-and-integration"
+      ]
+    },
+    {
+      "id": "ref-pg16-select-dml",
+      "title": "PostgreSQL 16 Documentation — SQL Commands (SELECT, INSERT, UPDATE, DELETE)",
+      "url": "https://www.postgresql.org/docs/16/sql-commands.html",
+      "kind": "official-docs",
+      "notes": "Command reference for SELECT (DISTINCT, DISTINCT ON, FETCH FIRST ... WITH TIES), INSERT, UPDATE, DELETE, and PostgreSQL's RETURNING extension.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-02-select-where-order-limit",
+        "sqlf-04-safe-dml-and-returning",
+        "sqlf-08-set-ops-duplicates-and-subqueries"
+      ]
+    },
+    {
+      "id": "ref-pg16-functions",
+      "title": "PostgreSQL 16 Documentation — Chapter 9: Functions & Operators",
+      "url": "https://www.postgresql.org/docs/16/functions.html",
+      "kind": "official-docs",
+      "notes": "Covers logical/comparison operators, IS [NOT] DISTINCT FROM, pattern matching (LIKE/ILIKE ESCAPE), COALESCE, NULLIF, and temporal functions (DATE_TRUNC, AT TIME ZONE).",
+      "chapterIds": [
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-05-aggregation-groupby-having",
+        "sqlf-06-case-and-conditional-aggregation",
+        "sqlf-09-date-time-and-timezones"
+      ]
+    },
+    {
+      "id": "ref-pg16-datatypes",
+      "title": "PostgreSQL 16 Documentation — Chapter 8: Data Types",
+      "url": "https://www.postgresql.org/docs/16/datatype.html",
+      "kind": "official-docs",
+      "notes": "Covers integer division truncation vs NUMERIC exactness, TEXT, BOOLEAN, and TIMESTAMPTZ.",
+      "chapterIds": [
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-09-date-time-and-timezones"
+      ]
+    },
+    {
+      "id": "ref-sks-7e",
+      "title": "Silberschatz, Korth & Sudarshan — Database System Concepts (7th Ed.)",
+      "url": "https://www.db-book.com/",
+      "kind": "book",
+      "notes": "Standard university textbook covering the relational model, relational algebra (selection, projection, join), and SQL three-valued logic.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic"
+      ]
+    },
+    {
+      "id": "ref-cmu-15445",
+      "title": "CMU 15-445/645 Database Systems — Relational Model & Modern SQL",
+      "url": "https://15445.courses.cs.cmu.edu/",
+      "kind": "article",
+      "notes": "University systems perspective on declarative querying, bag vs set engineering trade-offs, and practical SQL pitfalls.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-02-select-where-order-limit"
+      ]
+    },
+    {
+      "id": "ref-mariadb-returning",
+      "title": "MariaDB Documentation — RETURNING Clause (DELETE 10.0.5, INSERT/REPLACE 10.5.0, UPDATE 13.0.1)",
+      "url": "https://mariadb.com/kb/en/returning/",
+      "kind": "official-docs",
+      "notes": "Statement- and version-specific MariaDB RETURNING support compared against PostgreSQL 16+.",
+      "chapterIds": [
+        "sqlf-04-safe-dml-and-returning"
+      ]
+    }
+  ]
+}

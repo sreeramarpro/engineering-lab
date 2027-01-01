@@ -23,6 +23,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VisualizationHost } from '@/components/visualizations/VisualizationHost';
 import { CodeLab } from '@/components/lab/CodeLab';
+import { SqlLab } from '@/components/lab/SqlLab';
 import { ExerciseCard } from '@/components/lesson/AssessmentEngine';
 import { ChapterAssetsSection } from '@/components/lesson/ChapterAssetsSection';
 import { RichContentRenderer } from '@/components/content/RichContentRenderer';
@@ -922,32 +923,63 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             title="Interactive Experiment"
             completed={Boolean(record?.experimentRun)}
           />
-          <CodeLab
-            title={lesson.experiment.title}
-            instructions={lesson.experiment.instructions}
-            starterCode={lesson.experiment.starterCode}
-            value={expDraft !== undefined ? expDraft.content : (record?.experimentDraftCode ?? lesson.experiment.starterCode)}
-            executionTargetKey={buildExerciseTargetKey(lesson.id, 'experiment')}
-            onChange={(code) => {
-              signalActivity('coding');
-              workspace?.saveDraft({
-                draftId: buildExperimentDraftId(lesson.id),
-                scope: 'experiment',
-                content: code,
-                lessonId: lesson.id,
-              });
-              saveExperimentDraft(lesson.id, code);
-            }}
-            runtime={lesson.experiment.runtime}
-            localGuide={lesson.experiment.localGuide}
-            onRunStart={() => signalActivity('experiment')}
-            onRunComplete={(res, code) => {
-              signalActivity('experiment');
-              if (!res.cancelled && !res.initFailed) {
-                markExperimentRun(lesson.id, lesson.title, code, lesson);
-              }
-            }}
-          />
+          {lesson.experiment.runtime === 'pglite' ? (
+            <SqlLab
+              title={lesson.experiment.title}
+              instructions={lesson.experiment.instructions}
+              starterSql={lesson.experiment.starterCode}
+              value={expDraft !== undefined ? expDraft.content : (record?.experimentDraftCode ?? lesson.experiment.starterCode)}
+              scopeKey={`lesson:${lesson.id}:experiment`}
+              mode="exercise"
+              datasetId={lesson.experiment.datasetId ?? 'commerce-orders-v1'}
+              seedSql={lesson.experiment.seedSql}
+              timeoutMs={lesson.experiment.timeoutMs}
+              readOnly={lesson.experiment.readOnly}
+              onChange={(sql) => {
+                signalActivity('coding');
+                workspace?.saveDraft({
+                  draftId: buildExperimentDraftId(lesson.id),
+                  scope: 'experiment',
+                  content: sql,
+                  lessonId: lesson.id,
+                });
+                saveExperimentDraft(lesson.id, sql);
+              }}
+              onRunComplete={(res, err, sql) => {
+                signalActivity('experiment');
+                if (res && !err) {
+                  markExperimentRun(lesson.id, lesson.title, sql, lesson);
+                }
+              }}
+            />
+          ) : (
+            <CodeLab
+              title={lesson.experiment.title}
+              instructions={lesson.experiment.instructions}
+              starterCode={lesson.experiment.starterCode}
+              value={expDraft !== undefined ? expDraft.content : (record?.experimentDraftCode ?? lesson.experiment.starterCode)}
+              executionTargetKey={buildExerciseTargetKey(lesson.id, 'experiment')}
+              onChange={(code) => {
+                signalActivity('coding');
+                workspace?.saveDraft({
+                  draftId: buildExperimentDraftId(lesson.id),
+                  scope: 'experiment',
+                  content: code,
+                  lessonId: lesson.id,
+                });
+                saveExperimentDraft(lesson.id, code);
+              }}
+              runtime={lesson.experiment.runtime}
+              localGuide={lesson.experiment.localGuide}
+              onRunStart={() => signalActivity('experiment')}
+              onRunComplete={(res, code) => {
+                signalActivity('experiment');
+                if (!res.cancelled && !res.initFailed) {
+                  markExperimentRun(lesson.id, lesson.title, code, lesson);
+                }
+              }}
+            />
+          )}
           <div
             className="grid gap-6 border-y py-4 text-xs md:grid-cols-2"
             style={{ borderColor: 'var(--border-subtle)' }}

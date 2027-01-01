@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sql-foundations",
+  "slug": "sql-foundations",
+  "title": "SQL Querying & Relational Foundations",
+  "shortTitle": "SQL Foundations",
+  "description": "Master relational querying from first principles in PostgreSQL 16+: relations and bag vs. set semantics, logical query execution order, three-valued NULL logic, safe DML with RETURNING, grouping/aggregation, multi-table joins, set operations, and temporal querying.",
+  "accentLabel": "SQL / PG",
+  "iconKey": "database",
+  "contentVersion": "1.0.0",
+  "subject": "SQL & Relational Database Engineering",
+  "difficulty": "foundational",
+  "estimatedHours": 22,
+  "prerequisites": [],
+  "competencyIds": [
+    "comp-sql-core-querying"
+  ],
+  "learningOutcomes": [
+    {
+      "id": "sqlf-outcome-1",
+      "statement": "Contrast mathematical relations (sets) with SQL tables (bags), and trace SQL's logical query evaluation order (FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf01-mastery",
+        "sqlf02-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-2",
+      "statement": "Predict and control three-valued logic (TRUE, FALSE, UNKNOWN) in predicates, sorting (NULLS FIRST/LAST), COALESCE/NULLIF, IS DISTINCT FROM, and NOT IN vs NOT EXISTS traps.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf03-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-3",
+      "statement": "Execute targeted INSERT, UPDATE, and DELETE statements with WHERE predicates, foreign-key awareness, and RETURNING, verifying post-mutation table state.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf04-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-4",
+      "statement": "Summarize relational data using GROUP BY, HAVING, NULL-aware aggregates, CASE expressions, and conditional aggregation (SUM(CASE ...) / FILTER), avoiding WHERE vs HAVING and integer-division errors.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf05-mastery",
+        "sqlf06-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-5",
+      "statement": "Construct INNER, LEFT, RIGHT, FULL, and self-joins from stated schema relationships while preserving unmatched rows (ON vs WHERE) and diagnosing 1:N fan-out inflation.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf07-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-6",
+      "statement": "Detect duplicate records, choose between UNION [ALL]/INTERSECT/EXCEPT, and compose non-correlated IN/EXISTS subqueries and simple derived tables to isolate grain before joining.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf08-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-7",
+      "statement": "Query DATE, TIMESTAMPTZ, and INTERVAL columns accurately using UTC normalization, DATE_TRUNC, and half-open timestamp ranges without boundary-truncation bugs.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf09-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-8",
+      "statement": "Diagnose faulty queries (grain, NULL, cardinality, boundary, or type errors) and author verified multi-table business queries from unfamiliar specifications using schema constraints.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "sqlf10-mastery"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "sqlf-m1-foundations",
+      "title": "Module 1: Relational Foundations & Single-Table Querying",
+      "description": "Replace imperative loop habits with relational set/bag reasoning, trace logical SQL evaluation order, master three-valued NULL logic, and execute safe DML mutations.",
+      "chapterIds": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-04-safe-dml-and-returning"
+      ]
+    },
+    {
+      "id": "sqlf-m2-aggregation",
+      "title": "Module 2: Aggregation & Conditional Logic",
+      "description": "Summarize relational data with GROUP BY and HAVING, control NULLs in aggregates, and pivot conditional metrics safely with CASE, FILTER (WHERE ...), and NULLIF.",
+      "chapterIds": [
+        "sqlf-05-aggregation-groupby-having",
+        "sqlf-06-case-and-conditional-aggregation"
+      ]
+    },
+    {
+      "id": "sqlf-m3-joins-sets-time",
+      "title": "Module 3: Multi-Table Reasoning, Sets & Time",
+      "description": "Recombine normalized tables with explicit joins, stack result sets and isolate grain with derived tables, and query TIMESTAMPTZ ranges without boundary bugs.",
+      "chapterIds": [
+        "sqlf-07-joins-and-cardinality",
+        "sqlf-08-set-ops-duplicates-and-subqueries",
+        "sqlf-09-date-time-and-timezones"
+      ]
+    },
+    {
+      "id": "sqlf-m4-integration",
+      "title": "Module 4: Verification & Integrated SQL Engineering",
+      "description": "Infer query invariants from schema constraints, debug multi-defect SQL queries systematically, and synthesize verified reports from unfamiliar business specifications.",
+      "chapterIds": [
+        "sqlf-10-query-correctness-and-integration"
+      ]
+    }
+  ],
+  "chapterFiles": [
+    "chapters/01-sqlf-01-relational-model-and-bag-semantics.json",
+    "chapters/02-sqlf-02-select-where-order-limit.json",
+    "chapters/03-sqlf-03-null-three-valued-logic.json",
+    "chapters/04-sqlf-04-safe-dml-and-returning.json",
+    "chapters/05-sqlf-05-aggregation-groupby-having.json",
+    "chapters/06-sqlf-06-case-and-conditional-aggregation.json",
+    "chapters/07-sqlf-07-joins-and-cardinality.json",
+    "chapters/08-sqlf-08-set-ops-duplicates-and-subqueries.json",
+    "chapters/09-sqlf-09-date-time-and-timezones.json",
+    "chapters/10-sqlf-10-query-correctness-and-integration.json"
+  ],
+  "curriculumMapPath": "curriculum-map.json",
+  "glossaryPath": "glossary.json",
+  "referencesPath": "references.json",
+  "qualityReportPath": "quality-report.json",
+  "assetsDir": "assets",
+  "lifecycleStatus": "published"
+}

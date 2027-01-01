@@ -1,0 +1,905 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-01-relational-model-and-bag-semantics",
+  "slug": "relational-model-and-bag-semantics",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m1-foundations",
+  "moduleTitle": "Module 1: Relational Foundations & Single-Table Querying",
+  "order": 1,
+  "week": 1,
+  "title": "The Relational Model, Set vs. Bag Semantics & Declarative Querying",
+  "shortDescription": "Build accurate relational mental models: contrast Codd's mathematical relations (unordered sets) with SQL tables (bags/multisets), map SELECT/WHERE to relational algebra, and explore commerce-orders-v1.",
+  "estimatedMinutes": 105,
+  "prerequisites": [],
+  "prerequisiteConcepts": [
+    "Basic tabular data literacy (rows, columns, CSV/JSON)"
+  ],
+  "relatedChapters": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-03-null-three-valued-logic"
+  ],
+  "keywords": [
+    "relational model",
+    "relation",
+    "tuple",
+    "attribute",
+    "domain",
+    "set semantics",
+    "bag semantics",
+    "multiset",
+    "declarative",
+    "DISTINCT",
+    "primary key",
+    "foreign key"
+  ],
+  "commands": [
+    "SELECT",
+    "SELECT DISTINCT",
+    "FROM",
+    "WHERE"
+  ],
+  "objectives": [
+    "Explain relations, tuples, attributes, domains, primary keys, and foreign keys in relational schemas.",
+    "Contrast Codd's mathematical set semantics with ISO/IEC 9075 SQL bag (multiset) semantics and explain why SQL keeps duplicates by default.",
+    "Distinguish declarative SQL querying from imperative Python loops and apply SELECT / SELECT DISTINCT / WHERE on commerce-orders-v1."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf01-obj-1",
+      "statement": "Explain relations, tuples, attributes, domains, primary keys, and foreign keys in relational schemas.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf01-p1",
+        "sqlf01-q1"
+      ]
+    },
+    {
+      "id": "sqlf01-obj-2",
+      "statement": "Contrast Codd's mathematical set semantics with ISO/IEC 9075 SQL bag (multiset) semantics and explain why SQL keeps duplicates by default.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf01-p2",
+        "sqlf01-q2",
+        "sqlf01-mastery"
+      ]
+    },
+    {
+      "id": "sqlf01-obj-3",
+      "statement": "Distinguish declarative SQL querying from imperative Python loops and apply SELECT / SELECT DISTINCT / WHERE on commerce-orders-v1.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf01-p3",
+        "sqlf01-p4",
+        "sqlf01-q3",
+        "sqlf01-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-01-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why relational thinking replaces imperative loops"
+    },
+    {
+      "id": "sqlf-01-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~25 min: Relations, tuples, domains, and set vs. bag semantics"
+    },
+    {
+      "id": "sqlf-01-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked examples and relational algebra intuition"
+    },
+    {
+      "id": "sqlf-01-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Inspecting commerce-orders-v1 relations and keys"
+    },
+    {
+      "id": "sqlf-01-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Interactive PGlite exploration of bag vs. set outputs"
+    },
+    {
+      "id": "sqlf-01-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Guided prediction, conceptual checks, and SQL challenges"
+    },
+    {
+      "id": "sqlf-01-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Common relational & duplicate misconceptions"
+    },
+    {
+      "id": "sqlf-01-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Why data & backend engineers rely on relational contracts"
+    },
+    {
+      "id": "sqlf-01-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~15 min: Assessment questions & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Why Relational Databases Exist: Data Independence Over Loops",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In Python, answering a question like \"which enterprise customers live in APAC?\" requires writing an explicit loop: open a file, iterate row by row, check conditions, and append matches. That imperative code couples your business question to how data happens to be stored on disk. In 1970, Edgar F. Codd proposed the "
+        },
+        {
+          "type": "bold",
+          "text": "relational model"
+        },
+        {
+          "type": "text",
+          "text": " to achieve "
+        },
+        {
+          "type": "bold",
+          "text": "logical data independence"
+        },
+        {
+          "type": "text",
+          "text": ": you declare "
+        },
+        {
+          "type": "italic",
+          "text": "what"
+        },
+        {
+          "type": "text",
+          "text": " relation you want, and the database engine decides "
+        },
+        {
+          "type": "italic",
+          "text": "how"
+        },
+        {
+          "type": "text",
+          "text": " to scan, filter, and assemble it."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Relations, Tuples, Attributes, Domains & Keys",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A mathematical "
+        },
+        {
+          "type": "bold",
+          "text": "relation"
+        },
+        {
+          "type": "text",
+          "text": " is a subset of the Cartesian product of named "
+        },
+        {
+          "type": "bold",
+          "text": "domains"
+        },
+        {
+          "type": "text",
+          "text": " (permissible value types). In SQL, a table models a relation, each row models a "
+        },
+        {
+          "type": "bold",
+          "text": "tuple"
+        },
+        {
+          "type": "text",
+          "text": ", and each column models an "
+        },
+        {
+          "type": "bold",
+          "text": "attribute"
+        },
+        {
+          "type": "text",
+          "text": ". In our "
+        },
+        {
+          "type": "code",
+          "text": "commerce-orders-v1"
+        },
+        {
+          "type": "text",
+          "text": " database, "
+        },
+        {
+          "type": "code",
+          "text": "customers"
+        },
+        {
+          "type": "text",
+          "text": " has a "
+        },
+        {
+          "type": "bold",
+          "text": "primary key"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "customer_id"
+        },
+        {
+          "type": "text",
+          "text": ") that uniquely identifies each customer tuple, while "
+        },
+        {
+          "type": "code",
+          "text": "orders.customer_id"
+        },
+        {
+          "type": "text",
+          "text": " is a "
+        },
+        {
+          "type": "bold",
+          "text": "foreign key"
+        },
+        {
+          "type": "text",
+          "text": " referencing "
+        },
+        {
+          "type": "code",
+          "text": "customers(customer_id)"
+        },
+        {
+          "type": "text",
+          "text": " so an order cannot point to a nonexistent customer."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Mathematical Sets vs. SQL Bags (Multisets)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Pure relational theory treats every relation as a "
+        },
+        {
+          "type": "bold",
+          "text": "set"
+        },
+        {
+          "type": "text",
+          "text": ": rows have no order and duplicate tuples are impossible. Standard SQL (ISO/IEC 9075) deliberately uses "
+        },
+        {
+          "type": "bold",
+          "text": "bag (multiset) semantics"
+        },
+        {
+          "type": "text",
+          "text": " by default: a query result can contain identical rows unless you explicitly request deduplication with "
+        },
+        {
+          "type": "code",
+          "text": "SELECT DISTINCT"
+        },
+        {
+          "type": "text",
+          "text": ". SQL does this for two engineering reasons: (1) eliminating duplicates adds execution overhead (PostgreSQL commonly uses sort-based or hash-based strategies chosen by the query planner depending on the query and conditions), and (2) collapsing identical projected values (such as two orders with "
+        },
+        {
+          "type": "code",
+          "text": "status = 'paid'"
+        },
+        {
+          "type": "text",
+          "text": ") would corrupt counts and totals."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "callout",
+      "variant": "important-concept",
+      "title": "No Implicit Row Order",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Neither Codd's set model nor SQL's bag model assigns an intrinsic order to rows in a table. Even if rows appear in primary-key order right after seeding, PostgreSQL gives zero ordering guarantee unless you write an explicit ORDER BY clause."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Worked Example: Projection, Selection & Bag vs. Set",
+      "section": "C"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "In relational algebra, filtering rows is "
+        },
+        {
+          "type": "bold",
+          "text": "selection"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": ") and choosing columns is "
+        },
+        {
+          "type": "bold",
+          "text": "projection"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": "). Look at what happens when we project "
+        },
+        {
+          "type": "code",
+          "text": "region"
+        },
+        {
+          "type": "text",
+          "text": " from the 4 rows of "
+        },
+        {
+          "type": "code",
+          "text": "customers"
+        },
+        {
+          "type": "text",
+          "text": ":"
+        }
+      ],
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Bag projection vs. Set projection (DISTINCT)",
+      "code": "-- Bag semantics: returns 4 rows ('apac', 'na', 'eu', 'eu')\nSELECT region\nFROM customers;\n\n-- Set semantics: deduplicates to 3 rows ('apac', 'na', 'eu')\nSELECT DISTINCT region\nFROM customers;",
+      "expectedOutput": "First query: 4 rows (duplicate 'eu' preserved).\nSecond query: 3 rows (distinct regions).",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-commerce-schema.svg",
+      "altText": "commerce-orders-v1 relational schema diagram showing customers, orders, order_items, and products with primary and foreign keys.",
+      "caption": "The commerce-orders-v1 schema: 4 tables linked by primary and foreign keys.",
+      "section": "D",
+      "title": "commerce-orders-v1 Schema & Keys"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Table",
+        "Primary Key",
+        "Foreign Keys",
+        "Rows"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "customers"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "customer_id"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "None"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "4 (Asha, Ben, Cara, Devon)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "products"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "sku"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "None"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "4 (KB-01, MS-02, BK-03, HUB-04)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "orders"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "order_id"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "customer_id -> customers"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "5 (1001..1005)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "order_items"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "(order_id, sku)"
+            }
+          ],
+          [
+            {
+              "type": "code",
+              "text": "order_id -> orders, sku -> products"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "6 line items"
+            }
+          ]
+        ]
+      ],
+      "caption": "Summary of commerce-orders-v1 base relations used across Module 1",
+      "section": "D"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Common Beginner Mistakes",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Assuming DISTINCT applies to one column only: "
+          },
+          {
+            "type": "text",
+            "text": "SELECT DISTINCT a, b deduplicates on the combined (a, b) tuple, not just a."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Relying on SELECT * in production: "
+          },
+          {
+            "type": "text",
+            "text": "Explicitly name columns so schema additions never break downstream parsers or hide unnecessary wide columns."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "A relational database stores data in tables (bags of tuples with named attributes and typed domains) and lets you query them declaratively by specifying what result relation you want rather than writing procedural loops."
+    ],
+    "whyItExists": "Separating logical queries from physical storage paths lets engineers ask complex questions concisely while allowing the database planner to optimize execution.",
+    "problemItSolves": "Eliminates brittle file-iteration code, enforces structural uniqueness via primary keys and foreign keys, and makes duplicate semantics explicit.",
+    "definitions": [
+      {
+        "term": "Relation / Table",
+        "definition": "A named collection of tuples (rows) sharing the same attributes (columns). Pure mathematical relations are sets; SQL tables are bags (multisets).",
+        "analogy": "Like a strictly typed spreadsheet where columns have fixed types and row order has no meaning."
+      },
+      {
+        "term": "Bag (Multiset) Semantics",
+        "definition": "Collection semantics allowing duplicate elements; SQL returns bags by default and requires DISTINCT to collapse duplicates."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "Rows in a SQL table are stored and returned in insertion order.",
+        "reality": "SQL tables have no guaranteed row order; only an explicit ORDER BY clause guarantees output ordering."
+      },
+      {
+        "myth": "SELECT automatically removes duplicate rows like a mathematical set.",
+        "reality": "SQL uses bag semantics by default; duplicates remain unless you specify SELECT DISTINCT or use a set operator like UNION."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Data and backend engineers rely on relational keys and bag-vs-set awareness daily when inspecting staging tables, building deduplicated lookup lists, and avoiding brittle SELECT * queries."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Resolve Source Relation (FROM)",
+        "detail": "PostgreSQL identifies the base table (e.g., customers) and its attribute definitions from the catalog.",
+        "memoryOrStateNote": "Logical input: 4 customer tuples."
+      },
+      {
+        "step": 2,
+        "title": "Evaluate Selection Predicate (WHERE)",
+        "detail": "Each tuple is tested against the WHERE condition; only tuples evaluating to TRUE survive.",
+        "memoryOrStateNote": "Acts as relational algebra sigma (selection)."
+      },
+      {
+        "step": 3,
+        "title": "Evaluate Projection (SELECT) & Optional Deduplication (DISTINCT)",
+        "detail": "Requested attributes are projected into output tuples; duplicates remain unless DISTINCT triggers a hash or sort deduplication pass.",
+        "memoryOrStateNote": "Acts as relational algebra pi (projection) over bags."
+      }
+    ],
+    "deepDiveNote": "Every SQL query consumes relations (tables) and produces a new virtual relation. This closure property is why queries can be composed in later chapters.",
+    "summary": "Every SQL query consumes relations (tables) and produces a new virtual relation. This closure property is why queries can be composed in later chapters."
+  },
+  "assets": [
+    {
+      "id": "sqlf-commerce-schema-svg",
+      "type": "diagram",
+      "title": "commerce-orders-v1 Schema & Keys",
+      "relativePath": "assets/sqlf-commerce-schema.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "commerce-orders-v1 relational schema diagram showing customers, orders, order_items, and products with primary and foreign keys."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Relation, Tuple, Domain & Bag vs. Set Model",
+    "description": "Compare commerce-orders-v1 base tables, primary/foreign key links, and how SELECT vs. SELECT DISTINCT transforms a 4-row bag into a 3-row set.",
+    "whatYouAreSeeing": "Compare commerce-orders-v1 base tables, primary/foreign key links, and how SELECT vs. SELECT DISTINCT transforms a 4-row bag into a 3-row set."
+  },
+  "experiment": {
+    "title": "Explore Bag vs. Set Projection on commerce-orders-v1",
+    "instructions": "Run the starter query in PGlite to inspect customer regions as a bag, then compare with SELECT DISTINCT and a WHERE filter.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- 1. Bag projection: how many rows does this return?\nSELECT region\nFROM customers;\n\n-- Try replacing with:\n-- SELECT DISTINCT region FROM customers;\n-- SELECT customer_id, full_name FROM customers WHERE tier = 'pro';",
+    "suggestedTweaks": [
+      "Replace SELECT region with SELECT DISTINCT region and compare row counts.",
+      "Project SELECT DISTINCT status FROM orders to inspect all order statuses present.",
+      "Filter customers WHERE region = 'eu' and predict the exact row count before running."
+    ],
+    "whyItHappens": "customers has two rows with region = 'eu' (Cara Silva and Devon Brooks). Plain SELECT preserves both rows (bag semantics), whereas SELECT DISTINCT collapses duplicates into a single 'eu' row (set semantics).",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-01.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-01.sql"
+      ],
+      "comparisonNote": "In local PostgreSQL (psql), run the same queries against commerce-orders-v1 after loading schemaSql and seedSql."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf01-p1",
+      "kind": "mcq",
+      "title": "Identify Relation Vocabulary",
+      "prompt": "In the commerce-orders-v1 schema, orders(customer_id) references customers(customer_id). Which statement accurately describes this structure?",
+      "options": [
+        "customer_id in orders is a primary key that guarantees one order per customer.",
+        "customer_id in orders is a foreign key enforcing referential integrity to customers(customer_id).",
+        "orders rows are permanently sorted by customer_id on disk.",
+        "A foreign key automatically removes duplicate customer_id values from orders."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Check which column uniquely identifies an order vs. which references another table.",
+        "Remember one customer can place multiple orders."
+      ],
+      "explanation": "orders.order_id is the primary key of orders, while orders.customer_id is a foreign key referencing customers(customer_id) so orders cannot reference nonexistent customers.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf01-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf01-p2",
+      "kind": "predict-output",
+      "title": "Predict Bag vs. Set Row Count",
+      "prompt": "In commerce-orders-v1, orders has 5 rows with customer_id values: 1, 1, 2, 2, 3. How many rows does `SELECT customer_id FROM orders;` return versus `SELECT DISTINCT customer_id FROM orders;`?",
+      "codeSnippet": "SELECT customer_id FROM orders;\n-- vs.\nSELECT DISTINCT customer_id FROM orders;",
+      "options": [
+        "Both return 3 rows because customer_id is a key.",
+        "The first returns 5 rows (bag); the second returns 3 rows (set).",
+        "The first returns 4 rows; the second returns 3 rows.",
+        "Both fail because ORDER BY is missing."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "SQL uses bag semantics by default, preserving duplicates.",
+        "DISTINCT collapses duplicate projected tuples."
+      ],
+      "explanation": "SELECT without DISTINCT preserves all 5 rows (bag semantics), including duplicate customer_id values 1 and 2. Adding DISTINCT deduplicates to 3 rows (1, 2, 3).",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf01-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf01-p3",
+      "kind": "sql-challenge",
+      "title": "Project Unique Product Categories",
+      "prompt": "Query the products table to return each unique category (column name: category) sorted alphabetically.",
+      "starterCode": "-- Return unique product categories sorted alphabetically\nSELECT category\nFROM products;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT DISTINCT category FROM products ORDER BY category;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Two products share the 'hardware' category; use DISTINCT to return each category once.",
+        "Add ORDER BY category so output order is deterministic."
+      ],
+      "explanation": "SELECT DISTINCT category FROM products ORDER BY category collapses the two 'hardware' rows into one and sorts deterministically.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf01-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf01-p4",
+      "kind": "sql-challenge",
+      "title": "Filter Enterprise Customers",
+      "prompt": "Return customer_id and full_name (exact column names) for all customers whose tier is 'enterprise'.",
+      "starterCode": "-- Select customer_id and full_name for enterprise customers\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, full_name FROM customers WHERE tier = 'enterprise';",
+        "orderMatters": false,
+        "readOnly": true
+      },
+      "hints": [
+        "Project only customer_id, full_name rather than SELECT *.",
+        "Use WHERE tier = 'enterprise'."
+      ],
+      "explanation": "Explicit column projection plus WHERE tier = 'enterprise' returns Asha Nair (customer_id = 1).",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf01-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Duplicate rows appear unexpectedly when selecting a non-key column.",
+      "cause": "SQL defaults to bag semantics and preserves one output row per matching input tuple.",
+      "fix": "Add SELECT DISTINCT if you intentionally want a deduplicated set, or include the primary key if you need row identity."
+    },
+    {
+      "symptom": "Query order changes after an UPDATE or on a different machine.",
+      "cause": "Relying on implicit heap scan order instead of specifying ORDER BY.",
+      "fix": "Always add an explicit ORDER BY clause whenever row order matters."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Data and backend engineers rely on relational keys and bag-vs-set awareness daily when inspecting staging tables, building deduplicated lookup lists, and avoiding brittle SELECT * queries.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Auditing raw ingestion tables to verify primary-key uniqueness and choose between preserving event bags or deduplicating lookup sets."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Querying distinct active regions for a storefront configuration endpoint with explicit column projections instead of SELECT *."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Building clean dimension lists with SELECT DISTINCT without corrupting base transactional counts."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 conceptual/prediction questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf01-q1",
+        "kind": "mcq",
+        "title": "Table Row Ordering Guarantee",
+        "prompt": "Which statement about row ordering in a PostgreSQL table is true?",
+        "options": [
+          "Rows are always returned in primary-key ascending order.",
+          "Rows are always returned in chronological insertion order.",
+          "There is no guaranteed output order unless the query includes ORDER BY.",
+          "SELECT DISTINCT guarantees alphabetical ordering."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Think about both Codd's relational model and PostgreSQL heap storage."
+        ],
+        "explanation": "Both relational theory and SQL provide zero row-ordering guarantees without an explicit ORDER BY clause.",
+        "objectiveIds": [
+          "sqlf01-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf01-q2",
+        "kind": "mcq",
+        "title": "Why SQL Uses Bag Semantics",
+        "prompt": "Why did ISO/IEC 9075 SQL adopt bag (multiset) semantics by default instead of pure mathematical sets?",
+        "options": [
+          "Mathematical sets cannot store text columns.",
+          "Automatic deduplication on every projection is expensive and would corrupt aggregates over identical values.",
+          "SQL databases cannot enforce primary keys.",
+          "PostgreSQL does not support DISTINCT."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Consider the additional work duplicate elimination may require, often involving sorting or hashing large result sets, and what happens to SUM() if identical prices collapse."
+        ],
+        "explanation": "Eliminating duplicates adds planner-chosen work (commonly sort-based or hash-based deduplication) and would collapse identical real-world values (breaking SUM/COUNT/AVG), so SQL defaults to bags and makes deduplication opt-in via DISTINCT.",
+        "objectiveIds": [
+          "sqlf01-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf01-q3",
+        "kind": "predict-output",
+        "title": "Predict Filtered Projection",
+        "prompt": "On commerce-orders-v1, how many rows does `SELECT status FROM orders WHERE customer_id = 1;` return?",
+        "codeSnippet": "SELECT status FROM orders WHERE customer_id = 1;",
+        "options": [
+          "1 row ('paid')",
+          "2 rows ('paid', 'paid')",
+          "3 rows",
+          "0 rows"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Customer 1 placed orders 1001 and 1002, both with status 'paid'.",
+          "Does SELECT without DISTINCT deduplicate?"
+        ],
+        "explanation": "Customer 1 has two 'paid' orders (1001 and 1002). Without DISTINCT, bag semantics preserves both 'paid' rows.",
+        "objectiveIds": [
+          "sqlf01-obj-3"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf01-mastery",
+      "kind": "sql-challenge",
+      "title": "Distinct Order Statuses Across Orders",
+      "prompt": "Write a SQL query against orders returning each distinct status (column name: status) across all orders, sorted alphabetically.",
+      "starterCode": "-- Return distinct statuses across orders, ordered alphabetically\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT DISTINCT status FROM orders ORDER BY status;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Without DISTINCT, bag semantics preserves all 5 rows including three 'paid' rows.",
+        "Use SELECT DISTINCT status FROM orders ORDER BY status;"
+      ],
+      "explanation": "orders contains 5 rows ('paid' appears 3 times). SELECT DISTINCT status ORDER BY status collapses duplicates to 'cancelled', 'paid', 'pending'.",
+      "objectiveIds": [
+        "sqlf01-obj-2",
+        "sqlf01-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

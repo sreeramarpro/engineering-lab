@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 290" role="img" aria-label="Diagram of 1:N join cardinality and outer join ON vs WHERE predicate placement">
+  <rect width="820" height="290" rx="12" fill="#0f172a"/>
+  <text x="410" y="30" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Join Cardinality (1:N Fan-Out) &amp; Outer-Join ON vs. WHERE</text>
+
+  <!-- Left panel: 1:N Fan-out -->
+  <rect x="24" y="54" width="376" height="210" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <text x="212" y="78" text-anchor="middle" fill="#38bdf8" font-family="system-ui, sans-serif" font-size="13" font-weight="700">1:N Fan-Out Multiplication</text>
+  <text x="40" y="104" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="12">customers (4)  --1:N--&gt;  orders (5)</text>
+  <text x="40" y="128" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="12">orders (5)     --1:N--&gt;  order_items (6)</text>
+  <text x="40" y="160" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Order 1001 has 2 items in order_items.</text>
+  <text x="40" y="180" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Joining another 1:N child (e.g. 2 notes)</text>
+  <text x="40" y="200" fill="#fde047" font-family="system-ui, sans-serif" font-size="12">multiplies 2 x 2 = 4 rows -&gt; SUM() doubles!</text>
+  <text x="40" y="236" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Fix: Check grain before summing; use COUNT(DISTINCT ...)</text>
+  <text x="40" y="252" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">or pre-aggregate in a derived table (Ch 8).</text>
+
+  <!-- Right panel: ON vs WHERE -->
+  <rect x="420" y="54" width="376" height="210" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+  <text x="608" y="78" text-anchor="middle" fill="#34d399" font-family="system-ui, sans-serif" font-size="13" font-weight="700">LEFT JOIN: ON vs. WHERE Trap</text>
+  <text x="436" y="106" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">Devon (customer_id = 4) has 0 orders.</text>
+  <text x="436" y="136" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10.5">LEFT JOIN orders o ON o.customer_id = c.customer_id</text>
+  <text x="436" y="154" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10.5">  AND o.status = 'paid'</text>
+  <text x="436" y="174" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12">-&gt; Keeps Devon with NULL order columns (0 paid).</text>
+
+  <text x="436" y="206" fill="#f87171" font-family="ui-monospace, monospace" font-size="10.5">LEFT JOIN orders o ON o.customer_id = c.customer_id</text>
+  <text x="436" y="224" fill="#f87171" font-family="ui-monospace, monospace" font-size="10.5">WHERE o.status = 'paid'</text>
+  <text x="436" y="244" fill="#fca5a5" font-family="system-ui, sans-serif" font-size="12">-&gt; NULL = 'paid' is UNKNOWN -&gt; DROPS Devon!</text>
+</svg>

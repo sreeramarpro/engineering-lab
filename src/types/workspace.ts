@@ -82,7 +82,7 @@ export interface SubmissionRecord {
 export interface ExecutionHistoryRecord {
   execId: string;
   targetKey: string;
-  runtime: 'pyodide' | 'simulation' | 'local-cli';
+  runtime: 'pyodide' | 'pglite' | 'simulation' | 'local-cli';
   stdout: string;
   stderr: string;
   testsPassed: boolean | null;

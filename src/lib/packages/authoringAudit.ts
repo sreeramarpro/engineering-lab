@@ -213,9 +213,15 @@ function validateExerciseAuthoring(
       });
     }
   } else {
-    // code-challenge, fill-code, debugging
+    // code-challenge, sql-challenge, fill-code, debugging
     const hasInteractiveCheck =
       Boolean(ex.pythonTestHarness?.trim()) ||
+      Boolean(
+        ex.sqlTestHarness &&
+          (ex.sqlTestHarness.expectedSql?.trim() ||
+            ex.sqlTestHarness.expectedRows ||
+            ex.sqlTestHarness.assertionSql?.trim())
+      ) ||
       Boolean(ex.expectedOutput?.trim()) ||
       Boolean(ex.requiredPatterns && ex.requiredPatterns.length > 0) ||
       Boolean(ex.blanks && ex.blanks.length > 0) ||

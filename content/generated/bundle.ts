@@ -80,6 +80,22 @@ import networking_ch_8 from '../books/networking-fundamentals/chapters/08-net-08
 import networking_ch_9 from '../books/networking-fundamentals/chapters/09-net-09-proxies-load-balancing-cloud.json';
 import networking_ch_10 from '../books/networking-fundamentals/chapters/10-net-10-diagnostics-latency-wireshark.json';
 
+import sql_foundations_book from '../books/sql-foundations/book.json';
+import sql_foundations_map from '../books/sql-foundations/curriculum-map.json';
+import sql_foundations_glossary from '../books/sql-foundations/glossary.json';
+import sql_foundations_refs from '../books/sql-foundations/references.json';
+import sql_foundations_quality from '../books/sql-foundations/quality-report.json';
+import sql_foundations_ch_1 from '../books/sql-foundations/chapters/01-sqlf-01-relational-model-and-bag-semantics.json';
+import sql_foundations_ch_2 from '../books/sql-foundations/chapters/02-sqlf-02-select-where-order-limit.json';
+import sql_foundations_ch_3 from '../books/sql-foundations/chapters/03-sqlf-03-null-three-valued-logic.json';
+import sql_foundations_ch_4 from '../books/sql-foundations/chapters/04-sqlf-04-safe-dml-and-returning.json';
+import sql_foundations_ch_5 from '../books/sql-foundations/chapters/05-sqlf-05-aggregation-groupby-having.json';
+import sql_foundations_ch_6 from '../books/sql-foundations/chapters/06-sqlf-06-case-and-conditional-aggregation.json';
+import sql_foundations_ch_7 from '../books/sql-foundations/chapters/07-sqlf-07-joins-and-cardinality.json';
+import sql_foundations_ch_8 from '../books/sql-foundations/chapters/08-sqlf-08-set-ops-duplicates-and-subqueries.json';
+import sql_foundations_ch_9 from '../books/sql-foundations/chapters/09-sqlf-09-date-time-and-timezones.json';
+import sql_foundations_ch_10 from '../books/sql-foundations/chapters/10-sqlf-10-query-correctness-and-integration.json';
+
 export const BUILTIN_PACK_BUNDLES_RAW = [
   {
     pack: packManifest,
@@ -136,4 +152,17 @@ export const BUILTIN_PACK_BUNDLES_RAW = [
   },
 ];
 
-export const BUILTIN_STANDALONE_BOOKS_RAW = [];
+export const BUILTIN_STANDALONE_BOOKS_RAW = [
+  {
+    manifest: sql_foundations_book,
+    curriculumMap: sql_foundations_map,
+    chapters: [
+      sql_foundations_ch_1, sql_foundations_ch_2, sql_foundations_ch_3, sql_foundations_ch_4,
+      sql_foundations_ch_5, sql_foundations_ch_6, sql_foundations_ch_7, sql_foundations_ch_8,
+      sql_foundations_ch_9, sql_foundations_ch_10,
+    ],
+    glossary: sql_foundations_glossary,
+    references: sql_foundations_refs,
+    qualityReport: sql_foundations_quality,
+  },
+];

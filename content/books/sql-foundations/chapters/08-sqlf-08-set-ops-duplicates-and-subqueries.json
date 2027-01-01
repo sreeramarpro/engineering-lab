@@ -1,0 +1,889 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-08-set-ops-duplicates-and-subqueries",
+  "slug": "set-ops-duplicates-and-subqueries",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m3-joins-sets-time",
+  "moduleTitle": "Module 3: Multi-Table Reasoning, Sets & Time",
+  "order": 8,
+  "week": 2,
+  "title": "Set Operations, Duplicate Detection & Foundational Subqueries",
+  "shortDescription": "Detect duplicates, choose between UNION [ALL], INTERSECT, and EXCEPT with NULL awareness, replace NULL-poisoned NOT IN with NOT EXISTS, and isolate 1:N grain using derived tables.",
+  "estimatedMinutes": 150,
+  "prerequisites": [
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-07-joins-and-cardinality"
+  ],
+  "prerequisiteConcepts": [
+    "GROUP BY/HAVING, bag vs. set semantics, and 1:N join fan-out"
+  ],
+  "relatedChapters": [
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-07-joins-and-cardinality",
+    "sqlf-10-query-correctness-and-integration"
+  ],
+  "keywords": [
+    "UNION",
+    "UNION ALL",
+    "INTERSECT",
+    "EXCEPT",
+    "DISTINCT ON",
+    "duplicate detection",
+    "derived table",
+    "EXISTS",
+    "NOT EXISTS"
+  ],
+  "commands": [
+    "UNION",
+    "UNION ALL",
+    "INTERSECT",
+    "EXCEPT",
+    "DISTINCT ON",
+    "EXISTS",
+    "NOT EXISTS"
+  ],
+  "objectives": [
+    "Detect duplicate records with GROUP BY ... HAVING COUNT(*) > 1 and use PostgreSQL's DISTINCT ON deterministically.",
+    "Combine result sets using UNION [ALL], INTERSECT, and EXCEPT while respecting column-compatibility, NULL-matching, and ORDER BY rules.",
+    "Replace NULL-unsafe NOT IN with NOT EXISTS anti-joins and isolate 1:N grain using derived tables (FROM (...) AS sub) before joining."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf08-obj-1",
+      "statement": "Detect duplicate records with GROUP BY ... HAVING COUNT(*) > 1 and use PostgreSQL's DISTINCT ON deterministically.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf08-p2",
+        "sqlf08-q3"
+      ]
+    },
+    {
+      "id": "sqlf08-obj-2",
+      "statement": "Combine result sets using UNION [ALL], INTERSECT, and EXCEPT while respecting column-compatibility, NULL-matching, and ORDER BY rules.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf08-p1",
+        "sqlf08-p3",
+        "sqlf08-q1",
+        "sqlf08-q2"
+      ]
+    },
+    {
+      "id": "sqlf08-obj-3",
+      "statement": "Replace NULL-unsafe NOT IN with NOT EXISTS anti-joins and isolate 1:N grain using derived tables (FROM (...) AS sub) before joining.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf08-p4",
+        "sqlf08-p5",
+        "sqlf08-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-08-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Stacking rows, spotting duplicates & isolating 1:N grain"
+    },
+    {
+      "id": "sqlf-08-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~40 min: Duplicate detection, set ops vs joins, NOT EXISTS & derived tables"
+    },
+    {
+      "id": "sqlf-08-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples for EXCEPT, NOT EXISTS & derived-table pre-agg"
+    },
+    {
+      "id": "sqlf-08-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Set ops vs Joins vs Derived tables diagram"
+    },
+    {
+      "id": "sqlf-08-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite experiments on UNION vs UNION ALL and DISTINCT ON"
+    },
+    {
+      "id": "sqlf-08-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~25 min: Duplicate audit, EXCEPT, NOT EXISTS & derived-table grain fix"
+    },
+    {
+      "id": "sqlf-08-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Mismatched UNION columns, ORDER BY placement & DISTINCT ON order"
+    },
+    {
+      "id": "sqlf-08-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Webhook deduplication and safe multi-child reporting"
+    },
+    {
+      "id": "sqlf-08-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Duplicate Detection & PostgreSQL DISTINCT ON",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "To find duplicate keys in an unkeyed staging table, group by the natural key and filter "
+        },
+        {
+          "type": "code",
+          "text": "HAVING COUNT(*) > 1"
+        },
+        {
+          "type": "text",
+          "text": ". When you want one representative row per key, standard "
+        },
+        {
+          "type": "code",
+          "text": "SELECT DISTINCT"
+        },
+        {
+          "type": "text",
+          "text": " deduplicates across "
+        },
+        {
+          "type": "italic",
+          "text": "all"
+        },
+        {
+          "type": "text",
+          "text": " projected columns. PostgreSQL offers a powerful extension, "
+        },
+        {
+          "type": "code",
+          "text": "SELECT DISTINCT ON (key_col) ..."
+        },
+        {
+          "type": "text",
+          "text": ", which keeps the "
+        },
+        {
+          "type": "bold",
+          "text": "first row per key"
+        },
+        {
+          "type": "text",
+          "text": " according to "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": ". Always match the leading "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": " expressions to "
+        },
+        {
+          "type": "code",
+          "text": "DISTINCT ON (...)"
+        },
+        {
+          "type": "text",
+          "text": " followed by a deterministic tie-breaker (such as "
+        },
+        {
+          "type": "code",
+          "text": "ordered_at DESC, order_id DESC"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Set Operations: UNION [ALL], INTERSECT & EXCEPT",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "While joins combine columns horizontally, set operations stack query results vertically. Both queries must return the same number of columns with compatible types; output column names come from the "
+        },
+        {
+          "type": "bold",
+          "text": "first"
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": " goes once at the end. "
+        },
+        {
+          "type": "code",
+          "text": "UNION ALL"
+        },
+        {
+          "type": "text",
+          "text": " preserves all rows (fast, bag semantics), whereas "
+        },
+        {
+          "type": "code",
+          "text": "UNION"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "INTERSECT"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "EXCEPT"
+        },
+        {
+          "type": "text",
+          "text": " remove duplicates by default (add "
+        },
+        {
+          "type": "code",
+          "text": "ALL"
+        },
+        {
+          "type": "text",
+          "text": " for multiset semantics). Crucially, unlike "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "JOIN"
+        },
+        {
+          "type": "text",
+          "text": ", set operations treat two "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "s as equal—so "
+        },
+        {
+          "type": "code",
+          "text": "UNION"
+        },
+        {
+          "type": "text",
+          "text": " collapses duplicate "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "s into one, and "
+        },
+        {
+          "type": "code",
+          "text": "EXCEPT"
+        },
+        {
+          "type": "text",
+          "text": " removes "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " if it appears in the second query."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Foundational Subqueries: Non-Correlated IN/EXISTS, NOT EXISTS & Derived Tables",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "A "
+        },
+        {
+          "type": "bold",
+          "text": "non-correlated subquery"
+        },
+        {
+          "type": "text",
+          "text": " is logically independent of the outer query because it references no outer-query columns—for example, "
+        },
+        {
+          "type": "code",
+          "text": "WHERE c.customer_id IN (SELECT o.customer_id FROM orders o WHERE o.status = 'paid')"
+        },
+        {
+          "type": "text",
+          "text": " or a non-correlated "
+        },
+        {
+          "type": "code",
+          "text": "EXISTS (SELECT 1 FROM orders WHERE status = 'pending')"
+        },
+        {
+          "type": "text",
+          "text": " guard. Do not infer a fixed physical execution count from that logical classification: PostgreSQL's optimizer chooses the physical execution strategy (such as an InitPlan, a semi-join rewrite, or another plan) based on the query and table conditions. By contrast, a "
+        },
+        {
+          "type": "code",
+          "text": "NOT IN"
+        },
+        {
+          "type": "text",
+          "text": " subquery breaks silently if the inner list can return even one "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": ". Using "
+        },
+        {
+          "type": "code",
+          "text": "NOT EXISTS (SELECT 1 FROM ... WHERE ...)"
+        },
+        {
+          "type": "text",
+          "text": " returns pure boolean "
+        },
+        {
+          "type": "code",
+          "text": "TRUE"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "FALSE"
+        },
+        {
+          "type": "text",
+          "text": ", making it immune to "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " poison. When you need columns or pre-aggregated totals from a "
+        },
+        {
+          "type": "code",
+          "text": "1:N"
+        },
+        {
+          "type": "text",
+          "text": " child table rather than a yes/no filter, use a "
+        },
+        {
+          "type": "bold",
+          "text": "derived table"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "FROM (SELECT ... GROUP BY ...) AS sub"
+        },
+        {
+          "type": "text",
+          "text": ") to collapse the child to "
+        },
+        {
+          "type": "code",
+          "text": "1:1"
+        },
+        {
+          "type": "text",
+          "text": " grain inside its own derived table before joining."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Pre-aggregating 1:N order line items in a derived table",
+      "code": "-- Pre-aggregate paid order line items into 1:1 order grain before joining to customers\nSELECT c.customer_id,\n       c.full_name,\n       COALESCE(SUM(ot.order_net), 0.00) AS net_paid_revenue\nFROM customers c\nLEFT JOIN (\n  SELECT o.order_id, o.customer_id,\n         ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS order_net\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  JOIN products p ON p.sku = oi.sku\n  WHERE o.status = 'paid'\n  GROUP BY o.order_id, o.customer_id\n) AS ot ON ot.customer_id = c.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY c.customer_id ASC;",
+      "expectedOutput": "1: Asha Nair (418.95), 2: Ben Carter (89.00), 3: Cara Silva (0.00), 4: Devon Brooks (0.00).",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Non-correlated IN / EXISTS vs. NOT EXISTS",
+      "code": "-- 1. Non-correlated IN: logically independent of outer columns (optimizer chooses physical plan)\nSELECT customer_id, full_name\nFROM customers\nWHERE customer_id IN (SELECT customer_id FROM orders WHERE status = 'paid')\nORDER BY customer_id ASC;\n\n-- 2. Non-correlated EXISTS: checks whether any pending order exists in the table\nSELECT customer_id, full_name\nFROM customers\nWHERE EXISTS (SELECT 1 FROM orders WHERE status = 'pending')\nORDER BY customer_id ASC;",
+      "expectedOutput": "First query returns customers 1 and 2; second returns all 4 customers because order 1004 is pending.",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Duplicate detection, DISTINCT ON & NOT EXISTS vs NOT IN",
+      "code": "-- 1. Find duplicate keys\nSELECT event_id, COUNT(*) AS hit_count FROM raw_webhook_events GROUP BY event_id HAVING COUNT(*) > 1;\n\n-- 2. PostgreSQL DISTINCT ON (deterministic latest order per customer)\nSELECT DISTINCT ON (customer_id) customer_id, order_id, ordered_at\nFROM orders\nORDER BY customer_id ASC, ordered_at DESC, order_id DESC;\n\n-- 3. NOT EXISTS (safe) vs NOT IN (NULL-poisoned -> 0 rows)\nSELECT c.customer_id, c.full_name\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM promo_exclusions pe WHERE pe.customer_id = c.customer_id)\nORDER BY c.customer_id ASC;",
+      "expectedOutput": "DISTINCT ON emits 1 row per customer (latest order); NOT EXISTS returns customers 1, 2, 4 even when promo_exclusions contains NULL.",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-sets-vs-joins.svg",
+      "altText": "Diagram comparing Set Operations (vertical stacking), Joins (horizontal combination), and Subqueries/Derived Tables.",
+      "caption": "Choose set operations to stack rows, joins to combine columns, and derived tables to isolate grain.",
+      "section": "D",
+      "title": "Set Operations vs. Joins vs. Derived Tables"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Set Ops & Subquery Bugs",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "each UNION query must have the same number of columns: "
+          },
+          {
+            "type": "text",
+            "text": "Align column lists across all branches and cast mismatched types (e.g. NULL::text) explicitly."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "subquery in FROM must have an alias: "
+          },
+          {
+            "type": "text",
+            "text": "PostgreSQL requires an alias (such as AS sub) on every derived table in FROM."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "Set operations stack compatible query results vertically (with NULL = NULL matching), NOT EXISTS prevents NULL-poisoned anti-joins, and derived tables pre-aggregate 1:N children to avoid join fan-out."
+    ],
+    "whyItExists": "Real engineering queries must merge heterogeneous sources, audit duplicates, and join multiple 1:N child tables without inflating metrics.",
+    "problemItSolves": "Eliminates NOT IN (NULL) failures, duplicate-row surprises in UNION vs UNION ALL, and 1:N SUM() fan-out.",
+    "definitions": [
+      {
+        "term": "Derived Table",
+        "definition": "A subquery placed in the FROM clause (FROM (...) AS alias) that produces a temporary relation for outer joins or aggregations."
+      },
+      {
+        "term": "DISTINCT ON",
+        "definition": "A PostgreSQL extension that retains the first row per distinct key group according to the query's ORDER BY clause."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "UNION and UNION ALL are interchangeable.",
+        "reality": "UNION deduplicates (and sorts/hashes), whereas UNION ALL keeps all rows without deduplication overhead."
+      },
+      {
+        "myth": "NULLs never match in INTERSECT or EXCEPT.",
+        "reality": "Set operations treat two NULLs as equal, unlike = in WHERE or JOIN ON."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Data engineers use HAVING COUNT(*) > 1 and DISTINCT ON to deduplicate webhook ingestion tables, and derived tables to join multiple fact aggregations safely."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Isolate Child Grain in Derived Table",
+        "detail": "Inner GROUP BY collapses 1:N child rows to 1 row per parent key before the outer join runs.",
+        "memoryOrStateNote": "Eliminates fan-out at the source."
+      },
+      {
+        "step": 2,
+        "title": "Evaluate Semi-Join / Anti-Join (EXISTS / NOT EXISTS)",
+        "detail": "PostgreSQL tests whether a matching row exists and short-circuits on the first match without propagating NULL.",
+        "memoryOrStateNote": "Always returns TRUE or FALSE."
+      },
+      {
+        "step": 3,
+        "title": "Combine Branches (UNION / INTERSECT / EXCEPT)",
+        "detail": "Output column names come from the first branch; final ORDER BY sorts the combined set.",
+        "memoryOrStateNote": "NULL = NULL matches in set ops."
+      }
+    ],
+    "deepDiveNote": "In Book 2.2, you will learn WITH Common Table Expressions (CTEs) and window functions (ROW_NUMBER) as readable, multi-stage evolutions of derived tables and DISTINCT ON.",
+    "summary": "In Book 2.2, you will learn WITH Common Table Expressions (CTEs) and window functions (ROW_NUMBER) as readable, multi-stage evolutions of derived tables and DISTINCT ON."
+  },
+  "assets": [
+    {
+      "id": "sqlf-sets-vs-joins-svg",
+      "type": "diagram",
+      "title": "Set Operations vs. Joins vs. Derived Tables",
+      "relativePath": "assets/sqlf-sets-vs-joins.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram comparing Set Operations (vertical stacking), Joins (horizontal combination), and Subqueries/Derived Tables."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Set Operations, Anti-Joins & Derived-Table Grain",
+    "description": "Compare vertical set operations, horizontal joins, and derived-table grain isolation.",
+    "whatYouAreSeeing": "Compare vertical set operations, horizontal joins, and derived-table grain isolation."
+  },
+  "experiment": {
+    "title": "Test UNION vs. UNION ALL, EXCEPT & DISTINCT ON in PGlite",
+    "instructions": "Run the starter queries in SqlLab to compare UNION vs UNION ALL and test PostgreSQL's DISTINCT ON.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare UNION vs UNION ALL on customer tiers/statuses\nSELECT customer_id FROM customers\nEXCEPT\nSELECT customer_id FROM orders WHERE status = 'paid'\nORDER BY customer_id ASC;\n\n-- Test PostgreSQL DISTINCT ON (latest order per customer):\n-- SELECT DISTINCT ON (customer_id) customer_id, order_id, ordered_at\n-- FROM orders\n-- ORDER BY customer_id ASC, ordered_at DESC, order_id DESC;\n",
+    "suggestedTweaks": [
+      "Uncomment the DISTINCT ON query to see each customer's single most recent order.",
+      "Test SELECT NULL::int UNION SELECT NULL::int to confirm UNION collapses duplicate NULLs into 1 row."
+    ],
+    "whyItHappens": "EXCEPT subtracts customers with paid orders (1, 2) from all customers (1..4), leaving 3 and 4; DISTINCT ON keeps the first row per customer_id under the ORDER BY sort.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-08.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-08.sql"
+      ],
+      "comparisonNote": "DISTINCT ON is a PostgreSQL extension; the portable ISO SQL equivalent uses ROW_NUMBER() (Book 2.2)."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf08-p1",
+      "kind": "predict-output",
+      "title": "Predict UNION vs UNION ALL with NULLs",
+      "prompt": "If Query A returns `(1), (NULL)` and Query B returns `(1), (NULL)`, how many rows does `Query A UNION Query B` return versus `Query A UNION ALL Query B`?",
+      "codeSnippet": "SELECT 1 AS k UNION SELECT NULL\n-- vs. UNION ALL",
+      "options": [
+        "UNION returns 3 rows (1, NULL, NULL); UNION ALL returns 4 rows.",
+        "UNION returns 2 rows (1, NULL); UNION ALL returns 4 rows.",
+        "UNION returns 1 row (1); UNION ALL returns 2 rows.",
+        "Both return 2 rows."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Set operations treat two NULLs as equal for deduplication."
+      ],
+      "explanation": "UNION treats NULL = NULL as matching and deduplicates to 2 rows (1, NULL); UNION ALL preserves all 4 rows.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf08-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf08-p2",
+      "kind": "sql-challenge",
+      "title": "Detect Duplicate Webhook Events",
+      "prompt": "A `raw_webhook_events(event_id, payload)` table is seeded with duplicate `event_id` values. Return `event_id` and `hit_count` (exact column names) for all duplicated events (`COUNT(*) > 1`), ordered by `event_id ASC`.",
+      "starterCode": "-- Detect duplicate event_ids in raw_webhook_events\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE raw_webhook_events (event_id TEXT, payload TEXT); INSERT INTO raw_webhook_events VALUES ('evt-1', 'a'), ('evt-1', 'a'), ('evt-2', 'b'), ('evt-3', 'c'), ('evt-3', 'c'), ('evt-3', 'c');",
+        "expectedSql": "SELECT event_id, COUNT(*) AS hit_count FROM raw_webhook_events GROUP BY event_id HAVING COUNT(*) > 1 ORDER BY event_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Group by event_id and filter HAVING COUNT(*) > 1."
+      ],
+      "explanation": "evt-1 (2 hits) and evt-3 (3 hits) are flagged while unique evt-2 (1 hit) is excluded.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf08-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf08-p3",
+      "kind": "sql-challenge",
+      "title": "Find Customers Without Paid Orders Using EXCEPT",
+      "prompt": "Use `EXCEPT` (or `NOT EXISTS`) on `customers` and `orders` to return `customer_id` (exact column name) for customers who have zero `'paid'` orders, ordered by `customer_id ASC`.",
+      "starterCode": "-- Return customer_id for customers with no paid orders\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id FROM customers EXCEPT SELECT customer_id FROM orders WHERE status = 'paid' ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "SELECT customer_id FROM customers EXCEPT SELECT customer_id FROM orders WHERE status = 'paid' ORDER BY customer_id ASC;"
+      ],
+      "explanation": "Customers 3 (cancelled only) and 4 (no orders) remain after subtracting customers 1 and 2.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf08-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf08-p4",
+      "kind": "sql-challenge",
+      "title": "Isolate 1:N Order Notes with a Derived Table",
+      "prompt": "An `order_notes(note_id, order_id, note_text)` table has multiple notes on order 1001. Use derived tables (`FROM (...) AS ...`) to combine paid order revenue and note counts without 1:N fan-out, returning `customer_id`, `full_name`, `net_paid_revenue` (rounded to 2 decimals, 0.00 if none), and `paid_note_count` (0 if none), ordered by `customer_id ASC`.",
+      "starterCode": "-- Pre-aggregate order_net and note_count in derived tables so neither inflates the other\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE order_notes (note_id INT PRIMARY KEY, order_id INT NOT NULL, note_text TEXT); INSERT INTO order_notes VALUES (1, 1001, 'Gift wrap'), (2, 1001, 'Call on arrival'), (3, 1003, 'Leave at desk');",
+        "expectedSql": "SELECT c.customer_id, c.full_name, COALESCE(SUM(ot.order_net), 0.00) AS net_paid_revenue, COALESCE(SUM(nc.note_count), 0) AS paid_note_count FROM customers c LEFT JOIN (SELECT o.order_id, o.customer_id, ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS order_net FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.sku = oi.sku WHERE o.status = 'paid' GROUP BY o.order_id, o.customer_id) AS ot ON ot.customer_id = c.customer_id LEFT JOIN (SELECT order_id, COUNT(*) AS note_count FROM order_notes GROUP BY order_id) AS nc ON nc.order_id = ot.order_id GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Build one derived table `ot` at 1:1 order_id grain for paid revenue, and a second derived table `nc` at 1:1 order_id grain for note counts, joining `nc` on `nc.order_id = ot.order_id` so neither inflates the other."
+      ],
+      "explanation": "Pre-aggregating both 1:N children to order_id grain guarantees Asha's net_paid_revenue stays 418.95 (never doubled by 2 notes) and paid_note_count is 2.",
+      "difficulty": "intermediate",
+      "objectiveIds": [
+        "sqlf08-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf08-p5",
+      "kind": "sql-challenge",
+      "title": "Replace NULL-Poisoned NOT IN with NOT EXISTS",
+      "prompt": "A `promo_exclusions(customer_id)` table contains `(3)` and `(NULL)`. Fix the starter query using `NOT EXISTS` to return `customer_id` and `full_name` (exact column names) for all non-excluded customers (`1, 2, 4`), ordered by `customer_id ASC`.",
+      "starterCode": "-- Rewrite using NOT EXISTS so NULL in promo_exclusions cannot poison the result\nSELECT c.customer_id, c.full_name\nFROM customers c\nWHERE c.customer_id NOT IN (SELECT customer_id FROM promo_exclusions)\nORDER BY c.customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE promo_exclusions (customer_id INT); INSERT INTO promo_exclusions VALUES (3), (NULL);",
+        "expectedSql": "SELECT c.customer_id, c.full_name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM promo_exclusions pe WHERE pe.customer_id = c.customer_id) ORDER BY c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use WHERE NOT EXISTS (SELECT 1 FROM promo_exclusions pe WHERE pe.customer_id = c.customer_id)."
+      ],
+      "explanation": "Because pe.customer_id = c.customer_id is UNKNOWN for the NULL row, EXISTS evaluates to FALSE for customers 1, 2, and 4—so NOT EXISTS returns TRUE.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf08-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ERROR: ORDER BY in UNION branch is not allowed without parentheses.",
+      "cause": "Placing ORDER BY inside the first SELECT of a UNION.",
+      "fix": "Move ORDER BY to the very end after all UNION/INTERSECT/EXCEPT branches."
+    },
+    {
+      "symptom": "ERROR: subquery in FROM must have an alias.",
+      "cause": "Omitting AS sub after a derived table.",
+      "fix": "Always name derived tables, e.g. FROM (...) AS sub."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Data engineers use HAVING COUNT(*) > 1 and DISTINCT ON to deduplicate webhook ingestion tables, and derived tables to join multiple fact aggregations safely.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Auditing staging tables for duplicate event IDs and deduplicating with DISTINCT ON."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Pre-aggregating 1:N child tables in derived tables so multi-fact joins never inflate revenue."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf08-q1",
+        "kind": "mcq",
+        "title": "Column Names & ORDER BY in UNION",
+        "prompt": "In `SELECT id AS cust_id FROM a UNION ALL SELECT user_id FROM b ORDER BY cust_id;`, where do output column names come from?",
+        "options": [
+          "The last SELECT in the UNION.",
+          "The first SELECT in the UNION.",
+          "PostgreSQL auto-generates column1.",
+          "It raises an error because user_id != cust_id."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Set operations inherit column names from the top branch."
+        ],
+        "explanation": "The first SELECT defines the output column names (cust_id), and the final ORDER BY sorts the combined result.",
+        "objectiveIds": [
+          "sqlf08-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf08-q2",
+        "kind": "mcq",
+        "title": "NULL Semantics in Set Operations vs Joins",
+        "prompt": "How does `INTERSECT` treat two `NULL` values compared to `INNER JOIN ... ON a.k = b.k`?",
+        "options": [
+          "Both match NULL with NULL.",
+          "Neither matches NULL with NULL.",
+          "INTERSECT matches NULL with NULL; INNER JOIN ON a.k = b.k does not.",
+          "INNER JOIN matches NULL with NULL; INTERSECT does not."
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Set operations use IS NOT DISTINCT FROM semantics for NULLs."
+        ],
+        "explanation": "INTERSECT/EXCEPT/UNION treat NULL as equal to NULL, whereas standard = in JOIN ON returns UNKNOWN.",
+        "objectiveIds": [
+          "sqlf08-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf08-q3",
+        "kind": "mcq",
+        "title": "Deterministic PostgreSQL DISTINCT ON",
+        "prompt": "What rule must you follow to make `SELECT DISTINCT ON (customer_id) customer_id, order_id, ordered_at FROM orders ...` deterministic?",
+        "options": [
+          "Omit ORDER BY completely.",
+          "Start ORDER BY with customer_id, followed by a deterministic tie-breaker like ordered_at DESC, order_id DESC.",
+          "Use GROUP BY instead of ORDER BY.",
+          "DISTINCT ON only works on primary keys."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "DISTINCT ON picks the first row per group from ORDER BY."
+        ],
+        "explanation": "PostgreSQL requires ORDER BY's leftmost columns to match DISTINCT ON (...), and a tie-breaker ensures the chosen row is deterministic.",
+        "objectiveIds": [
+          "sqlf08-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf08-mastery",
+      "kind": "sql-challenge",
+      "title": "Non-Excluded Customer Paid Revenue via Derived Table",
+      "prompt": "Excluding any customer present in `promo_exclusions` (which contains `(3)` and `(NULL)`) using `NOT EXISTS`, use a derived table to compute `customer_id`, `full_name`, and `net_paid_revenue` (exact column names, rounded to 2 decimals, `0.00` if no paid orders) for all remaining customers, ordered by `net_paid_revenue DESC, customer_id ASC`.",
+      "starterCode": "-- Combine NOT EXISTS anti-join with a derived-table revenue aggregation\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "CREATE TABLE promo_exclusions (customer_id INT); INSERT INTO promo_exclusions VALUES (3), (NULL);",
+        "expectedSql": "SELECT c.customer_id, c.full_name, COALESCE(rev.net_paid_revenue, 0.00) AS net_paid_revenue FROM customers c LEFT JOIN (SELECT o.customer_id, ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS net_paid_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.sku = oi.sku WHERE o.status = 'paid' GROUP BY o.customer_id) AS rev ON rev.customer_id = c.customer_id WHERE NOT EXISTS (SELECT 1 FROM promo_exclusions pe WHERE pe.customer_id = c.customer_id) ORDER BY net_paid_revenue DESC, c.customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Pre-aggregate paid revenue by customer_id in a derived table `rev`, LEFT JOIN it to customers, and filter with NOT EXISTS."
+      ],
+      "explanation": "NOT EXISTS safely excludes customer 3 while ignoring the NULL row, returning Asha Nair (418.95), Ben Carter (89.00), and Devon Brooks (0.00).",
+      "objectiveIds": [
+        "sqlf08-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

@@ -1,0 +1,855 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-09-date-time-and-timezones",
+  "slug": "date-time-and-timezones",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m3-joins-sets-time",
+  "moduleTitle": "Module 3: Multi-Table Reasoning, Sets & Time",
+  "order": 9,
+  "week": 2,
+  "title": "Date, Time, Timezones & Temporal Aggregations",
+  "shortDescription": "Master PostgreSQL DATE, TIMESTAMP vs. TIMESTAMPTZ, INTERVAL arithmetic, DATE_TRUNC vs. EXTRACT, AT TIME ZONE conversions, and half-open [start, end) range filtering.",
+  "estimatedMinutes": 135,
+  "prerequisites": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-07-joins-and-cardinality"
+  ],
+  "prerequisiteConcepts": [
+    "WHERE filtering, GROUP BY aggregation, and multi-table joins"
+  ],
+  "relatedChapters": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-05-aggregation-groupby-having",
+    "sqlf-10-query-correctness-and-integration"
+  ],
+  "keywords": [
+    "DATE",
+    "TIMESTAMP",
+    "TIMESTAMPTZ",
+    "INTERVAL",
+    "DATE_TRUNC",
+    "EXTRACT",
+    "AT TIME ZONE",
+    "half-open range",
+    "BETWEEN trap"
+  ],
+  "commands": [
+    "DATE_TRUNC",
+    "EXTRACT",
+    "AT TIME ZONE",
+    "INTERVAL"
+  ],
+  "objectives": [
+    "Distinguish DATE, naive TIMESTAMP, and UTC-normalized TIMESTAMPTZ, and convert instants accurately using AT TIME ZONE.",
+    "Perform INTERVAL and timestamp arithmetic (EXTRACT, DATE_TRUNC) to bucket reporting periods without merging years.",
+    "Replace error-prone BETWEEN timestamp filters with half-open [start, end) interval predicates."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf09-obj-1",
+      "statement": "Distinguish DATE, naive TIMESTAMP, and UTC-normalized TIMESTAMPTZ, and convert instants accurately using AT TIME ZONE.",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf09-p1",
+        "sqlf09-q1",
+        "sqlf09-q3"
+      ]
+    },
+    {
+      "id": "sqlf09-obj-2",
+      "statement": "Perform INTERVAL and timestamp arithmetic (EXTRACT, DATE_TRUNC) to bucket reporting periods without merging years.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf09-p3",
+        "sqlf09-p4",
+        "sqlf09-q2",
+        "sqlf09-mastery"
+      ]
+    },
+    {
+      "id": "sqlf09-obj-3",
+      "statement": "Replace error-prone BETWEEN timestamp filters with half-open [start, end) interval predicates.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf09-p2",
+        "sqlf09-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-09-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Why timestamp and timezone bugs drop end-of-month revenue"
+    },
+    {
+      "id": "sqlf-09-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~35 min: TIMESTAMPTZ vs TIMESTAMP, AT TIME ZONE, DATE_TRUNC & [start, end)"
+    },
+    {
+      "id": "sqlf-09-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~15 min: Worked examples on March 31 boundary truncation & DATE_TRUNC"
+    },
+    {
+      "id": "sqlf-09-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: BETWEEN inclusive bug vs half-open [start, end) diagram"
+    },
+    {
+      "id": "sqlf-09-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite experiments on TIMESTAMPTZ, AT TIME ZONE & DATE_TRUNC"
+    },
+    {
+      "id": "sqlf-09-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~25 min: Half-open range fix, monthly rollup & signup-to-order interval"
+    },
+    {
+      "id": "sqlf-09-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: BETWEEN '2026-03-31' cutoff & EXTRACT(MONTH) merging years"
+    },
+    {
+      "id": "sqlf-09-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: UTC storage + local business-day reporting"
+    },
+    {
+      "id": "sqlf-09-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. DATE, TIMESTAMP vs. TIMESTAMPTZ & AT TIME ZONE",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "code",
+          "text": "DATE"
+        },
+        {
+          "type": "text",
+          "text": " stores a calendar date (year, month, day) with no time-of-day and no timezone: adding an integer ("
+        },
+        {
+          "type": "code",
+          "text": "DATE '2026-03-15' + 7"
+        },
+        {
+          "type": "text",
+          "text": " -> "
+        },
+        {
+          "type": "code",
+          "text": "2026-03-22"
+        },
+        {
+          "type": "text",
+          "text": ") yields a "
+        },
+        {
+          "type": "code",
+          "text": "DATE"
+        },
+        {
+          "type": "text",
+          "text": ", and casting "
+        },
+        {
+          "type": "code",
+          "text": "DATE '2026-03-15'::timestamptz"
+        },
+        {
+          "type": "text",
+          "text": " assumes midnight in the session timezone rather than performing a timezone conversion. By contrast, "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "WITHOUT TIME ZONE"
+        },
+        {
+          "type": "text",
+          "text": ") is a naive wall-clock reading, whereas "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "type": "text",
+          "text": ") is an exact "
+        },
+        {
+          "type": "bold",
+          "text": "UTC-normalized instant"
+        },
+        {
+          "type": "text",
+          "text": " (not a timestamp with a timezone label attached—PostgreSQL converts the input offset to UTC and displays it using the session timezone). "
+        },
+        {
+          "type": "code",
+          "text": "AT TIME ZONE"
+        },
+        {
+          "type": "text",
+          "text": " works in "
+        },
+        {
+          "type": "bold",
+          "text": "both directions"
+        },
+        {
+          "type": "text",
+          "text": ": applying it to a naive "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP"
+        },
+        {
+          "type": "text",
+          "text": " interprets that wall-clock reading in the named zone and returns a "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": " instant; applying it to a "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": " projects that instant to local wall-clock "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP"
+        },
+        {
+          "type": "text",
+          "text": " in that zone."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. INTERVAL Arithmetic, EXTRACT & DATE_TRUNC",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Adding an "
+        },
+        {
+          "type": "code",
+          "text": "INTERVAL"
+        },
+        {
+          "type": "text",
+          "text": " to a "
+        },
+        {
+          "type": "code",
+          "text": "DATE"
+        },
+        {
+          "type": "text",
+          "text": " or "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP"
+        },
+        {
+          "type": "text",
+          "text": " returns a "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMP"
+        },
+        {
+          "type": "text",
+          "text": " (and adding to "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "code",
+          "text": "TIMESTAMPTZ"
+        },
+        {
+          "type": "text",
+          "text": "). Calendar units like "
+        },
+        {
+          "type": "code",
+          "text": "INTERVAL '1 month'"
+        },
+        {
+          "type": "text",
+          "text": " respect variable month lengths (e.g., "
+        },
+        {
+          "type": "code",
+          "text": "DATE '2026-01-31' + INTERVAL '1 month'"
+        },
+        {
+          "type": "text",
+          "text": " yields "
+        },
+        {
+          "type": "code",
+          "text": "2026-02-28"
+        },
+        {
+          "type": "text",
+          "text": ") rather than assuming 30 days. Subtracting two timestamps yields an "
+        },
+        {
+          "type": "code",
+          "text": "INTERVAL"
+        },
+        {
+          "type": "text",
+          "text": " (such as delivery window "
+        },
+        {
+          "type": "code",
+          "text": "o.ordered_at - c.created_at"
+        },
+        {
+          "type": "text",
+          "text": "); "
+        },
+        {
+          "type": "code",
+          "text": "EXTRACT(EPOCH FROM ...)"
+        },
+        {
+          "type": "text",
+          "text": " converts that interval to exact seconds. To group order or event timestamps by calendar month, prefer "
+        },
+        {
+          "type": "code",
+          "text": "DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date"
+        },
+        {
+          "type": "text",
+          "text": " over "
+        },
+        {
+          "type": "code",
+          "text": "EXTRACT(MONTH FROM ordered_at)"
+        },
+        {
+          "type": "text",
+          "text": ", because "
+        },
+        {
+          "type": "code",
+          "text": "EXTRACT(MONTH ...)"
+        },
+        {
+          "type": "text",
+          "text": " returns just "
+        },
+        {
+          "type": "code",
+          "text": "3"
+        },
+        {
+          "type": "text",
+          "text": " and silently merges March 2025 with March 2026!"
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Half-Open [start, end) Ranges vs. the BETWEEN Trap",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Never filter timestamps with "
+        },
+        {
+          "type": "code",
+          "text": "ordered_at BETWEEN '2026-03-01' AND '2026-03-31'"
+        },
+        {
+          "type": "text",
+          "text": ". PostgreSQL casts the date literal "
+        },
+        {
+          "type": "code",
+          "text": "'2026-03-31'"
+        },
+        {
+          "type": "text",
+          "text": " to midnight "
+        },
+        {
+          "type": "code",
+          "text": "2026-03-31 00:00:00"
+        },
+        {
+          "type": "text",
+          "text": ", silently dropping every order placed after midnight on March 31! Always use a "
+        },
+        {
+          "type": "bold",
+          "text": "half-open interval"
+        },
+        {
+          "type": "text",
+          "text": ": "
+        },
+        {
+          "type": "code",
+          "text": "ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z'"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Half-open March filter & UTC monthly rollup",
+      "code": "SELECT DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date AS order_month,\n       COUNT(*) AS order_count\nFROM orders\nWHERE ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z'\n  AND ordered_at <  TIMESTAMPTZ '2026-04-01T00:00:00Z'\nGROUP BY order_month\nORDER BY order_month ASC;",
+      "expectedOutput": "1 row: (2026-03-01, 5) on base seed — and continues to capture any March 31 18:30Z order!",
+      "section": "C"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: DATE, INTERVAL & Both AT TIME ZONE Directions",
+      "code": "-- 1. DATE & INTERVAL arithmetic (returns TIMESTAMP / variable-length month)\nSELECT DATE '2026-03-15' + INTERVAL '7 days' AS next_week,\n       TIMESTAMP '2026-03-15 10:30:00' + INTERVAL '2 hours 30 minutes' AS later_time,\n       DATE '2026-01-31' + INTERVAL '1 month' AS feb_end;\n\n-- 2. AT TIME ZONE Direction A (TIMESTAMP -> TIMESTAMPTZ instant) & Direction B (TIMESTAMPTZ -> local TIMESTAMP)\n-- Fix session timezone to UTC so the TIMESTAMPTZ display offset is deterministically +00\nSET TIME ZONE 'UTC';\nSELECT TIMESTAMP '2026-03-31 21:30:00' AT TIME ZONE 'America/New_York' AS instant_utc,\n       (TIMESTAMPTZ '2026-04-01T01:30:00Z' AT TIME ZONE 'America/New_York')::date AS ny_date;\n\n-- 3. Elapsed whole days between signup and paid order\nSELECT o.order_id,\n       FLOOR(EXTRACT(EPOCH FROM (o.ordered_at - c.created_at)) / 86400)::int AS days_since_signup\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nWHERE o.status = 'paid'\nORDER BY o.order_id ASC;",
+      "expectedOutput": "Query 1: next_week = 2026-03-22 00:00:00, later_time = 2026-03-15 13:00:00, feb_end = 2026-02-28 00:00:00. Query 2 (with session TIME ZONE 'UTC'): instant_utc = 2026-04-01 01:30:00+00, ny_date = 2026-03-31 (note: TIMESTAMPTZ stores an instant; its displayed offset follows the session timezone). Query 3: days_since_signup = 50 (1001), 54 (1002), 50 (1003).",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-temporal-ranges.svg",
+      "altText": "Timeline diagram showing BETWEEN dropping March 31 18:30Z while half-open >= and < captures the full month.",
+      "caption": "Half-open [start, end) ranges capture every sub-second instant on the final day of a period.",
+      "section": "D",
+      "title": "Inclusive BETWEEN Bug vs. Half-Open [start, end)"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Temporal Queries",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "Last day of the month is missing from reports: "
+          },
+          {
+            "type": "text",
+            "text": "You used BETWEEN 'YYYY-MM-01' AND 'YYYY-MM-31'. Replace with >= start AND < next_month_start."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "Monthly report merges different years: "
+          },
+          {
+            "type": "text",
+            "text": "You grouped by EXTRACT(MONTH FROM ts) instead of DATE_TRUNC('month', ts AT TIME ZONE 'UTC')::date."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "PostgreSQL TIMESTAMPTZ stores UTC-normalized instants; reliable temporal queries use half-open [start, end) ranges, explicit AT TIME ZONE projections, and DATE_TRUNC rather than BETWEEN or EXTRACT(MONTH)."
+    ],
+    "whyItExists": "Production orders and events arrive at arbitrary sub-second instants across global timezones.",
+    "problemItSolves": "Eliminates end-of-month data loss from BETWEEN, year-merging in EXTRACT(MONTH), and local-session timezone drift.",
+    "definitions": [
+      {
+        "term": "TIMESTAMPTZ",
+        "definition": "PostgreSQL's timezone-aware timestamp type that normalizes input offsets to an exact UTC instant for storage and comparison."
+      },
+      {
+        "term": "Half-Open Interval [start, end)",
+        "definition": "A range predicate using >= start AND < next_period_start so every timestamp on the final day is included without overlapping the next period."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "TIMESTAMPTZ stores the original timezone name (like 'Asia/Kolkata').",
+        "reality": "PostgreSQL converts the input to UTC and discards the original offset/zone string."
+      },
+      {
+        "myth": "BETWEEN '2026-03-01' AND '2026-03-31' includes all of March 31.",
+        "reality": "'2026-03-31' casts to 00:00:00 midnight, dropping every timestamp from 00:00:01 onward."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Financial and logistics pipelines store all events in TIMESTAMPTZ (UTC) and convert at reporting boundaries with AT TIME ZONE and half-open ranges."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Normalize Input to UTC Instant (TIMESTAMPTZ)",
+        "detail": "PostgreSQL parses offsets or session timezone and stores an 8-byte microsecond UTC instant.",
+        "memoryOrStateNote": "Two instants in different offsets compare identically."
+      },
+      {
+        "step": 2,
+        "title": "Filter with Half-Open [start, end) Bounds",
+        "detail": "ordered_at >= start AND ordered_at < next_start captures every microsecond up to 23:59:59.999999.",
+        "memoryOrStateNote": "Safe for all timestamp precisions."
+      },
+      {
+        "step": 3,
+        "title": "Project Zone & Truncate (AT TIME ZONE + DATE_TRUNC)",
+        "detail": "Convert TIMESTAMPTZ to target wall-clock TIMESTAMP before truncating to day or month.",
+        "memoryOrStateNote": "Prevents midnight boundary shifts across timezones."
+      }
+    ],
+    "deepDiveNote": "In Book 2.2, you will combine DATE_TRUNC with generate_series / recursive-CTE date spines to fill zero-activity days in rolling window metrics.",
+    "summary": "In Book 2.2, you will combine DATE_TRUNC with generate_series / recursive-CTE date spines to fill zero-activity days in rolling window metrics."
+  },
+  "assets": [
+    {
+      "id": "sqlf-temporal-ranges-svg",
+      "type": "diagram",
+      "title": "Inclusive BETWEEN Bug vs. Half-Open [start, end)",
+      "relativePath": "assets/sqlf-temporal-ranges.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Timeline diagram showing BETWEEN dropping March 31 18:30Z while half-open >= and < captures the full month."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Temporal Precision & Half-Open Range Model",
+    "description": "Compare inclusive BETWEEN truncation against half-open [start, end) filtering across month boundaries.",
+    "whatYouAreSeeing": "Compare inclusive BETWEEN truncation against half-open [start, end) filtering across month boundaries."
+  },
+  "experiment": {
+    "title": "Observe BETWEEN Truncation & AT TIME ZONE Shifts in PGlite",
+    "instructions": "Run the starter query in SqlLab to observe how AT TIME ZONE shifts instants across calendar days and how BETWEEN drops late-day timestamps.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare UTC vs America/New_York on order 1001 (2026-03-01T10:00:00Z)\nSELECT order_id,\n       ordered_at AT TIME ZONE 'UTC' AS utc_wall,\n       ordered_at AT TIME ZONE 'America/New_York' AS ny_wall\nFROM orders\nORDER BY order_id ASC;\n\n-- Compare DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date\n-- against EXTRACT(MONTH FROM ordered_at);\n",
+    "suggestedTweaks": [
+      "Test TIMESTAMPTZ '2026-04-01T01:30:00Z' AT TIME ZONE 'America/New_York' to see it land on 2026-03-31.",
+      "Compute (ordered_at - created_at) as an INTERVAL by joining orders to customers."
+    ],
+    "whyItHappens": "AT TIME ZONE converts a UTC TIMESTAMPTZ into local wall-clock time; 01:30Z on April 1 is 21:30 EDT on March 31 in New York.",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-09.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-09.sql"
+      ],
+      "comparisonNote": "Always set explicit timezone offsets (e.g. 'Z' or AT TIME ZONE 'UTC') so queries behave identically across environments. Note that DATE_TRUNC, ::date, and GROUP BY <alias> are PostgreSQL conveniences; strict ISO SQL uses CAST(... AS DATE) and repeats the expression in GROUP BY."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf09-p1",
+      "kind": "predict-output",
+      "title": "Predict BETWEEN Boundary Drop",
+      "prompt": "If `orders` includes an order at `'2026-03-31T18:30:00Z'`, does `WHERE ordered_at BETWEEN TIMESTAMPTZ '2026-03-01T00:00:00Z' AND TIMESTAMPTZ '2026-03-31T00:00:00Z'` include it?",
+      "codeSnippet": "WHERE ordered_at BETWEEN TIMESTAMPTZ '2026-03-01T00:00:00Z'\n                     AND TIMESTAMPTZ '2026-03-31T00:00:00Z'",
+      "options": [
+        "Yes, BETWEEN treats '2026-03-31' as end of day.",
+        "No, because 18:30:00Z > 00:00:00Z on March 31.",
+        "Yes, in UTC mode only.",
+        "It raises a syntax error."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "BETWEEN a AND b checks >= a AND <= b."
+      ],
+      "explanation": "18:30:00Z is greater than 00:00:00Z on March 31, so BETWEEN drops it; use < TIMESTAMPTZ '2026-04-01T00:00:00Z' instead.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf09-obj-1",
+        "sqlf09-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf09-p2",
+      "kind": "sql-challenge",
+      "title": "Fix March 2026 Boundary Filter",
+      "prompt": "Orders 1006 (`2026-03-31T18:30:00Z`) and 1007 (`2026-04-02T01:15:00Z`) are seeded. Fix the starter query's `BETWEEN` bug using a half-open `[2026-03-01, 2026-04-01)` UTC range to return `order_id` and `status` (exact column names) for all March 2026 orders, ordered by `order_id ASC`.",
+      "starterCode": "-- Fix the BETWEEN boundary bug so order 1006 is included and 1007 is excluded\nSELECT order_id, status\nFROM orders\nWHERE ordered_at BETWEEN TIMESTAMPTZ '2026-03-01T00:00:00Z' AND TIMESTAMPTZ '2026-03-31T00:00:00Z'\nORDER BY order_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1006, 4, 'paid', '2026-03-31T18:30:00Z', 0.00), (1007, 1, 'paid', '2026-04-02T01:15:00Z', NULL);",
+        "expectedSql": "SELECT order_id, status FROM orders WHERE ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z' ORDER BY order_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND ordered_at < TIMESTAMPTZ '2026-04-01T00:00:00Z'."
+      ],
+      "explanation": "The half-open range captures orders 1001..1006 (including March 31 18:30Z) while excluding April order 1007.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf09-obj-3"
+      ]
+    },
+    {
+      "id": "sqlf09-p3",
+      "kind": "sql-challenge",
+      "title": "Monthly Paid Order Rollup via DATE_TRUNC",
+      "prompt": "With March (`1006`) and April (`1007`) orders seeded, group all `'paid'` orders by UTC month (`DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date AS order_month`) to return `order_month` and `paid_order_count` (exact column names), ordered by `order_month ASC`.",
+      "starterCode": "-- Group paid orders by UTC calendar month\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1006, 4, 'paid', '2026-03-31T18:30:00Z', 0.00), (1007, 1, 'paid', '2026-04-02T01:15:00Z', NULL);",
+        "expectedSql": "SELECT DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date AS order_month, COUNT(*) AS paid_order_count FROM orders WHERE status = 'paid' GROUP BY order_month ORDER BY order_month ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date AS order_month."
+      ],
+      "explanation": "Returns 2026-03-01 (4 paid orders: 1001, 1002, 1003, 1006) and 2026-04-01 (1 paid order: 1007).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf09-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf09-p4",
+      "kind": "sql-challenge",
+      "title": "Whole Days Between Customer Signup and Paid Order",
+      "prompt": "Join `orders` and `customers` for `status = 'paid'` orders to return `order_id` and `days_since_signup` (exact column name: whole elapsed days between `c.created_at` and `o.ordered_at`, rounded down to an integer), ordered by `o.order_id ASC`.",
+      "starterCode": "-- Compute whole days elapsed between c.created_at and o.ordered_at\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT o.order_id, FLOOR(EXTRACT(EPOCH FROM (o.ordered_at - c.created_at)) / 86400)::int AS days_since_signup FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.status = 'paid' ORDER BY o.order_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Subtract c.created_at from o.ordered_at, extract EPOCH seconds, divide by 86400, and apply FLOOR(...)::int."
+      ],
+      "explanation": "EPOCH seconds divided by 86400 yields exact elapsed days: order 1001 = 50, order 1002 = 54, order 1003 = 50.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf09-obj-2"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "Orders on the last day of the month disappear.",
+      "cause": "BETWEEN 'YYYY-MM-01' AND 'YYYY-MM-31' stops at 00:00:00 on the 31st.",
+      "fix": "Use >= start AND < next_month_start."
+    },
+    {
+      "symptom": "Monthly totals mix 2025 and 2026 together.",
+      "cause": "Grouped by EXTRACT(MONTH FROM ordered_at) instead of DATE_TRUNC('month', ...).",
+      "fix": "Use DATE_TRUNC('month', ordered_at AT TIME ZONE 'UTC')::date."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Financial and logistics pipelines store all events in TIMESTAMPTZ (UTC) and convert at reporting boundaries with AT TIME ZONE and half-open ranges.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Writing idempotent daily/monthly ETL watermarks using half-open [start, end) TIMESTAMPTZ predicates."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Projecting UTC timestamps into business-local zones with AT TIME ZONE before DATE_TRUNC rollups."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf09-q1",
+        "kind": "mcq",
+        "title": "What TIMESTAMPTZ Stores",
+        "prompt": "What does PostgreSQL store inside a `TIMESTAMPTZ` column when you insert `'2026-03-01T10:00:00+05:30'`?",
+        "options": [
+          "The literal string '+05:30' alongside the local clock.",
+          "The normalized UTC instant (2026-03-01T04:30:00Z), discarding the input offset.",
+          "Only the calendar date 2026-03-01.",
+          "A naive TIMESTAMP with no conversion."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "TIMESTAMPTZ normalizes all inputs to UTC."
+        ],
+        "explanation": "PostgreSQL converts the +05:30 input to its UTC instant (04:30:00Z) and does not store the original offset string.",
+        "objectiveIds": [
+          "sqlf09-obj-1"
+        ]
+      },
+      {
+        "id": "sqlf09-q2",
+        "kind": "mcq",
+        "title": "DATE_TRUNC vs EXTRACT(MONTH)",
+        "prompt": "Why is `DATE_TRUNC('month', ordered_at)` safer than `EXTRACT(MONTH FROM ordered_at)` for multi-year revenue reports?",
+        "options": [
+          "EXTRACT(MONTH) ignores leap years.",
+          "EXTRACT(MONTH) returns 1..12 without the year, merging March 2025 and March 2026 into one group.",
+          "DATE_TRUNC automatically filters out NULL timestamps.",
+          "EXTRACT(MONTH) only works on DATE columns."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "What does EXTRACT(MONTH FROM '2025-03-10') vs '2026-03-10' return?"
+        ],
+        "explanation": "DATE_TRUNC('month', ...) preserves the year-month boundary (2025-03-01 vs 2026-03-01), whereas EXTRACT(MONTH) returns 3 for both.",
+        "objectiveIds": [
+          "sqlf09-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf09-q3",
+        "kind": "predict-output",
+        "title": "Timezone Boundary Shift",
+        "prompt": "What date does `(TIMESTAMPTZ '2026-04-01T01:30:00Z' AT TIME ZONE 'America/New_York')::date` evaluate to (New York is UTC-4 in April)?",
+        "codeSnippet": "SELECT (TIMESTAMPTZ '2026-04-01T01:30:00Z' AT TIME ZONE 'America/New_York')::date;",
+        "options": [
+          "2026-04-01",
+          "2026-03-31",
+          "2026-04-02",
+          "NULL"
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Subtract 4 hours from 01:30 on April 1."
+        ],
+        "explanation": "01:30 UTC on April 1 minus 4 hours is 21:30 on March 31 in New York, so reporting in local time shifts it into March.",
+        "objectiveIds": [
+          "sqlf09-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf09-mastery",
+      "kind": "sql-challenge",
+      "title": "Monthly Paid Revenue Rollup Across March & April 2026",
+      "prompt": "With March (`1006`) and April (`1007`) orders seeded, query `orders`, `order_items`, and `products` for `'paid'` orders in the half-open UTC range `[2026-03-01, 2026-05-01)` to return `order_month` (`DATE_TRUNC('month', o.ordered_at AT TIME ZONE 'UTC')::date`), `paid_orders` (`COUNT(DISTINCT o.order_id)`), and `net_paid_revenue` (rounded to 2 decimals), ordered by `order_month ASC`.",
+      "starterCode": "-- Return order_month, paid_orders, net_paid_revenue for March and April 2026\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "seedSql": "INSERT INTO orders (order_id, customer_id, status, ordered_at, discount_pct) VALUES (1006, 4, 'paid', '2026-03-31T18:30:00Z', 0.00), (1007, 1, 'paid', '2026-04-02T01:15:00Z', NULL); INSERT INTO order_items (order_id, sku, quantity) VALUES (1006, 'HUB-04', 1), (1007, 'KB-01', 1);",
+        "expectedSql": "SELECT DATE_TRUNC('month', o.ordered_at AT TIME ZONE 'UTC')::date AS order_month, COUNT(DISTINCT o.order_id) AS paid_orders, ROUND(SUM(oi.quantity * p.unit_price * (1 - COALESCE(o.discount_pct, 0) / 100.0)), 2) AS net_paid_revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.sku = oi.sku WHERE o.status = 'paid' AND o.ordered_at >= TIMESTAMPTZ '2026-03-01T00:00:00Z' AND o.ordered_at < TIMESTAMPTZ '2026-05-01T00:00:00Z' GROUP BY order_month ORDER BY order_month ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COUNT(DISTINCT o.order_id) because order 1001 has 2 line items, and filter with >= 2026-03-01T00:00:00Z AND < 2026-05-01T00:00:00Z."
+      ],
+      "explanation": "March 2026 has 4 paid orders totaling 596.95 (418.95 + 89.00 + 89.00); April 2026 has 1 paid order totaling 120.00.",
+      "objectiveIds": [
+        "sqlf09-obj-2",
+        "sqlf09-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

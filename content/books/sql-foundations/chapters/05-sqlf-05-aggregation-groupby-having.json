@@ -1,0 +1,1139 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "sqlf-05-aggregation-groupby-having",
+  "slug": "aggregation-groupby-having",
+  "bookId": "sql-foundations",
+  "moduleId": "sqlf-m2-aggregation",
+  "moduleTitle": "Module 2: Aggregation & Conditional Logic",
+  "order": 5,
+  "week": 1,
+  "title": "Aggregation, GROUP BY & HAVING",
+  "shortDescription": "Master row-collapsing summarization: COUNT(*) vs COUNT(col), NULL exclusion in aggregates, empty-set scalar vs GROUP BY behavior, functional-dependency rules, and WHERE vs HAVING.",
+  "estimatedMinutes": 135,
+  "prerequisites": [
+    "sqlf-02-select-where-order-limit",
+    "sqlf-03-null-three-valued-logic"
+  ],
+  "prerequisiteConcepts": [
+    "Logical query execution order and three-valued NULL logic"
+  ],
+  "relatedChapters": [
+    "sqlf-03-null-three-valued-logic",
+    "sqlf-06-case-and-conditional-aggregation",
+    "sqlf-07-joins-and-cardinality"
+  ],
+  "keywords": [
+    "GROUP BY",
+    "HAVING",
+    "COUNT(*)",
+    "COUNT(col)",
+    "COUNT(DISTINCT)",
+    "SUM",
+    "AVG",
+    "MIN",
+    "MAX",
+    "functional dependency",
+    "empty set"
+  ],
+  "commands": [
+    "GROUP BY",
+    "HAVING",
+    "COUNT(*)",
+    "COUNT(col)",
+    "SUM",
+    "AVG",
+    "MIN",
+    "MAX"
+  ],
+  "objectives": [
+    "Explain how GROUP BY partitions rows into groups and collapses them into one output row per group, and distinguish scalar aggregates on empty tables (1 row) from GROUP BY on empty inputs (0 rows).",
+    "Apply COUNT(*), COUNT(col), COUNT(DISTINCT col), SUM, AVG, MIN, and MAX accurately with NULL values.",
+    "Distinguish WHERE (pre-group row filtering) from HAVING (post-group aggregate filtering) and apply the ungrouped-column functional-dependency rule."
+  ],
+  "learningObjectives": [
+    {
+      "id": "sqlf05-obj-1",
+      "statement": "Explain how GROUP BY partitions rows into groups and collapses them into one output row per group, and distinguish scalar aggregates on empty tables (1 row) from GROUP BY on empty inputs (0 rows).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf05-p2",
+        "sqlf05-q3"
+      ]
+    },
+    {
+      "id": "sqlf05-obj-2",
+      "statement": "Apply COUNT(*), COUNT(col), COUNT(DISTINCT col), SUM, AVG, MIN, and MAX accurately with NULL values.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf05-p1",
+        "sqlf05-p3",
+        "sqlf05-q1",
+        "sqlf05-mastery"
+      ]
+    },
+    {
+      "id": "sqlf05-obj-3",
+      "statement": "Distinguish WHERE (pre-group row filtering) from HAVING (post-group aggregate filtering) and apply the ungrouped-column functional-dependency rule.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf05-p4",
+        "sqlf05-q2",
+        "sqlf05-mastery"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "sqlf-05-a",
+      "key": "A",
+      "type": "introduction",
+      "title": "Objectives and motivation",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Moving from individual rows to summarized metrics"
+    },
+    {
+      "id": "sqlf-05-b",
+      "key": "B",
+      "type": "explanation",
+      "title": "Concepts",
+      "requiredForCompletion": false,
+      "summary": "~35 min: Aggregate NULL rules, GROUP BY partitioning & WHERE vs HAVING"
+    },
+    {
+      "id": "sqlf-05-c",
+      "key": "C",
+      "type": "internals",
+      "title": "How it works internally",
+      "requiredForCompletion": false,
+      "summary": "~20 min: Worked examples on orders.discount_pct and empty-set behavior"
+    },
+    {
+      "id": "sqlf-05-d",
+      "key": "D",
+      "type": "visualization",
+      "title": "Visual model",
+      "requiredForCompletion": false,
+      "summary": "~10 min: Row-to-group pipeline diagram & aggregate NULL matrix"
+    },
+    {
+      "id": "sqlf-05-e",
+      "key": "E",
+      "type": "experiment",
+      "title": "Experiment",
+      "requiredForCompletion": true,
+      "summary": "~20 min: PGlite experiments on COUNT(*) vs COUNT(col) and AVG(NULL)"
+    },
+    {
+      "id": "sqlf-05-f",
+      "key": "F",
+      "type": "practice",
+      "title": "Guided practice",
+      "requiredForCompletion": true,
+      "summary": "~20 min: Aggregate prediction, empty-set check, and HAVING debugging"
+    },
+    {
+      "id": "sqlf-05-g",
+      "key": "G",
+      "type": "troubleshooting",
+      "title": "Troubleshooting",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Ungrouped column errors & aggregates in WHERE"
+    },
+    {
+      "id": "sqlf-05-h",
+      "key": "H",
+      "type": "application",
+      "title": "Real-world engineering",
+      "requiredForCompletion": false,
+      "summary": "~5 min: Cohort counts, SLA rollups & KPI accuracy"
+    },
+    {
+      "id": "sqlf-05-t",
+      "key": "T",
+      "type": "assessment",
+      "title": "Assessment and mastery",
+      "requiredForCompletion": true,
+      "summary": "~10 min: Assessment checks & unassisted mastery query"
+    }
+  ],
+  "contentSchemaVersion": "1.0.0",
+  "contentBlocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. How Aggregates Treat NULLs (and Empty Inputs)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Aggregate functions collapse multiple rows into a single summary value. Knowing how they treat "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " prevents silent KPI errors: "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(*)"
+        },
+        {
+          "type": "text",
+          "text": " counts every row (even if all columns are "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "), whereas "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(col)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(DISTINCT col)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "SUM(col)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "AVG(col)"
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "code",
+          "text": "MIN(col)"
+        },
+        {
+          "type": "text",
+          "text": ", and "
+        },
+        {
+          "type": "code",
+          "text": "MAX(col)"
+        },
+        {
+          "type": "text",
+          "text": " ignore "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " values completely (so "
+        },
+        {
+          "type": "code",
+          "text": "MIN(discount_pct)"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "0.00"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "code",
+          "text": "MAX(discount_pct)"
+        },
+        {
+          "type": "text",
+          "text": " is "
+        },
+        {
+          "type": "code",
+          "text": "15.00"
+        },
+        {
+          "type": "text",
+          "text": "). On "
+        },
+        {
+          "type": "code",
+          "text": "orders.discount_pct"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "10.00, NULL, 0.00, NULL, 15.00"
+        },
+        {
+          "type": "text",
+          "text": "), "
+        },
+        {
+          "type": "code",
+          "text": "AVG(discount_pct)"
+        },
+        {
+          "type": "text",
+          "text": " divides "
+        },
+        {
+          "type": "code",
+          "text": "25.00 / 3 = 8.33..."
+        },
+        {
+          "type": "text",
+          "text": " (average among orders with a recorded discount), while "
+        },
+        {
+          "type": "code",
+          "text": "AVG(COALESCE(discount_pct, 0))"
+        },
+        {
+          "type": "text",
+          "text": " divides "
+        },
+        {
+          "type": "code",
+          "text": "25.00 / 5 = 5.00"
+        },
+        {
+          "type": "text",
+          "text": " (average across all 5 orders). When zero rows survive "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": ", a scalar aggregate without "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY"
+        },
+        {
+          "type": "text",
+          "text": " still returns "
+        },
+        {
+          "type": "bold",
+          "text": "1 row"
+        },
+        {
+          "type": "text",
+          "text": " ("
+        },
+        {
+          "type": "code",
+          "text": "COUNT(*)"
+        },
+        {
+          "type": "text",
+          "text": " = "
+        },
+        {
+          "type": "code",
+          "text": "0"
+        },
+        {
+          "type": "text",
+          "text": "; "
+        },
+        {
+          "type": "code",
+          "text": "SUM"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "AVG"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "MIN"
+        },
+        {
+          "type": "text",
+          "text": "/"
+        },
+        {
+          "type": "code",
+          "text": "MAX"
+        },
+        {
+          "type": "text",
+          "text": " = "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "), whereas a query with "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY"
+        },
+        {
+          "type": "text",
+          "text": " returns "
+        },
+        {
+          "type": "bold",
+          "text": "0 rows"
+        },
+        {
+          "type": "text",
+          "text": " because there are no groups to form."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. GROUP BY Partitioning & Functional Dependency",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Adding "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY col"
+        },
+        {
+          "type": "text",
+          "text": " partitions surviving rows into distinct groups sharing the same key values (with all "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": "s placed into a single "
+        },
+        {
+          "type": "code",
+          "text": "NULL"
+        },
+        {
+          "type": "text",
+          "text": " group). Because each group collapses to one output row, every column in "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " must either appear in "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY"
+        },
+        {
+          "type": "text",
+          "text": ", be wrapped in an aggregate function, or be "
+        },
+        {
+          "type": "bold",
+          "text": "functionally dependent"
+        },
+        {
+          "type": "text",
+          "text": " on a grouped primary key (ISO SQL:1999 & PostgreSQL allow selecting "
+        },
+        {
+          "type": "code",
+          "text": "c.full_name"
+        },
+        {
+          "type": "text",
+          "text": " when grouping by "
+        },
+        {
+          "type": "code",
+          "text": "c.customer_id"
+        },
+        {
+          "type": "text",
+          "text": ", because each primary key determines one name). Note also a PostgreSQL convenience: "
+        },
+        {
+          "type": "code",
+          "text": "GROUP BY"
+        },
+        {
+          "type": "text",
+          "text": " can reference a "
+        },
+        {
+          "type": "code",
+          "text": "SELECT"
+        },
+        {
+          "type": "text",
+          "text": " output alias in PostgreSQL, whereas strict ISO SQL requires repeating the expression."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. WHERE (Rows) vs. HAVING (Groups)",
+      "section": "B"
+    },
+    {
+      "type": "paragraph",
+      "runs": [
+        {
+          "type": "text",
+          "text": "Recall the logical pipeline: "
+        },
+        {
+          "type": "code",
+          "text": "FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY"
+        },
+        {
+          "type": "text",
+          "text": ". "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " filters individual rows "
+        },
+        {
+          "type": "italic",
+          "text": "before"
+        },
+        {
+          "type": "text",
+          "text": " grouping (and cannot contain aggregates like "
+        },
+        {
+          "type": "code",
+          "text": "COUNT(*)"
+        },
+        {
+          "type": "text",
+          "text": "). "
+        },
+        {
+          "type": "code",
+          "text": "HAVING"
+        },
+        {
+          "type": "text",
+          "text": " filters whole groups "
+        },
+        {
+          "type": "italic",
+          "text": "after"
+        },
+        {
+          "type": "text",
+          "text": " aggregation. Always put row-level filters (such as "
+        },
+        {
+          "type": "code",
+          "text": "status = 'paid'"
+        },
+        {
+          "type": "text",
+          "text": ") in "
+        },
+        {
+          "type": "code",
+          "text": "WHERE"
+        },
+        {
+          "type": "text",
+          "text": " so irrelevant rows are discarded before grouping, and reserve "
+        },
+        {
+          "type": "code",
+          "text": "HAVING"
+        },
+        {
+          "type": "text",
+          "text": " for group-level predicates (such as "
+        },
+        {
+          "type": "code",
+          "text": "HAVING COUNT(*) >= 2"
+        },
+        {
+          "type": "text",
+          "text": ")."
+        }
+      ],
+      "section": "B"
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "title": "Worked Example: Pre-group WHERE + GROUP BY + Post-group HAVING",
+      "code": "-- Find customers with at least 2 paid orders, showing paid count and average recorded discount\nSELECT customer_id,\n       COUNT(*) AS paid_orders,\n       ROUND(AVG(discount_pct), 2) AS avg_recorded_discount\nFROM orders\nWHERE status = 'paid'\nGROUP BY customer_id\nHAVING COUNT(*) >= 2\nORDER BY customer_id ASC;",
+      "expectedOutput": "1 row: customer_id = 1, paid_orders = 2, avg_recorded_discount = 10.00 (order 1002 has NULL discount_pct, so AVG ignores it).",
+      "section": "C"
+    },
+    {
+      "type": "diagram",
+      "relativePath": "assets/sqlf-groupby-pipeline.svg",
+      "altText": "Diagram of the SQL GROUP BY and HAVING pipeline showing WHERE filtering rows before GROUP BY and HAVING filtering groups afterward.",
+      "caption": "WHERE filters rows before grouping; HAVING filters whole groups after aggregation.",
+      "section": "D",
+      "title": "Row-to-Group Pipeline"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Expression",
+        "Values: (10.00, NULL, 0.00, NULL, 15.00)",
+        "Empty Input (no GROUP BY)"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "code",
+              "text": "COUNT(*)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "5 (counts all rows)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 row: 0"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "COUNT(discount_pct)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "3 (skips both NULLs)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 row: 0"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "AVG(discount_pct)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "8.33... (25.00 / 3)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 row: NULL"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "code",
+              "text": "AVG(COALESCE(discount_pct, 0))"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "5.00 (25.00 / 5)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 row: NULL"
+            }
+          ]
+        ]
+      ],
+      "caption": "Aggregate NULL and empty-table semantics on orders.discount_pct",
+      "section": "D"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Stage",
+        "Intermediate State on orders",
+        "Rows"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "type": "text",
+              "text": "1. FROM orders"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "All 5 orders (1001..1005)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "5"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "2. GROUP BY status"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Partitions: 'cancelled' (1), 'paid' (3), 'pending' (1)"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "3 groups"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "type": "text",
+              "text": "3. HAVING COUNT(*) >= 2"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "Drops 'cancelled' and 'pending'; keeps 'paid'"
+            }
+          ],
+          [
+            {
+              "type": "text",
+              "text": "1 group"
+            }
+          ]
+        ]
+      ],
+      "caption": "Row-to-group trace on orders",
+      "section": "D"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Troubleshooting Aggregation Errors",
+      "section": "G"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        [
+          {
+            "type": "bold",
+            "text": "column must appear in the GROUP BY clause or be used in an aggregate function: "
+          },
+          {
+            "type": "text",
+            "text": "You projected a non-grouped column whose value is ambiguous across rows in the group. Add it to GROUP BY or wrap it in an aggregate."
+          }
+        ],
+        [
+          {
+            "type": "bold",
+            "text": "aggregate functions are not allowed in WHERE: "
+          },
+          {
+            "type": "text",
+            "text": "Move group-level conditions like COUNT(*) > 1 from WHERE to HAVING."
+          }
+        ]
+      ],
+      "section": "G"
+    }
+  ],
+  "explanation": {
+    "overview": [
+      "GROUP BY partitions rows into groups by key values and emits one summary row per group; aggregates ignore NULLs except COUNT(*), WHERE filters rows before grouping, and HAVING filters groups afterward."
+    ],
+    "whyItExists": "Analytical and operational reporting requires collapsing granular event/order rows into per-customer, per-status, or per-product summaries.",
+    "problemItSolves": "Prevents ungrouped-column ambiguity, silent AVG inflation/deflation from NULLs, and empty-set surprises.",
+    "definitions": [
+      {
+        "term": "GROUP BY",
+        "definition": "Clause that partitions rows sharing equal grouping keys (treating NULLs as equal for grouping) into one output row per group."
+      },
+      {
+        "term": "HAVING",
+        "definition": "Post-aggregation filter that retains only groups whose aggregate predicate evaluates to TRUE."
+      }
+    ],
+    "misconceptions": [
+      {
+        "myth": "AVG(col) treats NULL as 0.",
+        "reality": "AVG(col) ignores NULLs in both numerator and denominator; wrap in COALESCE(col, 0) if missing values should count as zero."
+      },
+      {
+        "myth": "SELECT status, COUNT(*) FROM orders WHERE status = 'none' GROUP BY status returns 1 row with count 0.",
+        "reality": "With GROUP BY, zero surviving input rows form zero groups, so 0 rows are returned."
+      }
+    ],
+    "codeExamples": [],
+    "commandExamples": [],
+    "realWorldExamples": [
+      "Data and analytics engineers use GROUP BY and HAVING daily to audit duplicate keys, summarize customer order histories, and compute non-null coverage rates."
+    ]
+  },
+  "internals": {
+    "mechanismSteps": [
+      {
+        "step": 1,
+        "title": "Pre-Group Row Filtering (WHERE)",
+        "detail": "Rows failing WHERE are discarded before any group buckets are created.",
+        "memoryOrStateNote": "Reduces memory/CPU cost of hash or sort aggregation."
+      },
+      {
+        "step": 2,
+        "title": "Hash or Sort Grouping (GROUP BY)",
+        "detail": "PostgreSQL groups matching keys (all NULLs share one group) and accumulates per-group state for COUNT, SUM, MIN, MAX.",
+        "memoryOrStateNote": "Empty input -> 0 groups when GROUP BY is present."
+      },
+      {
+        "step": 3,
+        "title": "Group Filtering (HAVING) & Projection (SELECT)",
+        "detail": "Groups failing HAVING are dropped; surviving groups emit one row each.",
+        "memoryOrStateNote": "Ungrouped columns must be functionally dependent on a grouped PK."
+      }
+    ],
+    "deepDiveNote": "In Book 2.2, you will see how GROUPING SETS/ROLLUP/CUBE extend GROUP BY to produce multiple summary levels in one scan.",
+    "summary": "In Book 2.2, you will see how GROUPING SETS/ROLLUP/CUBE extend GROUP BY to produce multiple summary levels in one scan."
+  },
+  "assets": [
+    {
+      "id": "sqlf-groupby-pipeline-svg",
+      "type": "diagram",
+      "title": "Row-to-Group Pipeline",
+      "relativePath": "assets/sqlf-groupby-pipeline.svg",
+      "mimeType": "image/svg+xml",
+      "altText": "Diagram of the SQL GROUP BY and HAVING pipeline showing WHERE filtering rows before GROUP BY and HAVING filtering groups afterward."
+    }
+  ],
+  "visualization": {
+    "id": "declarative-model",
+    "title": "Row-to-Group Pipeline: WHERE vs. GROUP BY vs. HAVING",
+    "description": "Trace how rows filter through WHERE, partition in GROUP BY, and filter as groups in HAVING.",
+    "whatYouAreSeeing": "Trace how rows filter through WHERE, partition in GROUP BY, and filter as groups in HAVING."
+  },
+  "experiment": {
+    "title": "Compare COUNT(*), COUNT(col), AVG(NULL) & Empty-Set Behavior in PGlite",
+    "instructions": "Run the starter query in SqlLab to observe how NULL discount_pct values affect COUNT and AVG, and test empty-set GROUP BY.",
+    "runtime": "pglite",
+    "datasetId": "commerce-orders-v1",
+    "starterCode": "-- Compare COUNT(*), COUNT(discount_pct), AVG(discount_pct), and AVG(COALESCE(discount_pct, 0))\nSELECT COUNT(*) AS total_rows,\n       COUNT(discount_pct) AS non_null_discounts,\n       ROUND(AVG(discount_pct), 2) AS avg_non_null,\n       ROUND(AVG(COALESCE(discount_pct, 0)), 2) AS avg_with_zero\nFROM orders;\n\n-- Try empty-set contrast:\n-- SELECT COUNT(*) FROM orders WHERE status = 'refunded';\n-- SELECT status, COUNT(*) FROM orders WHERE status = 'refunded' GROUP BY status;\n",
+    "suggestedTweaks": [
+      "Uncomment the two empty-set queries and compare 1 row vs 0 rows.",
+      "Group order_items by sku and filter HAVING SUM(quantity) >= 2."
+    ],
+    "whyItHappens": "orders has 5 rows, 3 of which have non-null discount_pct (10.00, 0.00, 15.00), so AVG(discount_pct) averages 3 rows (8.33) while COALESCE averages all 5 (5.00).",
+    "localGuide": {
+      "environmentLabel": "PostgreSQL 16+ (WSL2 psql)",
+      "filename": "sqlf-05.sql",
+      "terminalCommands": [
+        "psql -d commerce_orders -f sqlf-05.sql"
+      ],
+      "comparisonNote": "PostgreSQL supports grouping by a SELECT alias, but repeating the expression is portable across SQL engines."
+    }
+  },
+  "practice": [
+    {
+      "id": "sqlf05-p1",
+      "kind": "predict-output",
+      "title": "Predict COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)",
+      "prompt": "On the Commerce Orders dataset `orders` table (5 rows; `discount_pct` values: `10.00, NULL, 0.00, NULL, 15.00`), what does `SELECT COUNT(*), COUNT(discount_pct), COUNT(DISTINCT discount_pct) FROM orders;` return?",
+      "codeSnippet": "SELECT COUNT(*), COUNT(discount_pct), COUNT(DISTINCT discount_pct) FROM orders;",
+      "options": [
+        "5, 5, 4",
+        "5, 3, 3",
+        "5, 3, 4",
+        "3, 3, 3"
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "COUNT(*) counts all rows; COUNT(col) and COUNT(DISTINCT col) both ignore NULLs."
+      ],
+      "explanation": "There are 5 rows total, 3 non-null discount_pct values (10.00, 0.00, 15.00), and all 3 non-null values are distinct.",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf05-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf05-p2",
+      "kind": "mcq",
+      "title": "Scalar Aggregate vs GROUP BY on Empty Input",
+      "prompt": "How many rows are returned by (A) `SELECT COUNT(*) FROM orders WHERE status = 'refunded';` versus (B) `SELECT status, COUNT(*) FROM orders WHERE status = 'refunded' GROUP BY status;`?",
+      "options": [
+        "(A) returns 0 rows; (B) returns 0 rows.",
+        "(A) returns 1 row with 0; (B) returns 0 rows.",
+        "(A) returns 1 row with NULL; (B) returns 1 row with 0.",
+        "Both return 1 row with 0."
+      ],
+      "correctAnswer": 1,
+      "hints": [
+        "Scalar aggregates without GROUP BY always emit 1 summary row; GROUP BY emits 1 row per formed group."
+      ],
+      "explanation": "Without GROUP BY, COUNT(*) over 0 rows returns 1 row containing 0. With GROUP BY, 0 input rows form 0 groups, returning 0 rows.",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf05-obj-1"
+      ]
+    },
+    {
+      "id": "sqlf05-p3",
+      "kind": "sql-challenge",
+      "title": "Order Status Summary with NULL-Aware Counts & Max Discount",
+      "prompt": "Query orders grouped by status to return status, order_count (all orders in that status), discounted_count (number of orders in that status with non-NULL discount_pct), and max_discount (MAX(discount_pct)), ordered by status ASC.",
+      "starterCode": "-- Return status, order_count, discounted_count, max_discount ordered by status ASC\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT status, COUNT(*) AS order_count, COUNT(discount_pct) AS discounted_count, MAX(discount_pct) AS max_discount FROM orders GROUP BY status ORDER BY status ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Use COUNT(*) for order_count, COUNT(discount_pct) for discounted_count, and MAX(discount_pct) for max_discount."
+      ],
+      "explanation": "GROUP BY status partitions orders into 'cancelled' (1, 1, 15.00), 'paid' (3, 2, 10.00), and 'pending' (1, 0, NULL).",
+      "difficulty": "beginner",
+      "objectiveIds": [
+        "sqlf05-obj-2"
+      ]
+    },
+    {
+      "id": "sqlf05-p4",
+      "kind": "sql-challenge",
+      "title": "Debug WHERE vs HAVING Aggregate Error",
+      "prompt": "Fix the starter query so it returns customer_id and paid_orders (exact column names) for customers who placed at least 2 orders with status = 'paid', ordered by customer_id ASC.",
+      "starterCode": "-- Fix the invalid aggregate in WHERE\nSELECT customer_id, COUNT(*) AS paid_orders\nFROM orders\nWHERE status = 'paid' AND COUNT(*) >= 2\nGROUP BY customer_id\nORDER BY customer_id ASC;\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT customer_id, COUNT(*) AS paid_orders FROM orders WHERE status = 'paid' GROUP BY customer_id HAVING COUNT(*) >= 2 ORDER BY customer_id ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Keep status = 'paid' in WHERE, and move COUNT(*) >= 2 into HAVING."
+      ],
+      "explanation": "WHERE filters individual rows to 'paid' orders before grouping; HAVING COUNT(*) >= 2 keeps only customer_id = 1 (2 paid orders).",
+      "difficulty": "developing",
+      "objectiveIds": [
+        "sqlf05-obj-3"
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {
+      "symptom": "ERROR: aggregate functions are not allowed in WHERE.",
+      "cause": "Using COUNT(*), SUM(), or AVG() inside WHERE, which runs before GROUP BY.",
+      "fix": "Move the aggregate condition to HAVING after GROUP BY."
+    },
+    {
+      "symptom": "AVG() is higher than expected when some rows are NULL.",
+      "cause": "AVG(col) ignores NULL rows in the denominator.",
+      "fix": "Wrap in AVG(COALESCE(col, 0)) if missing values represent zero."
+    }
+  ],
+  "practicalApplication": {
+    "summary": "Data and analytics engineers use GROUP BY and HAVING daily to audit duplicate keys, summarize customer order histories, and compute non-null coverage rates.",
+    "useCases": [
+      {
+        "role": "Data Engineer",
+        "scenario": "Auditing staging tables with GROUP BY key HAVING COUNT(*) > 1 to detect duplicate records before loading."
+      },
+      {
+        "role": "Analytics Engineer",
+        "scenario": "Distinguishing COUNT(*) from COUNT(col) when reporting metric coverage across nullable attributes."
+      },
+      {
+        "role": "Backend Engineer",
+        "scenario": "Computing per-customer order summaries while filtering inactive rows in WHERE before grouping."
+      }
+    ]
+  },
+  "assessment": {
+    "passingDescription": "Pass all 3 assessment questions and the unassisted mastery SQL challenge.",
+    "questions": [
+      {
+        "id": "sqlf05-q1",
+        "kind": "mcq",
+        "title": "AVG with NULL vs COALESCE",
+        "prompt": "If `orders.discount_pct` holds `(10.00, NULL, 0.00, NULL, 15.00)`, what is `AVG(discount_pct)` versus `AVG(COALESCE(discount_pct, 0))`?",
+        "options": [
+          "Both return 5.00.",
+          "AVG(discount_pct) returns ~8.33 (25/3); AVG(COALESCE(..., 0)) returns 5.00 (25/5).",
+          "AVG(discount_pct) returns NULL because NULLs are present.",
+          "AVG(discount_pct) returns 12.50 (excluding 0.00)."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "AVG skips NULLs, whereas 0.00 is a real non-null value."
+        ],
+        "explanation": "AVG(discount_pct) averages the 3 non-null rows (10 + 0 + 15) / 3 = 8.33..., whereas COALESCE turns the 2 NULLs into 0, averaging 5 rows (25 / 5 = 5.00).",
+        "objectiveIds": [
+          "sqlf05-obj-2"
+        ]
+      },
+      {
+        "id": "sqlf05-q2",
+        "kind": "mcq",
+        "title": "WHERE vs HAVING Semantics",
+        "prompt": "Which statement about `WHERE` and `HAVING` is accurate?",
+        "options": [
+          "HAVING runs before WHERE to speed up grouping.",
+          "WHERE filters rows before GROUP BY; HAVING filters groups after GROUP BY.",
+          "HAVING can filter on any column even if it is not grouped or aggregated.",
+          "WHERE can contain SUM() as long as GROUP BY is present."
+        ],
+        "correctAnswer": 1,
+        "hints": [
+          "Check the logical execution pipeline: FROM -> WHERE -> GROUP BY -> HAVING."
+        ],
+        "explanation": "WHERE filters individual rows prior to grouping; HAVING filters collapsed groups using grouping keys or aggregate expressions.",
+        "objectiveIds": [
+          "sqlf05-obj-3"
+        ]
+      },
+      {
+        "id": "sqlf05-q3",
+        "kind": "predict-output",
+        "title": "SUM on Empty Filtered Table",
+        "prompt": "What does `SELECT SUM(quantity) AS total_qty FROM order_items WHERE quantity > 999;` return?",
+        "codeSnippet": "SELECT SUM(quantity) AS total_qty FROM order_items WHERE quantity > 999;",
+        "options": [
+          "0 rows",
+          "1 row with total_qty = 0",
+          "1 row with total_qty = NULL",
+          "An error"
+        ],
+        "correctAnswer": 2,
+        "hints": [
+          "Without GROUP BY, SUM over 0 rows returns 1 row—and SUM of an empty set is NULL (unlike COUNT(*) which is 0)."
+        ],
+        "explanation": "Scalar SUM() over 0 rows returns 1 row containing NULL (use COALESCE(SUM(...), 0) if 0 is desired).",
+        "objectiveIds": [
+          "sqlf05-obj-1"
+        ]
+      }
+    ],
+    "masteryChallenge": {
+      "id": "sqlf05-mastery",
+      "kind": "sql-challenge",
+      "title": "High-Volume SKU Summary",
+      "prompt": "Query order_items excluding sku = 'BK-03' to return sku, total_units (SUM(quantity)), and line_count (COUNT(*)) for SKUs whose total_units is at least 2, ordered by total_units DESC, sku ASC.",
+      "starterCode": "-- Return sku, total_units, line_count for non-'BK-03' SKUs with SUM(quantity) >= 2\n",
+      "datasetId": "commerce-orders-v1",
+      "sqlTestHarness": {
+        "datasetId": "commerce-orders-v1",
+        "expectedSql": "SELECT sku, SUM(quantity) AS total_units, COUNT(*) AS line_count FROM order_items WHERE sku <> 'BK-03' GROUP BY sku HAVING SUM(quantity) >= 2 ORDER BY total_units DESC, sku ASC;",
+        "orderMatters": true,
+        "readOnly": true
+      },
+      "hints": [
+        "Filter sku <> 'BK-03' in WHERE, group by sku, and filter SUM(quantity) >= 2 in HAVING."
+      ],
+      "explanation": "Filtering 'BK-03' in WHERE, grouping by sku, and applying HAVING SUM(quantity) >= 2 returns KB-01 (3 units, 2 lines) and MS-02 (3 units, 2 lines).",
+      "objectiveIds": [
+        "sqlf05-obj-2",
+        "sqlf05-obj-3"
+      ]
+    }
+  },
+  "lifecycleStatus": "published",
+  "pedagogicalVerification": "verified"
+}

@@ -21,6 +21,7 @@ import {
 } from '@/lib/assessment/evaluator';
 import { ChoiceQuestionRenderer } from '@/components/assessment/ChoiceQuestionRenderer';
 import { CodeQuestionRenderer } from '@/components/assessment/CodeQuestionRenderer';
+import { SqlQuestionRenderer } from '@/components/assessment/SqlQuestionRenderer';
 import { FillCodeBlanksRenderer } from '@/components/assessment/FillCodeBlanksRenderer';
 import { NumericalQuestionRenderer } from '@/components/assessment/NumericalRenderer';
 import {
@@ -56,6 +57,7 @@ const KIND_LABELS: Record<string, string> = {
   'predict-output': 'Predict the Output',
   'fill-code': 'Fill the Code',
   'code-challenge': 'Code Challenge',
+  'sql-challenge': 'SQL Challenge',
   debugging: 'Debugging Challenge',
   ordering: 'Sequence Ordering',
   matching: 'Concept Matching',
@@ -245,6 +247,23 @@ export function AssessmentQuestionHost({
             setFeedback(null);
           }}
           onSubmitOutcome={handleSubmitOutcome}
+        />
+      );
+    }
+
+    if (canonicalType === 'sql-challenge' || (exercise.sqlTestHarness && canonicalType === 'code-challenge')) {
+      const harness = exercise.sqlTestHarness ?? {
+        datasetId: exercise.datasetId,
+        expectedOutput: exercise.expectedOutput,
+      };
+      return (
+        <SqlQuestionRenderer
+          exercise={exercise}
+          sqlTestHarness={harness}
+          initialSql={idbDraft?.content ?? exercise.starterCode ?? ''}
+          locked={disabled}
+          onChange={(sql) => handleDraftUpdate(sql)}
+          onSubmitEvaluation={handleSubmitOutcome}
         />
       );
     }

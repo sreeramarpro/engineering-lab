@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sql-foundations",
+  "contentVersion": "1.0.0",
+  "terms": [
+    {
+      "id": "g-relation-tuple-attribute",
+      "term": "Relation, Tuple, Attribute & Domain",
+      "courseId": "sql-foundations",
+      "shortDef": "In Codd's relational model, a relation is a set of tuples (rows) sharing named attributes (columns), each constrained to a domain of permissible values.",
+      "engineeringContext": "In SQL, tables approximate relations, rows approximate tuples, columns represent attributes, and data types + CHECK constraints enforce domains.",
+      "relatedLessonId": "sqlf-01-relational-model-and-bag-semantics"
+    },
+    {
+      "id": "g-set-vs-bag-semantics",
+      "term": "Set vs. Bag (Multiset) Semantics",
+      "courseId": "sql-foundations",
+      "shortDef": "Mathematical sets forbid duplicates and have no row order; SQL tables and query results use bag (multiset) semantics by default, permitting duplicate rows unless DISTINCT or uniqueness constraints are applied.",
+      "engineeringContext": "SQL chose bags to avoid expensive global deduplication on every SELECT/projection and to preserve identical real-world values for aggregates.",
+      "relatedLessonId": "sqlf-01-relational-model-and-bag-semantics"
+    },
+    {
+      "id": "g-declarative-querying",
+      "term": "Declarative vs. Imperative Querying",
+      "courseId": "sql-foundations",
+      "shortDef": "Declarative SQL states what result relation you want rather than writing step-by-step loops over storage structures; the query planner chooses how to execute it.",
+      "engineeringContext": "Separating logical intent from physical access paths lets databases change indexes or join algorithms without rewriting application queries.",
+      "relatedLessonId": "sqlf-01-relational-model-and-bag-semantics"
+    },
+    {
+      "id": "g-logical-execution-order",
+      "term": "Logical Query Execution Order",
+      "courseId": "sql-foundations",
+      "shortDef": "The conceptual order in which SQL evaluates clauses: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT/OFFSET, differing from lexical written order.",
+      "engineeringContext": "Explains why SELECT column aliases cannot be referenced in WHERE and why LIMIT without ORDER BY returns an arbitrary subset.",
+      "relatedLessonId": "sqlf-02-select-where-order-limit"
+    },
+    {
+      "id": "g-integer-division",
+      "term": "Integer Division Truncation",
+      "courseId": "sql-foundations",
+      "shortDef": "In PostgreSQL, dividing two integer values (INT / INT) truncates any fractional remainder toward zero (e.g., 5 / 2 = 2, 1 / 2 = 0) unless at least one operand is cast to NUMERIC.",
+      "engineeringContext": "Always cast with ::numeric (or use NUMERIC literals like 100.0) before computing ratios, percentages, or discounts.",
+      "relatedLessonId": "sqlf-02-select-where-order-limit"
+    },
+    {
+      "id": "g-three-valued-logic",
+      "term": "Three-Valued Logic (3VL)",
+      "courseId": "sql-foundations",
+      "shortDef": "SQL's boolean evaluation system with three truth values: TRUE, FALSE, and UNKNOWN (produced whenever NULL participates in standard comparisons like =, <>, or <).",
+      "engineeringContext": "WHERE keeps only rows that evaluate to TRUE, silently dropping both FALSE and UNKNOWN rows.",
+      "relatedLessonId": "sqlf-03-null-three-valued-logic"
+    },
+    {
+      "id": "g-null-safe-comparison",
+      "term": "IS NULL & IS DISTINCT FROM",
+      "courseId": "sql-foundations",
+      "shortDef": "Null-safe predicates that always return TRUE or FALSE (never UNKNOWN): IS NULL checks missingness, while IS [NOT] DISTINCT FROM treats NULL as comparable to other values and equal to NULL.",
+      "engineeringContext": "Use IS DISTINCT FROM instead of <> whenever either side may be NULL and missing values must be treated as different from non-null values.",
+      "relatedLessonId": "sqlf-03-null-three-valued-logic"
+    },
+    {
+      "id": "g-coalesce-nullif",
+      "term": "COALESCE & NULLIF",
+      "courseId": "sql-foundations",
+      "shortDef": "COALESCE returns its first non-NULL argument; NULLIF(a, b) returns NULL when a = b and otherwise returns a.",
+      "engineeringContext": "COALESCE supplies fallback defaults (all arguments must share a compatible type); NULLIF(denom, 0) prevents division-by-zero errors.",
+      "relatedLessonId": "sqlf-03-null-three-valued-logic"
+    },
+    {
+      "id": "g-dml-returning",
+      "term": "DML & RETURNING",
+      "courseId": "sql-foundations",
+      "shortDef": "Data Manipulation Language statements (INSERT, UPDATE, DELETE) modify table rows; PostgreSQL's RETURNING clause computes and returns affected rows in a single statement.",
+      "engineeringContext": "Always preview target rows with SELECT using the exact WHERE predicate before running UPDATE or DELETE.",
+      "relatedLessonId": "sqlf-04-safe-dml-and-returning"
+    },
+    {
+      "id": "g-groupby-having",
+      "term": "GROUP BY & HAVING",
+      "courseId": "sql-foundations",
+      "shortDef": "GROUP BY partitions rows into groups sharing equal keys (emitting 0 rows on empty inputs); HAVING filters whole groups after aggregation.",
+      "engineeringContext": "Filter individual rows in WHERE before grouping, and use HAVING only for aggregate predicates such as COUNT(*) >= 2.",
+      "relatedLessonId": "sqlf-05-aggregation-groupby-having"
+    },
+    {
+      "id": "g-conditional-aggregation",
+      "term": "Conditional Aggregation (CASE / FILTER)",
+      "courseId": "sql-foundations",
+      "shortDef": "Aggregating only matching rows within a group using SUM(CASE WHEN cond THEN 1 ELSE 0 END) or PostgreSQL's COUNT(*) FILTER (WHERE cond).",
+      "engineeringContext": "Never use ELSE 0 inside COUNT(CASE ...) because COUNT counts 0 as non-NULL.",
+      "relatedLessonId": "sqlf-06-case-and-conditional-aggregation"
+    },
+    {
+      "id": "g-join-fanout",
+      "term": "Join Cardinality & 1:N Fan-Out",
+      "courseId": "sql-foundations",
+      "shortDef": "Joining a parent row to a 1:N child table duplicates the parent row once per matching child, which inflates SUM() and COUNT(*) if not accounted for.",
+      "engineeringContext": "Track output grain after every join, keep outer-join right-table filters in ON rather than WHERE, and use COUNT(DISTINCT pk) or pre-aggregated derived tables.",
+      "relatedLessonId": "sqlf-07-joins-and-cardinality"
+    },
+    {
+      "id": "g-set-ops-derived-tables",
+      "term": "Set Operations & Derived Tables",
+      "courseId": "sql-foundations",
+      "shortDef": "UNION [ALL], INTERSECT, and EXCEPT stack compatible query outputs vertically (treating NULL = NULL as matching), while FROM (...) AS sub derived tables isolate 1:N grain before joining.",
+      "engineeringContext": "Use NOT EXISTS instead of NOT IN when NULLs may exist, and pre-aggregate 1:N children in derived tables to avoid join fan-out.",
+      "relatedLessonId": "sqlf-08-set-ops-duplicates-and-subqueries"
+    },
+    {
+      "id": "g-timestamptz-half-open",
+      "term": "TIMESTAMPTZ & Half-Open [start, end) Ranges",
+      "courseId": "sql-foundations",
+      "shortDef": "TIMESTAMPTZ stores UTC-normalized instants; half-open >= start AND < next_start predicates include every sub-second timestamp on the final day without BETWEEN midnight truncation.",
+      "engineeringContext": "Convert TIMESTAMPTZ with AT TIME ZONE before DATE_TRUNC when reporting in local business timezones.",
+      "relatedLessonId": "sqlf-09-date-time-and-timezones"
+    },
+    {
+      "id": "g-query-verification-invariants",
+      "term": "Query Invariants & Verification Checklist",
+      "courseId": "sql-foundations",
+      "shortDef": "Structural guarantees inferred from PK/UNIQUE/NOT NULL/CHECK/FK constraints, paired with a 5-step audit (Grain, Joins, NULL/3VL, Types/Math, Time & Sort).",
+      "engineeringContext": "Always compare base-table sums and row counts against joined query outputs before trusting plausible-looking numbers.",
+      "relatedLessonId": "sqlf-10-query-correctness-and-integration"
+    }
+  ]
+}

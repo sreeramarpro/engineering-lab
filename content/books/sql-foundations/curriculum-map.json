@@ -1,0 +1,459 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "sql-foundations",
+  "contentVersion": "1.0.0",
+  "subjectObjectives": [
+    {
+      "id": "sqlf-outcome-1",
+      "statement": "Contrast mathematical relations (sets) with SQL tables (bags), and trace SQL's logical query evaluation order (FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT).",
+      "bloomLevel": "understand",
+      "assessedBy": [
+        "sqlf01-mastery",
+        "sqlf02-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-2",
+      "statement": "Predict and control three-valued logic (TRUE, FALSE, UNKNOWN) in predicates, sorting (NULLS FIRST/LAST), COALESCE/NULLIF, IS DISTINCT FROM, and NOT IN vs NOT EXISTS traps.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf03-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-3",
+      "statement": "Execute targeted INSERT, UPDATE, and DELETE statements with WHERE predicates, foreign-key awareness, and RETURNING, verifying post-mutation table state.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf04-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-4",
+      "statement": "Summarize relational data using GROUP BY, HAVING, NULL-aware aggregates, CASE expressions, and conditional aggregation (SUM(CASE ...) / FILTER), avoiding WHERE vs HAVING and integer-division errors.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf05-mastery",
+        "sqlf06-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-5",
+      "statement": "Construct INNER, LEFT, RIGHT, FULL, and self-joins from stated schema relationships while preserving unmatched rows (ON vs WHERE) and diagnosing 1:N fan-out inflation.",
+      "bloomLevel": "analyze",
+      "assessedBy": [
+        "sqlf07-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-6",
+      "statement": "Detect duplicate records, choose between UNION [ALL]/INTERSECT/EXCEPT, and compose non-correlated IN/EXISTS subqueries and simple derived tables to isolate grain before joining.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf08-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-7",
+      "statement": "Query DATE, TIMESTAMPTZ, and INTERVAL columns accurately using UTC normalization, DATE_TRUNC, and half-open timestamp ranges without boundary-truncation bugs.",
+      "bloomLevel": "apply",
+      "assessedBy": [
+        "sqlf09-mastery"
+      ]
+    },
+    {
+      "id": "sqlf-outcome-8",
+      "statement": "Diagnose faulty queries (grain, NULL, cardinality, boundary, or type errors) and author verified multi-table business queries from unfamiliar specifications using schema constraints.",
+      "bloomLevel": "evaluate",
+      "assessedBy": [
+        "sqlf10-mastery"
+      ]
+    }
+  ],
+  "bookPrerequisites": [],
+  "externalPrerequisites": [],
+  "conceptDependencies": [
+    {
+      "fromConcept": "sqlf-01-relational-model-and-bag-semantics",
+      "toConcept": "sqlf-02-select-where-order-limit",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-02-select-where-order-limit"
+    },
+    {
+      "fromConcept": "sqlf-02-select-where-order-limit",
+      "toConcept": "sqlf-03-null-three-valued-logic",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-03-null-three-valued-logic"
+    },
+    {
+      "fromConcept": "sqlf-02-select-where-order-limit",
+      "toConcept": "sqlf-04-safe-dml-and-returning",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-04-safe-dml-and-returning"
+    },
+    {
+      "fromConcept": "sqlf-03-null-three-valued-logic",
+      "toConcept": "sqlf-04-safe-dml-and-returning",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-04-safe-dml-and-returning"
+    },
+    {
+      "fromConcept": "sqlf-02-select-where-order-limit",
+      "toConcept": "sqlf-05-aggregation-groupby-having",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-05-aggregation-groupby-having"
+    },
+    {
+      "fromConcept": "sqlf-03-null-three-valued-logic",
+      "toConcept": "sqlf-05-aggregation-groupby-having",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-05-aggregation-groupby-having"
+    },
+    {
+      "fromConcept": "sqlf-03-null-three-valued-logic",
+      "toConcept": "sqlf-06-case-and-conditional-aggregation",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-06-case-and-conditional-aggregation"
+    },
+    {
+      "fromConcept": "sqlf-05-aggregation-groupby-having",
+      "toConcept": "sqlf-06-case-and-conditional-aggregation",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-06-case-and-conditional-aggregation"
+    },
+    {
+      "fromConcept": "sqlf-01-relational-model-and-bag-semantics",
+      "toConcept": "sqlf-07-joins-and-cardinality",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-07-joins-and-cardinality"
+    },
+    {
+      "fromConcept": "sqlf-03-null-three-valued-logic",
+      "toConcept": "sqlf-07-joins-and-cardinality",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-07-joins-and-cardinality"
+    },
+    {
+      "fromConcept": "sqlf-05-aggregation-groupby-having",
+      "toConcept": "sqlf-07-joins-and-cardinality",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-07-joins-and-cardinality"
+    },
+    {
+      "fromConcept": "sqlf-05-aggregation-groupby-having",
+      "toConcept": "sqlf-08-set-ops-duplicates-and-subqueries",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-08-set-ops-duplicates-and-subqueries"
+    },
+    {
+      "fromConcept": "sqlf-07-joins-and-cardinality",
+      "toConcept": "sqlf-08-set-ops-duplicates-and-subqueries",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-08-set-ops-duplicates-and-subqueries"
+    },
+    {
+      "fromConcept": "sqlf-02-select-where-order-limit",
+      "toConcept": "sqlf-09-date-time-and-timezones",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-09-date-time-and-timezones"
+    },
+    {
+      "fromConcept": "sqlf-05-aggregation-groupby-having",
+      "toConcept": "sqlf-09-date-time-and-timezones",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-09-date-time-and-timezones"
+    },
+    {
+      "fromConcept": "sqlf-07-joins-and-cardinality",
+      "toConcept": "sqlf-09-date-time-and-timezones",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-09-date-time-and-timezones"
+    },
+    {
+      "fromConcept": "sqlf-04-safe-dml-and-returning",
+      "toConcept": "sqlf-10-query-correctness-and-integration",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-10-query-correctness-and-integration"
+    },
+    {
+      "fromConcept": "sqlf-06-case-and-conditional-aggregation",
+      "toConcept": "sqlf-10-query-correctness-and-integration",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-10-query-correctness-and-integration"
+    },
+    {
+      "fromConcept": "sqlf-08-set-ops-duplicates-and-subqueries",
+      "toConcept": "sqlf-10-query-correctness-and-integration",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-10-query-correctness-and-integration"
+    },
+    {
+      "fromConcept": "sqlf-09-date-time-and-timezones",
+      "toConcept": "sqlf-10-query-correctness-and-integration",
+      "relation": "prerequisite",
+      "chapterId": "sqlf-10-query-correctness-and-integration"
+    }
+  ],
+  "chapterOutcomes": [
+    {
+      "chapterId": "sqlf-01-relational-model-and-bag-semantics",
+      "order": 1,
+      "objectiveIds": [
+        "sqlf01-obj-1",
+        "sqlf01-obj-2",
+        "sqlf01-obj-3"
+      ],
+      "prerequisites": []
+    },
+    {
+      "chapterId": "sqlf-02-select-where-order-limit",
+      "order": 2,
+      "objectiveIds": [
+        "sqlf02-obj-1",
+        "sqlf02-obj-2",
+        "sqlf02-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-01-relational-model-and-bag-semantics"
+      ]
+    },
+    {
+      "chapterId": "sqlf-03-null-three-valued-logic",
+      "order": 3,
+      "objectiveIds": [
+        "sqlf03-obj-1",
+        "sqlf03-obj-2",
+        "sqlf03-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-02-select-where-order-limit"
+      ]
+    },
+    {
+      "chapterId": "sqlf-04-safe-dml-and-returning",
+      "order": 4,
+      "objectiveIds": [
+        "sqlf04-obj-1",
+        "sqlf04-obj-2",
+        "sqlf04-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic"
+      ]
+    },
+    {
+      "chapterId": "sqlf-05-aggregation-groupby-having",
+      "order": 5,
+      "objectiveIds": [
+        "sqlf05-obj-1",
+        "sqlf05-obj-2",
+        "sqlf05-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-02-select-where-order-limit",
+        "sqlf-03-null-three-valued-logic"
+      ]
+    },
+    {
+      "chapterId": "sqlf-06-case-and-conditional-aggregation",
+      "order": 6,
+      "objectiveIds": [
+        "sqlf06-obj-1",
+        "sqlf06-obj-2",
+        "sqlf06-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-05-aggregation-groupby-having"
+      ]
+    },
+    {
+      "chapterId": "sqlf-07-joins-and-cardinality",
+      "order": 7,
+      "objectiveIds": [
+        "sqlf07-obj-1",
+        "sqlf07-obj-2",
+        "sqlf07-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-01-relational-model-and-bag-semantics",
+        "sqlf-03-null-three-valued-logic",
+        "sqlf-05-aggregation-groupby-having"
+      ]
+    },
+    {
+      "chapterId": "sqlf-08-set-ops-duplicates-and-subqueries",
+      "order": 8,
+      "objectiveIds": [
+        "sqlf08-obj-1",
+        "sqlf08-obj-2",
+        "sqlf08-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-05-aggregation-groupby-having",
+        "sqlf-07-joins-and-cardinality"
+      ]
+    },
+    {
+      "chapterId": "sqlf-09-date-time-and-timezones",
+      "order": 9,
+      "objectiveIds": [
+        "sqlf09-obj-1",
+        "sqlf09-obj-2",
+        "sqlf09-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-02-select-where-order-limit",
+        "sqlf-05-aggregation-groupby-having",
+        "sqlf-07-joins-and-cardinality"
+      ]
+    },
+    {
+      "chapterId": "sqlf-10-query-correctness-and-integration",
+      "order": 10,
+      "objectiveIds": [
+        "sqlf10-obj-1",
+        "sqlf10-obj-2",
+        "sqlf10-obj-3"
+      ],
+      "prerequisites": [
+        "sqlf-04-safe-dml-and-returning",
+        "sqlf-06-case-and-conditional-aggregation",
+        "sqlf-08-set-ops-duplicates-and-subqueries",
+        "sqlf-09-date-time-and-timezones"
+      ]
+    }
+  ],
+  "assessmentCoverage": [
+    {
+      "chapterId": "sqlf-01-relational-model-and-bag-semantics",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf01-obj-1",
+        "sqlf01-obj-2",
+        "sqlf01-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-02-select-where-order-limit",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf02-obj-1",
+        "sqlf02-obj-2",
+        "sqlf02-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-03-null-three-valued-logic",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf03-obj-1",
+        "sqlf03-obj-2",
+        "sqlf03-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-04-safe-dml-and-returning",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf04-obj-1",
+        "sqlf04-obj-2",
+        "sqlf04-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-05-aggregation-groupby-having",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf05-obj-1",
+        "sqlf05-obj-2",
+        "sqlf05-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-06-case-and-conditional-aggregation",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf06-obj-1",
+        "sqlf06-obj-2",
+        "sqlf06-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-07-joins-and-cardinality",
+      "practiceCount": 6,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf07-obj-1",
+        "sqlf07-obj-2",
+        "sqlf07-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-08-set-ops-duplicates-and-subqueries",
+      "practiceCount": 5,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf08-obj-1",
+        "sqlf08-obj-2",
+        "sqlf08-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-09-date-time-and-timezones",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf09-obj-1",
+        "sqlf09-obj-2",
+        "sqlf09-obj-3"
+      ]
+    },
+    {
+      "chapterId": "sqlf-10-query-correctness-and-integration",
+      "practiceCount": 4,
+      "assessmentQuestionCount": 3,
+      "hasMasteryChallenge": true,
+      "coveredObjectiveIds": [
+        "sqlf10-obj-1",
+        "sqlf10-obj-2",
+        "sqlf10-obj-3"
+      ]
+    }
+  ],
+  "practicalCompetencies": [
+    "Contrast mathematical relations (sets) with SQL tables (bags) and apply DISTINCT intentionally.",
+    "Write deterministic single-table queries using WHERE predicates, PostgreSQL ::numeric casting, ORDER BY tie-breakers, and LIMIT/FETCH FIRST.",
+    "Predict and control three-valued NULL logic using IS NULL, IS DISTINCT FROM, COALESCE, NULLIF, and NULL-safe anti-joins.",
+    "Execute safe INSERT, UPDATE, and DELETE mutations with WHERE verification, FK awareness, and RETURNING.",
+    "Summarize relational data with GROUP BY, HAVING, and NULL-aware aggregates, distinguishing empty-table scalar vs grouped outputs.",
+    "Pivot categorical metrics with CASE and FILTER (WHERE ...) while guarding ratios with ::numeric and NULLIF.",
+    "Construct INNER, LEFT, FULL, and self-joins, keeping outer-join filters in ON and diagnosing 1:N fan-out inflation.",
+    "Detect duplicates, combine sets with UNION/INTERSECT/EXCEPT, use NOT EXISTS anti-joins, and isolate 1:N grain with derived tables.",
+    "Query TIMESTAMPTZ, INTERVAL, DATE_TRUNC, and AT TIME ZONE safely using half-open [start, end) ranges.",
+    "Verify unfamiliar multi-table queries against schema constraints and a 5-step verification checklist."
+  ],
+  "completionCriteria": {
+    "minimumPracticeSolvedRatio": 1,
+    "requireAllAssessmentQuestions": true,
+    "requireMasteryChallenge": true,
+    "requireExperimentRun": true,
+    "description": "Chapter reaches mastered status when experiment run, all guided practice exercises, assessment questions, and the mastery challenge are passed."
+  }
+}

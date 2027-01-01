@@ -54,7 +54,6 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
   const {
     state,
     hydrated: learnerHydrated,
-    getLessonStatus,
     recoveryNotice,
     dismissRecoveryNotice,
   } = useLearner();
@@ -177,7 +176,6 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
     [learnerHydrated, libraryHydrated, libraryError?.message, storageAvailable]
   );
 
-  const installedLessons = installedEngine.lessons;
   const activeWindow =
     currentCourseLabel ??
     (pathname === '/dashboard'
@@ -197,13 +195,6 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
                 : pathname.startsWith('/settings')
                   ? 'SETTINGS & DATA'
                   : 'ENGINEERING LAB');
-
-  const masteryStats = useMemo(() => {
-    const total = installedLessons.length;
-    const mastered = installedLessons.filter((l) => getLessonStatus(l) === 'mastered').length;
-    const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
-    return { total, mastered, pct };
-  }, [getLessonStatus, installedLessons]);
 
   useEffect(() => {
     void registerEngineeringLabSW();
@@ -361,28 +352,30 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
           </div>
 
           {/* Centered Enlarged Search Bar */}
-          <div className="col-start-2 flex items-center justify-end sm:flex-1 sm:justify-center sm:px-4">
+          <div className="col-start-2 flex items-center justify-end sm:flex-1 sm:justify-center sm:px-6">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search curriculum"
-              className="flex min-h-[34px] w-8 shrink-0 items-center justify-center rounded-md border px-0 text-xs transition-colors hover:border-[var(--border-strong)] sm:min-h-[38px] sm:w-full sm:max-w-md sm:justify-between sm:gap-2 sm:px-3.5"
+              className="flex min-h-[36px] w-9 shrink-0 items-center justify-center rounded-md border px-0 text-xs shadow-xs transition-colors hover:bg-[var(--bg-hover)] hover:border-[var(--text-secondary)] sm:min-h-[40px] sm:w-full sm:max-w-2xl sm:justify-between sm:gap-3 sm:px-4"
               style={{
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 backgroundColor: 'var(--bg-elevated)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-primary)',
               }}
             >
-              <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden truncate sm:inline">Search curriculum, lessons, commands…</span>
+              <span className="flex items-center gap-2.5 truncate">
+                <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-primary)' }} aria-hidden="true" />
+                <span className="hidden truncate font-medium sm:inline" style={{ color: 'var(--text-secondary)' }}>
+                  Search curriculum, lessons, commands…
+                </span>
               </span>
               <kbd
-                className="hidden whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline"
+                className="hidden whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-semibold sm:inline"
                 style={{
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-primary)',
                 }}
               >
                 Ctrl K
@@ -392,18 +385,6 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
 
           <div className="col-start-2 flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
             <SaveStatusIndicator />
-            <div
-              className="hidden items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] lg:flex"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-elevated)',
-              }}
-            >
-              <span style={{ color: 'var(--text-secondary)' }}>Mastery</span>
-              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {masteryStats.pct}%
-              </span>
-            </div>
             <Link
               href="/settings#report-issue"
               className="hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)] md:inline-flex"
