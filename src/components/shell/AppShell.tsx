@@ -12,6 +12,7 @@ import {
   Compass,
   FolderKanban,
   Globe,
+  Layers,
   LayoutDashboard,
   Library,
   Menu,
@@ -184,6 +185,8 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
         ? 'PUBLIC CATALOG'
         : pathname.startsWith('/library')
           ? 'BOOKSHELF'
+        : pathname.startsWith('/curriculum')
+          ? 'CURRICULUM EXPLORER'
           : pathname.startsWith('/learning-paths')
             ? 'LEARNING PATHS'
             : pathname.startsWith('/certifications')
@@ -238,10 +241,18 @@ export function AppShell({ children, rightPanel, currentCourseLabel }: AppShellP
             tourId="nav-catalog"
           />
           <SidebarLink
+            href="/curriculum"
+            active={pathname.startsWith('/curriculum')}
+            icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+            label="Curriculum"
+            badge="10"
+          />
+          <SidebarLink
             href="/learning-paths"
             active={pathname.startsWith('/learning-paths')}
             icon={<Compass className="h-4 w-4" aria-hidden="true" />}
             label="Learning paths"
+            badge="6"
             tourId="nav-learning-paths"
           />
           <SidebarLink

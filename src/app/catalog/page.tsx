@@ -77,6 +77,18 @@ export default function PublicCatalogHomePage() {
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               Browse {books.length} Individual Books
             </Link>
+            <Link
+              href="/curriculum"
+              className="inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              Full 10-Pack Curriculum &amp; 6 Career Roles
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
           {/* Factual Catalog Metrics */}

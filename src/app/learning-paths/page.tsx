@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Compass, FolderKanban, Library } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
+import { LearningPathwaysClient } from '@/components/pathways/LearningPathwaysClient';
 import { useLibrary } from '@/context/LibraryContext';
 import { useLearner } from '@/context/LearnerContext';
 import { useOptionalWorkspace } from '@/context/WorkspaceContext';
@@ -54,10 +55,17 @@ export default function LearningPathsPage() {
             Your Installed Learning Path
           </h1>
           <p className="max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Modules, chapters, and prerequisite readiness are generated dynamically from the books
-            currently installed in your local Bookshelf.
+            Choose a professional career goal, explore dependency-aware roadmaps across all 10
+            Packs, switch roles without losing completed progress, and track installed bookshelf
+            progression.
           </p>
         </header>
+
+        <LearningPathwaysClient />
+
+        <div className="border-t pt-6" style={{ borderColor: 'var(--border-subtle)' }}>
+          <h2 className="mb-4 text-lg font-semibold">Installed Bookshelf Progression</h2>
+        </div>
 
         {libraryHydrated && installedBooks.length === 0 ? (
           <section
